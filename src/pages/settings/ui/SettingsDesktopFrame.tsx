@@ -3,8 +3,9 @@ import { useTranslation } from "react-i18next";
 import { Card } from "@/shared/ds/card";
 import { SideNavigationItem } from "@/shared/ds/side-navigation";
 import {
-  MENU_GROUPS,
   SECTIONS,
+  DEFAULT_MENU_GROUPS,
+  type GroupDef,
   type SectionDef,
   type SectionId,
 } from "../model/sections";
@@ -17,6 +18,8 @@ interface Props {
   /** 목록 줄을 눌렀다 — 기록을 남기고(push) 그 섹션으로 간다 */
   onSelect: (id: SectionId) => void;
   renderBody: (mobile: boolean) => React.ReactNode;
+  /** 보일 묶음 — SettingsPage 가 쓸 수 있는 구역만 넘긴다(없으면 조건부 구역을 숨긴 기본) */
+  menuGroups?: GroupDef[];
 }
 
 /**
@@ -29,6 +32,7 @@ export const SettingsDesktopFrame = ({
   activeSection,
   onSelect,
   renderBody,
+  menuGroups = DEFAULT_MENU_GROUPS,
 }: Props) => {
   const { t } = useTranslation("settings");
   const listNameId = useId();
@@ -52,7 +56,7 @@ export const SettingsDesktopFrame = ({
           <Card className="p-x2">
             <nav aria-labelledby={listNameId}>
               <ul className="m-0 flex list-none flex-col p-0">
-                {MENU_GROUPS.map((group, gi) => (
+                {menuGroups.map((group, gi) => (
                   <GroupItems
                     key={group.labelKey}
                     divider={gi > 0}

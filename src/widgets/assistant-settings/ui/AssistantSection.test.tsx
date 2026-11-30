@@ -1,0 +1,462 @@
+// 설정 > 담다 챗봇(④-a)을 상태별로 고정한다. 요청은 api 한 겹만 가짜로 두고 **진짜 훅 + 진짜 QueryClient** 로 돈다 —
+// 키가 쿼리 캐시 · 뮤테이션 캐시 · 입력 상태 · 저장소 · 콘솔에 남지 않는 것을 실제 캐시로 봐야 해서다.
+// - 쓸 수 없음 · 꺼짐(처음) · 다시 동의 필요 · 켜짐/키 없음 · 켜짐/키 있음
+// - 처음 켜기는 알림 한 장 → 동의해야 `{enabled, consent}` · 끄기는 바로 `{enabled:false}`
+// - 키 모양 틀림은 보내지 않는다 · 거절은 코드별 글 + 칸을 비운다 · 지우기는 확인창 뒤
+// - 하루 상한은 글자로 보낸다 · 범위 밖은 오류 글 + 저장 막힘 · 기본으로
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean;
+}
+
+const KEY = "sk-ant-api03-SECRETSECRETSECRET_0123456789";
+
+const state = vi.hoisted(() => ({
+  status: null as Record<string, unknown> | null,
+  statusError: false,
+  settings: [] as Record<string, unknown>[],
+  keys: [] as string[],
+  keyFail: null as unknown,
+  keyDeleted: 0,
+  settingsFail: null as unknown,
+  toasts: [] as { message: string; tone?: string }[],
+}));
+
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({
+    t: (k: string, o?: Record<string, unknown>) =>
+      o ? `${k}(${Object.values(o).join(",")})` : k,
+  }),
+  initReactI18next: { type: "3rdParty", init: () => {} },
+}));
+vi.mock("@/shared/ds/snackbar", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/shared/ds/snackbar")>()),
+  useSnackbar: () => ({
+    show: (o: { message: string; tone?: string }) => state.toasts.push(o),
+    dismiss: () => {},
+  }),
+}));
+vi.mock("@/shared/config", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/shared/config")>()),
+  config: { apiBaseUrl: "/api" },
+}));
+vi.mock("@/features/assistant/api/assistantApi", () => ({
+  assistantApi: {
+    getStatus: async () => {
+      if (state.statusError) throw new Error("x");
+      return state.status;
+    },
+    updateSettings: async (body: Record<string, unknown>) => {
+      state.settings.push(body);
+      if (state.settingsFail) throw state.settingsFail;
+      const s = { ...state.status! };
+      if (body.enabled === true) s.enabled = true;
+      if (body.enabled === false) s.enabled = false;
+      if (body.consent) {
+        s.consentAt = "2026-11-30T05:02:00";
+        s.consentRequired = false;
+      }
+      if (typeof body.dailyCostLimit === "string") {
+        s.dailyCostLimit = body.dailyCostLimit;
+        s.dailyCostCustom = true;
+      }
+      if (body.resetDailyCostLimit) {
+        s.dailyCostLimit = "0.30";
+        s.dailyCostCustom = false;
+      }
+      state.status = s;
+      return s;
+    },
+    putKey: async (apiKey: string) => {
+      state.keys.push(apiKey);
+      await new Promise((r) => setTimeout(r, 30));
+      if (state.keyFail) throw state.keyFail;
+      state.status = {
+        ...state.status!,
+        keyRegistered: true,
+        keyRegisteredAt: "2026-11-30T05:03:00",
+      };
+      return state.status;
+    },
+    deleteKey: async () => {
+      state.keyDeleted += 1;
+      state.status = {
+        ...state.status!,
+        keyRegistered: false,
+        keyRegisteredAt: null,
+      };
+      return state.status;
+    },
+  },
+}));
+
+const { AssistantSection } = await import("./AssistantSection");
+
+const BASE = {
+  available: true,
+  enabled: false,
+  consentAt: null,
+  consentRequired: true,
+  dailyCostLimit: "0.30",
+  dailyCostCustom: false,
+  dailyCostMax: "1.00",
+  keyRegistered: false,
+  keyRegisteredAt: null,
+};
+
+let container: HTMLDivElement;
+let root: Root;
+let qc: QueryClient;
+
+const tick = (ms = 0) =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, ms));
+  });
+
+beforeEach(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  if (!globalThis.ResizeObserver) {
+    globalThis.ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+  }
+  window.matchMedia = ((query: string) => ({
+    matches: query.includes("1280px"),
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  })) as unknown as typeof window.matchMedia;
+  state.status = { ...BASE };
+  state.statusError = false;
+  state.settings = [];
+  state.keys = [];
+  state.keyFail = null;
+  state.keyDeleted = 0;
+  state.settingsFail = null;
+  state.toasts = [];
+  qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(async () => {
+  act(() => root.unmount());
+  container.remove();
+  document.body.removeAttribute("style");
+  await new Promise((r) => setTimeout(r, 50));
+});
+
+async function render(status: Record<string, unknown> | null = state.status) {
+  state.status = status ? { ...BASE, ...status } : null;
+  act(() =>
+    root.render(
+      <QueryClientProvider client={qc}>
+        <AssistantSection mobile={false} />
+      </QueryClientProvider>,
+    ),
+  );
+  await tick(10);
+}
+
+const click = (el: Element) =>
+  act(() => {
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  });
+const text = () => document.body.textContent ?? "";
+const buttonNamed = (name: string) =>
+  [...document.body.querySelectorAll("button")].find(
+    (b) => b.textContent?.trim() === name,
+  );
+const sw = () =>
+  document.body.querySelector<HTMLButtonElement>('[role="switch"]');
+function type(input: HTMLInputElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(
+    window.HTMLInputElement.prototype,
+    "value",
+  )!.set!;
+  act(() => {
+    setter.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+const keyInput = () =>
+  document.body.querySelector<HTMLInputElement>(
+    '[role="dialog"] input[type="password"], [role="dialog"] input[autocomplete="off"]',
+  );
+const limitInput = () =>
+  document.body.querySelector<HTMLInputElement>('input[inputmode="decimal"]');
+
+describe("상태별 화면", () => {
+  it("쓸 수 없음 — 스위치 · 키 줄 없이 '쓸 수 없어요' 한 장", async () => {
+    await render({ available: false });
+    expect(text()).toContain("error.ASSIST_001");
+    expect(sw()).toBeNull();
+    expect(text()).not.toContain("key.label");
+  });
+
+  it("불러오지 못함 — 실패 한 장 + 다시 시도", async () => {
+    state.statusError = true;
+    await render();
+    expect(text()).toContain("settings.loadError");
+  });
+
+  it("꺼짐(처음) — 스위치 꺼짐 · 설명은 무엇을 하는지 · 키 없음 · 상한 0.30", async () => {
+    await render();
+    expect(sw()!.getAttribute("aria-checked")).toBe("false");
+    expect(text()).toContain("settings.switchOff");
+    expect(text()).toContain("key.none");
+    expect(buttonNamed("key.add")).toBeTruthy();
+    expect(limitInput()!.value).toBe("0.30");
+    expect(text()).toContain("settings.maskNote");
+    // 기본값이면 [기본으로] 없음
+    expect(buttonNamed("limit.reset")).toBeUndefined();
+  });
+
+  it("다시 동의 필요(켜짐 + 낮은 판) — Callout 한 줄 → 같은 알림 → {consent:true} 하나", async () => {
+    await render({
+      enabled: true,
+      consentAt: "2026-11-01T00:00:00",
+      consentRequired: true,
+    });
+    expect(text()).toContain("consent.again");
+    click(buttonNamed("consent.review")!);
+    await tick();
+    expect(text()).toContain("consent.title");
+    click(buttonNamed("consent.agreeAgain")!);
+    await tick(10);
+    expect(state.settings).toEqual([{ consent: true }]);
+  });
+
+  it("켜짐 / 키 없음 — 켠 시각 · [키 넣기]", async () => {
+    await render({
+      enabled: true,
+      consentAt: "2026-11-30T05:02:00",
+      consentRequired: false,
+    });
+    expect(sw()!.getAttribute("aria-checked")).toBe("true");
+    expect(text()).toContain("settings.consentAt(");
+    expect(text()).toContain("key.none");
+    expect(buttonNamed("key.add")).toBeTruthy();
+  });
+
+  it("켜짐 / 키 있음 — '등록됨 · 시각'만, 키의 어떤 글자도 없다 · [바꾸기][지우기]", async () => {
+    await render({
+      enabled: true,
+      consentAt: "2026-11-30T05:02:00",
+      consentRequired: false,
+      keyRegistered: true,
+      keyRegisteredAt: "2026-11-30T05:03:00",
+    });
+    expect(text()).toContain("key.registered(");
+    expect(text()).not.toContain("sk-ant");
+    expect(buttonNamed("key.replace")).toBeTruthy();
+    // 지우기는 확인창 한 번 뒤
+    click(buttonNamed("key.delete")!);
+    await tick();
+    expect(state.keyDeleted).toBe(0);
+    expect(text()).toContain("key.deleteTitle");
+    const confirm = [...document.body.querySelectorAll("button")]
+      .filter((b) => b.textContent?.trim() === "key.delete")
+      .pop()!;
+    click(confirm);
+    await tick(10);
+    expect(state.keyDeleted).toBe(1);
+    expect(text()).toContain("key.none");
+  });
+});
+
+describe("켜기 · 끄기", () => {
+  it("처음 켜기 — 알림 한 장, 취소하면 아무것도 안 나간다, 동의하면 {enabled, consent}", async () => {
+    await render();
+    click(sw()!);
+    await tick();
+    expect(state.settings).toEqual([]);
+    expect(text()).toContain("consent.b1");
+    expect(text()).toContain("consent.b2($0.30)");
+    expect(text()).toContain("consent.b3");
+    click(buttonNamed("consent.cancel")!);
+    await tick(10);
+    expect(state.settings).toEqual([]);
+
+    click(sw()!);
+    await tick();
+    click(buttonNamed("consent.agree")!);
+    await tick(10);
+    expect(state.settings).toEqual([{ enabled: true, consent: true }]);
+    expect(sw()!.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("동의가 지금 판이면 켜기는 바로 {enabled:true}, 끄기는 {enabled:false} + 남는다는 안내", async () => {
+    await render({
+      consentAt: "2026-11-30T05:02:00",
+      consentRequired: false,
+    });
+    expect(text()).toContain("settings.offNote");
+    click(sw()!);
+    await tick(10);
+    expect(state.settings).toEqual([{ enabled: true }]);
+    click(sw()!);
+    await tick(10);
+    expect(state.settings[1]).toEqual({ enabled: false });
+  });
+
+  it("서버가 ASSIST_004(동의 필요)로 거절하면 알림을 띄운다", async () => {
+    await render({
+      consentAt: "2026-11-30T05:02:00",
+      consentRequired: false,
+    });
+    state.settingsFail = { response: { data: { code: "ASSIST_004" } } };
+    click(sw()!);
+    await tick(10);
+    expect(text()).toContain("consent.title");
+  });
+});
+
+describe("키 넣기", () => {
+  const openKey = async () => {
+    click(buttonNamed("key.add")!);
+    await tick();
+  };
+  const submit = () =>
+    click(
+      [...document.body.querySelectorAll("button")]
+        .filter((b) => b.textContent?.trim() === "key.submit")
+        .pop()!,
+    );
+
+  it("모양이 틀리면 보내지 않는다 — 앞머리 · 길이 글이 따로, 친 값은 남긴다", async () => {
+    await render();
+    await openKey();
+    type(keyInput()!, "sk-proj-abcdefghijklmn");
+    submit();
+    await tick();
+    expect(state.keys).toEqual([]);
+    expect(text()).toContain("key.invalidFormat");
+    expect(keyInput()!.value).toBe("sk-proj-abcdefghijklmn");
+    type(keyInput()!, "sk-ant-abc");
+    submit();
+    await tick();
+    expect(state.keys).toEqual([]);
+    expect(text()).toContain("key.invalidLength");
+  });
+
+  it("키 거절(ASSIST_006) — 코드별 글, 보낸 칸은 비운다 · 확인 못 함(ASSIST_007)도 제 글", async () => {
+    await render();
+    await openKey();
+    state.keyFail = { response: { data: { code: "ASSIST_006" } } };
+    type(keyInput()!, KEY);
+    submit();
+    await tick(60);
+    expect(state.keys).toEqual([KEY]);
+    expect(text()).toContain("error.ASSIST_006");
+    expect(keyInput()!.value).toBe("");
+
+    state.keyFail = { response: { data: { code: "ASSIST_007" } } };
+    type(keyInput()!, KEY);
+    submit();
+    await tick(60);
+    expect(text()).toContain("error.ASSIST_007");
+  });
+
+  it("등록 중 표시 — 백엔드가 확인하는 동안 '확인하는 중'", async () => {
+    await render();
+    await openKey();
+    type(keyInput()!, KEY);
+    submit();
+    await tick(5);
+    expect(text()).toContain("key.checking");
+    await tick(60);
+    expect(text()).toContain("key.registered(");
+  });
+
+  it("키가 남지 않는다 — 쿼리 캐시 · 뮤테이션 캐시 · 입력 · 저장소 · 콘솔 어디에도", async () => {
+    const logs: unknown[] = [];
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map(
+      (m) =>
+        vi.spyOn(console, m).mockImplementation((...a) => {
+          logs.push(a);
+        }),
+    );
+    await render();
+    await openKey();
+    type(keyInput()!, `  ${KEY}  `);
+    submit();
+    await tick(60);
+    // 앞뒤 공백을 지워 보냈다
+    expect(state.keys).toEqual([KEY]);
+    expect(state.toasts.map((t) => t.message)).toContain("key.saved");
+
+    const dump = JSON.stringify({
+      queries: qc
+        .getQueryCache()
+        .getAll()
+        .map((q) => ({ key: q.queryKey, state: q.state })),
+      mutations: qc
+        .getMutationCache()
+        .getAll()
+        .map((m) => ({ vars: m.state.variables, ctx: m.state.context })),
+    });
+    expect(dump).not.toContain("sk-ant");
+    expect(dump).toContain("keyRegistered");
+    for (const i of document.body.querySelectorAll("input"))
+      expect(i.value).not.toContain("sk-ant");
+    expect(document.body.innerHTML).not.toContain("sk-ant-api03");
+    const stores = JSON.stringify({ ...localStorage, ...sessionStorage });
+    expect(stores).not.toContain("sk-ant");
+    expect(JSON.stringify(logs.map(String))).not.toContain("sk-ant");
+    spies.forEach((s) => s.mockRestore());
+  });
+
+  it("닫으면 쓰던 값을 버린다 — 다시 열면 빈 칸", async () => {
+    await render();
+    await openKey();
+    type(keyInput()!, KEY);
+    click(buttonNamed("common.cancel") ?? buttonNamed("cancel")!);
+    await tick(10);
+    await openKey();
+    expect(keyInput()!.value).toBe("");
+    expect(state.keys).toEqual([]);
+  });
+});
+
+describe("하루 요금 상한", () => {
+  it("범위 밖은 오류 글 + [저장] 막힘, 맞는 값은 글자로 보낸다('1.' → '1.00')", async () => {
+    await render();
+    const save = () => buttonNamed("limit.save")!;
+    expect(save().disabled).toBe(true);
+    type(limitInput()!, "1.50");
+    expect(text()).toContain("limit.outOfRange($0.01,$1.00)");
+    expect(save().disabled).toBe(true);
+    type(limitInput()!, "0.001");
+    expect(text()).toContain("limit.badFormat");
+    type(limitInput()!, "1.");
+    expect(save().disabled).toBe(false);
+    click(save());
+    await tick(10);
+    expect(state.settings).toEqual([{ dailyCostLimit: "1.00" }]);
+    expect(limitInput()!.value).toBe("1.00");
+    // 직접 정한 값이면 [기본으로]
+    click(buttonNamed("limit.reset")!);
+    await tick(10);
+    expect(state.settings[1]).toEqual({ resetDailyCostLimit: true });
+    expect(limitInput()!.value).toBe("0.30");
+  });
+
+  it("범위 밖을 서버가 거절(ASSIST_008)하면 그 글", async () => {
+    await render();
+    state.settingsFail = { response: { data: { code: "ASSIST_008" } } };
+    type(limitInput()!, "0.50");
+    click(buttonNamed("limit.save")!);
+    await tick(10);
+    expect(state.toasts.map((t) => t.message)).toContain(
+      "error.ASSIST_008($0.01,$1.00)",
+    );
+  });
+});

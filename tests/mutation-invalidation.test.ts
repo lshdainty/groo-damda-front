@@ -826,6 +826,7 @@ const EXPECTED_MAP: Record<ChangeKind, string[]> = {
     "subscription/features",
   ],
   "api-token": ["subscription/api-tokens"],
+  assistant: ["assistant"],
 };
 
 // 레포 루트 기준으로 읽는다. `import.meta.url` 은 안 쓴다 — 테스트 러너 안에서는

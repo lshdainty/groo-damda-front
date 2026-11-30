@@ -31,6 +31,7 @@ import {
   SubscriptionSection,
 } from "@/widgets/account-settings";
 import { AccountManager, SavingGoalManager } from "@/widgets/asset-full";
+import { AssistantSection } from "@/widgets/assistant-settings";
 import { Card, CardContent } from "@/shared/ui/card";
 import { oauthKeys } from "@/shared/config";
 import { useQueryClient } from "@tanstack/react-query";
@@ -43,6 +44,7 @@ import {
 } from "../model/sections";
 import { linkedProviderName } from "../model/oauth-return";
 import { useSettingsBack } from "../model/use-settings-back";
+import { useVisibleMenuGroups } from "../model/use-visible-menu-groups";
 import { SettingsDesktopFrame } from "./SettingsDesktopFrame";
 import { SettingsMobileMenu } from "./SettingsMobileMenu";
 import { SettingsTabletFrame } from "./SettingsTabletFrame";
@@ -83,6 +85,8 @@ export const SettingsPage = () => {
       : (SECTIONS.find((s) => s.id === section) ?? null);
 
   const goBack = useSettingsBack(activeSection);
+  // 목록 묶음 — 쓸 수 있을 때만 보이는 구역(담다 챗봇)을 거른 것을 세 틀이 같이 쓴다
+  const menuGroups = useVisibleMenuGroups();
 
   // 캘린더 관리(I-09b 21)는 제목이 섹션 이름이 아니라 그 캘린더의 이름이다 — 주소의 `calendar` 로 목록에서 찾는다
   const manageCalendarId = (() => {
@@ -215,6 +219,8 @@ export const SettingsPage = () => {
         return <AppearanceSection mobile={m} />;
       case "notifications":
         return <NotificationsManager mobile={m} />;
+      case "assistant":
+        return <AssistantSection mobile={m} />;
       case "data":
         return <DataExportSection mobile={m} />;
       case "account":
@@ -282,6 +288,7 @@ export const SettingsPage = () => {
             changeSection={changeSection}
             openSection={openSection}
             goBack={goBack}
+            menuGroups={menuGroups}
           />
         );
       }
@@ -312,6 +319,7 @@ export const SettingsPage = () => {
           activeSection={activeSection}
           onSelect={changeSection}
           renderBody={() => slot}
+          menuGroups={menuGroups}
         />
       );
     }
@@ -322,6 +330,7 @@ export const SettingsPage = () => {
         activeSection={activeSection}
         onSelect={changeSection}
         renderBody={() => slot}
+        menuGroups={menuGroups}
       />
     );
   }

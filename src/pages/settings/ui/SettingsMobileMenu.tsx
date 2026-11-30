@@ -15,8 +15,9 @@ import {
 } from "@/shared/ds/top-navigation";
 import { useCurrentUser } from "@/features/user";
 import {
-  MENU_GROUPS,
   SECTIONS,
+  DEFAULT_MENU_GROUPS,
+  type GroupDef,
   type SectionDef,
   type SectionId,
 } from "../model/sections";
@@ -29,12 +30,15 @@ export function SettingsMobileMenu({
   changeSection,
   openSection,
   goBack,
+  menuGroups = DEFAULT_MENU_GROUPS,
 }: {
   changeSection: (id: SectionId | "menu") => void;
   /** 메뉴 항목 클릭 — 외부 링크 항목은 새 탭으로 열린다 */
   openSection: (s: SectionDef) => void;
   /** ← — 들어온 화면으로(History), 앞 화면이 없으면 전체로 */
   goBack: () => void;
+  /** 보일 묶음 — SettingsPage 가 쓸 수 있는 구역만 넘긴다 */
+  menuGroups?: GroupDef[];
 }) {
   const { t } = useTranslation("settings");
   const { t: tCommon } = useTranslation("common");
@@ -63,7 +67,7 @@ export function SettingsMobileMenu({
           </List>
         ) : null}
 
-        {MENU_GROUPS.map((group) => {
+        {menuGroups.map((group) => {
           const groupSections = group.sectionIds
             .map((id) => SECTIONS.find((s) => s.id === id))
             .filter((s): s is SectionDef => s !== undefined);

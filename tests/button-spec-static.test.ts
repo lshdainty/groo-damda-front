@@ -186,6 +186,8 @@ const NOT_SHEET_FOOTER: Record<string, number> = {
   "src/widgets/account-settings/ui/SubscriptionSection.tsx": 1,
   // [모든 기기에서 로그아웃] — 목록 아래 폭 전체 · 카드 바닥 줄 오른쪽
   "src/widgets/account-settings/ui/DevicesSection.tsx": 2,
+  // 키 줄 끝의 [지우기] — 설정 목록 줄의 뒤 단추, 시트 바닥이 아니다
+  "src/widgets/assistant-settings/ui/AssistantSection.tsx": 1,
   // [캘린더 삭제] — 설정 화면 안의 버튼
   "src/widgets/calendar-manage/ui/CalendarManagePage.tsx": 1,
   // 옆 칸(카드) 바닥 — ResponsivePair 가 아니다(mr-auto)

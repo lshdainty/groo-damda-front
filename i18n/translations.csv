@@ -1507,6 +1507,8 @@ settings,region.label,기준 지역,Region
 settings,region.desc,"""오늘""과 통계의 하루를 이 지역 기준으로 계산해요. 화면의 시간은 기기 시간대로 보여요.","Days for ""today"" and statistics are calculated in this region. On-screen times follow your device's time zone."
 settings,sections.notifications.label,알림 설정,Notification settings
 settings,sections.notifications.desc,결제 예정 · 예산 초과 알림,Payment due and budget overage alerts
+settings,sections.assistant.label,담다 챗봇,Damda Chatbot
+settings,sections.assistant.desc,내 가계부에 대해 묻기,Ask about your records
 settings,sections.data.label,데이터 내보내기,Export data
 settings,sections.data.desc,CSV · Excel · JSON으로 데이터 백업,Back up data as CSV · Excel · JSON
 settings,sections.account.label,계정,Account
@@ -3056,3 +3058,66 @@ expense,splitStep.errAmount,금액을 입력해주세요.,Enter an amount.
 expense,txDetail.recurringLoadFailed,반복 설정을 열지 못했어요.,Couldn't open the repeat settings.
 expense,splitStep.optional,선택,Optional
 calendar,weekView.timeGridLabel,주간 시간표,Weekly timetable
+assistant,name,담다 챗봇,Damda Chatbot
+assistant,settings.section,담다 챗봇,Damda Chatbot
+assistant,settings.switch,담다 챗봇 쓰기,Use Damda Chatbot
+assistant,settings.switchOff,질문과 내 가계부 기록으로 답해요,Answers your questions from your own records
+assistant,settings.consentAt,{{time}}에 켰어요,Turned on {{time}}
+assistant,settings.offNote,꺼도 대화 이력과 키는 남아요,Turning it off keeps your chat history and key
+assistant,settings.maskNote,정확한 금액을 드리기 위해 답에서는 금액을 가리지 않아요,"To give exact amounts, answers don't hide amounts"
+assistant,settings.loadError,담다 챗봇 설정을 불러오지 못했어요,Couldn't load chatbot settings
+assistant,settings.turnedOn,담다 챗봇을 켰어요.,Damda Chatbot is on.
+assistant,settings.turnedOff,담다 챗봇을 껐어요.,Damda Chatbot is off.
+assistant,key.label,Anthropic 키,Anthropic key
+assistant,key.registered,등록됨 · {{time}},Added · {{time}}
+assistant,key.registeredNoTime,등록됨,Added
+assistant,key.none,등록되지 않음,Not added
+assistant,key.add,키 넣기,Add key
+assistant,key.replace,바꾸기,Replace
+assistant,key.delete,지우기,Delete
+assistant,key.dialogTitle,Anthropic 키 넣기,Add Anthropic key
+assistant,key.replaceTitle,Anthropic 키 바꾸기,Replace Anthropic key
+assistant,key.fieldLabel,API 키,API key
+assistant,key.placeholder,sk-ant-…,sk-ant-…
+assistant,key.help,sk-ant- 로 시작하는 키를 붙여넣어주세요.,Paste a key that starts with sk-ant-.
+assistant,key.where,키는 Anthropic Console 의 API Keys 에서 만들 수 있어요. 요금은 이 키로 청구돼요.,You can create a key under API Keys in the Anthropic Console. Charges go to this key.
+assistant,key.consoleLink,Anthropic Console 열기,Open Anthropic Console
+assistant,key.show,키 보이기,Show key
+assistant,key.hide,키 가리기,Hide key
+assistant,key.paste,붙여넣기,Paste
+assistant,key.submit,등록,Add
+assistant,key.checking,키를 확인하는 중,Checking your key
+assistant,key.invalidFormat,sk-ant- 로 시작하는 키를 넣어주세요.,Enter a key that starts with sk-ant-.
+assistant,key.invalidLength,키 길이가 맞지 않아요. 빠진 글자가 없는지 확인해주세요.,The key length looks wrong. Check that nothing is missing.
+assistant,key.pasteFailed,붙여넣지 못했어요. 칸에 직접 붙여넣어주세요.,Couldn't paste. Paste into the field directly.
+assistant,key.saved,키를 등록했어요.,Key added.
+assistant,key.deleteTitle,키를 지울까요?,Delete this key?
+assistant,key.deleteDesc,지우면 담다 챗봇에 물을 수 없어요. 대화 이력은 남아요.,You won't be able to ask until you add a key again. Your chat history stays.
+assistant,key.deleted,키를 지웠어요.,Key deleted.
+assistant,limit.label,하루 요금 상한,Daily cost limit
+assistant,limit.help,{{min}}~{{max}} · 기본 {{default}},{{min}}–{{max}} · default {{default}}
+assistant,limit.outOfRange,{{min}}~{{max}} 사이로 정할 수 있어요,Set it between {{min}} and {{max}}
+assistant,limit.badFormat,소수 둘째 자리까지 숫자로 넣어주세요,Enter a number with up to two decimal places
+assistant,limit.reset,기본으로,Reset
+assistant,limit.save,저장,Save
+assistant,limit.saved,하루 요금 상한을 바꿨어요.,Daily cost limit updated.
+assistant,consent.title,담다 챗봇을 켜기 전에,Before you turn on Damda Chatbot
+assistant,consent.b1,"질문과, 답에 필요한 내 가계부 · 일정 기록이 Anthropic 으로 보내져요.",Your question and the records needed to answer it (ledger and schedule) are sent to Anthropic.
+assistant,consent.b2,요금은 내 Anthropic 키로 청구돼요. 하루 상한은 {{amount}} 이고 설정에서 바꿀 수 있어요.,Charges go to your own Anthropic key. The daily limit is {{amount}} and you can change it in Settings.
+assistant,consent.b3,"대화는 담다에 저장되고, 마지막으로 물은 날부터 90일 뒤 지워져요. 언제든 끄고 지울 수 있어요.",Chats are saved in Damda and deleted 90 days after your last question. You can turn it off and delete them anytime.
+assistant,consent.agree,동의하고 켜기,Agree and turn on
+assistant,consent.agreeAgain,동의하기,Agree
+assistant,consent.cancel,취소,Cancel
+assistant,consent.again,안내가 바뀌었어요. 다시 읽고 동의해주세요.,The notice has changed. Please read it and agree again.
+assistant,error.ASSIST_001,지금은 담다 챗봇을 쓸 수 없어요.,Damda Chatbot isn't available right now.
+assistant,error.ASSIST_002,이 계정에서는 담다 챗봇을 쓸 수 없어요.,Damda Chatbot isn't available for this account.
+assistant,error.ASSIST_003,담다 챗봇이 꺼져 있어요. 설정에서 켜주세요.,Damda Chatbot is off. Turn it on in Settings.
+assistant,error.ASSIST_004,켜기 전에 안내를 읽고 동의해주세요.,Please read and agree before turning it on.
+assistant,error.ASSIST_005,키 모양이 맞지 않아요. sk-ant- 로 시작하는 키를 넣어주세요.,That doesn't look like a key. Enter one that starts with sk-ant-.
+assistant,error.ASSIST_006,Anthropic 이 이 키를 받지 않았어요. 키를 다시 확인해주세요.,Anthropic didn't accept this key. Please check it again.
+assistant,error.ASSIST_007,지금은 키를 확인하지 못했어요. 잠시 뒤 다시 시도해주세요.,We couldn't check the key right now. Please try again shortly.
+assistant,error.ASSIST_008,"{{min}}~{{max}} 사이로, 소수 둘째 자리까지 정할 수 있어요.","Set it between {{min}} and {{max}}, up to two decimal places."
+assistant,error.ASSIST_012,안내가 바뀌었어요. 다시 읽고 동의해주세요.,The notice has changed. Please read it and agree again.
+assistant,error.network,인터넷에 연결돼 있지 않아요.,You're offline.
+assistant,error.unknown,문제가 생겼어요. 잠시 뒤 다시 시도해주세요.,Something went wrong. Please try again shortly.
+assistant,consent.review,안내 보기,Review notice

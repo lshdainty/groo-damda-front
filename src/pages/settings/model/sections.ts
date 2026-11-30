@@ -17,6 +17,7 @@ import {
   FilePen,
   NotebookTabs,
   Sparkles,
+  MessageCircle,
 } from "lucide-react";
 import { config } from "@/shared/config";
 
@@ -40,7 +41,8 @@ export type SectionId =
   | "guide"
   | "hide-amounts"
   | "devices"
-  | "subscription";
+  | "subscription"
+  | "assistant";
 
 export interface SectionDef {
   id: SectionId;
@@ -141,6 +143,13 @@ export const SECTIONS: SectionDef[] = [
     labelKey: "sections.notifications.label",
     icon: Bell,
     descKey: "sections.notifications.desc",
+  },
+  // 담다 챗봇 — 쓸 수 없는 사람(`available=false`)에게는 목록에서 숨긴다(`useVisibleMenuGroups`)
+  {
+    id: "assistant",
+    labelKey: "sections.assistant.label",
+    icon: MessageCircle,
+    descKey: "sections.assistant.desc",
   },
   {
     id: "data",
@@ -272,7 +281,7 @@ export const MENU_GROUPS: GroupDef[] = [
   },
   {
     labelKey: "groups.appEnv",
-    sectionIds: ["appearance", "notifications"],
+    sectionIds: ["appearance", "notifications", "assistant"],
   },
   {
     labelKey: "groups.data",
@@ -287,3 +296,17 @@ export const MENU_GROUPS: GroupDef[] = [
     sectionIds: ["guide"],
   },
 ];
+
+/** 쓸 수 있을 때만 목록에 보이는 구역 — 담다 챗봇(상태의 `available`). 거르는 것은 `useVisibleMenuGroups` */
+export const GATED_SECTIONS: SectionId[] = ["assistant"];
+
+/** 묶음에서 `hidden` 구역을 빼고, 비는 묶음은 뺀다 */
+export function menuGroupsWithout(hidden: readonly SectionId[]): GroupDef[] {
+  return MENU_GROUPS.map((g) => ({
+    ...g,
+    sectionIds: g.sectionIds.filter((id) => !hidden.includes(id)),
+  })).filter((g) => g.sectionIds.length > 0);
+}
+
+/** 틀이 묶음을 받지 못했을 때(틀 단독 시험) · 상태를 받기 전 — 조건부 구역은 숨긴다 */
+export const DEFAULT_MENU_GROUPS = menuGroupsWithout(GATED_SECTIONS);

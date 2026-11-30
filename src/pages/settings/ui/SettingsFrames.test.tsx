@@ -20,7 +20,9 @@ vi.mock("react-i18next", () => ({
 
 const { SettingsDesktopFrame } = await import("./SettingsDesktopFrame");
 const { SettingsTabletFrame } = await import("./SettingsTabletFrame");
-const { MENU_GROUPS, SECTIONS } = await import("../model/sections");
+// 틀이 묶음을 받지 않으면 조건부 구역(담다 챗봇)을 숨긴 기본 묶음을 그린다
+const { DEFAULT_MENU_GROUPS: MENU_GROUPS, SECTIONS } =
+  await import("../model/sections");
 const { ManagerHead } = await import("@/shared/ui/groo/manager-layout");
 const { useSettingsLeaveGuard } =
   await import("@/shared/ui/groo/settings-frame-context");

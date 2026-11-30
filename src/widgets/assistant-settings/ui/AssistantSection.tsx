@@ -1,0 +1,443 @@
+import { useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { KeyRound, MessageCircle } from "lucide-react";
+
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+} from "@/shared/ds/alert-dialog";
+import { Button } from "@/shared/ds/button";
+import { Callout } from "@/shared/ds/callout";
+import { Card } from "@/shared/ds/card";
+import { Field } from "@/shared/ds/field";
+import { Input } from "@/shared/ds/input";
+import { List, ListItem, ListSwitchItem } from "@/shared/ds/list";
+import { ResultSection } from "@/shared/ds/result-section";
+import { Skeleton } from "@/shared/ds/skeleton";
+import { useSnackbar } from "@/shared/ds/snackbar";
+import { ManagerHead } from "@/shared/ui/groo/manager-layout";
+import { loadFailed } from "@/shared/api";
+import {
+  AssistantConsentDialog,
+  AssistantKeyDialog,
+  COST_DEFAULT,
+  COST_MIN,
+  assistErrorCode,
+  assistErrorText,
+  checkCost,
+  dollars,
+  formatAssistantStamp,
+  useAssistantStatus,
+  useDeleteAssistantKey,
+  useUpdateAssistantSettings,
+  type AssistantSettingsBody,
+  type AssistantStatus,
+} from "@/features/assistant";
+
+const ICON = { size: 22, strokeWidth: 2 } as const;
+
+/**
+ * 설정 > 담다 챗봇(④-a) — 스위치(기본 꺼짐) · 키 줄(등록 여부와 시각만) · 하루 요금 상한 칸.
+ *
+ * 쓸 수 없는 사람(`available=false`)에게는 설정 목록에서 이 구획을 숨긴다(`useVisibleMenuGroups`). 주소로 들어오면 "쓸 수 없어요" 한 장.
+ * 처음 켤 때 · 동의의 판이 낮을 때(`consentRequired`)는 알림 한 장(`AssistantConsentDialog`)을 거쳐야 켜진다.
+ * 폰은 흰 면 하나, 768 이상은 제목 줄(`ManagerHead`) + 카드 하나(알림 설정과 같은 갈래).
+ */
+export function AssistantSection({ mobile }: { mobile: boolean }) {
+  const { t } = useTranslation("assistant");
+  const { t: tSettings } = useTranslation("settings");
+  const { t: tDs } = useTranslation("ds");
+  const statusQ = useAssistantStatus();
+  const status = statusQ.data;
+
+  const head = !mobile && (
+    <ManagerHead
+      title={t("settings.section")}
+      description={tSettings("sections.assistant.desc")}
+    />
+  );
+  const wrap = (content: ReactNode) => (
+    <div className="flex flex-col">
+      {head}
+      {mobile ? (
+        <div className="pb-x6">{content}</div>
+      ) : (
+        <Card body="list">
+          <div className="pb-x6">{content}</div>
+        </Card>
+      )}
+    </div>
+  );
+
+  if (loadFailed(statusQ) && !status) {
+    return wrap(
+      <ResultSection
+        kind="failure"
+        size={mobile ? "large" : "medium"}
+        title={t("settings.loadError")}
+        description={t("error.unknown")}
+        primaryAction={{
+          label: tDs("common.retry"),
+          loading: statusQ.isRefetching,
+          onClick: () => void statusQ.refetch(),
+        }}
+      />,
+    );
+  }
+
+  if (!status) return wrap(<LoadingRows />);
+
+  if (!status.available) {
+    return wrap(
+      <ResultSection
+        size={mobile ? "large" : "medium"}
+        icon={<MessageCircle />}
+        title={t("error.ASSIST_001")}
+      />,
+    );
+  }
+
+  return wrap(<Body status={status} mobile={mobile} />);
+}
+
+/** 불러오는 동안 — 스위치는 틀이라 막힌(끔) 상태로 그리고, 값에 따라 바뀌는 설명만 스켈레톤(알림 설정과 같다) */
+function LoadingRows() {
+  const { t } = useTranslation("assistant");
+  const skel = <Skeleton radius="4" text="t3" className="w-[160px]" />;
+  return (
+    <List aria-label={t("settings.section")}>
+      <ListSwitchItem
+        prefix={<MessageCircle {...ICON} />}
+        title={t("settings.switch")}
+        detail={skel}
+        checked={false}
+        disabled
+      />
+      <ListItem
+        prefix={<KeyRound {...ICON} />}
+        title={t("key.label")}
+        detail={skel}
+      />
+    </List>
+  );
+}
+
+type Consent = null | { mode: "turnOn" | "again" };
+
+function Body({
+  status,
+  mobile,
+}: {
+  status: AssistantStatus;
+  mobile: boolean;
+}) {
+  const { t } = useTranslation("assistant");
+  const { t: tc } = useTranslation("common");
+  const snackbar = useSnackbar();
+  const update = useUpdateAssistantSettings();
+  const deleteKey = useDeleteAssistantKey();
+
+  const [consent, setConsent] = useState<Consent>(null);
+  const [keyOpen, setKeyOpen] = useState(false);
+  const [deleteAsk, setDeleteAsk] = useState(false);
+
+  const fail = (error: unknown) =>
+    snackbar.show({
+      message: assistErrorText(
+        t,
+        tc,
+        assistErrorCode(error),
+        status.dailyCostMax,
+      ),
+      tone: "critical",
+    });
+
+  const send = (
+    body: AssistantSettingsBody,
+    done: string,
+    after?: () => void,
+  ) =>
+    update.mutate(body, {
+      onSuccess: () => {
+        after?.();
+        snackbar.show({ message: done, tone: "positive" });
+      },
+      onError: (error) => {
+        // 켜려면 동의가 같이 와야 한다 — 알림을 띄운다(판이 바뀐 사이에도 이 길로 온다)
+        if (assistErrorCode(error) === "ASSIST_004") {
+          setConsent({ mode: "turnOn" });
+          return;
+        }
+        fail(error);
+      },
+    });
+
+  const toggle = (next: boolean) => {
+    if (update.isPending) return;
+    if (!next) {
+      send({ enabled: false }, t("settings.turnedOff"));
+      return;
+    }
+    // 동의가 없거나 낮은 판이면 알림 한 장 → 동의해야 켜진다
+    if (status.consentAt == null || status.consentRequired) {
+      setConsent({ mode: "turnOn" });
+      return;
+    }
+    send({ enabled: true }, t("settings.turnedOn"));
+  };
+
+  const agree = () => {
+    if (!consent) return;
+    if (consent.mode === "again") {
+      send({ consent: true }, t("settings.turnedOn"), () => setConsent(null));
+    } else {
+      send({ enabled: true, consent: true }, t("settings.turnedOn"), () =>
+        setConsent(null),
+      );
+    }
+  };
+
+  const consentStamp = formatAssistantStamp(status.consentAt);
+  const switchDetail = status.enabled
+    ? consentStamp
+      ? t("settings.consentAt", { time: consentStamp })
+      : undefined
+    : status.consentAt != null || status.keyRegistered
+      ? t("settings.offNote")
+      : t("settings.switchOff");
+
+  const keyStamp = formatAssistantStamp(status.keyRegisteredAt);
+  const keyDetail = status.keyRegistered
+    ? keyStamp
+      ? t("key.registered", { time: keyStamp })
+      : t("key.registeredNoTime")
+    : t("key.none");
+
+  const gutter = mobile ? "px-global-gutter" : "px-x6";
+
+  return (
+    <>
+      <List aria-label={t("settings.section")}>
+        <ListSwitchItem
+          prefix={<MessageCircle {...ICON} />}
+          title={t("settings.switch")}
+          detail={switchDetail}
+          checked={status.enabled}
+          disabled={update.isPending}
+          onCheckedChange={toggle}
+        />
+        <ListItem
+          prefix={<KeyRound {...ICON} />}
+          title={t("key.label")}
+          detail={keyDetail}
+          suffix={
+            status.keyRegistered ? (
+              <div className="flex gap-x1">
+                <Button
+                  variant="ghost"
+                  size="small"
+                  onClick={() => setKeyOpen(true)}
+                >
+                  {t("key.replace")}
+                </Button>
+                <Button
+                  variant="ghost"
+                  ghostColor="critical"
+                  size="small"
+                  onClick={() => setDeleteAsk(true)}
+                >
+                  {t("key.delete")}
+                </Button>
+              </div>
+            ) : (
+              <Button
+                variant="neutralWeak"
+                size="small"
+                onClick={() => setKeyOpen(true)}
+              >
+                {t("key.add")}
+              </Button>
+            )
+          }
+        />
+      </List>
+
+      <div className={`flex flex-col gap-x4 pt-x4 ${gutter}`}>
+        {status.enabled && status.consentRequired && (
+          <Callout
+            tone="warning"
+            link={{
+              label: t("consent.review"),
+              onClick: () => setConsent({ mode: "again" }),
+            }}
+          >
+            {t("consent.again")}
+          </Callout>
+        )}
+        <CostLimitField
+          // 서버 값이 바뀌면(기본으로 · 다른 기기) 칸을 새로 시작한다
+          key={status.dailyCostLimit}
+          status={status}
+          pending={update.isPending}
+          onSave={(value) => send({ dailyCostLimit: value }, t("limit.saved"))}
+          onReset={() => send({ resetDailyCostLimit: true }, t("limit.saved"))}
+        />
+        <p className="m-0 font-sans text-t3 text-fg-neutral-subtle break-keep [overflow-wrap:break-word]">
+          {t("settings.maskNote")}
+        </p>
+      </div>
+
+      <AssistantConsentDialog
+        open={consent != null}
+        onOpenChange={(open) => {
+          if (!open) setConsent(null);
+        }}
+        dailyCostLimit={status.dailyCostLimit}
+        again={consent?.mode === "again"}
+        pending={update.isPending}
+        onAgree={agree}
+      />
+
+      <AssistantKeyDialog
+        open={keyOpen}
+        onOpenChange={setKeyOpen}
+        replacing={status.keyRegistered}
+        dailyCostMax={status.dailyCostMax}
+      />
+
+      <AlertDialog open={deleteAsk} onOpenChange={setDeleteAsk}>
+        <AlertDialogContent>
+          <AlertDialogTitle>{t("key.deleteTitle")}</AlertDialogTitle>
+          <AlertDialogDescription>{t("key.deleteDesc")}</AlertDialogDescription>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{tc("cancel")}</AlertDialogCancel>
+            <Button
+              variant="criticalSolid"
+              loading={deleteKey.isPending}
+              onClick={() =>
+                deleteKey.mutate(undefined, {
+                  onSuccess: () => {
+                    setDeleteAsk(false);
+                    snackbar.show({
+                      message: t("key.deleted"),
+                      tone: "neutral",
+                    });
+                  },
+                  onError: (error) => {
+                    setDeleteAsk(false);
+                    fail(error);
+                  },
+                })
+              }
+            >
+              {t("key.delete")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
+/**
+ * 하루 요금 상한 — Field + Input(앞 "$" · 소수 키패드). 값은 글자로만 다룬다(비교는 센트 정수 — `checkCost`).
+ * [저장] 은 값이 바뀌고 맞을 때만, [기본으로] 는 직접 정한 값일 때만(앱과 같다). 범위 밖 · 모양 틀림은 칸 아래 오류 글.
+ */
+function CostLimitField({
+  status,
+  pending,
+  onSave,
+  onReset,
+}: {
+  status: AssistantStatus;
+  pending: boolean;
+  onSave: (value: string) => void;
+  onReset: () => void;
+}) {
+  const { t } = useTranslation("assistant");
+  const current = status.dailyCostLimit;
+  const [text, setText] = useState(current);
+  const [touched, setTouched] = useState(false);
+
+  const min = dollars(COST_MIN);
+  const max = dollars(status.dailyCostMax);
+  const checked = checkCost(text, status.dailyCostMax);
+  const problem = "problem" in checked ? checked.problem : null;
+  const value = "value" in checked ? checked.value : null;
+  const changed = value != null && value !== checkCostValue(current, status);
+  const showError = touched && problem != null;
+
+  const save = () => {
+    setTouched(true);
+    if (value == null || !changed || pending) return;
+    onSave(value);
+  };
+
+  return (
+    <Field
+      label={t("limit.label")}
+      headerAction={
+        status.dailyCostCustom ? (
+          <Button
+            variant="ghost"
+            size="xsmall"
+            disabled={pending}
+            onClick={onReset}
+          >
+            {t("limit.reset")}
+          </Button>
+        ) : undefined
+      }
+      description={t("limit.help", {
+        min,
+        max,
+        default: dollars(COST_DEFAULT),
+      })}
+      invalid={showError}
+      errorMessage={
+        showError
+          ? problem === "range"
+            ? t("limit.outOfRange", { min, max })
+            : t("limit.badFormat")
+          : undefined
+      }
+    >
+      <div className="flex items-start gap-x2">
+        <Input
+          rootClassName="min-w-0 flex-1"
+          prefix="$"
+          inputMode="decimal"
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            setTouched(true);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              save();
+            }
+          }}
+        />
+        <Button
+          variant="neutralWeak"
+          size="medium"
+          disabled={!changed || pending}
+          onClick={save}
+        >
+          {t("limit.save")}
+        </Button>
+      </div>
+    </Field>
+  );
+}
+
+/** 서버 값도 같은 모양으로 맞춰 견준다("0.3" · "0.30") */
+function checkCostValue(text: string, status: AssistantStatus): string {
+  const c = checkCost(text, status.dailyCostMax);
+  return "value" in c ? c.value : text;
+}
