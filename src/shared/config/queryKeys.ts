@@ -3,6 +3,15 @@ export const authKeys = {
   check: () => [...authKeys.all, "check"] as const,
 };
 
+/**
+ * 담다 챗봇 — 상태 하나(`GET /users/me/assistant`). 대화는 캐시하지 않는다(④-b).
+ * 키 원문은 어떤 쿼리 · 뮤테이션에도 싣지 않는다 — 상태는 등록 여부와 시각만 든다.
+ */
+export const assistantKeys = {
+  all: ["assistant"] as const,
+  status: () => [...assistantKeys.all, "status"] as const,
+};
+
 export const oauthKeys = {
   all: ["oauth"] as const,
   providers: () => [...oauthKeys.all, "providers"] as const,

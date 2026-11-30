@@ -28,6 +28,7 @@ import koStats from "@/locales/ko/stats.json";
 import koMore from "@/locales/ko/more.json";
 import koRecurring from "@/locales/ko/recurring.json";
 import koSubscription from "@/locales/ko/subscription.json";
+import koAssistant from "@/locales/ko/assistant.json";
 import koDate from "@/locales/ko/date.json";
 import koConstellation from "@/locales/ko/constellation.json";
 import koDs from "@/locales/ko/ds.json";
@@ -56,6 +57,7 @@ import enStats from "@/locales/en/stats.json";
 import enMore from "@/locales/en/more.json";
 import enRecurring from "@/locales/en/recurring.json";
 import enSubscription from "@/locales/en/subscription.json";
+import enAssistant from "@/locales/en/assistant.json";
 import enDate from "@/locales/en/date.json";
 import enConstellation from "@/locales/en/constellation.json";
 import enDs from "@/locales/en/ds.json";
@@ -89,6 +91,7 @@ export const NAMESPACES = [
   "more",
   "recurring",
   "subscription",
+  "assistant",
   "date",
   "constellation",
   "download",
@@ -123,6 +126,7 @@ const resources = {
     more: koMore,
     recurring: koRecurring,
     subscription: koSubscription,
+    assistant: koAssistant,
     date: koDate,
     constellation: koConstellation,
     ds: koDs,
@@ -152,6 +156,7 @@ const resources = {
     more: enMore,
     recurring: enRecurring,
     subscription: enSubscription,
+    assistant: enAssistant,
     date: enDate,
     constellation: enConstellation,
     ds: enDs,

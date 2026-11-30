@@ -4,8 +4,9 @@ import { Card, CardHeader, CardTitle } from "@/shared/ds/card";
 import { List, ListLinkItem } from "@/shared/ds/list";
 import { PageHead } from "@/shared/ui/groo/page-head";
 import {
-  MENU_GROUPS,
   SECTIONS,
+  DEFAULT_MENU_GROUPS,
+  type GroupDef,
   type SectionDef,
   type SectionId,
 } from "../model/sections";
@@ -17,6 +18,8 @@ interface Props {
   /** 메뉴 페이지의 줄을 눌렀다 — 기록을 남기고(push) 그 섹션 페이지로 들어간다 */
   onSelect: (id: SectionId) => void;
   renderBody: (mobile: boolean) => React.ReactNode;
+  /** 보일 묶음 — SettingsPage 가 쓸 수 있는 구역만 넘긴다(없으면 조건부 구역을 숨긴 기본) */
+  menuGroups?: GroupDef[];
 }
 
 /**
@@ -27,6 +30,7 @@ export const SettingsTabletFrame = ({
   activeSection,
   onSelect,
   renderBody,
+  menuGroups = DEFAULT_MENU_GROUPS,
 }: Props) => {
   const { t } = useTranslation("settings");
   const parent = activeSection?.parent
@@ -49,7 +53,7 @@ export const SettingsTabletFrame = ({
             renderBody={renderBody}
           />
         ) : (
-          <SettingsMenuPage onSelect={onSelect} />
+          <SettingsMenuPage onSelect={onSelect} menuGroups={menuGroups} />
         )}
       </div>
     </div>
@@ -57,7 +61,13 @@ export const SettingsTabletFrame = ({
 };
 
 /** 설정 메뉴 페이지 — 제목 줄 h1 "설정" → 24 → 묶음마다 카드(사이 8) */
-function SettingsMenuPage({ onSelect }: { onSelect: (id: SectionId) => void }) {
+function SettingsMenuPage({
+  onSelect,
+  menuGroups,
+}: {
+  onSelect: (id: SectionId) => void;
+  menuGroups: GroupDef[];
+}) {
   const { t } = useTranslation("settings");
   const { t: tc } = useTranslation("common");
   return (
@@ -67,7 +77,7 @@ function SettingsMenuPage({ onSelect }: { onSelect: (id: SectionId) => void }) {
         <PageHead title={t("page.title")} description={t("page.subtitle")} />
       </div>
       <div className="flex flex-col gap-x2">
-        {MENU_GROUPS.map((group) => {
+        {menuGroups.map((group) => {
           const titleId = `settings-group-${group.labelKey}`;
           const sections = group.sectionIds
             .map((id) => SECTIONS.find((s) => s.id === id))

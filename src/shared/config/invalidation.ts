@@ -1,5 +1,6 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import {
+  assistantKeys,
   assetKeys,
   calendarKeys,
   cardKeys,
@@ -162,6 +163,11 @@ export const INVALIDATION_MAP = {
     subscriptionKeys.brokerConnections(),
     subscriptionKeys.myFeatures(),
   ],
+  /**
+   * 담다 챗봇 설정이 바뀐다 — 켜기 · 끄기 · 동의 · 하루 상한 · 키 넣기 · 바꾸기 · 지우기.
+   * 응답이 새 상태 전체라 부르는 쪽이 `setQueryData` 로 바로 넣고, 이 이름으로 한 번 더 받는다.
+   */
+  assistant: [assistantKeys.all],
   /** 프로그램용 API 토큰이 바뀐다 — 발급·폐기. 목록 하나만 늙는다. */
   "api-token": [subscriptionKeys.apiTokens()],
 } as const satisfies Record<string, readonly QueryKey[]>;
