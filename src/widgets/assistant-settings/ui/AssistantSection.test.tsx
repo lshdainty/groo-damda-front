@@ -21,6 +21,8 @@ const state = vi.hoisted(() => ({
   settings: [] as Record<string, unknown>[],
   keys: [] as string[],
   keyFail: null as unknown,
+  /** 있으면 putKey 가 이 약속이 풀릴 때까지 답하지 않는다 — 시계가 아니라 테스트가 "확인 끝" 을 정한다 */
+  keyGate: null as Promise<void> | null,
   keyDeleted: 0,
   settingsFail: null as unknown,
   toasts: [] as { message: string; tone?: string }[],
@@ -73,7 +75,8 @@ vi.mock("@/features/assistant/api/assistantApi", () => ({
     },
     putKey: async (apiKey: string) => {
       state.keys.push(apiKey);
-      await new Promise((r) => setTimeout(r, 30));
+      if (state.keyGate) await state.keyGate;
+      else await new Promise((r) => setTimeout(r, 30));
       if (state.keyFail) throw state.keyFail;
       state.status = {
         ...state.status!,
@@ -137,6 +140,7 @@ beforeEach(() => {
   state.settings = [];
   state.keys = [];
   state.keyFail = null;
+  state.keyGate = null;
   state.keyDeleted = 0;
   state.settingsFail = null;
   state.toasts = [];
@@ -163,6 +167,12 @@ async function render(status: Record<string, unknown> | null = state.status) {
     ),
   );
   await tick(10);
+}
+
+/** 조건이 설 때까지 기다린다(상태 기준) — 정해 둔 시간에 기대지 않는다. 넘치면 그대로 두고 뒤의 expect 가 말한다 */
+async function until(cond: () => boolean, timeoutMs = 2000) {
+  const end = Date.now() + timeoutMs;
+  while (!cond() && Date.now() < end) await tick(5);
 }
 
 const click = (el: Element) =>
@@ -366,13 +376,25 @@ describe("키 넣기", () => {
   });
 
   it("등록 중 표시 — 백엔드가 확인하는 동안 '확인하는 중'", async () => {
+    // 답을 붙잡아 둔다 — 고정 30ms 답에 기대면 느린 CI 에서 확인 전에 답이 와 버린다
+    let release!: () => void;
+    state.keyGate = new Promise<void>((r) => {
+      release = r;
+    });
     await render();
     await openKey();
     type(keyInput()!, KEY);
     submit();
-    await tick(5);
+    await tick();
+    expect(state.keys).toEqual([KEY]);
     expect(text()).toContain("key.checking");
     await tick(60);
+    // 답이 오기 전에는 시간이 지나도 계속 확인하는 중이다
+    expect(text()).toContain("key.checking");
+    expect(text()).not.toContain("key.registered(");
+    release();
+    await until(() => text().includes("key.registered("));
+    expect(text()).not.toContain("key.checking");
     expect(text()).toContain("key.registered(");
   });
 
