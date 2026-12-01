@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { ArrowUp, Copy } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/ds/button";
@@ -22,10 +22,14 @@ import { AnswerSources, AnswerText } from "./AnswerText";
 export const QUESTION_MAX = 500;
 
 /*
- * 대화 — 말풍선 없이 질문(t4 · 500)과 답이 흐름대로 쌓인다. 턴 사이 Divider. 입력은 대화 끝에 흐름대로(바닥 고정이 아니다).
- * 새 답 · 진행이 생기면 입력까지 보이게 내린다.
+ * 대화 — 말풍선 없이 질문(t4 · 500)과 답이 흐름대로 쌓인다. 턴 사이 Divider.
+ * 입력 줄(닫힌 대화는 안내 + [이 주제로 새 대화])은 패널 · 시트 바닥에 고정한다 — 2026-12-01 사용자 결정으로 바닥 고정
+ * (구성안 판 3 의 "입력은 대화 끝에 흐름대로" 를 뒤집었다. 앱도 같다). 위 영역(top 버튼 줄 · 빈 대화 안내 · 턴 · 진행 · 실패)만
+ * 스크롤되고 입력 줄은 그 형제다 — 입력 칸이 여러 줄로 자라면 스크롤 영역만 줄어든다.
+ * 새 질문 · 진행 · 답 · 실패가 생기면(지난 대화를 열 때도) 스크롤 영역을 맨 아래로 내린다.
  */
 export function ChatView({
+  top,
   state,
   input,
   onInput,
@@ -37,6 +41,8 @@ export function ChatView({
   onContinueInNew,
   onNewChat,
 }: {
+  /** 스크롤 영역 맨 위에 둘 것(버튼 줄) — 대화와 함께 스크롤된다 */
+  top?: ReactNode;
   state: AssistantChatState;
   input: string;
   onInput: (text: string) => void;
@@ -51,13 +57,14 @@ export function ChatView({
 }) {
   const { t, i18n } = useTranslation("assistant");
   const snackbar = useSnackbar();
-  const endRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const { turns, pending, failure, closed } = state;
 
-  // 새 답 · 진행 · 실패가 생기면 입력까지 보이게 본문을 끝으로 내린다
-  const marker = `${turns.length}:${pending ? (pending.step ?? "start") : ""}:${failure ? failure.code : ""}`;
+  // 새 질문 · 진행 · 답 · 실패가 생기면 스크롤 영역을 맨 아래로 — 지난 대화를 열면 턴이 들어오며 가장 최근 턴에서 시작한다
+  const marker = `${turns.length}:${pending ? `${pending.question}:${pending.step ?? "start"}` : ""}:${failure ? failure.code : ""}`;
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "nearest" });
+    const el = scrollRef.current;
+    el?.scrollTo({ top: el.scrollHeight });
   }, [marker]);
 
   const copy = async (text: string) => {
@@ -111,93 +118,106 @@ export function ChatView({
   })();
 
   return (
-    <div className="flex flex-col gap-x5" data-slot="assistant-chat">
-      {maskNote && (
-        <Callout tone="informative">{t("settings.maskNote")}</Callout>
-      )}
+    <div
+      className="flex min-h-0 flex-1 flex-col gap-x5"
+      data-slot="assistant-chat"
+    >
+      {/* 스크롤 영역 — 좌우 4(-mx-x1 px-x1)는 맨 왼쪽 버튼 · 칩의 초점 고리(바깥 2 + 굵기 2)가 스크롤 영역 가장자리에 잘리지 않게 둔 자리다.
+          본문 좌우 여백(패널 24 · 시트 거터)은 그대로이고 글 위치도 그대로다 */}
+      <div
+        ref={scrollRef}
+        className="-mx-x1 flex min-h-0 flex-1 flex-col gap-x5 overflow-y-auto overscroll-contain px-x1"
+        data-slot="assistant-chat-scroll"
+      >
+        {top}
+        {maskNote && (
+          <Callout tone="informative">{t("settings.maskNote")}</Callout>
+        )}
 
-      {empty && (
-        <div className="flex flex-col gap-x2 pt-x2">
-          <h3 className="m-0 text-t6 font-bold text-fg-neutral">
-            {t("chat.emptyTitle")}
-          </h3>
-          <p className="m-0 text-t4 text-fg-neutral-muted">
-            {t("chat.emptyDesc")}
-          </p>
-          {!closed && (
-            <div className="mt-x3 flex flex-wrap gap-x2">
-              {examples.map((e) => (
-                // 칸만 채운다 — 보내지 않는다(요금이 드는 일은 사람이 보내기를 누른다)
-                <Chip key={e} variant="solid" onClick={() => onInput(e)}>
-                  {e}
-                </Chip>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {turns.map((turn, i) => {
-        const muted = turn.outcome === "blocked" || turn.outcome === "refused";
-        const last = i === turns.length - 1 && !pending && !failure;
-        return (
-          <Fragment key={i}>
-            {i > 0 && <Divider />}
-            <div className="flex flex-col gap-x3" data-slot="assistant-turn">
-              <p className="m-0 text-t4 font-medium whitespace-pre-wrap text-fg-neutral [overflow-wrap:anywhere]">
-                {turn.question}
-              </p>
-              <AnswerText text={turn.answer} muted={muted} />
-              <AnswerSources sources={turn.sources} />
-              <div className="flex flex-wrap gap-x2">
-                <Button
-                  variant="ghost"
-                  size="small"
-                  onClick={() => void copy(turn.answer)}
-                >
-                  <Copy aria-hidden />
-                  {t("chat.copy")}
-                </Button>
-                {muted && last && !closed && (
-                  <Button
-                    variant="neutralWeak"
-                    size="small"
-                    onClick={onNewChat}
-                  >
-                    {t("chat.newChat")}
-                  </Button>
-                )}
-              </div>
-            </div>
-          </Fragment>
-        );
-      })}
-
-      {(pending || failure) && (
-        <>
-          {turns.length > 0 && <Divider />}
-          <div className="flex flex-col gap-x3" data-slot="assistant-turn">
-            <p className="m-0 text-t4 font-medium whitespace-pre-wrap text-fg-neutral [overflow-wrap:anywhere]">
-              {pending ? pending.question : failure?.question}
+        {empty && (
+          <div className="flex flex-col gap-x2 pt-x2">
+            <h3 className="m-0 text-t6 font-bold text-fg-neutral">
+              {t("chat.emptyTitle")}
+            </h3>
+            <p className="m-0 text-t4 text-fg-neutral-muted">
+              {t("chat.emptyDesc")}
             </p>
-            {pending && (
-              <div
-                className="flex items-center gap-x2 text-t3 text-fg-neutral-muted"
-                role="status"
-              >
-                <ProgressCircle
-                  size="24"
-                  aria-label={t(`progress.${pending.step ?? "think"}`)}
-                />
-                <span>{t(`progress.${pending.step ?? "think"}`)}</span>
+            {!closed && (
+              <div className="mt-x3 flex flex-wrap gap-x2">
+                {examples.map((e) => (
+                  // 칸만 채운다 — 보내지 않는다(요금이 드는 일은 사람이 보내기를 누른다)
+                  <Chip key={e} variant="solid" onClick={() => onInput(e)}>
+                    {e}
+                  </Chip>
+                ))}
               </div>
             )}
-            {failureBlock}
           </div>
-        </>
-      )}
+        )}
 
-      <div ref={endRef}>
+        {turns.map((turn, i) => {
+          const muted =
+            turn.outcome === "blocked" || turn.outcome === "refused";
+          const last = i === turns.length - 1 && !pending && !failure;
+          return (
+            <Fragment key={i}>
+              {i > 0 && <Divider />}
+              <div className="flex flex-col gap-x3" data-slot="assistant-turn">
+                <p className="m-0 text-t4 font-medium whitespace-pre-wrap text-fg-neutral [overflow-wrap:anywhere]">
+                  {turn.question}
+                </p>
+                <AnswerText text={turn.answer} muted={muted} />
+                <AnswerSources sources={turn.sources} />
+                <div className="flex flex-wrap gap-x2">
+                  <Button
+                    variant="ghost"
+                    size="small"
+                    onClick={() => void copy(turn.answer)}
+                  >
+                    <Copy aria-hidden />
+                    {t("chat.copy")}
+                  </Button>
+                  {muted && last && !closed && (
+                    <Button
+                      variant="neutralWeak"
+                      size="small"
+                      onClick={onNewChat}
+                    >
+                      {t("chat.newChat")}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </Fragment>
+          );
+        })}
+
+        {(pending || failure) && (
+          <>
+            {turns.length > 0 && <Divider />}
+            <div className="flex flex-col gap-x3" data-slot="assistant-turn">
+              <p className="m-0 text-t4 font-medium whitespace-pre-wrap text-fg-neutral [overflow-wrap:anywhere]">
+                {pending ? pending.question : failure?.question}
+              </p>
+              {pending && (
+                <div
+                  className="flex items-center gap-x2 text-t3 text-fg-neutral-muted"
+                  role="status"
+                >
+                  <ProgressCircle
+                    size="24"
+                    aria-label={t(`progress.${pending.step ?? "think"}`)}
+                  />
+                  <span>{t(`progress.${pending.step ?? "think"}`)}</span>
+                </div>
+              )}
+              {failureBlock}
+            </div>
+          </>
+        )}
+      </div>
+
+      <div className="shrink-0" data-slot="assistant-composer">
         {closed ? (
           <div className="flex flex-col items-start gap-x3">
             <p className="m-0 text-t4 text-fg-neutral-muted">
