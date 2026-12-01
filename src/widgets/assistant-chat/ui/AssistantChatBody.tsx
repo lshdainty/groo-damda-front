@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { KeyRound, MessageCircleOff } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -22,7 +22,7 @@ import {
   useUpdateAssistantSettings,
   type FailureAction,
 } from "@/features/assistant";
-import { ChatView, QUESTION_MAX } from "./ChatView";
+import { ChatView, QUESTION_MAX, type ChatFrame } from "./ChatView";
 import { HistoryView } from "./HistoryView";
 
 /*
@@ -42,11 +42,8 @@ export function AssistantChatBody({
   /** 768 미만 — 목록 줄 밀어 지우기 */
   mobile: boolean;
   onClose: () => void;
-  /**
-   * 본문 틀(패널 · 시트 Body) — edged 는 대화 화면이라는 표시. 그때 틀이 본문 좌우 여백에서 4 를 빼고, 대화 쪽이 안쪽에 4 를 둔다
-   * (DESIGN.md "스크롤 칸 가장자리" — AssistantChatSurface 머리 주석)
-   */
-  frame: (content: ReactNode, edged: boolean) => ReactNode;
+  /** 패널 · 시트 틀(Body · Footer) — 대화 화면만 바닥 칸에 입력 줄을 둔다(AssistantChatSurface 머리 주석) */
+  frame: ChatFrame;
 }) {
   const { t } = useTranslation("assistant");
   const { t: tc } = useTranslation("common");
@@ -186,7 +183,7 @@ export function AssistantChatBody({
   })();
 
   const conversation = chat.state.conversation;
-  // 맨 위 버튼 줄 — 대화가 보이면 ChatView 의 스크롤 영역 맨 위에 들어가 대화와 함께 스크롤된다
+  // 맨 위 버튼 줄 — 대화가 보이면 본문(스크롤 칸) 맨 위에 들어가 대화와 함께 스크롤된다
   const topBar = (
     <div className="flex flex-wrap gap-x2">
       <Button
@@ -218,73 +215,76 @@ export function AssistantChatBody({
       )}
     </div>
   );
-  const body =
-    gate ??
-    (view === "history" ? (
-      <HistoryView
-        mobile={mobile}
-        onOpen={(id) => {
-          setView("chat");
-          setInput("");
-          void chat.open(id);
-        }}
-        onNewChat={() => {
-          chat.newChat();
-          setView("chat");
-        }}
-        onDeleted={(id) => {
-          if (id == null || id === conversation) chat.newChat();
-        }}
-      />
-    ) : (
-      // 대화 — 패널 · 시트 본문을 채우는 세로 칸. 버튼 줄은 ChatView 의 스크롤 영역 맨 위로 들어가고 입력 줄은 바닥에 고정된다
-      // (2026-12-01 사용자 결정으로 바닥 고정). 불러오는 중 · 불러오기 실패에는 입력 줄이 없어 버튼 줄을 여기 둔다
-      <div className="flex min-h-0 flex-1 flex-col gap-x5">
-        {chat.state.loading ? (
-          // 본문 좌우 여백이 4 줄었으니(대화 화면) 안쪽에 4 를 되돌린다 — 자리는 그대로
-          <div className="flex flex-col gap-x5 px-x1">
-            {topBar}
-            <div className="flex justify-center py-x6">
-              <ProgressCircle size="24" aria-label={t("chat.loading")} />
-            </div>
+  // 문 · 목록 · 대화 불러오는 중 · 불러오기 실패에는 입력 줄이 없다 — 본문만(바닥 칸 없음). 대화는 ChatView 가 본문 · 바닥 칸을 짠다
+  const surface =
+    gate != null ? (
+      frame(gate)
+    ) : view === "history" ? (
+      frame(
+        <HistoryView
+          mobile={mobile}
+          onOpen={(id) => {
+            setView("chat");
+            setInput("");
+            void chat.open(id);
+          }}
+          onNewChat={() => {
+            chat.newChat();
+            setView("chat");
+          }}
+          onDeleted={(id) => {
+            if (id == null || id === conversation) chat.newChat();
+          }}
+        />,
+      )
+    ) : chat.state.loading ? (
+      frame(
+        <div className="flex flex-col gap-x5">
+          {topBar}
+          <div className="flex justify-center py-x6">
+            <ProgressCircle size="24" aria-label={t("chat.loading")} />
           </div>
-        ) : chat.state.loadError ? (
-          <div className="flex flex-col gap-x5 px-x1">
-            {topBar}
-            <ResultSection
-              kind="failure"
-              size="medium"
-              title={t("chat.loadError")}
-              primaryAction={{
-                label: t("chat.retryLoad"),
-                onClick: () => void chat.open(chat.state.loadError ?? ""),
-              }}
-            />
-          </div>
-        ) : (
-          <ChatView
-            top={topBar}
-            state={chat.state}
-            input={input}
-            onInput={(v) => setInput(v.slice(0, QUESTION_MAX))}
-            onSend={send}
-            busy={chat.busy}
-            maskNote={hidden.size > 0}
-            dailyLimit={s?.dailyCostLimit ?? "0.30"}
-            onAction={onAction}
-            onContinueInNew={chat.continueInNew}
-            onNewChat={() => {
-              chat.newChat();
-              setInput("");
+        </div>,
+      )
+    ) : chat.state.loadError ? (
+      frame(
+        <div className="flex flex-col gap-x5">
+          {topBar}
+          <ResultSection
+            kind="failure"
+            size="medium"
+            title={t("chat.loadError")}
+            primaryAction={{
+              label: t("chat.retryLoad"),
+              onClick: () => void chat.open(chat.state.loadError ?? ""),
             }}
           />
-        )}
-      </div>
-    ));
+        </div>,
+      )
+    ) : (
+      // 대화 — 버튼 줄은 본문(스크롤 칸) 맨 위로 들어가고 입력 줄은 바닥 칸에 고정된다(2026-12-01 사용자 결정으로 바닥 고정)
+      <ChatView
+        top={topBar}
+        state={chat.state}
+        input={input}
+        onInput={(v) => setInput(v.slice(0, QUESTION_MAX))}
+        onSend={send}
+        busy={chat.busy}
+        maskNote={hidden.size > 0}
+        dailyLimit={s?.dailyCostLimit ?? "0.30"}
+        onAction={onAction}
+        onContinueInNew={chat.continueInNew}
+        onNewChat={() => {
+          chat.newChat();
+          setInput("");
+        }}
+        frame={frame}
+      />
+    );
 
   return (
     <>
-      {frame(body, gate == null && view === "chat")}
+      {surface}
       {s && (
         <AssistantConsentDialog
           open={consent != null}

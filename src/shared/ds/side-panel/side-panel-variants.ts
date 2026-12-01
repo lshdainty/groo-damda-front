@@ -40,9 +40,12 @@ export const SIDE_PANEL_SIZE = {
 } as const;
 
 // 머리 — 위 24(+ 위 안전 영역) · 좌우 24 · 아래 16 · 최소 70 · 사이 6. 본문이 위로 스크롤되면 안쪽 아래 1px stroke-neutral-subtle(150ms) —
-// 본문이 흐림 마스크를 걸어도 선이 흐려지지 않게 머리에 그린다. --side-panel-divider 는 선 색의 이름표다(검사기가 색을 읽는다)
+// 본문이 흐림 마스크를 걸어도 선이 흐려지지 않게 머리에 그린다. --side-panel-divider 는 선 색의 이름표다(검사기가 색을 읽는다).
+// 머리 바로 아래(닫기 버튼 건너)가 끝 흐림 없는 본문이면 아래 12 · 최소 66 — 본문 위 안쪽 4 와 합쳐 16 · 70(side-panel.yaml, groo-design#276)
 export const SIDE_PANEL_HEADER = [
   "flex min-h-[calc(70px+env(safe-area-inset-top))] shrink-0 flex-col gap-x1_5 px-x6 pb-x4 pt-[calc(var(--spacing-x6)+env(safe-area-inset-top))]",
+  "[&:has(+[data-slot=side-panel-body]:not([data-scroll-fog]))]:pb-x3 [&:has(+[data-slot=side-panel-body]:not([data-scroll-fog]))]:min-h-[calc(66px+env(safe-area-inset-top))]",
+  "[&:has(~[data-slot=side-panel-close]+[data-slot=side-panel-body]:not([data-scroll-fog]))]:pb-x3 [&:has(~[data-slot=side-panel-close]+[data-slot=side-panel-body]:not([data-scroll-fog]))]:min-h-[calc(66px+env(safe-area-inset-top))]",
   "[--side-panel-divider:var(--color-stroke-neutral-subtle)]",
   "[transition:box-shadow_var(--motion-duration-color-transition)_var(--motion-ease-easing)]",
   "[&:has(~[data-slot=side-panel-body][data-scrolled])]:shadow-[inset_0_-1px_0_0_var(--side-panel-divider)]",
@@ -69,7 +72,13 @@ export const SIDE_PANEL_BODY = [
   "min-h-0 flex-1 overflow-y-auto overscroll-contain px-x6",
   "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-stroke-focus-ring",
 ].join(" ");
-export const SIDE_PANEL_BODY_PLAIN = "last:pb-x6";
+// 머리 바로 아래(닫기 버튼 건너)면 위 안쪽 4 — 머리 아래 12 와 합쳐 16. 첫 줄 컨트롤(36 이상)의 초점 고리가 스크롤 칸 안에 든다.
+// 스크롤 여유도 위 4 — 키보드로 옮긴 칸이 칸 위 끝에 붙지 않아 초점 고리가 잘리지 않는다
+export const SIDE_PANEL_BODY_PLAIN = [
+  "last:pb-x6",
+  "[[data-slot=side-panel-header]+&]:pt-x1 [[data-slot=side-panel-header]+&]:scroll-pt-x1",
+  "[[data-slot=side-panel-close]+&]:pt-x1 [[data-slot=side-panel-close]+&]:scroll-pt-x1",
+].join(" ");
 // 끝 흐림(scrollFog) — 본문 안 여백 위 20 · 아래 80(바닥이 있어도), 스크롤 여유도 위 20 · 아래 80
 export const SIDE_PANEL_BODY_FOG =
   "pt-[20px] pb-[80px] scroll-pt-[20px] scroll-pb-[80px]";

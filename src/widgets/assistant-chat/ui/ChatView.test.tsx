@@ -1,5 +1,6 @@
 // 대화 그리기 — 근거 줄(누를 수 없음 · 비면 없음) · 흐린 글과 [새 대화] · 답 글의 HTML 은 글자로 · 금액 가리기 안내 · 코드별 Callout ·
-// 닫힌 대화의 [이 주제로 새 대화] · 예시 칩은 칸만 채운다 · 입력 줄은 스크롤 영역 밖 바닥(2026-12-01 사용자 결정).
+// 닫힌 대화의 [이 주제로 새 대화] · 예시 칩은 칸만 채운다 · 대화는 틀의 본문, 입력 줄은 틀의 바닥 칸(2026-12-01 사용자 결정).
+// 실제 패널 · 시트 틀(Body · Footer)에 담긴 모양은 chat-frame.test.tsx 가 본다.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { I18nextProvider } from "react-i18next";
@@ -7,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SnackbarProvider } from "@/shared/ds/snackbar";
 import { i18n } from "@/shared/i18n/config";
 import { EMPTY_CHAT, type AssistantChatState } from "@/features/assistant";
-import { ChatView } from "./ChatView";
+import { ChatView, type ChatFrame } from "./ChatView";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -25,6 +26,20 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
 });
+
+// 틀 — 본문(스크롤 칸)과 바닥 칸만 그린다
+const frame: ChatFrame = (content, footer, bodyRef) => (
+  <>
+    <div data-testid="frame-body" ref={bodyRef}>
+      {content}
+    </div>
+    {footer && <div data-testid="frame-footer">{footer}</div>}
+  </>
+);
+const frameBody = () =>
+  container.querySelector<HTMLElement>("[data-testid=frame-body]")!;
+const frameFooter = () =>
+  container.querySelector<HTMLElement>("[data-testid=frame-footer]")!;
 
 const handlers = () => ({
   onInput: vi.fn(),
@@ -49,6 +64,7 @@ function render(
             busy={false}
             maskNote={false}
             dailyLimit="0.30"
+            frame={frame}
             {...h}
             {...extra}
           />
@@ -205,7 +221,7 @@ describe("ChatView", () => {
     expect(h.onSend).toHaveBeenCalledTimes(1);
   });
 
-  it("입력 줄은 스크롤 영역의 형제(바닥 고정) — overflow-y 는 스크롤 영역만, 버튼 줄은 스크롤 영역 맨 위", () => {
+  it("대화는 틀의 본문(스크롤 칸), 입력 줄은 틀의 바닥 칸 — 버튼 줄은 본문 맨 위, 스크롤 · 음수 여백은 두지 않는다", () => {
     render(
       {
         turns: [
@@ -215,57 +231,46 @@ describe("ChatView", () => {
       { top: <div data-testid="top-bar">버튼 줄</div> },
     );
     const chat = container.querySelector("[data-slot=assistant-chat]")!;
-    const scroll = chat.querySelector("[data-slot=assistant-chat-scroll]")!;
-    const composer = chat.querySelector("[data-slot=assistant-composer]")!;
-    // 둘 다 대화 칸의 바로 아래 자식 — 입력 줄은 스크롤 영역 안에 있지 않다
-    expect(scroll.parentElement).toBe(chat);
-    expect(composer.parentElement).toBe(chat);
-    expect(scroll.contains(composer)).toBe(false);
+    const composer = container.querySelector("[data-slot=assistant-composer]")!;
+    expect(chat.parentElement).toBe(frameBody());
+    expect(composer.parentElement).toBe(frameFooter());
+    expect(frameBody().contains(composer)).toBe(false);
     expect(composer.querySelector("textarea")).not.toBeNull();
-    expect(scroll.querySelector("textarea")).toBeNull();
-    // 스크롤은 위 영역만 — 대화 칸 · 입력 줄은 스크롤하지 않고, 스크롤 영역은 남은 높이를 채우며 줄어들 수 있다
-    expect(scroll.className).toMatch(/(^|\s)overflow-y-auto(\s|$)/);
-    expect(scroll.className).toMatch(/(^|\s)flex-1(\s|$)/);
-    expect(scroll.className).toMatch(/(^|\s)min-h-0(\s|$)/);
-    // 맨 아래 칩 · 버튼의 누르는 영역(44, 보이는 36 에서 아래로 4)이 넘침이 되지 않게 아래 4 를 두고,
-    // 입력 줄과의 사이는 16 + 4 = 20 그대로
-    expect(scroll.className).toMatch(/(^|\s)pb-x1(\s|$)/);
-    // "스크롤 칸 가장자리"(DESIGN.md) — 좌우는 칸 안쪽 4, 음수 여백 없음. 입력 줄도 같은 4 로 왼쪽 선을 맞춘다
-    expect(scroll.className).toMatch(/(^|\s)px-x1(\s|$)/);
-    expect(composer.className).toMatch(/(^|\s)px-x1(\s|$)/);
-    for (const el of [chat, scroll, composer])
+    expect(frameBody().querySelector("textarea")).toBeNull();
+    // 스크롤 칸은 틀의 본문(부품 Body) — 대화 · 입력 줄은 스크롤하지 않는다. 옛 안쪽 스크롤 칸은 없다
+    expect(
+      container.querySelector("[data-slot=assistant-chat-scroll]"),
+    ).toBeNull();
+    for (const el of [chat, composer]) {
+      expect(el.className).not.toContain("overflow-y");
       expect(el.className).not.toMatch(/(^|\s)-m[xytblr]?-/);
-    expect(chat.className).toMatch(/(^|\s)gap-x4(\s|$)/);
-    expect(chat.className).not.toContain("overflow-y");
-    expect(composer.className).not.toContain("overflow-y");
-    expect(composer.className).toMatch(/(^|\s)shrink-0(\s|$)/);
-    // 버튼 줄 · 턴은 스크롤 영역 안, 버튼 줄이 맨 위
-    expect(scroll.firstElementChild?.getAttribute("data-testid")).toBe(
-      "top-bar",
-    );
-    expect(scroll.querySelector("[data-slot=assistant-turn]")).not.toBeNull();
+      // 좌우 · 위 초점 고리 자리는 부품 본문 · 바닥 칸의 여백이 갖는다 — 화면이 따로 두지 않는다
+      expect(el.className).not.toMatch(/(^|\s)p[xyt]?-x1(\s|$)/);
+    }
+    // 입력 줄은 바닥 칸의 폭을 다 쓴다(Bottom Sheet 바닥은 ResponsivePair · Side Panel 바닥은 오른쪽 정렬)
+    expect(composer.className).toMatch(/(^|\s)w-full(\s|$)/);
+    // 턴 사이 · 버튼 줄 아래 20
+    expect(chat.className).toMatch(/(^|\s)gap-x5(\s|$)/);
+    expect(chat.firstElementChild?.getAttribute("data-testid")).toBe("top-bar");
+    expect(chat.querySelector("[data-slot=assistant-turn]")).not.toBeNull();
   });
 
-  it("닫힌 대화의 안내 + [이 주제로 새 대화]도 스크롤 영역 밖 바닥 자리", () => {
+  it("닫힌 대화의 안내 + [이 주제로 새 대화]도 바닥 칸", () => {
     render({
       closed: true,
       turns: [{ question: "q", answer: "a", outcome: "answered", sources: [] }],
     });
-    const scroll = container.querySelector(
-      "[data-slot=assistant-chat-scroll]",
-    )!;
     const composer = container.querySelector("[data-slot=assistant-composer]")!;
-    expect(scroll.contains(composer)).toBe(false);
+    expect(composer.parentElement).toBe(frameFooter());
+    expect(frameBody().contains(composer)).toBe(false);
     expect(composer.textContent).toContain("이 주제로 새 대화");
   });
 
-  it("새 질문 · 진행 · 답 · 실패가 오면 스크롤 영역을 맨 아래로 내린다", () => {
+  it("새 질문 · 진행 · 답 · 실패가 오면 본문(스크롤 칸)을 맨 아래로 내린다", () => {
     const spy = vi.spyOn(Element.prototype, "scrollTo");
     try {
       render({});
-      const scroll = container.querySelector<HTMLElement>(
-        "[data-slot=assistant-chat-scroll]",
-      )!;
+      const scroll = frameBody();
       Object.defineProperty(scroll, "scrollHeight", {
         configurable: true,
         value: 1234,

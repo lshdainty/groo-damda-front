@@ -711,3 +711,90 @@ describe("닫히는 동안 — 첫 탭은 한 번, 닫은 자리의 따닥만 �
     expect(document.body.style.pointerEvents).toBe("none");
   });
 });
+
+// 머리 아래 16 나누기(groo-design#276) — 머리 바로 아래(머리 동작 · 닫기 버튼 건너)가 끝 흐림 없는 본문이면 머리 12 + 본문 위 안쪽 4.
+// 조건은 선택자(:has · 형제)라 jsdom 이 계산된 스타일을 주지 않는다 — 클래스의 선택자 변형이 이 DOM 에 맞는지를 matches 로 본다
+// (`[&:has(+X)]:pb-x3` 의 & 를 그 요소로 바꿔 element.matches)
+function applies(el: Element, utility: string) {
+  const sels = el.className
+    .split(/\s+/)
+    .filter((c) => c.startsWith("[") && c.endsWith(`]:${utility}`))
+    .map((c) => c.slice(1, -(utility.length + 2)));
+  el.setAttribute("data-probe", "");
+  try {
+    return sels.some((s) => el.matches(s.replace(/&/g, "[data-probe]")));
+  } finally {
+    el.removeAttribute("data-probe");
+  }
+}
+
+describe("머리 아래 16 나누기(머리 12 + 본문 위 안쪽 4)", () => {
+  function Split({
+    scrollFog,
+    showCloseButton,
+    headerAction,
+    between,
+  }: {
+    scrollFog?: boolean;
+    showCloseButton?: boolean;
+    headerAction?: boolean;
+    between?: boolean;
+  }) {
+    return (
+      <BottomSheet open onOpenChange={() => {}}>
+        <BottomSheetContent
+          title="기간"
+          showCloseButton={showCloseButton}
+          headerAction={
+            headerAction ? <Button aria-label="더보기">⋮</Button> : undefined
+          }
+        >
+          {between && <div data-testid="between">사이 칸</div>}
+          <BottomSheetBody scrollFog={scrollFog}>
+            <Button>첫 줄</Button>
+          </BottomSheetBody>
+          <BottomSheetFooter>
+            <Button>적용</Button>
+          </BottomSheetFooter>
+        </BottomSheetContent>
+      </BottomSheet>
+    );
+  }
+  const header = () =>
+    document.querySelector<HTMLElement>("[data-slot=bottom-sheet-header]")!;
+  const body = () =>
+    document.querySelector<HTMLElement>("[data-slot=bottom-sheet-body]")!;
+
+  it.each([
+    ["닫기 버튼 건너", {}],
+    ["닫기 버튼 없이 바로", { showCloseButton: false }],
+    ["머리 동작 · 닫기 버튼 건너", { headerAction: true }],
+    ["머리 동작만 건너", { headerAction: true, showCloseButton: false }],
+  ])(
+    "머리 바로 아래 끝 흐림 없는 본문(%s) — 머리 아래 12 · 본문 위 4 · 스크롤 여유 위 4",
+    async (_, props) => {
+      render(<Split {...props} />);
+      await tick();
+      expect(header().className).toMatch(/(^|\s)pb-x4(\s|$)/);
+      expect(applies(header(), "pb-x3")).toBe(true);
+      expect(applies(body(), "pt-x1")).toBe(true);
+      expect(applies(body(), "scroll-pt-x1")).toBe(true);
+    },
+  );
+
+  it("끝 흐림 본문은 나누지 않는다 — 머리 아래 16 그대로 · 본문 위 20", async () => {
+    render(<Split scrollFog />);
+    await tick();
+    expect(applies(header(), "pb-x3")).toBe(false);
+    expect(applies(body(), "pt-x1")).toBe(false);
+    expect(body().className).toContain("pt-[20px]");
+  });
+
+  it("머리와 본문 사이에 다른 칸이 있으면 나누지 않는다", async () => {
+    render(<Split between />);
+    await tick();
+    expect(applies(header(), "pb-x3")).toBe(false);
+    expect(applies(body(), "pt-x1")).toBe(false);
+    expect(applies(body(), "scroll-pt-x1")).toBe(false);
+  });
+});

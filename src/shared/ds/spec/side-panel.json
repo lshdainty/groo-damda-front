@@ -3,7 +3,7 @@
   "source": "specs/components/side-panel.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "896443aab36f"
+    "sha256": "9cf4d11e9d13"
   },
   "slots": {
     "overlay": "딤 — 패널 뒤 화면 전체. 입력 폼이 아니면 누르면 닫힌다",
@@ -55,8 +55,8 @@
         "header": {
           "paddingTop": 24,
           "paddingX": 24,
-          "paddingBottom": 16,
-          "minHeight": 70,
+          "paddingBottom": 12,
+          "minHeight": 66,
           "gap": 6
         },
         "title": {
@@ -110,6 +110,7 @@
           "transitionEasing": "cubic-bezier(0.35, 0, 0.35, 1)"
         },
         "body": {
+          "paddingTop": 4,
           "paddingX": 24,
           "paddingBottom": 24,
           "overflowY": "auto"
@@ -215,6 +216,10 @@
         "scrollFog": "on"
       },
       "enabled": {
+        "header": {
+          "paddingBottom": 16,
+          "minHeight": 70
+        },
         "fog": {
           "mask": "linear-gradient(#00000000 0%, #00000003 8%, #00000005 16%, #0000000d 22%, #00000014 29%, #00000021 35%, #0000002e 41%, #00000040 47%, #00000052 53%, #00000066 59%, #0000007a 65%, #00000094 71%, #000000ab 78%, #000000c7 84%, #000000e3 92%, #000000ff 100%)",
           "size": "위 20px · 아래 80px"
@@ -322,8 +327,15 @@
       "rule": 0,
       "state": "enabled",
       "slot": "header",
+      "prop": "paddingBottom",
+      "note": "머리 아래 16 = 머리 12 + 본문 위 안쪽 4 — 첫 줄 초점 고리가 스크롤 칸에 잘리지 않게(DESIGN.md 스크롤 칸 가장자리). 머리 바로 아래가 끝 흐림 없는 본문이 아니면 16"
+    },
+    {
+      "rule": 0,
+      "state": "enabled",
+      "slot": "header",
       "prop": "minHeight",
-      "note": "제목 한 줄 + 위아래 — 닫기 버튼 상자가 들어간다. 최소값이라 제목 · 설명이 커지면 따라 늘어난다"
+      "note": "제목 한 줄 + 위아래 — 닫기 버튼 상자가 들어간다. 본문 위 안쪽 4 와 합쳐 70(머리 아래를 나누지 않으면 70). 최소값이라 제목 · 설명이 커지면 따라 늘어난다"
     },
     {
       "rule": 0,
@@ -359,6 +371,13 @@
       "slot": "divider",
       "prop": "background",
       "note": "머리 아래 — 본문이 위 끝에서 떨어지면 나타난다. 불투명 색"
+    },
+    {
+      "rule": 0,
+      "state": "enabled",
+      "slot": "body",
+      "prop": "paddingTop",
+      "note": "머리 바로 아래일 때 — 머리 아래 12 와 합쳐 16. 첫 줄이 높이 36 이상 컨트롤이면 초점 고리(바깥 4)가 이 안에 든다. 스크롤되면 머리 아래 선과 내용 경계는 머리 글 끝에서 12. 스크롤 여유도 위 4"
     },
     {
       "rule": 0,
@@ -436,6 +455,20 @@
       "slot": "body",
       "prop": "paddingX",
       "note": "주 메뉴 — Side Navigation 의 항목(좌우 8)이 들어와 아이콘이 제목과 같은 24 에서 선다"
+    },
+    {
+      "rule": 6,
+      "state": "enabled",
+      "slot": "header",
+      "prop": "paddingBottom",
+      "note": "머리 아래 16 을 나누지 않는다 — 본문 위 20 이 이미 초점 고리 자리다"
+    },
+    {
+      "rule": 6,
+      "state": "enabled",
+      "slot": "header",
+      "prop": "minHeight",
+      "note": "제목 한 줄 + 위아래 — 닫기 버튼 상자가 들어간다"
     },
     {
       "rule": 6,
