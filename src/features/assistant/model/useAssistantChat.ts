@@ -14,7 +14,11 @@ import {
   streamAsk,
   type AssistantStep,
 } from "../lib/chat-stream";
-import { CLOSED_CODES, REQUEUE_CODES } from "../lib/chat-failure";
+import {
+  CLOSED_CODES,
+  REQUEUE_CODES,
+  STATUS_STALE_CODES,
+} from "../lib/chat-failure";
 
 /*
  * 담다 챗봇 대화 하나 — 앱 `AssistantChatController` 와 같은 동작.
@@ -165,6 +169,8 @@ export function useAssistantChat({
         requeueRef.current?.(q, code);
         return;
       }
+      // 하루 상한 거절 — 상태를 다시 받아 안내 문장의 상한을 서버 값으로(질문은 다시 보내지 않는다)
+      if (STATUS_STALE_CODES.has(code)) invalidateFor(queryClient, "assistant");
       setState((s) => ({
         ...s,
         pending: null,
