@@ -119,14 +119,19 @@ export function ChatView({
 
   return (
     <div
-      className="flex min-h-0 flex-1 flex-col gap-x5"
+      className="flex min-h-0 flex-1 flex-col gap-x4"
       data-slot="assistant-chat"
     >
-      {/* 스크롤 영역 — 좌우 4(-mx-x1 px-x1)는 맨 왼쪽 버튼 · 칩의 초점 고리(바깥 2 + 굵기 2)가 스크롤 영역 가장자리에 잘리지 않게 둔 자리다.
-          본문 좌우 여백(패널 24 · 시트 거터)은 그대로이고 글 위치도 그대로다 */}
+      {/* 스크롤 영역
+          - 좌우 4(-mx-x1 px-x1): 맨 왼쪽 버튼 · 칩의 초점 고리(바깥 2 + 굵기 2)가 스크롤 영역 가장자리에 잘리지 않게 둔 자리.
+            본문 좌우 여백(패널 24 · 시트 거터)은 그대로이고 글 위치도 그대로다.
+          - 아래 4(pb-x1): 맨 아래 칩 · 버튼(보이는 높이 36)의 누르는 영역 ::before(min-h 44, 가운데 정렬)가 아래로 4 삐져나와
+            스크롤 넘침이 되던 자리다 — 그 4 가 없으면 시트처럼 높이가 내용에 맞춰지는 곳에서 내용이 다 들어가도
+            scrollHeight = clientHeight + 4 라 스크롤바가 서고, 맨 아래로 내리면 위 버튼 줄이 4 잘렸다.
+            그 4 만큼 입력 줄과의 사이를 gap-x5(20) → gap-x4(16)로 줄여, 보이는 간격은 20 그대로다 */}
       <div
         ref={scrollRef}
-        className="-mx-x1 flex min-h-0 flex-1 flex-col gap-x5 overflow-y-auto overscroll-contain px-x1"
+        className="-mx-x1 flex min-h-0 flex-1 flex-col gap-x5 overflow-y-auto overscroll-contain px-x1 pb-x1"
         data-slot="assistant-chat-scroll"
       >
         {top}
