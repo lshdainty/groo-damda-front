@@ -123,15 +123,18 @@ export function ChatView({
       data-slot="assistant-chat"
     >
       {/* 스크롤 영역
-          - 좌우 4(-mx-x1 px-x1): 맨 왼쪽 버튼 · 칩의 초점 고리(바깥 2 + 굵기 2)가 스크롤 영역 가장자리에 잘리지 않게 둔 자리.
-            본문 좌우 여백(패널 24 · 시트 거터)은 그대로이고 글 위치도 그대로다.
+          DESIGN.md › 터치 영역 › "스크롤 칸 가장자리"(groo-design#275) — 칸 안쪽에 여백을 두고 칸 바깥 간격에서 같은 만큼 뺀다.
+          - 좌우 4(px-x1): 맨 왼쪽 버튼 · 칩의 초점 고리(바깥 2 + 굵기 2)가 잘리지 않게 둔 자리. 바깥 간격인 본문 좌우 여백에서
+            4 를 뺀다(AssistantChatSurface) — 글 위치는 그대로(여백 24).
           - 아래 4(pb-x1): 맨 아래 칩 · 버튼(보이는 높이 36)의 누르는 영역 ::before(min-h 44, 가운데 정렬)가 아래로 4 삐져나와
             스크롤 넘침이 되던 자리다 — 그 4 가 없으면 시트처럼 높이가 내용에 맞춰지는 곳에서 내용이 다 들어가도
             scrollHeight = clientHeight + 4 라 스크롤바가 서고, 맨 아래로 내리면 위 버튼 줄이 4 잘렸다.
-            그 4 만큼 입력 줄과의 사이를 gap-x5(20) → gap-x4(16)로 줄여, 보이는 간격은 20 그대로다 */}
+            그 4 만큼 입력 줄과의 사이를 gap-x5(20) → gap-x4(16)로 줄여, 보이는 간격은 20 그대로다.
+          - 위 4 는 아직 두지 않았다 — 칸 바깥 간격(머리 아래 16)이 패널 · 시트 머리 안(부품 내부)에 있어, 부르는 쪽에서 뺄
+            공개된 길(className · prop)이 없다. 위쪽으로 나간 누르는 영역은 스크롤 넘침을 만들지 않는다(초점 고리 윗변만 잘린다) */}
       <div
         ref={scrollRef}
-        className="-mx-x1 flex min-h-0 flex-1 flex-col gap-x5 overflow-y-auto overscroll-contain px-x1 pb-x1"
+        className="flex min-h-0 flex-1 flex-col gap-x5 overflow-y-auto overscroll-contain px-x1 pb-x1"
         data-slot="assistant-chat-scroll"
       >
         {top}
@@ -222,7 +225,8 @@ export function ChatView({
         )}
       </div>
 
-      <div className="shrink-0" data-slot="assistant-composer">
+      {/* 입력 줄 — 본문 좌우 여백이 4 줄었으니 같은 4 를 두어 왼쪽 선이 스크롤 칸 안의 글과 같다 */}
+      <div className="shrink-0 px-x1" data-slot="assistant-composer">
         {closed ? (
           <div className="flex flex-col items-start gap-x3">
             <p className="m-0 text-t4 text-fg-neutral-muted">
