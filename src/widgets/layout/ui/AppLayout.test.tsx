@@ -78,6 +78,12 @@ vi.mock("@/widgets/calendar/ui/CalendarEventFormHost", () => ({
 }));
 vi.mock("@/features/hide-amounts", () => ({ useHideCardsSync: () => {} }));
 vi.mock("@/features/notification", () => ({ useNotificationSSE: () => {} }));
+// 담다 챗봇 — 셸이 상태를 받는 자리(서버 · QueryClient)는 이 시험의 몫이 아니다. 여는 길과 표면은 그대로 통과시킨다
+vi.mock("@/widgets/assistant-chat", () => ({
+  AssistantChatProvider: ({ children }: { children: React.ReactNode }) =>
+    children,
+  AssistantChatHost: () => null,
+}));
 
 const titleFocus = vi.hoisted(() => ({
   calls: 0,

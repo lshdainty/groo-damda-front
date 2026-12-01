@@ -1,0 +1,215 @@
+import { useState } from "react";
+import { MessagesSquare, Trash2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { Button } from "@/shared/ds/button";
+import { List, ListButtonItem, ListItem } from "@/shared/ds/list";
+import { ResultSection } from "@/shared/ds/result-section";
+import { Skeleton } from "@/shared/ds/skeleton";
+import { SwipeActions } from "@/shared/ds/swipe-actions";
+import { useSnackbar } from "@/shared/ds/snackbar";
+import { useConfirmFail } from "@/shared/lib/confirm-fail";
+import {
+  formatDateLong,
+  formatMonthDay,
+  parseServerUtc,
+  todayLocalKey,
+} from "@/shared/lib/date";
+import { AlertConfirm } from "@/shared/ui/groo/alert-confirm";
+import {
+  useAssistantHistory,
+  useDeleteAllAssistantConversations,
+  useDeleteAssistantConversation,
+  type AssistantConversationSummary,
+} from "@/features/assistant";
+
+/** 마지막 시각 — 오늘이면 "오늘", 올해면 "11월 28일", 다른 해면 표준 날짜. 서버는 오프셋 없는 [UTC] */
+function lastTurnText(
+  iso: string,
+  today: string,
+  todayLabel: string,
+  now = new Date(),
+): string {
+  const d = parseServerUtc(iso);
+  if (!d) return "";
+  const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  if (key === today) return todayLabel;
+  return d.getFullYear() === now.getFullYear()
+    ? formatMonthDay(d)
+    : formatDateLong(d);
+}
+
+/**
+ * 대화 목록 — 최근 순. 줄은 제목 · 마지막 시각 · 턴 수 · 닫힘(보기만), 누르면 그 대화가 열린다(← · ⋮ 없음).
+ * 지우기는 확인 뒤에만(되살릴 수 없다) — 768 미만은 줄을 밀어 지우기, 그 위는 대화 안의 [이 대화 지우기].
+ * 맨 위 버튼 줄은 [새 대화] · [전부 지우기].
+ */
+export function HistoryView({
+  mobile,
+  onOpen,
+  onNewChat,
+  onDeleted,
+}: {
+  /** 768 미만 — 줄 밀어 지우기 */
+  mobile: boolean;
+  onOpen: (id: string) => void;
+  onNewChat: () => void;
+  /** 지운 대화 — 지금 연 대화면 새 대화로 */
+  onDeleted: (id: string | null) => void;
+}) {
+  const { t } = useTranslation("assistant");
+  const { t: tDs } = useTranslation("ds");
+  const snackbar = useSnackbar();
+  const confirmFail = useConfirmFail();
+  const history = useAssistantHistory();
+  const del = useDeleteAssistantConversation();
+  const delAll = useDeleteAllAssistantConversations();
+  const [ask, setAsk] = useState<
+    null | { kind: "one"; item: AssistantConversationSummary } | { kind: "all" }
+  >(null);
+
+  const items = history.data?.pages.flatMap((p) => p.items) ?? [];
+  const today = todayLocalKey();
+
+  const detailOf = (c: AssistantConversationSummary) =>
+    [
+      lastTurnText(c.lastTurnAt, today, t("history.today")),
+      t("history.turns", { count: c.turnCount }),
+      c.closed ? t("history.closed") : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
+  const body = (() => {
+    if (history.isPending)
+      return (
+        <List aria-busy="true" aria-hidden>
+          {[0, 1, 2, 3].map((i) => (
+            <ListItem
+              key={i}
+              className="[&_[data-slot=list-content]]:px-0"
+              title={<Skeleton text="t5" className="w-[200px] max-w-full" />}
+              detail={<Skeleton text="t3" className="w-[120px] max-w-full" />}
+            />
+          ))}
+        </List>
+      );
+    if (history.isError && items.length === 0)
+      return (
+        <ResultSection
+          kind="failure"
+          size="medium"
+          title={t("history.loadError")}
+          primaryAction={{
+            label: tDs("common.retry"),
+            onClick: () => void history.refetch(),
+            loading: history.isFetching,
+          }}
+        />
+      );
+    if (items.length === 0)
+      return (
+        <ResultSection
+          size="medium"
+          icon={<MessagesSquare />}
+          title={t("history.empty")}
+        />
+      );
+    return (
+      <>
+        <List aria-label={t("chat.history")}>
+          {items.map((c) => (
+            <SwipeActions
+              key={c.id}
+              enabled={mobile}
+              rowLabel={c.title}
+              actions={[
+                {
+                  label: t("history.delete"),
+                  icon: <Trash2 />,
+                  kind: "destructive",
+                  onSelect: () => setAsk({ kind: "one", item: c }),
+                },
+              ]}
+            >
+              <ListButtonItem
+                className="[&_[data-slot=list-content]]:px-0"
+                title={c.title}
+                detail={detailOf(c)}
+                onClick={() => onOpen(c.id)}
+              />
+            </SwipeActions>
+          ))}
+        </List>
+        {history.hasNextPage && (
+          <Button
+            variant="neutralWeak"
+            size="small"
+            loading={history.isFetchingNextPage}
+            onClick={() => void history.fetchNextPage()}
+          >
+            {t("history.more")}
+          </Button>
+        )}
+      </>
+    );
+  })();
+
+  return (
+    <div className="flex flex-col gap-x5" data-slot="assistant-history">
+      <div className="flex flex-wrap gap-x2">
+        <Button variant="neutralWeak" size="small" onClick={onNewChat}>
+          {t("chat.newChat")}
+        </Button>
+        {items.length > 0 && (
+          <Button
+            variant="ghost"
+            ghostColor="critical"
+            size="small"
+            onClick={() => setAsk({ kind: "all" })}
+          >
+            {t("history.deleteAll")}
+          </Button>
+        )}
+      </div>
+      {body}
+      <p className="m-0 text-t3 text-fg-neutral-subtle">
+        {t("history.retention")}
+      </p>
+      {ask && (
+        <AlertConfirm
+          title={
+            ask.kind === "all"
+              ? t("history.deleteAllTitle")
+              : t("history.deleteTitle")
+          }
+          message={t("history.deleteDesc")}
+          confirmLabel={t("history.delete")}
+          cancelLabel={t("history.cancel")}
+          onConfirm={async () => {
+            if (ask.kind === "all") {
+              await delAll.mutateAsync();
+              onDeleted(null);
+              snackbar.show({ message: t("history.deletedAll") });
+            } else {
+              await del.mutateAsync(ask.item.id);
+              onDeleted(ask.item.id);
+              snackbar.show({ message: t("history.deleted") });
+            }
+          }}
+          onError={(error) => {
+            const target = ask;
+            confirmFail({
+              message: t("history.deleteFailed"),
+              error,
+              retry: () =>
+                target.kind === "all"
+                  ? delAll.mutateAsync()
+                  : del.mutateAsync(target.item.id),
+            });
+          }}
+          onClose={() => setAsk(null)}
+        />
+      )}
+    </div>
+  );
+}

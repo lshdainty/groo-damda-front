@@ -168,6 +168,10 @@ export const INVALIDATION_MAP = {
    * 응답이 새 상태 전체라 부르는 쪽이 `setQueryData` 로 바로 넣고, 이 이름으로 한 번 더 받는다.
    */
   assistant: [assistantKeys.all],
+  /**
+   * 담다 챗봇 대화 목록이 바뀐다 — 답이 와 턴이 늘었다 · 하나 지우기 · 전부 지우기. 상태(켜기 · 키)는 그대로다.
+   */
+  "assistant-history": [assistantKeys.conversations()],
   /** 프로그램용 API 토큰이 바뀐다 — 발급·폐기. 목록 하나만 늙는다. */
   "api-token": [subscriptionKeys.apiTokens()],
 } as const satisfies Record<string, readonly QueryKey[]>;
