@@ -26,7 +26,16 @@ export const FIELD_STICKY = "sticky top-0 z-1 px-global-gutter";
 export const FIELD_SURFACE = {
   sheet: "bg-bg-layer-floating",
   inline: "bg-bg-layer-default",
+  // 바깥 칸은 묶음 안 검색칸을 두지 않는다(화면의 Input) — 쓰면 시트 · 팝오버와 같은 면
+  anchored: "bg-bg-layer-floating",
 } as const;
+
+// 바깥 칸(anchored)의 표면 — Popover 를 칸 아래 8 · 칸 왼쪽 끝에, 폭은 칸 폭(Popover 의 320 ~ 480 안). 목록은 위아래 8 안에서 스크롤
+export const ANCHORED_SURFACE = "w-(--radix-popover-trigger-width)";
+export const ANCHORED_BODY =
+  "min-h-0 flex-1 overflow-y-auto overscroll-contain py-x2";
+// 바깥 칸 줄의 앞 아이콘 — List 줄의 앞 아이콘 22(searchable-list.yaml#placement prefix.size)
+export const ANCHORED_PREFIX_ICON = "[&>svg]:size-[22px]";
 
 // 누르는 순간 기준 길이 max(높이, 폭 ÷ 4, 24) 를 --press-basis 로 — 줄은 폭 ÷ 4 가 커서 세로로는 2px 보다 덜 준다(List 와 같다)
 export function measurePress(el: HTMLElement) {

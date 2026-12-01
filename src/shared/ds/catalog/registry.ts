@@ -176,6 +176,7 @@ const FAMILIES: DsFamily[] = [
       { name: "Top Navigation", spec: "top-navigation" },
       { name: "Bottom Navigation", spec: "bottom-navigation" },
       { name: "Side Navigation", spec: "side-navigation" },
+      { name: "Side Panel", spec: "side-panel" },
       { name: "Floating Action Button", spec: "floating-action-button" },
     ],
   },

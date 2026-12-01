@@ -35,7 +35,7 @@ const COPY = {
 
 const ignore = () => {};
 
-/** 카탈로그(/dev/ds) — 톤 × 상호작용(보이기 · 전체 누르기 · 닫기), 전체 누르기의 상태 */
+/** 카탈로그(/dev/ds) — 톤 × 상호작용(보이기 · 본문 아래 버튼 줄 · 전체 누르기 · 닫기), 전체 누르기의 상태 */
 export const CalloutDemo = () => (
   <div className="flex flex-col gap-x8">
     <DemoBlock title="톤 — 보이기(display) · 제목 · 링크(보조 내용으로 갈 때만)">
@@ -53,6 +53,30 @@ export const CalloutDemo = () => (
               }
             >
               {COPY[tone].body}
+            </Callout>
+          </Specimen>
+        </DemoRow>
+      ))}
+    </DemoBlock>
+
+    <DemoBlock title="본문 아래 버튼 줄 — 되돌릴 수 있는 할 일이 있는 안내에만(display). 본문 ↔ 버튼 8 · 버튼 사이 8 · neutralOutline small">
+      {TONES.map((tone) => (
+        <DemoRow key={tone} label={tone}>
+          <Specimen spec="callout" combo={{ tone, interaction: "display" }}>
+            <Callout
+              tone={tone}
+              actions={
+                tone === "critical"
+                  ? [
+                      { label: "다시 받기", onClick: ignore },
+                      { label: "닫기", onClick: ignore },
+                    ]
+                  : [{ label: "환불 취소", onClick: ignore }]
+              }
+            >
+              {tone === "critical"
+                ? "내역을 받지 못했어요. 다시 받으면 이어서 가져와요."
+                : "이 거래를 환불로 표시했어요. 잘못 눌렀다면 되돌릴 수 있어요."}
             </Callout>
           </Specimen>
         </DemoRow>

@@ -3,11 +3,12 @@
   "source": "specs/components/searchable-list.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "d7063d55db82"
+    "sha256": "896443aab36f"
   },
   "slots": {
     "root": "묶음 — 위 검색칸 + 아래 결과. 검색 시트 · 팝오버 안 또는 화면 · 단계 안",
-    "field": "검색칸 — Input 밑줄형 · 앞 돋보기 · 지우기, 이름 \"검색\"",
+    "field": "검색칸 — Input 밑줄형 · 앞 돋보기 · 지우기, 이름 \"검색\". 바깥 칸(anchored)은 화면에 이미 있는 Input",
+    "surface": "바깥 칸의 표면 — 칸에 붙은 Popover(anchored 만)",
     "results": "결과 목록 — listbox. 줄은 List 의 누르는 줄",
     "groupHeader": "분류 머리 — List Header mediumWeak(\"시중은행\" · \"증권사\")",
     "option": "결과 줄 — List 줄. 초점은 받지 않습니다",
@@ -21,7 +22,7 @@
   },
   "axes": {
     "size": ["large", "medium"],
-    "placement": ["sheet", "inline"],
+    "placement": ["sheet", "inline", "anchored"],
     "prefix": ["none", "logo", "cardArt", "avatar"],
     "selected": ["other", "current"],
     "selectionMark": ["on", "off"]
@@ -156,6 +157,48 @@
       "enabled": {
         "option": {
           "press": "라디오만 바뀐다"
+        }
+      }
+    },
+    {
+      "when": {
+        "placement": "anchored"
+      },
+      "enabled": {
+        "field": {
+          "variant": "화면의 Input",
+          "minHeight": 40,
+          "marginX": 0,
+          "position": "화면 자리",
+          "focus": "칸에 그대로"
+        },
+        "surface": {
+          "open": "칸에 글자가 있을 때",
+          "placement": "칸 아래 · 칸 왼쪽 끝",
+          "offset": 8,
+          "width": "칸 폭",
+          "radius": 20,
+          "background": {
+            "light": "#FFFFFF",
+            "dark": "#2D3346"
+          },
+          "shadow": {
+            "light": "0 8px 24px -4px rgba(15, 18, 28, 0.10), 0 2px 6px -2px rgba(15, 18, 28, 0.05)",
+            "dark": "0 8px 24px -4px rgba(0, 0, 0, 0.50), 0 2px 6px -2px rgba(0, 0, 0, 0.25), inset 0 1px 0 0 rgba(255, 255, 255, 0.08)"
+          },
+          "paddingY": 8
+        },
+        "results": {
+          "pointerLeave": "키보드 강조로 되돌린다"
+        },
+        "highlight": {
+          "initial": "첫 줄"
+        },
+        "option": {
+          "press": "동작을 하고 닫는다"
+        },
+        "prefix": {
+          "size": 22
         }
       }
     },
@@ -413,40 +456,131 @@
     {
       "rule": 4,
       "state": "enabled",
+      "slot": "field",
+      "prop": "variant",
+      "note": "묶음 안 밑줄 칸을 두지 않고 화면에 이미 있는 Input 을 씁니다 — 담다 머리 검색칸(상자형 medium, input.yaml). 보이는 이름 · placeholder 는 그 화면의 것 그대로입니다"
+    },
+    {
+      "rule": 4,
+      "state": "enabled",
+      "slot": "field",
+      "prop": "minHeight",
+      "note": "상자형 medium(input.yaml) — 화면의 칸 그대로"
+    },
+    {
+      "rule": 4,
+      "state": "enabled",
+      "slot": "field",
+      "prop": "marginX",
+      "note": "화면의 칸 그대로 — 묶음이 여백을 주지 않습니다"
+    },
+    {
+      "rule": 4,
+      "state": "enabled",
+      "slot": "field",
+      "prop": "position",
+      "note": "칸은 화면(머리)에 있고, 목록만 칸에 붙은 Popover 로 뜹니다"
+    },
+    {
+      "rule": 4,
+      "state": "enabled",
+      "slot": "field",
+      "prop": "focus",
+      "note": "Popover 가 열려도 · 닫혀도 초점을 옮기지 않습니다(onOpenAutoFocus 를 막고 PopoverAnchor 로 칸에 붙입니다) — focusSearchableList 로 넘기지 않습니다"
+    },
+    {
+      "rule": 4,
+      "state": "enabled",
+      "slot": "surface",
+      "prop": "open",
+      "note": "칸에 글자(공백이 아닌)가 있으면 열리고, 칸이 비면 닫힙니다. Esc · 바깥 누르기 · 줄 고르기도 닫습니다 — Esc 는 글자 · 초점을 칸에 남깁니다. 칸을 누르는 것은 바깥이 아닙니다"
+    },
+    {
+      "rule": 4,
+      "state": "enabled",
+      "slot": "surface",
+      "prop": "placement",
+      "note": "칸과 8 떨어져 아래에, 칸 왼쪽 끝에 맞춥니다. 모자라면 위로 · 옆으로 밉니다(popover.yaml)"
+    },
+    {
+      "rule": 4,
+      "state": "enabled",
+      "slot": "surface",
+      "prop": "width",
+      "note": "칸 폭과 같습니다 — 최소 320 · 최대 480(popover.yaml)"
+    },
+    {
+      "rule": 4,
+      "state": "enabled",
+      "slot": "surface",
+      "prop": "paddingY",
+      "note": "목록 위아래 8 — 머리 · 바닥 · 닫기 없이 목록만 둡니다. 줄은 좌우 24 그대로"
+    },
+    {
+      "rule": 4,
+      "state": "enabled",
+      "slot": "results",
+      "prop": "pointerLeave",
+      "note": "이 자리는 강조를 지우지 않습니다 — 마우스로 짚었다가 포인터가 목록을 떠나면 키보드로 짚었던 줄(없으면 첫 줄)로 돌아갑니다"
+    },
+    {
+      "rule": 4,
+      "state": "enabled",
+      "slot": "highlight",
+      "prop": "initial",
+      "note": "이 자리는 강조가 비지 않습니다 — 열면 첫 줄이 짚여 있고, 칠 때마다 첫 줄로 돌아갑니다. 그래서 Enter 는 늘 짚은 줄(기본 첫 줄)을 실행합니다"
+    },
+    {
+      "rule": 4,
+      "state": "enabled",
+      "slot": "option",
+      "prop": "press",
+      "note": "값을 고르는 것이 아니라 그 줄의 동작(\"'{검색어}' 거래 찾기\" · \"담다 챗봇에 묻기\")을 실행하고 닫습니다 — 라디오 없음(selectionMark off) · 분류 머리 없음"
+    },
+    {
+      "rule": 4,
+      "state": "enabled",
+      "slot": "prefix",
+      "prop": "size",
+      "note": "앞 아이콘 — List 줄의 앞 아이콘(list.yaml). 제목 16 / 22 · 설명 13 / 18 은 다른 줄과 같습니다"
+    },
+    {
+      "rule": 5,
+      "state": "enabled",
       "slot": "prefix",
       "prop": "size",
       "note": "Logo Tile 40 · 모서리 12 · 기관 색 + 첫 글자(logo-tile.yaml) — 이름 옆이라 장식"
     },
     {
-      "rule": 5,
+      "rule": 6,
       "state": "enabled",
       "slot": "prefix",
       "prop": "width",
       "note": "카드 그림 — Image Frame 카드 비율(1.586) · 폭 56 이라 모서리 8. 그림이 없으면 카드 면(card-art.yaml)입니다"
     },
     {
-      "rule": 6,
+      "rule": 7,
       "state": "enabled",
       "slot": "prefix",
       "prop": "size",
       "note": "제목 한 줄 36 · 제목 + 설명 42(Avatar)"
     },
     {
-      "rule": 7,
+      "rule": 8,
       "state": "enabled",
       "slot": "radio",
       "prop": "display",
       "note": "Radio 켬 모양 — 바탕 bg-neutral-inverted + 가운데 점(radio-group.yaml). 줄 바탕은 그대로 — 고른 줄을 칠하지 않습니다"
     },
     {
-      "rule": 8,
+      "rule": 9,
       "state": "enabled",
       "slot": "radio",
       "prop": "display",
       "note": "누르면 바로 더하고 닫는 목록 — 채워질 일이 없는 동그라미를 두지 않습니다. 줄 높이(최소 48) · 좌우 24 · 제목 오른쪽 10 은 그대로입니다"
     },
     {
-      "rule": 8,
+      "rule": 9,
       "state": "enabled",
       "slot": "option",
       "prop": "press",

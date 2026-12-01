@@ -15,15 +15,24 @@
 //     줄은 앞 붙이개와 글 사이 12 만 갖는다. 견본의 자리표시는 스펙 크기로 그려 눈으로 줄 높이(64 · 76 · 66)를 본다.
 //   status.size · skeleton.size — Result Section · 스켈레톤 줄(문장 · 개수). 줄 높이 · 개수는 테스트가 본다.
 //   root.position 은 "sticky" 인 검색칸(field.position)에서 잰다.
+// 바깥 칸(anchored) — 견본의 첫 요소는 칸과 표면을 담은 무대다(묶음은 display: contents). 표면은 무대 안에 띄운다(container).
+//   root.gap 은 묶음이 자리를 차지하지 않아 재지 않는다(surface 가 있는 조합에서 건너뛴다).
+//   field.variant · field.position · field.focus — 문장. 칸은 화면의 Input(상자형 medium)이고, 초점이 칸에 남는 것은 테스트가 본다.
+//   field.marginX 는 묶음 안 검색칸(searchable-list-field)이 없어 재지 않는다 — 칸은 화면의 것 그대로다.
+//   surface.open · placement · width · offset — 열림 · 자리 · 폭은 Radix 가 잰 자리(문장 · 위치)다. 칸 폭을 따르는 것(320 ~ 480 안)과
+//     칸 아래 8 은 searchable-list.test.tsx(클래스 · sideOffset)와 브라우저 확인이 본다.
+//   surface.shadow — 그림자 목록의 글 모양이 계산된 값과 달라 비교하지 않는다(Popover 와 같다).
+//   results.pointerLeave · highlight.initial · option.press — 동작(문장)이다. 테스트가 본다.
 const INPUT = "[data-slot=text-input]";
 const FIELD = "[data-slot=searchable-list-field]";
 const OPTION = "[data-slot=searchable-list-item]";
 const CONTENT = "[data-slot=searchable-list-item-content]";
 const TITLE = "[data-slot=searchable-list-item-title]";
 const DETAIL = "[data-slot=searchable-list-item-detail]";
+const SURFACE = "[data-slot=searchable-list-popover]";
 
 export default {
-  "root.gap": ["root", "px", "row-gap"],
+  "root.gap": ["root", "px", "row-gap", { skipIf: "surface.offset" }],
   "field.height": [INPUT, "px", "height"],
   "field.marginX": [FIELD, "px", "padding-left"],
   "field.position": [FIELD, "exact", "position"],
@@ -36,4 +45,17 @@ export default {
   "detail.typography": [DETAIL, "typography"],
   "detail.foreground": [DETAIL, "color", "color"],
   "radio.size": ["[data-slot=searchable-list-item-radio]", "px", "width"],
+  // 바깥 칸의 표면 · 앞 아이콘 — 그 표면이 있는 견본에서만 잡힌다
+  "surface.radius": [SURFACE, "px", "border-top-left-radius"],
+  "surface.background": [SURFACE, "color", "background-color"],
+  "surface.paddingY": [
+    "[data-slot=searchable-list-popover-body]",
+    "px",
+    "padding-top",
+  ],
+  "prefix.size": [
+    `${SURFACE} [data-slot=searchable-list-item-prefix] > svg`,
+    "px",
+    "width",
+  ],
 };
