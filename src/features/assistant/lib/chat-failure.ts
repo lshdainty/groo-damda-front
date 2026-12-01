@@ -27,6 +27,15 @@ export const REQUEUE_CODES: ReadonlySet<string> = new Set([
   "key_missing",
 ]);
 
+/**
+ * 하루 상한 거절 — 거절은 거절로 남기고(다시 묻지 않는다) 챗봇 상태만 다시 받는다. 안내 문장의 상한 금액이 캐시가 아니라
+ * 서버 값이 되게(설정을 다른 기기 · 탭에서 바꿨을 수 있다). 앱 `assistant_chat` 과 같은 방식이다
+ */
+export const STATUS_STALE_CODES: ReadonlySet<string> = new Set([
+  "daily_cost",
+  "daily_calls",
+]);
+
 /** 닫힌 대화 — `conversation_full` 은 지금 길로는 오지 않지만(백엔드가 ASSIST_013 으로 바꾼다) 오면 같게 다룬다 */
 export const CLOSED_CODES: ReadonlySet<string> = new Set([
   "ASSIST_013",

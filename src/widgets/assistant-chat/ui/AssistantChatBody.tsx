@@ -180,6 +180,38 @@ export function AssistantChatBody({
   })();
 
   const conversation = chat.state.conversation;
+  // 맨 위 버튼 줄 — 대화가 보이면 ChatView 의 스크롤 영역 맨 위에 들어가 대화와 함께 스크롤된다
+  const topBar = (
+    <div className="flex flex-wrap gap-x2">
+      <Button
+        variant="neutralWeak"
+        size="small"
+        onClick={() => setView("history")}
+      >
+        {t("chat.history")}
+      </Button>
+      <Button
+        variant="neutralWeak"
+        size="small"
+        onClick={() => {
+          chat.newChat();
+          setInput("");
+        }}
+      >
+        {t("chat.newChat")}
+      </Button>
+      {conversation && (
+        <Button
+          variant="ghost"
+          ghostColor="critical"
+          size="small"
+          onClick={() => setAskDelete(conversation)}
+        >
+          {t("chat.deleteThis")}
+        </Button>
+      )}
+    </div>
+  );
   const body =
     gate ??
     (view === "history" ? (
@@ -199,52 +231,32 @@ export function AssistantChatBody({
         }}
       />
     ) : (
-      <div className="flex flex-col gap-x5">
-        <div className="flex flex-wrap gap-x2">
-          <Button
-            variant="neutralWeak"
-            size="small"
-            onClick={() => setView("history")}
-          >
-            {t("chat.history")}
-          </Button>
-          <Button
-            variant="neutralWeak"
-            size="small"
-            onClick={() => {
-              chat.newChat();
-              setInput("");
-            }}
-          >
-            {t("chat.newChat")}
-          </Button>
-          {conversation && (
-            <Button
-              variant="ghost"
-              ghostColor="critical"
-              size="small"
-              onClick={() => setAskDelete(conversation)}
-            >
-              {t("chat.deleteThis")}
-            </Button>
-          )}
-        </div>
+      // 대화 — 패널 · 시트 본문을 채우는 세로 칸. 버튼 줄은 ChatView 의 스크롤 영역 맨 위로 들어가고 입력 줄은 바닥에 고정된다
+      // (2026-12-01 사용자 결정으로 바닥 고정). 불러오는 중 · 불러오기 실패에는 입력 줄이 없어 버튼 줄을 여기 둔다
+      <div className="flex min-h-0 flex-1 flex-col gap-x5">
         {chat.state.loading ? (
-          <div className="flex justify-center py-x6">
-            <ProgressCircle size="24" aria-label={t("chat.loading")} />
-          </div>
+          <>
+            {topBar}
+            <div className="flex justify-center py-x6">
+              <ProgressCircle size="24" aria-label={t("chat.loading")} />
+            </div>
+          </>
         ) : chat.state.loadError ? (
-          <ResultSection
-            kind="failure"
-            size="medium"
-            title={t("chat.loadError")}
-            primaryAction={{
-              label: t("chat.retryLoad"),
-              onClick: () => void chat.open(chat.state.loadError ?? ""),
-            }}
-          />
+          <>
+            {topBar}
+            <ResultSection
+              kind="failure"
+              size="medium"
+              title={t("chat.loadError")}
+              primaryAction={{
+                label: t("chat.retryLoad"),
+                onClick: () => void chat.open(chat.state.loadError ?? ""),
+              }}
+            />
+          </>
         ) : (
           <ChatView
+            top={topBar}
             state={chat.state}
             input={input}
             onInput={(v) => setInput(v.slice(0, QUESTION_MAX))}

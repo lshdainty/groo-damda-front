@@ -1,11 +1,15 @@
 // 대화 하나의 흐름 — 이어 묻기의 대화 표시 · 닫힌 대화의 새 대화 · 묻기 전 거절의 되돌림 · 자동 재시도 없음 · Accept-Language ·
-// 답이 오면 목록 무효화. 가짜 fetch 로만 돈다(모델을 부르지 않는다).
+// 답이 오면 목록 무효화 · 하루 상한 거절이면 상태를 다시 받아 안내 금액이 서버 값. 가짜 fetch 로만 돈다(모델을 부르지 않는다).
 import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nextProvider } from "react-i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { assistantKeys } from "@/shared/config/queryKeys";
 import { i18n } from "@/shared/i18n/config";
+import { assistantApi, type AssistantStatus } from "../api/assistantApi";
+import { failureView } from "../lib/chat-failure";
+import { useAssistantStatus } from "./useAssistant";
 import { useAssistantChat } from "./useAssistantChat";
 
 declare global {
@@ -207,4 +211,83 @@ describe("useAssistantChat", () => {
     expect(signal?.aborted).toBe(true);
     root = createRoot(container);
   });
+
+  it.each(["daily_cost", "daily_calls"])(
+    "하루 상한 거절(%s) — 다시 묻지 않고 상태만 다시 받는다 · daily_cost 안내 금액은 새 상한",
+    async (code) => {
+      const status = (limit: string): AssistantStatus => ({
+        available: true,
+        enabled: true,
+        consentAt: null,
+        consentRequired: false,
+        dailyCostLimit: limit,
+        dailyCostCustom: true,
+        dailyCostMax: "5.00",
+        keyRegistered: true,
+        keyRegisteredAt: null,
+      });
+      // 캐시에는 옛 상한 $0.30, 서버는 그 사이 $0.01 로 바뀌었다
+      client.setQueryData(assistantKeys.status(), status("0.30"));
+      const getStatus = vi
+        .spyOn(assistantApi, "getStatus")
+        .mockResolvedValue(status("0.01"));
+      const invalidate = vi.spyOn(client, "invalidateQueries");
+      const fetchSpy = vi.fn(() =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify({ success: false, code, message: "서버 글" }),
+            { status: 429, headers: { "Content-Type": "application/json" } },
+          ),
+        ),
+      );
+      // 화면과 같은 짝 — 상태의 상한을 실패 분류에 넘겨 문장을 만든다
+      function Screen() {
+        const c = useAssistantChat({
+          fetchImpl: fetchSpy as unknown as typeof fetch,
+          onRequeue,
+        });
+        const s = useAssistantStatus();
+        useEffect(() => {
+          expose(c);
+        });
+        if (!c.state.failure) return null;
+        const view = failureView(c.state.failure.code, {
+          dailyLimit: s.data?.dailyCostLimit,
+          resetTime: "09:00",
+        });
+        return <p>{i18n.t(view.key, { ns: "assistant", ...view.values })}</p>;
+      }
+      try {
+        act(() =>
+          root.render(
+            <QueryClientProvider client={client}>
+              <I18nextProvider i18n={i18n}>
+                <Screen />
+              </I18nextProvider>
+            </QueryClientProvider>,
+          ),
+        );
+        await act(() => chat.ask("식비?"));
+        await act(async () => {
+          await new Promise((r) => setTimeout(r, 0));
+        });
+        expect(invalidate).toHaveBeenCalledWith({
+          queryKey: assistantKeys.all,
+        });
+        expect(getStatus).toHaveBeenCalled();
+        const sentence = container.textContent ?? "";
+        if (code === "daily_cost") {
+          // 금액이 든 문장은 daily_cost 뿐이다 — daily_calls 는 횟수 · 시각만
+          expect(sentence).toContain("$0.01");
+          expect(sentence).not.toContain("$0.30");
+        } else expect(sentence).toContain("횟수");
+        // 거절은 거절로 남는다 — 다시 보내지도, 입력 칸으로 되돌리지도 않는다
+        expect(chat.state.failure).toEqual({ question: "식비?", code });
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
+        expect(onRequeue).not.toHaveBeenCalled();
+      } finally {
+        getStatus.mockRestore();
+      }
+    },
+  );
 });

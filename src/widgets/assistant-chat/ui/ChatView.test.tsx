@@ -1,5 +1,5 @@
 // 대화 그리기 — 근거 줄(누를 수 없음 · 비면 없음) · 흐린 글과 [새 대화] · 답 글의 HTML 은 글자로 · 금액 가리기 안내 · 코드별 Callout ·
-// 닫힌 대화의 [이 주제로 새 대화] · 예시 칩은 칸만 채운다.
+// 닫힌 대화의 [이 주제로 새 대화] · 예시 칩은 칸만 채운다 · 입력 줄은 스크롤 영역 밖 바닥(2026-12-01 사용자 결정).
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { I18nextProvider } from "react-i18next";
@@ -203,5 +203,124 @@ describe("ChatView", () => {
       );
     });
     expect(h.onSend).toHaveBeenCalledTimes(1);
+  });
+
+  it("입력 줄은 스크롤 영역의 형제(바닥 고정) — overflow-y 는 스크롤 영역만, 버튼 줄은 스크롤 영역 맨 위", () => {
+    render(
+      {
+        turns: [
+          { question: "q", answer: "a", outcome: "answered", sources: [] },
+        ],
+      },
+      { top: <div data-testid="top-bar">버튼 줄</div> },
+    );
+    const chat = container.querySelector("[data-slot=assistant-chat]")!;
+    const scroll = chat.querySelector("[data-slot=assistant-chat-scroll]")!;
+    const composer = chat.querySelector("[data-slot=assistant-composer]")!;
+    // 둘 다 대화 칸의 바로 아래 자식 — 입력 줄은 스크롤 영역 안에 있지 않다
+    expect(scroll.parentElement).toBe(chat);
+    expect(composer.parentElement).toBe(chat);
+    expect(scroll.contains(composer)).toBe(false);
+    expect(composer.querySelector("textarea")).not.toBeNull();
+    expect(scroll.querySelector("textarea")).toBeNull();
+    // 스크롤은 위 영역만 — 대화 칸 · 입력 줄은 스크롤하지 않고, 스크롤 영역은 남은 높이를 채우며 줄어들 수 있다
+    expect(scroll.className).toMatch(/(^|\s)overflow-y-auto(\s|$)/);
+    expect(scroll.className).toMatch(/(^|\s)flex-1(\s|$)/);
+    expect(scroll.className).toMatch(/(^|\s)min-h-0(\s|$)/);
+    expect(chat.className).not.toContain("overflow-y");
+    expect(composer.className).not.toContain("overflow-y");
+    expect(composer.className).toMatch(/(^|\s)shrink-0(\s|$)/);
+    // 버튼 줄 · 턴은 스크롤 영역 안, 버튼 줄이 맨 위
+    expect(scroll.firstElementChild?.getAttribute("data-testid")).toBe(
+      "top-bar",
+    );
+    expect(scroll.querySelector("[data-slot=assistant-turn]")).not.toBeNull();
+  });
+
+  it("닫힌 대화의 안내 + [이 주제로 새 대화]도 스크롤 영역 밖 바닥 자리", () => {
+    render({
+      closed: true,
+      turns: [{ question: "q", answer: "a", outcome: "answered", sources: [] }],
+    });
+    const scroll = container.querySelector(
+      "[data-slot=assistant-chat-scroll]",
+    )!;
+    const composer = container.querySelector("[data-slot=assistant-composer]")!;
+    expect(scroll.contains(composer)).toBe(false);
+    expect(composer.textContent).toContain("이 주제로 새 대화");
+  });
+
+  it("새 질문 · 진행 · 답 · 실패가 오면 스크롤 영역을 맨 아래로 내린다", () => {
+    const spy = vi.spyOn(Element.prototype, "scrollTo");
+    try {
+      render({});
+      const scroll = container.querySelector<HTMLElement>(
+        "[data-slot=assistant-chat-scroll]",
+      )!;
+      Object.defineProperty(scroll, "scrollHeight", {
+        configurable: true,
+        value: 1234,
+      });
+      const toBottom = () =>
+        spy.mock.contexts.filter((c, i) => {
+          const arg = spy.mock.calls[i]?.[0] as ScrollToOptions | undefined;
+          return c === scroll && arg?.top === 1234;
+        }).length;
+
+      // 새 질문 — 진행 시작
+      spy.mockClear();
+      render({ pending: { question: "식비?", step: null } });
+      expect(toBottom()).toBe(1);
+      // 진행 단계가 바뀜
+      spy.mockClear();
+      render({ pending: { question: "식비?", step: "my_data" } });
+      expect(toBottom()).toBe(1);
+      // 답이 옴
+      spy.mockClear();
+      render({
+        turns: [
+          {
+            question: "식비?",
+            answer: "3만 원",
+            outcome: "answered",
+            sources: [],
+          },
+        ],
+      });
+      expect(toBottom()).toBe(1);
+      // 다음 질문이 실패
+      spy.mockClear();
+      render({
+        turns: [
+          {
+            question: "식비?",
+            answer: "3만 원",
+            outcome: "answered",
+            sources: [],
+          },
+        ],
+        failure: { question: "또?", code: "timeout" },
+      });
+      expect(toBottom()).toBe(1);
+      // 같은 상태로 다시 그려도(입력만 바뀜) 내리지 않는다 — 읽던 자리를 빼앗지 않는다
+      spy.mockClear();
+      render(
+        {
+          turns: [
+            {
+              question: "식비?",
+              answer: "3만 원",
+              outcome: "answered",
+              sources: [],
+            },
+          ],
+          failure: { question: "또?", code: "timeout" },
+        },
+        { input: "다음" },
+      );
+      expect(toBottom()).toBe(0);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
