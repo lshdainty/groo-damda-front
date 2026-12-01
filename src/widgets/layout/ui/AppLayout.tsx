@@ -22,6 +22,10 @@ import { useWideSurface } from "@/shared/ds/overlay";
 import { isFixedBulkPath } from "@/shared/lib/groo/fixed-bulk-path";
 import { SwipeActionsProvider } from "@/shared/ds/swipe-actions";
 import { AddTxSheet } from "@/widgets/add-tx";
+import {
+  AssistantChatHost,
+  AssistantChatProvider,
+} from "@/widgets/assistant-chat";
 import { CalendarEventFormHost } from "@/widgets/calendar/ui/CalendarEventFormHost";
 import { useHideCardsSync } from "@/features/hide-amounts";
 import { useNotificationSSE } from "@/features/notification";
@@ -163,81 +167,90 @@ const Shell = () => {
 
   return (
     <TooltipProvider>
-      <div
-        className={
-          mobile ? cn("m-app", pageShell && "m-app--page") : "flex h-svh"
-        }
-        data-screen-label={mobile ? "Mobile" : undefined}
-      >
-        <SkipLink />
-        {!mobile && <DesktopSidebar />}
+      {/* 담다 챗봇 — 여는 길(머리 검색칸 · 거래 검색 맨 위 줄 · 전체 탭 줄)이 같은 함수로 연다 */}
+      <AssistantChatProvider>
         <div
           className={
-            mobile
-              ? "contents"
-              : "flex min-w-0 flex-1 flex-col overflow-hidden bg-bg-layer-basement"
+            mobile ? cn("m-app", pageShell && "m-app--page") : "flex h-svh"
           }
+          data-screen-label={mobile ? "Mobile" : undefined}
         >
-          {!mobile && <DesktopHeader onOpenAdd={() => setAddOpen(true)} />}
-          {/* 머리 · 가계부 탭은 main 밖이다(banner) — 문서가 스크롤하고 둘은 맨 위에 sticky 로 붙는다(데스크톱은 본문 상자만 스크롤) */}
-          {pageShell && <MobileHeader />}
-          {money && <MoneyTabs />}
-          {/* 데스크톱: relative — 본문 안의 absolute 요소(sr-only 등)가 기댈 자리를 여기로 잡는다. 없으면 위에 positioned 조상이 없는
+          <SkipLink />
+          {!mobile && <DesktopSidebar />}
+          <div
+            className={
+              mobile
+                ? "contents"
+                : "flex min-w-0 flex-1 flex-col overflow-hidden bg-bg-layer-basement"
+            }
+          >
+            {!mobile && <DesktopHeader onOpenAdd={() => setAddOpen(true)} />}
+            {/* 머리 · 가계부 탭은 main 밖이다(banner) — 문서가 스크롤하고 둘은 맨 위에 sticky 로 붙는다(데스크톱은 본문 상자만 스크롤) */}
+            {pageShell && <MobileHeader />}
+            {money && <MoneyTabs />}
+            {/* 데스크톱: relative — 본문 안의 absolute 요소(sr-only 등)가 기댈 자리를 여기로 잡는다. 없으면 위에 positioned 조상이 없는
               요소는 문서 첫 상자에 기대 본문 스크롤 높이만큼 문서를 늘려 창 스크롤이 하나 더 생긴다(카드 혜택 쪽 넘김의 sr-only).
               폰 페이지: 아래 여백은 떠 있는 탭 바가 마지막 줄을 덮지 않게 한다(바가 줄어도 그대로).
               풀스크린도 띠 화면이다 — 바닥은 basement, 머리 바로 아래 흰 띠는 본문이 직접 칠한다(I-01 결정 4B · I-05 74 · I-wrap-b1 ε M1) */}
-          <main
-            id="main"
-            tabIndex={-1}
-            className={
-              !mobile
-                ? "relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col bg-bg-layer-basement outline-none"
-                : fullscreen
-                  ? "m-body m-fullscreen flex flex-col bg-bg-layer-basement outline-none"
-                  : cn(
-                      "m-body flex flex-col outline-none",
-                      floor === "white"
-                        ? "bg-bg-layer-default"
-                        : "bg-bg-layer-basement",
-                    )
-            }
-            data-floor={pageShell ? floor : undefined}
-            style={
-              pageShell ? { paddingBottom: BOTTOM_NAVIGATION_INSET } : undefined
-            }
-          >
-            {/* 스와이프 그룹은 셸에 하나 — "한 번에 한 행" 과 "스크롤하면 닫힘" 을 여기가 맡는다(데스크톱은 행의 enabled 가 통과).
-                화면마다 두면 리스트를 새로 붙일 때 빠뜨려 여러 행이 열린 채 남는다. */}
-            <SwipeActionsProvider closeKey={location.pathname}>
-              {/* 폰 페이지의 띠 화면 — 머리 바로 아래 화면 폭 흰 띠(모서리 · 테두리 · 그림자 없음), 시작 틈 없음(I-05 74).
-                  그 밖에서는 상자를 만들지 않는다(contents) — 페이지는 main 의 flex 자식 그대로다 */}
-              <div
-                className={
-                  pageShell
-                    ? cn(
-                        "flex flex-1 flex-col",
-                        floor === "strip" && "bg-bg-layer-default",
+            <main
+              id="main"
+              tabIndex={-1}
+              className={
+                !mobile
+                  ? "relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col bg-bg-layer-basement outline-none"
+                  : fullscreen
+                    ? "m-body m-fullscreen flex flex-col bg-bg-layer-basement outline-none"
+                    : cn(
+                        "m-body flex flex-col outline-none",
+                        floor === "white"
+                          ? "bg-bg-layer-default"
+                          : "bg-bg-layer-basement",
                       )
-                    : "contents"
-                }
-              >
-                <Outlet context={{ onAddTx: () => setAddOpen(true), mobile }} />
-              </div>
-            </SwipeActionsProvider>
-          </main>
+              }
+              data-floor={pageShell ? floor : undefined}
+              style={
+                pageShell
+                  ? { paddingBottom: BOTTOM_NAVIGATION_INSET }
+                  : undefined
+              }
+            >
+              {/* 스와이프 그룹은 셸에 하나 — "한 번에 한 행" 과 "스크롤하면 닫힘" 을 여기가 맡는다(데스크톱은 행의 enabled 가 통과).
+                화면마다 두면 리스트를 새로 붙일 때 빠뜨려 여러 행이 열린 채 남는다. */}
+              <SwipeActionsProvider closeKey={location.pathname}>
+                {/* 폰 페이지의 띠 화면 — 머리 바로 아래 화면 폭 흰 띠(모서리 · 테두리 · 그림자 없음), 시작 틈 없음(I-05 74).
+                  그 밖에서는 상자를 만들지 않는다(contents) — 페이지는 main 의 flex 자식 그대로다 */}
+                <div
+                  className={
+                    pageShell
+                      ? cn(
+                          "flex flex-1 flex-col",
+                          floor === "strip" && "bg-bg-layer-default",
+                        )
+                      : "contents"
+                  }
+                >
+                  <Outlet
+                    context={{ onAddTx: () => setAddOpen(true), mobile }}
+                  />
+                </div>
+                {/* 담다 챗봇 표면(Side Panel · Bottom Sheet) — 목록 줄 밀기가 이 그룹을 쓴다 */}
+                <AssistantChatHost />
+              </SwipeActionsProvider>
+            </main>
+          </div>
+          {pageShell && <TabMemory />}
+          {pageShell && (
+            <AppTabBar onAdd={handleAdd} addLabel={t(fab.labelKey)} />
+          )}
         </div>
-        {pageShell && <TabMemory />}
-        {pageShell && (
-          <AppTabBar onAdd={handleAdd} addLabel={t(fab.labelKey)} />
+        {/* 셸이 여는 시트 — 자리가 폭과 상관없이 같아 넘나들어도 쓰던 값 · 단계가 남는다(1280 미만은 시트, 이상은 대화상자) */}
+        {addOpen && (
+          <AddTxSheet mobile={mobile} onClose={() => setAddOpen(false)} />
         )}
-      </div>
-      {/* 셸이 여는 시트 — 자리가 폭과 상관없이 같아 넘나들어도 쓰던 값 · 단계가 남는다(1280 미만은 시트, 이상은 대화상자) */}
-      {addOpen && (
-        <AddTxSheet mobile={mobile} onClose={() => setAddOpen(false)} />
-      )}
-      {calendarAddOpen && (
-        <CalendarEventAddForm onClose={() => setCalendarAddOpen(false)} />
-      )}
+        {calendarAddOpen && (
+          <CalendarEventAddForm onClose={() => setCalendarAddOpen(false)} />
+        )}
+      </AssistantChatProvider>
     </TooltipProvider>
   );
 };

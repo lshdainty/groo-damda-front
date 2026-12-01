@@ -1,10 +1,10 @@
 import { loadFailed } from "@/shared/api";
 import { useEffect, useMemo, useState } from "react";
-import { Receipt, Search } from "lucide-react";
+import { ChevronRight, MessageCircle, Receipt, Search } from "lucide-react";
 import { useOutletContext } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ChipRadio, ChipRadioGroup } from "@/shared/ds/chip";
-import { List, ListItem } from "@/shared/ds/list";
+import { List, ListButtonItem, ListItem } from "@/shared/ds/list";
 import { ResultSection } from "@/shared/ds/result-section";
 import { ScrollAutoHide } from "@/shared/ds/scroll-auto-hide";
 import { Skeleton } from "@/shared/ds/skeleton";
@@ -27,6 +27,7 @@ import {
 } from "@/entities/expense";
 import { useSearchExpenses } from "@/features/expense/model/useExpenses";
 import { TxDetailDialog } from "@/widgets/expense-detail/ui/TxDetailDialog";
+import { useAssistantChatLauncher } from "@/widgets/assistant-chat/model/launcher";
 import {
   AdvancedFilter,
   isIdle,
@@ -62,6 +63,12 @@ export function SearchPage() {
   // 실패는 이 자리 Result Section 이 말한다 — 서버 원문 토스트는 끈다
   const query = useSearchExpenses(toSearchParams(debounced), { silent: true });
   const [detail, setDetail] = useState<Expense | null>(null);
+  // 담다 챗봇 줄(13-④-b) — 768 이상에서 챗봇을 쓸 수 있고 검색어가 있으면 결과 맨 위에. 누르면 패널 · 시트가 열리고 검색어가
+  // 입력 칸에 채워진다(보내지 않는다). 768 미만은 전체 탭 줄로 간다
+  const { t: ta } = useTranslation("assistant");
+  const launcher = useAssistantChatLauncher();
+  const askText = condition.q.trim();
+  const showAsk = !mobile && launcher?.available === true && askText !== "";
 
   // 스크롤 상자는 셸의 본문 스크롤 주체(폰은 문서, 아니면 main) — 칩 줄이 이 상자 맨 위에서 숨고 드러난다.
   // 효과로 ref 를 채우면 자식(ScrollAutoHide)의 효과가 먼저 돌아 production 에서 null 을 보고 빠진다(N1) — 읽는 순간 찾는 ref 를 넘긴다
@@ -220,6 +227,16 @@ export function SearchPage() {
         className={cn("flex flex-1 flex-col", mobile && "px-global-gutter")}
         aria-live="polite"
       >
+        {showAsk && (
+          <List aria-label={ta("name")}>
+            <ListButtonItem
+              prefix={<MessageCircle />}
+              title={ta("entry.askWith", { q: askText })}
+              suffix={<ChevronRight />}
+              onClick={() => launcher?.open(askText)}
+            />
+          </List>
+        )}
         {body}
       </div>
       {detail && (

@@ -1,0 +1,210 @@
+// 대화 하나의 흐름 — 이어 묻기의 대화 표시 · 닫힌 대화의 새 대화 · 묻기 전 거절의 되돌림 · 자동 재시도 없음 · Accept-Language ·
+// 답이 오면 목록 무효화. 가짜 fetch 로만 돈다(모델을 부르지 않는다).
+import { act, useEffect } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { I18nextProvider } from "react-i18next";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { i18n } from "@/shared/i18n/config";
+import { useAssistantChat } from "./useAssistantChat";
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean;
+}
+
+const enc = new TextEncoder();
+const sse = (...events: [string, unknown][]) =>
+  new Response(
+    new ReadableStream<Uint8Array>({
+      start(c) {
+        for (const [name, data] of events)
+          c.enqueue(
+            enc.encode(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`),
+          );
+        c.close();
+      },
+    }),
+    { status: 200 },
+  );
+const envelope = (status: number, code: string) =>
+  new Response(JSON.stringify({ success: false, code, message: "서버 글" }), {
+    status,
+  });
+const answer = (text: string, conversation = "conv-1", outcome = "answered") =>
+  sse(
+    ["answer", { answer: text, outcome, conversation, sources: [] }],
+    ["done", {}],
+  );
+
+let container: HTMLDivElement;
+let root: Root;
+let client: QueryClient;
+let chat!: ReturnType<typeof useAssistantChat>;
+const onRequeue = vi.fn();
+const expose = (c: ReturnType<typeof useAssistantChat>) => {
+  chat = c;
+};
+
+function Harness({ fetchImpl }: { fetchImpl: typeof fetch }) {
+  const c = useAssistantChat({ fetchImpl, onRequeue });
+  useEffect(() => {
+    expose(c);
+  });
+  return null;
+}
+
+function mount(responses: Response[]) {
+  const queue = [...responses];
+  const spy = vi.fn((_url: RequestInfo | URL, _init?: RequestInit) =>
+    Promise.resolve(queue.shift() ?? envelope(500, "server_error")),
+  );
+  act(() =>
+    root.render(
+      <QueryClientProvider client={client}>
+        <I18nextProvider i18n={i18n}>
+          <Harness fetchImpl={spy as unknown as typeof fetch} />
+        </I18nextProvider>
+      </QueryClientProvider>,
+    ),
+  );
+  return spy;
+}
+const body = (spy: ReturnType<typeof mount>, i: number) =>
+  JSON.parse(String(spy.mock.calls[i]![1]!.body)) as Record<string, unknown>;
+
+beforeEach(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+  client = new QueryClient();
+  onRequeue.mockReset();
+});
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+describe("useAssistantChat", () => {
+  it("처음은 대화 표시 없이, 이어 묻기는 받은 표시 그대로 · 답이 오면 목록을 비운다", async () => {
+    const spy = mount([answer("첫 답"), answer("둘째 답", "conv-1")]);
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    await act(() => chat.ask("첫 질문"));
+    expect(body(spy, 0)).toEqual({ question: "첫 질문" });
+    expect(chat.state.turns.map((t) => t.answer)).toEqual(["첫 답"]);
+    expect(invalidate).toHaveBeenCalledWith(
+      expect.objectContaining({ queryKey: ["assistant", "conversations"] }),
+    );
+    await act(() => chat.ask("둘째 질문"));
+    expect(body(spy, 1)).toEqual({
+      question: "둘째 질문",
+      conversation: "conv-1",
+    });
+  });
+
+  it("Accept-Language 는 화면 언어 — 영어면 en", async () => {
+    await act(() => i18n.changeLanguage("en"));
+    const spy = mount([answer("a")]);
+    await act(() => chat.ask("q"));
+    const headers = spy.mock.calls[0]![1]!.headers as Record<string, string>;
+    expect(headers["Accept-Language"]).toBe("en");
+    await act(() => i18n.changeLanguage("ko"));
+  });
+
+  it("실패해도 저절로 다시 묻지 않는다 — [다시 묻기]를 눌러야 같은 질문을 같은 대화로", async () => {
+    const spy = mount([answer("a"), envelope(503, "model_busy"), answer("b")]);
+    await act(() => chat.ask("첫"));
+    await act(() => chat.ask("둘째"));
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(chat.state.failure).toEqual({
+      question: "둘째",
+      code: "model_busy",
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(spy).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      chat.retry();
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(spy).toHaveBeenCalledTimes(3);
+    expect(body(spy, 2)).toEqual({ question: "둘째", conversation: "conv-1" });
+  });
+
+  it("닫힌 대화(ASSIST_013) — 닫힘 표시, [이 주제로 새 대화]는 그 질문을 대화 표시 없이 보낸다", async () => {
+    const spy = mount([
+      answer("a"),
+      envelope(409, "ASSIST_013"),
+      answer("새 답", "conv-2"),
+    ]);
+    await act(() => chat.ask("첫"));
+    await act(() => chat.ask("이어서"));
+    expect(chat.state.closed).toBe(true);
+    await act(async () => {
+      chat.continueInNew();
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(body(spy, 2)).toEqual({ question: "이어서" });
+    expect(chat.state.closed).toBe(false);
+    expect(chat.state.turns.map((t) => t.answer)).toEqual(["새 답"]);
+  });
+
+  it("conversation_full 도 닫힌 대화로 다룬다", async () => {
+    mount([envelope(409, "conversation_full")]);
+    await act(() => chat.ask("q"));
+    expect(chat.state.closed).toBe(true);
+  });
+
+  it("목록에서 연 닫힌 대화의 [이 주제로 새 대화]는 빈 새 대화", async () => {
+    const spy = mount([]);
+    await act(async () => {
+      chat.continueInNew();
+    });
+    expect(spy).not.toHaveBeenCalled();
+    expect(chat.state.turns).toEqual([]);
+  });
+
+  it("묻기 전 거절(ASSIST_003 · ASSIST_012 · key_missing)은 질문을 되돌리고 실패로 남기지 않는다", async () => {
+    mount([envelope(403, "ASSIST_012"), envelope(400, "key_missing")]);
+    await act(() => chat.ask("동의 먼저"));
+    expect(onRequeue).toHaveBeenLastCalledWith("동의 먼저", "ASSIST_012");
+    expect(chat.state.failure).toBeNull();
+    await act(() => chat.ask("키 먼저"));
+    expect(onRequeue).toHaveBeenLastCalledWith("키 먼저", "key_missing");
+  });
+
+  it("같은 순간 두 번 보내도 한 번만", async () => {
+    const spy = mount([answer("a"), answer("b")]);
+    await act(async () => {
+      void chat.ask("하나");
+      void chat.ask("하나");
+    });
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it("떠나면(언마운트) 흐르던 묻기를 끊는다", async () => {
+    let signal: AbortSignal | undefined;
+    const spy = vi.fn((_u: RequestInfo | URL, init?: RequestInit) => {
+      signal = init?.signal ?? undefined;
+      return new Promise<Response>(() => {});
+    });
+    act(() =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <Harness fetchImpl={spy as unknown as typeof fetch} />
+        </QueryClientProvider>,
+      ),
+    );
+    act(() => {
+      void chat.ask("q");
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(signal?.aborted).toBe(false);
+    act(() => root.unmount());
+    expect(signal?.aborted).toBe(true);
+    root = createRoot(container);
+  });
+});

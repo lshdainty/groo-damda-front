@@ -3121,3 +3121,75 @@ assistant,error.ASSIST_012,안내가 바뀌었어요. 다시 읽고 동의해주
 assistant,error.network,인터넷에 연결돼 있지 않아요.,You're offline.
 assistant,error.unknown,문제가 생겼어요. 잠시 뒤 다시 시도해주세요.,Something went wrong. Please try again shortly.
 assistant,consent.review,안내 보기,Review notice
+assistant,entry.searchTx,'{{q}}' 거래 찾기,Find transactions for '{{q}}'
+assistant,entry.searchTxHint,Enter,Enter
+assistant,entry.ask,담다 챗봇에 묻기,Ask Damda Chatbot
+assistant,entry.askHint,↓ 로 옮겨 Enter,"Press ↓, then Enter"
+assistant,entry.askWith,담다 챗봇에 묻기 — '{{q}}',Ask Damda Chatbot — '{{q}}'
+assistant,entry.moreDesc,내 가계부에 대해 묻기,Ask about your records
+assistant,chat.history,대화 목록,Chats
+assistant,chat.newChat,새 대화,New chat
+assistant,chat.deleteThis,이 대화 지우기,Delete this chat
+assistant,chat.inputLabel,질문,Question
+assistant,chat.placeholder,담다 챗봇에 묻기,Ask Damda Chatbot
+assistant,chat.send,보내기,Send
+assistant,chat.tooLong,{{max}}자 안으로 줄여주세요,Keep it under {{max}} characters
+assistant,chat.emptyTitle,가계부에 대해 물어보세요,Ask about your budget
+assistant,chat.emptyDesc,지출 · 예산 · 일정을 읽고 답해요. 답은 내 Anthropic 키로 만들어요.,"I read your spending, budgets and schedule to answer. Answers are made with your own Anthropic key."
+assistant,chat.example1,이번 달 식비는?,How much on food this month?
+assistant,chat.example2,예산은 어떻게 정해?,How do I set a budget?
+assistant,chat.example3,이번 주 일정 알려줘,What's on this week?
+assistant,chat.copy,복사,Copy
+assistant,chat.copied,답을 복사했어요.,Answer copied.
+assistant,chat.copyFailed,복사하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't copy. Try again later.
+assistant,chat.loading,대화를 불러오는 중,Loading the chat
+assistant,chat.loadError,대화를 불러오지 못했어요,Couldn't load this chat
+assistant,chat.retryLoad,다시 불러오기,Reload
+assistant,progress.check,질문 확인하는 중,Checking your question
+assistant,progress.think,생각하는 중,Thinking
+assistant,progress.docs,문서 찾는 중,Searching the guides
+assistant,progress.my_data,내 자료 읽는 중,Reading your records
+assistant,progress.tool,도구로 더 찾는 중,Looking up more
+assistant,progress.write,답 쓰는 중,Writing the answer
+assistant,progress.review,답 살피는 중,Reviewing the answer
+assistant,chat.closed.turns,한 대화에서 20번까지 물을 수 있어요. 새 대화에서는 앞 내용을 챗봇이 몰라요.,You can ask up to 20 questions in one chat. A new chat won't know what was said here.
+assistant,chat.closed.other,끝난 대화라 보기만 할 수 있어요. 새 대화에서는 앞 내용을 챗봇이 몰라요.,"This chat has ended, so you can only view it. A new chat won't know what was said here."
+assistant,chat.continueNew,이 주제로 새 대화,New chat on this topic
+assistant,chat.off.title,담다 챗봇이 꺼져 있어요,Damda Chatbot is off
+assistant,chat.off.desc,켜면 질문과 답에 필요한 내 기록이 내 키로 Anthropic 에 보내져요.,"When it's on, your question and the records needed to answer it are sent to Anthropic with your key."
+assistant,chat.off.action,켜기,Turn on
+assistant,chat.noKey.title,Anthropic 키를 넣어주세요,Add your Anthropic key
+assistant,chat.noKey.desc,요금은 이 키로 청구돼요.,Charges go to this key.
+assistant,chat.error.key_invalid,Anthropic 이 키를 거절했어요. 키를 다시 넣어주세요.,Anthropic rejected your key. Please add it again.
+assistant,chat.error.key_limited,Anthropic 쪽 사용 한도나 잔액이 모자라요. Anthropic Console 에서 확인해주세요.,Your Anthropic usage limit or balance has run out. Please check the Anthropic Console.
+assistant,chat.error.daily_cost,오늘 정한 요금 상한({{amount}})에 닿았어요. {{time}}에 다시 물을 수 있어요.,You've reached today's limit ({{amount}}). You can ask again at {{time}}.
+assistant,chat.error.daily_calls,오늘 물을 수 있는 횟수를 다 썼어요. {{time}}에 다시 물을 수 있어요.,You've used today's questions. You can ask again at {{time}}.
+assistant,chat.error.cut,답을 받지 못했어요. 다시 물으면 요금이 한 번 더 들 수 있어요.,We didn't get an answer. Asking again may cost you once more.
+assistant,chat.error.ASSIST_009,담다 챗봇과 연결하지 못했어요. 다시 물으면 요금이 한 번 더 들 수 있어요.,We couldn't reach Damda Chatbot. Asking again may cost you once more.
+assistant,chat.error.ASSIST_011,지금은 열린 대화가 많아요. 잠시 뒤 다시 물어봐주세요.,There are too many open chats right now. Please try again shortly.
+assistant,chat.error.too_many,너무 빨리 물었어요. 잠시 뒤 다시 물어봐주세요.,You're asking too quickly. Please try again shortly.
+assistant,chat.error.busy,지금 담다 챗봇이 바빠요. 잠시 뒤 다시 물어봐주세요.,Damda Chatbot is busy right now. Please try again shortly.
+assistant,chat.error.conversation_busy,이 대화의 앞 답을 아직 만드는 중이에요. 답이 온 뒤 다시 물어봐주세요.,The previous answer in this chat is still on its way. Ask again once it arrives.
+assistant,chat.error.unknown_conversation,이 대화를 찾지 못했어요. 지웠거나 90일이 지났어요.,We couldn't find this chat. It was deleted or is more than 90 days old.
+assistant,chat.error.request,질문을 보내지 못했어요. 잠시 뒤 다시 시도해주세요.,We couldn't send your question. Please try again shortly.
+assistant,chat.retry,다시 묻기,Ask again
+assistant,chat.reKey,키 다시 넣기,Add key again
+assistant,chat.goSettings,설정으로,Go to settings
+assistant,history.deleteAll,전부 지우기,Delete all
+assistant,history.turns_one,{{count}}번 물음,{{count}} question
+assistant,history.turns_other,{{count}}번 물음,{{count}} questions
+assistant,history.today,오늘,Today
+assistant,history.closed,보기만,View only
+assistant,history.empty,아직 대화가 없어요,No chats yet
+assistant,history.retention,대화는 마지막으로 물은 날부터 90일 뒤 지워져요,Chats are deleted 90 days after your last question
+assistant,history.loadError,대화 목록을 불러오지 못했어요,Couldn't load your chats
+assistant,history.more,더 보기,Show more
+assistant,history.delete,지우기,Delete
+assistant,history.cancel,취소,Cancel
+assistant,history.deleteTitle,이 대화를 지울까요?,Delete this chat?
+assistant,history.deleteAllTitle,대화를 전부 지울까요?,Delete all chats?
+assistant,history.deleteDesc,지운 대화는 되살릴 수 없어요.,Deleted chats can't be restored.
+assistant,history.deleted,대화를 지웠어요.,Chat deleted.
+assistant,history.deletedAll,대화를 전부 지웠어요.,All chats deleted.
+assistant,history.deleteFailed,대화를 지우지 못했어요.,Couldn't delete the chat.
+assistant,chat.sources,근거,Sources

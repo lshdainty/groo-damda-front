@@ -107,6 +107,9 @@ const watchlist = await import("@/features/stock/api/watchlistApi");
 const subscriptions =
   await import("@/features/subscription/model/useSubscription");
 
+const assistantHistory =
+  await import("@/features/assistant/model/useAssistantHistory");
+const ASSISTANT_HISTORY = "src/features/assistant/model/useAssistantHistory.ts";
 const EXPENSES = "src/features/expense/model/useExpenses.ts";
 const SMS = "src/features/sms/model/useCommitSms.ts";
 const SPLITS = "src/features/expense-split/model/useExpenseSplits.ts";
@@ -776,6 +779,19 @@ const ROWS: Row[] = [
     change: "api-token",
     call: () => subscriptions.useRevokeApiToken(),
   },
+  // 담다 챗봇 대화 목록
+  {
+    file: ASSISTANT_HISTORY,
+    hook: "useDeleteAssistantConversation",
+    change: "assistant-history",
+    call: () => assistantHistory.useDeleteAssistantConversation(),
+  },
+  {
+    file: ASSISTANT_HISTORY,
+    hook: "useDeleteAllAssistantConversations",
+    change: "assistant-history",
+    call: () => assistantHistory.useDeleteAllAssistantConversations(),
+  },
 ];
 
 /** 표가 비우는 접두 — 표를 고치면 여기도 고쳐야 한다. */
@@ -827,6 +843,7 @@ const EXPECTED_MAP: Record<ChangeKind, string[]> = {
   ],
   "api-token": ["subscription/api-tokens"],
   assistant: ["assistant"],
+  "assistant-history": ["assistant/conversations"],
 };
 
 // 레포 루트 기준으로 읽는다. `import.meta.url` 은 안 쓴다 — 테스트 러너 안에서는
