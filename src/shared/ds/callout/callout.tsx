@@ -10,6 +10,8 @@ import {
 
 import { cn } from "@/shared/lib/cn";
 
+import { Button } from "@/shared/ds/button";
+
 import { calloutVariants } from "./callout-variants";
 import { useDsText } from "@/shared/ds/i18n";
 
@@ -32,6 +34,10 @@ import { useDsText } from "@/shared/ds/i18n";
  *   link         { label, href?, onClick? } — 보조 내용(자세히 · 약관)으로 갈 때만. href 면 <a>, 아니면 <button type="button">
  *   icon         앞 아이콘 — 주지 않으면 톤마다 lucide 선 아이콘(info · info · circle-check · triangle-alert · circle-alert),
  *                null 이면 두지 않는다
+ *   actions      본문 아래 버튼 줄 — [{ label, onClick, loading?, disabled? }]. 되돌릴 수 있는 할 일이 있는 안내(환불 취소 · 다시 받기)에만
+ *                둔다(callout.md "본문 아래 버튼"). display 에만 — 본문 ↔ 버튼 8 · 버튼 사이 8 · Button neutralOutline small.
+ *                본문이 여러 줄이면 앞 아이콘은 가운데(상자의 가운데 정렬 그대로). 스펙 JSON 에 이 자리의 값이 없어 검사기는 재지 않는다 —
+ *                callout.test.tsx 가 클래스 · 변형을 본다
  *   role         나중에 나타나는 경고 · 위험(저장 실패)은 role="alert" 로 보조 기술에 알린다 — 처음부터 있던 안내는 알리지 않는다
  *
  * 상자 — 안쪽 14 · 최소 50 · 모서리 10 · 아이콘 16 · 사이 12, 여러 줄이면 아이콘 · 화살표 · 닫기가 가운데. 제목(700) ·
@@ -73,10 +79,20 @@ type DivProps = Omit<
   "title" | "children"
 >;
 
+/** 본문 아래 버튼 하나 — 늘 Button neutralOutline small(callout.md "본문 아래 버튼") */
+export interface CalloutAction {
+  label: React.ReactNode;
+  onClick: React.MouseEventHandler<HTMLButtonElement>;
+  loading?: boolean;
+  disabled?: boolean;
+}
+
 export type CalloutDisplayProps = CalloutCommon &
   DivProps & {
     interaction?: "display";
     link?: CalloutLink;
+    /** 본문 아래 버튼 줄 — display 에만 */
+    actions?: CalloutAction[];
     /** 닫기는 dismissible 에만 */
     open?: never;
     onDismiss?: never;
@@ -90,8 +106,9 @@ export type CalloutActionableProps = CalloutCommon &
     interaction: "actionable";
     /** 상자를 누르면 하는 일 */
     onClick: React.MouseEventHandler<HTMLButtonElement>;
-    /** 상자 전체를 누르므로 링크는 두지 않는다 */
+    /** 상자 전체를 누르므로 링크 · 버튼 줄은 두지 않는다 */
     link?: never;
+    actions?: never;
     open?: never;
     onDismiss?: never;
   };
@@ -100,6 +117,8 @@ export type CalloutDismissibleProps = CalloutCommon &
   DivProps & {
     interaction: "dismissible";
     link?: CalloutLink;
+    /** 버튼 줄은 display 에만 */
+    actions?: never;
     /** 보이는지 — 주면 부르는 쪽이 정한다(닫은 것을 기억해 다시 띄우지 않는다). 주지 않으면 스스로 닫는다 */
     open?: boolean;
     /** 닫기를 누르면 */
@@ -129,6 +148,9 @@ const LINK = [
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focus-ring",
 ].join(" ");
 const CHEVRON = "size-[16px] shrink-0";
+// 본문 아래 버튼 줄이 있으면 — 문단과 버튼 줄을 세로로 쌓는다(사이 8), 버튼 사이 8 · 넘치면 다음 줄
+const MAIN = "flex min-w-0 flex-1 flex-col gap-x2";
+const ACTIONS = "flex flex-wrap gap-x2";
 
 // 닫기 — 투명 상자 40 · 모서리 8, 바깥 −12. 호버 · 누름은 톤의 누름 바탕(아래 CLOSE_TONE), 누르면 2px 거리 축소(기준 40)
 const CLOSE = [
@@ -242,6 +264,7 @@ function Body({
   icon,
   title,
   link,
+  actions,
   inline,
   children,
 }: {
@@ -249,12 +272,33 @@ function Body({
   icon: React.ReactNode;
   title: React.ReactNode;
   link?: CalloutLink;
+  actions?: CalloutAction[];
   inline: boolean;
   children: React.ReactNode;
 }) {
   const DefaultIcon = TONE_ICON[tone];
   const shownIcon = icon === undefined ? <DefaultIcon /> : icon;
   const Text = inline ? "span" : "p";
+  const text = (
+    <Text data-slot="callout-content" className={CONTENT}>
+      {title != null && title !== false && (
+        <>
+          <span data-slot="callout-title" className={TITLE}>
+            {title}
+          </span>
+          <span className={SPACE}>{"  "}</span>
+        </>
+      )}
+      <span data-slot="callout-description">{children}</span>
+      {link && (
+        <>
+          <span className={SPACE}>{"  "}</span>
+          <CalloutLinkView link={link} />
+        </>
+      )}
+    </Text>
+  );
+  const hasActions = !inline && actions != null && actions.length > 0;
   return (
     <>
       {shownIcon != null && shownIcon !== false && (
@@ -262,23 +306,28 @@ function Body({
           {shownIcon}
         </span>
       )}
-      <Text data-slot="callout-content" className={CONTENT}>
-        {title != null && title !== false && (
-          <>
-            <span data-slot="callout-title" className={TITLE}>
-              {title}
-            </span>
-            <span className={SPACE}>{"  "}</span>
-          </>
-        )}
-        <span data-slot="callout-description">{children}</span>
-        {link && (
-          <>
-            <span className={SPACE}>{"  "}</span>
-            <CalloutLinkView link={link} />
-          </>
-        )}
-      </Text>
+      {hasActions ? (
+        <div data-slot="callout-main" className={MAIN}>
+          {text}
+          <div data-slot="callout-actions" className={ACTIONS}>
+            {actions.map((a, i) => (
+              <Button
+                key={i}
+                type="button"
+                variant="neutralOutline"
+                size="small"
+                loading={a.loading}
+                disabled={a.disabled}
+                onClick={a.onClick}
+              >
+                {a.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        text
+      )}
     </>
   );
 }
@@ -286,6 +335,7 @@ function Body({
 type CalloutInternalProps = CalloutCommon & {
   interaction?: "display" | "actionable" | "dismissible";
   link?: CalloutLink;
+  actions?: CalloutAction[];
   open?: boolean;
   onDismiss?: () => void;
   className?: string;
@@ -299,6 +349,7 @@ const Callout = React.forwardRef<HTMLElement, CalloutProps>((props, ref) => {
     title,
     icon,
     link,
+    actions,
     open,
     onDismiss,
     className,
@@ -359,7 +410,14 @@ const Callout = React.forwardRef<HTMLElement, CalloutProps>((props, ref) => {
       className={cn(calloutVariants({ tone, interaction }), className)}
       {...(rest as React.HTMLAttributes<HTMLDivElement>)}
     >
-      <Body tone={tone} icon={icon} title={title} link={link} inline={false}>
+      <Body
+        tone={tone}
+        icon={icon}
+        title={title}
+        link={link}
+        actions={interaction === "display" ? actions : undefined}
+        inline={false}
+      >
         {children}
       </Body>
       {interaction === "dismissible" && (

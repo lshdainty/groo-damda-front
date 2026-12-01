@@ -238,6 +238,73 @@ describe("Callout", () => {
     expect(document.activeElement?.id).toBe("next");
   });
 
+  it("본문 아래 버튼 줄 — 문단 아래 사이 8, 버튼 사이 8 · neutralOutline small · type=button, 누르면 그 일을 한다", () => {
+    const retry = vi.fn();
+    const close = vi.fn();
+    render(
+      <form onSubmit={(e) => e.preventDefault()}>
+        <Callout
+          tone="critical"
+          actions={[
+            { label: "다시 받기", onClick: retry },
+            { label: "닫기", onClick: close },
+          ]}
+        >
+          내역을 받지 못했어요.
+        </Callout>
+      </form>,
+    );
+    const main = slot("callout-main")!;
+    expect(main.className).toContain("flex-col");
+    expect(main.className).toContain("gap-x2");
+    // 문단이 먼저, 버튼 줄이 그 아래
+    expect(main.firstElementChild).toBe(slot("callout-content"));
+    const row = slot("callout-actions")!;
+    expect(main.lastElementChild).toBe(row);
+    expect(row.className).toContain("gap-x2");
+    expect(row.className).toContain("flex-wrap");
+    const buttons = Array.from(row.querySelectorAll("button"));
+    expect(buttons.map((b) => b.textContent)).toEqual(["다시 받기", "닫기"]);
+    for (const b of buttons) {
+      expect(b.getAttribute("type")).toBe("button");
+      // neutralOutline(1px 테두리 · 투명 바탕) small 36
+      expect(b.className).toContain(
+        "shadow-[inset_0_0_0_1px_var(--color-stroke-neutral-weak)]",
+      );
+      expect(b.className).toContain("h-[36px]");
+    }
+    act(() => buttons[0]!.click());
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(close).not.toHaveBeenCalled();
+  });
+
+  it("버튼 줄이 없으면 예전 그대로 — 문단이 상자의 바로 아래 자식이다", () => {
+    const box = render(
+      <Callout actions={[]}>카드 결제일이 지나면 확정돼요.</Callout>,
+    );
+    expect(slot("callout-main")).toBeNull();
+    expect(slot("callout-actions")).toBeNull();
+    expect(slot("callout-content")!.parentElement).toBe(box);
+  });
+
+  it("버튼의 loading · disabled 를 그대로 넘긴다", () => {
+    render(
+      <Callout
+        actions={[
+          { label: "다시 받기", onClick: () => {}, loading: true },
+          { label: "닫기", onClick: () => {}, disabled: true },
+        ]}
+      >
+        내역을 받지 못했어요.
+      </Callout>,
+    );
+    const [a, b] = Array.from(
+      slot("callout-actions")!.querySelectorAll("button"),
+    );
+    expect(a!.getAttribute("aria-busy")).toBe("true");
+    expect(b!.disabled).toBe(true);
+  });
+
   it("ref 는 상자에 닿는다", () => {
     const ref = createRef<HTMLElement>();
     render(

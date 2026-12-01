@@ -1,5 +1,6 @@
 export {
   Callout,
+  type CalloutAction,
   type CalloutActionableProps,
   type CalloutDismissibleProps,
   type CalloutDisplayProps,
