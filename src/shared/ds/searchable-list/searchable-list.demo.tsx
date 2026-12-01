@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, MessageCircle, Search } from "lucide-react";
 
 import { Avatar } from "@/shared/ds/avatar";
 import { Badge } from "@/shared/ds/badge";
@@ -11,6 +11,7 @@ import {
 } from "@/shared/ds/bottom-sheet";
 import { DemoBlock, DemoRow, Specimen } from "@/shared/ds/catalog/DemoKit";
 import { Field } from "@/shared/ds/field";
+import { Input } from "@/shared/ds/input";
 import { InputButton, useInputButtonSurface } from "@/shared/ds/input-button";
 import {
   Popover,
@@ -21,11 +22,13 @@ import {
 
 import {
   SearchableList,
+  SearchableListAnchor,
   SearchableListEmpty,
   SearchableListError,
   SearchableListGroup,
   SearchableListInput,
   SearchableListItem,
+  SearchableListPopover,
   SearchableListResults,
   SearchableListSkeleton,
 } from "./searchable-list";
@@ -168,6 +171,137 @@ function Sample({
         </Specimen>
       </div>
       <span className="px-x0_5 text-t2 text-fg-neutral-subtle">{caption}</span>
+    </div>
+  );
+}
+
+// ── 바깥 칸(anchored) ───────────────────────────────────────
+
+/** 머리 검색칸의 두 줄 — 값이 아니라 동작이다(라디오 없음 · 분류 머리 없음). 앞 아이콘 22 */
+function AnchoredRows({ query }: { query: string }) {
+  return (
+    <SearchableListResults aria-label="검색 동작">
+      <SearchableListItem
+        value="transactions"
+        prefix={<Search />}
+        title={`'${query.trim()}' 거래 찾기`}
+        detail="Enter"
+      />
+      <SearchableListItem
+        value="chatbot"
+        prefix={<MessageCircle />}
+        title="담다 챗봇에 묻기"
+      />
+    </SearchableListResults>
+  );
+}
+
+/**
+ * 검사기가 재는 견본 — 칸에 글자가 있어 열린 채로 그린다. 표면은 견본 안에 띄우고(container), 다른 견본을 누르는 검사기의 동작에
+ * 닫히지 않게 바깥 누르기 · Esc 를 막아 둔다(견본 전용 — 닫히는 동작은 아래 직접 해 보기에서 본다)
+ */
+function AnchoredSample({
+  width,
+  caption,
+}: {
+  width: number;
+  caption: string;
+}) {
+  const [place, setPlace] = useState<HTMLDivElement | null>(null);
+  const query = "이번 달 식비";
+  return (
+    <div className="flex flex-col gap-x1">
+      <Specimen
+        spec="searchable-list"
+        combo={{
+          size: "medium",
+          placement: "anchored",
+          selectionMark: "off",
+        }}
+      >
+        <div
+          ref={setPlace}
+          className="relative h-[230px] rounded-r3 border border-stroke-neutral-weak bg-bg-layer-basement p-x4"
+          style={{ width: width + 34 }}
+        >
+          {place && (
+            <SearchableList
+              placement="anchored"
+              selectionMark="off"
+              defaultQuery={query}
+            >
+              <SearchableListAnchor style={{ width }}>
+                {(field) => (
+                  <Input
+                    {...field}
+                    variant="outline"
+                    size="medium"
+                    prefixIcon={<Search />}
+                    clearable
+                    placeholder="거래 검색"
+                    aria-label="거래 검색"
+                  />
+                )}
+              </SearchableListAnchor>
+              <SearchableListPopover
+                aria-label="거래 검색"
+                container={place}
+                onInteractOutside={(e) => e.preventDefault()}
+                onEscapeKeyDown={(e) => e.preventDefault()}
+              >
+                <AnchoredRows query={query} />
+              </SearchableListPopover>
+            </SearchableList>
+          )}
+        </div>
+      </Specimen>
+      <span className="px-x0_5 text-t2 text-fg-neutral-subtle">{caption}</span>
+    </div>
+  );
+}
+
+/** 직접 해 보기 — 머리 검색칸처럼 친다. 고른 동작은 아래 줄에 적는다 */
+function AnchoredTry() {
+  const [query, setQuery] = useState("");
+  const [done, setDone] = useState("");
+  return (
+    <div className="flex flex-col gap-x3" data-testid="anchored-try">
+      <SearchableList
+        placement="anchored"
+        selectionMark="off"
+        query={query}
+        onQueryChange={setQuery}
+        onValueChange={(action) =>
+          setDone(
+            action === "chatbot"
+              ? `챗봇에 묻기 — '${query.trim()}'`
+              : `거래 찾기 — '${query.trim()}'`,
+          )
+        }
+      >
+        <SearchableListAnchor className="w-[360px]">
+          {(field) => (
+            <Input
+              {...field}
+              variant="outline"
+              size="medium"
+              prefixIcon={<Search />}
+              clearable
+              placeholder="거래 검색"
+              aria-label="거래 검색"
+            />
+          )}
+        </SearchableListAnchor>
+        <SearchableListPopover aria-label="거래 검색">
+          <AnchoredRows query={query} />
+        </SearchableListPopover>
+      </SearchableList>
+      <span
+        className="text-t3 text-fg-neutral-subtle"
+        data-testid="anchored-done"
+      >
+        {done ? `실행한 동작: ${done}` : "실행한 동작 없음"}
+      </span>
     </div>
   );
 }
@@ -439,6 +573,22 @@ const Surface = ({ children }: { children: React.ReactNode }) => (
 /** 카탈로그(/dev/ds) — 크기 × 놓인 자리 × 앞 붙이개 × 고름 · 강조, 0건 · 실패 · 불러오는 줄, 직접 골라 보기 */
 export const SearchableListDemo = () => (
   <div className="flex flex-col gap-x8">
+    <DemoBlock title="바깥 칸(anchored) — 화면의 칸(상자형 medium)에 붙은 Popover. 칸 아래 8 · 왼쪽 끝 · 칸 폭(320 ~ 480), 위아래 8, 앞 아이콘 22. 첫 줄이 짚여 있다">
+      <DemoRow label="칸 360">
+        <AnchoredSample width={360} caption="칸 360 — 표면도 360" />
+      </DemoRow>
+      <DemoRow label="칸 280 · 560">
+        <AnchoredSample width={280} caption="칸 280 — 표면은 최소 320" />
+        <AnchoredSample width={560} caption="칸 560 — 표면은 최대 480" />
+      </DemoRow>
+    </DemoBlock>
+
+    <DemoBlock title="바깥 칸 직접 해 보기 — 치면 열리고 첫 줄이 짚인다 · ↓ ↑ 는 끝에서 멈춘다 · Enter 는 짚은 줄 · Esc 는 닫기만(글자 · 초점은 칸에) · 바깥 누르면 닫힘 · 칸을 비우면 닫힘">
+      <DemoRow label="머리 검색칸">
+        <AnchoredTry />
+      </DemoRow>
+    </DemoBlock>
+
     <DemoBlock title="크기 × 놓인 자리 — 검색칸 large 40 · medium 34, 시트(floating 면) · 단계 안(default 면). 첫 줄이 지금 값(오른쪽 라디오 켬)">
       {(["large", "medium"] as const).map((size) => (
         <DemoRow key={size} label={size}>

@@ -7,13 +7,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ds/popover";
 
+import { Input } from "@/shared/ds/input";
+
 import {
   SearchableList,
+  SearchableListAnchor,
   SearchableListEmpty,
   SearchableListError,
   SearchableListGroup,
   SearchableListInput,
   SearchableListItem,
+  SearchableListPopover,
   SearchableListResults,
   SearchableListSkeleton,
   type SearchableListProps,
@@ -1075,5 +1079,223 @@ describe("selectionMark", () => {
     act(() => options()[0]!.click());
     expect(onValueChange).toHaveBeenCalledWith("a");
     expect(options()[0]!.getAttribute("aria-selected")).toBe("false");
+  });
+});
+
+// ── 바깥 칸(anchored) — 화면의 Input 에 붙은 Popover ──────────────
+describe("바깥 칸(anchored)", () => {
+  // 표면은 문서 끝(body)에 뜬다 — 문서 전체에서 찾는다
+  const surface = () =>
+    document.querySelector<HTMLElement>("[data-slot=searchable-list-popover]");
+  const docOptions = () =>
+    Array.from(document.querySelectorAll<HTMLElement>("[role=option]"));
+  const highlightedTitle = () =>
+    docOptions()
+      .find((o) => o.id === input().getAttribute("aria-activedescendant"))
+      ?.querySelector("[data-slot=searchable-list-item-title]")?.textContent;
+  const tick = () =>
+    act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+
+  function Head({
+    onAction,
+    rows = ["거래 찾기", "챗봇에 묻기"],
+  }: {
+    onAction?: (v: string) => void;
+    rows?: string[];
+  }) {
+    const [query, setQuery] = useState("");
+    return (
+      <>
+        <SearchableList
+          placement="anchored"
+          selectionMark="off"
+          query={query}
+          onQueryChange={setQuery}
+          onValueChange={onAction}
+        >
+          <SearchableListAnchor className="w-[360px]">
+            {(field) => (
+              <Input
+                {...field}
+                variant="outline"
+                size="medium"
+                aria-label="거래 검색"
+              />
+            )}
+          </SearchableListAnchor>
+          <SearchableListPopover aria-label="거래 검색">
+            <SearchableListResults aria-label="검색 동작">
+              {rows.map((r) => (
+                <SearchableListItem key={r} value={r} title={r} />
+              ))}
+            </SearchableListResults>
+          </SearchableListPopover>
+        </SearchableList>
+        <button type="button" data-testid="outside">
+          바깥
+        </button>
+      </>
+    );
+  }
+
+  it("칸은 화면의 Input — combobox · 닫혀 있으면 aria-expanded=false, 목록을 가리키지 않는다", () => {
+    render(<Head />);
+    const el = input();
+    expect(el.getAttribute("role")).toBe("combobox");
+    expect(el.getAttribute("aria-label")).toBe("거래 검색");
+    expect(el.getAttribute("aria-expanded")).toBe("false");
+    expect(el.hasAttribute("aria-controls")).toBe(false);
+    expect(surface()).toBeNull();
+  });
+
+  it("글자를 치면 열리고 첫 줄이 짚인다 · 초점은 칸에 그대로 · 공백만이면 열지 않는다", async () => {
+    render(<Head />);
+    act(() => input().focus());
+    type("   ");
+    await tick();
+    expect(surface()).toBeNull();
+    type("식비");
+    await tick();
+    expect(surface()).not.toBeNull();
+    expect(document.activeElement).toBe(input());
+    expect(input().getAttribute("aria-expanded")).toBe("true");
+    expect(input().getAttribute("aria-controls")).toBe(
+      document.querySelector("[role=listbox]")!.id,
+    );
+    expect(highlightedTitle()).toBe("거래 찾기");
+  });
+
+  it("↓ ↑ 는 끝에서 멈추고, 칠 때마다 첫 줄로 돌아간다", async () => {
+    render(<Head rows={["하나", "둘", "셋"]} />);
+    act(() => input().focus());
+    type("식");
+    await tick();
+    key("ArrowDown");
+    key("ArrowDown");
+    key("ArrowDown");
+    expect(highlightedTitle()).toBe("셋");
+    key("ArrowUp");
+    key("ArrowUp");
+    key("ArrowUp");
+    expect(highlightedTitle()).toBe("하나");
+    key("ArrowDown");
+    expect(highlightedTitle()).toBe("둘");
+    type("식비");
+    await tick();
+    expect(highlightedTitle()).toBe("하나");
+  });
+
+  it("Enter 는 짚은 줄의 동작을 하고 닫는다 — 초점은 칸에 남는다", async () => {
+    const onAction = vi.fn();
+    render(<Head onAction={onAction} />);
+    act(() => input().focus());
+    type("식비");
+    await tick();
+    key("Enter");
+    await tick();
+    expect(onAction).toHaveBeenLastCalledWith("거래 찾기");
+    key("ArrowDown"); // 닫힌 뒤 — 목록이 없으니 아무것도 하지 않는다
+    type("식비 지난달");
+    await tick();
+    key("ArrowDown");
+    key("Enter");
+    await tick();
+    expect(onAction).toHaveBeenLastCalledWith("챗봇에 묻기");
+    expect(surface()).toBeNull();
+    expect(document.activeElement).toBe(input());
+  });
+
+  it("Esc 는 닫기만 한다 — 글자 · 초점은 칸에 남는다", async () => {
+    render(<Head />);
+    act(() => input().focus());
+    type("식비");
+    await tick();
+    key("Escape");
+    await tick();
+    expect(surface()).toBeNull();
+    expect(input().value).toBe("식비");
+    expect(document.activeElement).toBe(input());
+  });
+
+  it("칸을 비우면 닫힌다", async () => {
+    render(<Head />);
+    type("식비");
+    await tick();
+    expect(surface()).not.toBeNull();
+    type("");
+    await tick();
+    expect(surface()).toBeNull();
+  });
+
+  it("줄을 누르면 그 동작을 하고 닫는다", async () => {
+    const onAction = vi.fn();
+    render(<Head onAction={onAction} />);
+    type("식비");
+    await tick();
+    act(() => docOptions()[1]!.click());
+    await tick();
+    expect(onAction).toHaveBeenLastCalledWith("챗봇에 묻기");
+    expect(surface()).toBeNull();
+  });
+
+  it("포인터가 목록을 떠나면 지우지 않고 키보드로 짚었던 줄로 돌아간다", async () => {
+    render(<Head rows={["하나", "둘", "셋"]} />);
+    act(() => input().focus());
+    type("식");
+    await tick();
+    key("ArrowDown"); // 키보드로 둘
+    const third = docOptions()[2]!;
+    act(() => {
+      third.dispatchEvent(
+        new PointerEvent("pointermove", {
+          bubbles: true,
+          pointerType: "mouse",
+        }),
+      );
+    });
+    expect(highlightedTitle()).toBe("셋");
+    act(() => {
+      document.querySelector("[role=listbox]")!.dispatchEvent(
+        new PointerEvent("pointerout", {
+          bubbles: true,
+          pointerType: "mouse",
+        }),
+      );
+      document.querySelector("[role=listbox]")!.dispatchEvent(
+        new PointerEvent("pointerleave", {
+          bubbles: false,
+          pointerType: "mouse",
+        }),
+      );
+    });
+    expect(highlightedTitle()).toBe("둘");
+  });
+
+  it("표면 — 칸 아래 · 왼쪽 끝, 폭은 칸 폭, 목록 위아래 8 · 앞 아이콘 22 · 라디오 없음", async () => {
+    render(<Head />);
+    type("식비");
+    await tick();
+    const s = surface()!;
+    expect(s.getAttribute("data-side")).toBe("bottom");
+    expect(s.getAttribute("data-align")).toBe("start");
+    expect(classes(s)).toContain("w-(--radix-popover-trigger-width)");
+    expect(
+      document.querySelector("[data-slot=searchable-list-popover-body]")!
+        .className,
+    ).toContain("py-x2");
+    expect(
+      document.querySelector("[data-slot=searchable-list-item-radio]"),
+    ).toBeNull();
+  });
+
+  it("묶음은 자리를 차지하지 않는다(display: contents) — 칸이 화면 자리 그대로", () => {
+    render(<Head />);
+    const group = container.querySelector<HTMLElement>(
+      "[data-slot=searchable-list]",
+    )!;
+    expect(group.dataset.placement).toBe("anchored");
+    expect(classes(group)).toContain("contents");
   });
 });
