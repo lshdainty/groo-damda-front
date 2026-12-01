@@ -3,7 +3,7 @@
   "source": "specs/components/alert-dialog.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "896443aab36f"
+    "sha256": "9cf4d11e9d13"
   },
   "slots": {
     "overlay": "딤 — 확인창 뒤 화면 전체",

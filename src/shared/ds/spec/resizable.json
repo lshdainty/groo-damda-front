@@ -3,7 +3,7 @@
   "source": "specs/components/resizable.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "896443aab36f"
+    "sha256": "9cf4d11e9d13"
   },
   "slots": {
     "group": "나눈 자리 — 목록 | 상세 두 패널",
