@@ -45,9 +45,14 @@ export const SHEET_CONTENT = [
 // 높이 상한 비율 — 위 max-h-[90dvh] 와 같은 값. 키보드가 떠 있는 동안은 보이는 영역 높이에 이 비율을 건다(useKeyboardViewport)
 export const SHEET_MAX_HEIGHT_RATIO = 0.9;
 
-// 머리 — 위 24 · 아래 16 · 좌우 화면 여백 24 · 제목 ↔ 설명 8
-export const SHEET_HEADER =
-  "flex shrink-0 flex-col gap-x2 px-global-gutter pb-x4 pt-x6";
+// 머리 — 위 24 · 아래 16 · 좌우 화면 여백 24 · 제목 ↔ 설명 8. 머리 바로 아래(머리 동작 · 닫기 버튼 건너)가 끝 흐림 없는 본문이면
+// 아래 12 — 본문 위 안쪽 4 와 합쳐 16(bottom-sheet.yaml header.paddingBottom · body.paddingTop, groo-design#276)
+export const SHEET_HEADER = [
+  "flex shrink-0 flex-col gap-x2 px-global-gutter pb-x4 pt-x6",
+  "[&:has(+[data-slot=bottom-sheet-body]:not([data-scroll-fog]))]:pb-x3",
+  "[&:has(+[data-slot=bottom-sheet-header-action]+[data-slot=bottom-sheet-body]:not([data-scroll-fog]))]:pb-x3",
+  "[&:has(~[data-slot=bottom-sheet-close]+[data-slot=bottom-sheet-body]:not([data-scroll-fog]))]:pb-x3",
+].join(" ");
 // 제목 t8 22 / 30 · 700 — 닫기 버튼이 있으면 오른쪽 64(24 + 원 28 + 12)를 비운다
 export const SHEET_TITLE = "m-0 text-t8 font-bold text-fg-neutral";
 export const SHEET_TITLE_WITH_CLOSE = "pr-x10";
@@ -92,7 +97,14 @@ export const SHEET_HANDLE = [
 // 끝에 닿아도 뒤 화면이 따라 스크롤되지 않는다(overscroll-behavior: contain — Scroll Area, 2026-10-10)
 export const SHEET_BODY =
   "min-h-0 flex-1 overflow-y-auto overscroll-contain px-global-gutter";
-export const SHEET_BODY_PLAIN = "last:pb-x4";
+// 머리 바로 아래(머리 동작 · 닫기 버튼 건너)면 위 안쪽 4 — 머리 아래 12 와 합쳐 16. 첫 줄 컨트롤(36 이상)의 초점 고리가 스크롤 칸 안에 든다.
+// 스크롤 여유도 위 4 — 키보드로 옮긴 칸이 칸 위 끝에 붙지 않아 초점 고리가 잘리지 않는다
+export const SHEET_BODY_PLAIN = [
+  "last:pb-x4",
+  "[[data-slot=bottom-sheet-header]+&]:pt-x1 [[data-slot=bottom-sheet-header]+&]:scroll-pt-x1",
+  "[[data-slot=bottom-sheet-header-action]+&]:pt-x1 [[data-slot=bottom-sheet-header-action]+&]:scroll-pt-x1",
+  "[[data-slot=bottom-sheet-close]+&]:pt-x1 [[data-slot=bottom-sheet-close]+&]:scroll-pt-x1",
+].join(" ");
 // 끝 흐림(scrollFog) — 본문 안 여백 위 20 · 아래 80(바닥이 있어도), 스크롤 여유도 위 20 · 아래 80
 export const SHEET_BODY_FOG =
   "pt-[20px] pb-[80px] scroll-pt-[20px] scroll-pb-[80px]";
