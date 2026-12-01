@@ -236,7 +236,8 @@ export async function streamAsk({
         credentials: "include",
         headers: {
           "Content-Type": "application/json",
-          Accept: "text/event-stream",
+          // 시작 전 거절은 JSON 봉투로 온다 — 받을 수 있는 두 형식을 다 알린다(SSE 만 적으면 봉투 대신 다른 오류가 온다)
+          Accept: "text/event-stream, application/json",
           "Accept-Language": language,
         },
         // 두 칸만 — 대화 표시가 없으면 새 대화

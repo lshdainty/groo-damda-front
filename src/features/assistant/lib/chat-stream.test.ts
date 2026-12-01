@@ -11,6 +11,7 @@ import {
   streamAsk,
   type ChatStreamEvent,
 } from "./chat-stream";
+import { failureView } from "./chat-failure";
 
 const enc = new TextEncoder();
 
@@ -150,6 +151,10 @@ describe("streamAsk", () => {
     expect((init.headers as Record<string, string>)["Accept-Language"]).toBe(
       "en",
     );
+    // 시작 전 거절의 JSON 봉투도 받는다고 알린다 — SSE 만 적으면 봉투 대신 다른 오류가 온다
+    expect((init.headers as Record<string, string>).Accept).toBe(
+      "text/event-stream, application/json",
+    );
     expect(JSON.parse(String(init.body))).toEqual({
       question: "이번 달 식비는?",
     });
@@ -190,6 +195,31 @@ describe("streamAsk", () => {
     const bare = await run(() => new Response("oops", { status: 502 }));
     expect((bare.error as AssistantAskError).code).toBe("HTTP_502");
   });
+
+  it.each([
+    [404, "unknown_conversation", "chat.error.unknown_conversation", "newChat"],
+    [429, "daily_cost", "chat.error.daily_cost", "settings"],
+    [429, "daily_calls", "chat.error.daily_calls", "settings"],
+  ])(
+    "시작 전 거절(%i %s JSON 봉투) — 그 코드로 던지고 실패 분류의 제 문장으로 간다",
+    async (status, code, key, action) => {
+      const { error, events } = await run(
+        () =>
+          new Response(
+            JSON.stringify({ success: false, code, message: "서버 글" }),
+            { status, headers: { "Content-Type": "application/json" } },
+          ),
+      );
+      expect(events).toEqual([]);
+      expect(error).toBeInstanceOf(AssistantAskError);
+      expect((error as AssistantAskError).code).toBe(code);
+      const view = failureView((error as AssistantAskError).code, {
+        resetTime: "오전 9:00",
+      });
+      expect(view.key).toBe(key);
+      expect(view.action).toBe(action);
+    },
+  );
 
   it("답도 오류도 없이 끝나면 끊김(cut)", async () => {
     const { error } = await run(() =>
