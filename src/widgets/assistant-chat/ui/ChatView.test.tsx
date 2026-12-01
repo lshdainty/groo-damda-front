@@ -227,6 +227,10 @@ describe("ChatView", () => {
     expect(scroll.className).toMatch(/(^|\s)overflow-y-auto(\s|$)/);
     expect(scroll.className).toMatch(/(^|\s)flex-1(\s|$)/);
     expect(scroll.className).toMatch(/(^|\s)min-h-0(\s|$)/);
+    // 맨 아래 칩 · 버튼의 누르는 영역(44, 보이는 36 에서 아래로 4)이 넘침이 되지 않게 아래 4 를 두고,
+    // 입력 줄과의 사이는 16 + 4 = 20 그대로
+    expect(scroll.className).toMatch(/(^|\s)pb-x1(\s|$)/);
+    expect(chat.className).toMatch(/(^|\s)gap-x4(\s|$)/);
     expect(chat.className).not.toContain("overflow-y");
     expect(composer.className).not.toContain("overflow-y");
     expect(composer.className).toMatch(/(^|\s)shrink-0(\s|$)/);
