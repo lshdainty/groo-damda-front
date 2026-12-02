@@ -798,3 +798,76 @@ describe("머리 아래 16 나누기(머리 12 + 본문 위 안쪽 4)", () => {
     expect(applies(body(), "scroll-pt-x1")).toBe(false);
   });
 });
+
+// 바닥 위 12 나누기(groo-design#279) — 끝 흐림 없는 본문 바로 아래가 바닥이면 본문 아래 안쪽 4 + 바닥 8. 키보드로 마지막 줄까지
+// 내려가도 초점 고리가 스크롤 칸 아래 끝에 잘리지 않는다. 스크롤 여유 아래 4 는 바닥이 있든 없든(끝 흐림 없는 본문)
+describe("바닥 위 12 나누기(본문 아래 안쪽 4 + 바닥 8)", () => {
+  function Split({
+    scrollFog,
+    footer = true,
+    between,
+  }: {
+    scrollFog?: boolean;
+    footer?: boolean;
+    between?: boolean;
+  }) {
+    return (
+      <BottomSheet open onOpenChange={() => {}}>
+        <BottomSheetContent title="기간">
+          <BottomSheetBody scrollFog={scrollFog}>
+            <Button>끝 줄</Button>
+          </BottomSheetBody>
+          {between && <div data-testid="between">사이 칸</div>}
+          {footer && (
+            <BottomSheetFooter>
+              <Button>적용</Button>
+            </BottomSheetFooter>
+          )}
+        </BottomSheetContent>
+      </BottomSheet>
+    );
+  }
+  const body = () =>
+    document.querySelector<HTMLElement>("[data-slot=bottom-sheet-body]")!;
+  const footer = () =>
+    document.querySelector<HTMLElement>("[data-slot=bottom-sheet-footer]")!;
+  const has = (el: Element, cls: string) =>
+    new RegExp(`(^|\\s)${cls.replace(/[[\]]/g, "\\$&")}(\\s|$)`).test(
+      el.className,
+    );
+
+  it("끝 흐림 없는 본문 바로 아래 바닥 — 본문 아래 4 · 바닥 위 8 · 스크롤 여유 아래 4", async () => {
+    render(<Split />);
+    await tick();
+    expect(applies(body(), "pb-x1")).toBe(true);
+    expect(has(body(), "scroll-pb-x1")).toBe(true);
+    expect(has(footer(), "pt-x3")).toBe(true);
+    expect(applies(footer(), "pt-x2")).toBe(true);
+  });
+
+  it("바닥이 없으면 본문 아래 16(맨 끝) 그대로 · 스크롤 여유 아래 4", async () => {
+    render(<Split footer={false} />);
+    await tick();
+    expect(body().className).toContain("last:pb-x4");
+    expect(applies(body(), "pb-x1")).toBe(false);
+    expect(has(body(), "scroll-pb-x1")).toBe(true);
+  });
+
+  it("끝 흐림 본문은 나누지 않는다 — 본문 아래 80 · 바닥 위 12 그대로", async () => {
+    render(<Split scrollFog />);
+    await tick();
+    expect(applies(body(), "pb-x1")).toBe(false);
+    expect(has(body(), "scroll-pb-x1")).toBe(false);
+    expect(body().className).toContain("pb-[80px]");
+    expect(body().className).toContain("scroll-pb-[80px]");
+    expect(has(footer(), "pt-x3")).toBe(true);
+    expect(applies(footer(), "pt-x2")).toBe(false);
+  });
+
+  it("본문과 바닥 사이에 다른 칸이 있으면 나누지 않는다", async () => {
+    render(<Split between />);
+    await tick();
+    expect(applies(body(), "pb-x1")).toBe(false);
+    expect(applies(footer(), "pt-x2")).toBe(false);
+  });
+});

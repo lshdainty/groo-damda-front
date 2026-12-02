@@ -10,8 +10,9 @@
 //     문장이다(side-panel.test.tsx 가 클래스를 본다). 무대 안에서는 높이를 무대에 맞춰 연다
 //   closeButton.top · closeButton.right   아이콘 기준 위 28 · 오른쪽 24 라 투명 상자(52)는 15 씩 당겨 놓는다 — 상자 자리와 값이 다르다(클래스를 테스트가 본다)
 //   closeButton.touchTarget · closeButton.transition*   52 상자 자체가 누르는 영역이다 · 속성마다 시간이 달라 한 값으로 비교되지 않는다
-//   closeButton.scale · fog.mask · fog.size · body.scrollPadding · footer.buttonSize   문장 · 그라디언트라 재는 법으로 맞출 수 없다
-//     (body.scrollPadding 의 위쪽은 body.paddingTop 과 같은 값이라 거기서 scroll-padding-top 으로 잰다)
+//   closeButton.scale · fog.mask · fog.size · footer.buttonSize   문장 · 그라디언트라 재는 법으로 맞출 수 없다
+//     (body.scrollPadding 은 아래쪽만 scroll-padding-bottom 으로 잰다 — 위쪽은 "머리 바로 아래일 때" 라 body.paddingTop 과 같은
+//     값이고 거기서 scroll-padding-top 으로 잰다)
 //   divider.height · divider.opacity · divider.transition*   머리 아래 선은 안쪽 그림자다 — 색만 --side-panel-divider 이름표로 잰다,
 //     나타남은 테스트(data-scrolled)가 본다
 //   motion   시간 · 곡선 · 미끄러짐은 CSS 값이 아니라 애니메이션이다
@@ -23,6 +24,12 @@ const FOOTER = "[data-slot=side-panel-footer]";
 // 머리 바로 아래 본문 — 머리 다음 형제가 본문이거나, 그 사이에 머리 위에 떠 있는 닫기 버튼만 있다. 끝 흐림 본문은 자리와 상관없이 20
 const BODY_UNDER_HEADER = `${BODY}:is([data-scroll-fog], ${HEADER} + *, ${CLOSE} + *)`;
 const HEADER_OVER_BODY = `${HEADER}:has(+ ${BODY}, ~ ${CLOSE} + ${BODY})`;
+
+// "위 4px · 아래 4px" → 4(아래). 아래가 없으면 문장으로 보고 재지 않는다
+const scrollPaddingBottom = (value) => {
+  const m = /아래\s*(\d+(?:\.\d+)?)px/.exec(String(value));
+  return m ? Number(m[1]) : null;
+};
 
 export default {
   "overlay.background": [
@@ -72,6 +79,19 @@ export default {
     [BODY_UNDER_HEADER, "px", "padding-top"],
     [BODY_UNDER_HEADER, "px", "scroll-padding-top"],
   ],
+  // 본문 아래 안쪽 — 끝 흐림 없는 본문 바로 아래가 바닥일 때 4(바닥 위 12 와 합쳐 16)
+  "body.paddingBottomAboveFooter": [
+    `${BODY}:not([data-scroll-fog]):has(+ ${FOOTER})`,
+    "px",
+    "padding-bottom",
+  ],
+  // 스크롤 여유 아래 — 끝 흐림 없으면 바닥이 있든 없든 4 · 끝 흐림이면 80. 값이 "위 4px · 아래 4px" 문장이라 아래 수만 푼다
+  "body.scrollPadding": [
+    BODY,
+    "px",
+    "scroll-padding-bottom",
+    { lookup: scrollPaddingBottom },
+  ],
   "body.paddingBottom": [
     `${BODY}:is(:last-child, [data-scroll-fog])`,
     "px",
@@ -79,7 +99,9 @@ export default {
   ],
   "body.overflowY": [BODY, "exact", "overflow-y"],
   "divider.background": [HEADER, "color", "--side-panel-divider"],
-  "footer.paddingTop": [FOOTER, "px", "padding-top"],
+  // 바닥 위는 바로 위가 본문일 때만 스펙 규칙이 정한다(끝 흐림 없으면 12 · 끝 흐림이면 16 — groo-design#279). 사이 칸이 끼거나
+  // 본문이 없는 바닥은 스펙이 조합으로 나누지 않아 재지 않는다
+  "footer.paddingTop": [`${BODY} + ${FOOTER}`, "px", "padding-top"],
   "footer.paddingX": [FOOTER, "px", "padding-left"],
   "footer.paddingBottom": [FOOTER, "px", "padding-bottom"],
   "footer.gap": [FOOTER, "px", "column-gap"],

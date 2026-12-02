@@ -73,9 +73,11 @@ export const SIDE_PANEL_BODY = [
   "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-stroke-focus-ring",
 ].join(" ");
 // 머리 바로 아래(닫기 버튼 건너)면 위 안쪽 4 — 머리 아래 12 와 합쳐 16. 첫 줄 컨트롤(36 이상)의 초점 고리가 스크롤 칸 안에 든다.
-// 스크롤 여유도 위 4 — 키보드로 옮긴 칸이 칸 위 끝에 붙지 않아 초점 고리가 잘리지 않는다
+// 스크롤 여유도 위 4 — 키보드로 옮긴 칸이 칸 위 끝에 붙지 않아 초점 고리가 잘리지 않는다.
+// 바닥 바로 위면 아래 안쪽 4 — 바닥 위 12 와 합쳐 16(side-panel.yaml body.paddingBottomAboveFooter · footer.paddingTop, groo-design#279).
+// 스크롤 여유 아래 4 는 바닥이 있든 없든 — 키보드로 내려간 칸이 칸 아래 끝에서 4 띄우고 멈춘다(body.scrollPadding)
 export const SIDE_PANEL_BODY_PLAIN = [
-  "last:pb-x6",
+  "last:pb-x6 [&:has(+[data-slot=side-panel-footer])]:pb-x1 scroll-pb-x1",
   "[[data-slot=side-panel-header]+&]:pt-x1 [[data-slot=side-panel-header]+&]:scroll-pt-x1",
   "[[data-slot=side-panel-close]+&]:pt-x1 [[data-slot=side-panel-close]+&]:scroll-pt-x1",
 ].join(" ");
@@ -83,6 +85,8 @@ export const SIDE_PANEL_BODY_PLAIN = [
 export const SIDE_PANEL_BODY_FOG =
   "pt-[20px] pb-[80px] scroll-pt-[20px] scroll-pb-[80px]";
 
-// 바닥 — 위 16 · 좌우 24 · 아래 24, 오른쪽 정렬 [취소] [저장], 사이 8. Button small 36
+// 바닥 — 위 16 · 좌우 24 · 아래 24, 오른쪽 정렬 [취소] [저장], 사이 8. Button small 36.
+// 바로 위가 끝 흐림 없는 본문이면 위 12 — 본문 아래 안쪽 4 와 합쳐 16(side-panel.yaml footer.paddingTop, groo-design#279).
+// 끝 흐림 본문 위면 16 그대로(본문 아래 80 이 이미 초점 고리 자리)
 export const SIDE_PANEL_FOOTER =
-  "flex shrink-0 items-center justify-end gap-x2 px-x6 pb-x6 pt-x4";
+  "flex shrink-0 items-center justify-end gap-x2 px-x6 pb-x6 pt-x4 [[data-slot=side-panel-body]:not([data-scroll-fog])+&]:pt-x3";
