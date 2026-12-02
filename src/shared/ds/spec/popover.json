@@ -3,7 +3,7 @@
   "source": "specs/components/popover.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "442fdaef84ee"
+    "sha256": "8017faecf069"
   },
   "slots": {
     "root": "표면 — 트리거 아래(모자라면 위)",
@@ -42,7 +42,7 @@
         "header": {
           "paddingTop": 24,
           "paddingX": 24,
-          "paddingBottom": 16,
+          "paddingBottom": 12,
           "gap": 6
         },
         "title": {
@@ -89,7 +89,10 @@
         "body": {
           "paddingX": 24,
           "paddingTop": 24,
+          "paddingTopBelowHeader": 4,
           "paddingBottom": 24,
+          "paddingBottomAboveFooter": 4,
+          "scrollPadding": "위 4px · 아래 4px",
           "overflowY": "auto"
         },
         "notificationList": {
@@ -102,7 +105,7 @@
           "rowDelete": "Menu → Alert Dialog"
         },
         "footer": {
-          "paddingTop": 16,
+          "paddingTop": 12,
           "paddingX": 24,
           "paddingBottom": 24,
           "gap": 8,
@@ -189,6 +192,13 @@
       "rule": 0,
       "state": "enabled",
       "slot": "header",
+      "prop": "paddingBottom",
+      "note": "머리 아래 16 = 머리 12 + 본문 위 안쪽 4 — 첫 줄 초점 고리가 스크롤 칸에 잘리지 않게(DESIGN.md 스크롤 칸 가장자리). 머리 바로 아래가 끝 흐림 없는 본문이 아니면 16 — Dialog 와 같다"
+    },
+    {
+      "rule": 0,
+      "state": "enabled",
+      "slot": "header",
       "prop": "gap",
       "note": "닫기 버튼이 있으면 오른쪽 52"
     },
@@ -218,14 +228,35 @@
       "state": "enabled",
       "slot": "body",
       "prop": "paddingTop",
-      "note": "머리가 없을 때만 — 머리가 있으면 0"
+      "note": "머리가 없을 때만 — 머리가 있으면 아래 '머리 바로 아래'. 24 가 초점 고리 자리라 나누지 않는다"
+    },
+    {
+      "rule": 0,
+      "state": "enabled",
+      "slot": "body",
+      "prop": "paddingTopBelowHeader",
+      "note": "머리 바로 아래일 때 — 머리 아래 12 와 합쳐 16. 첫 줄이 높이 36 이상 컨트롤이면 초점 고리(바깥 4)가 이 안에 든다. 스크롤되면 머리 아래 선과 내용 경계는 머리 글 끝에서 12"
     },
     {
       "rule": 0,
       "state": "enabled",
       "slot": "body",
       "prop": "paddingBottom",
-      "note": "바닥이 없을 때만 — 바닥이 있으면 0"
+      "note": "바닥이 없을 때만 — 바닥이 있으면 아래 '바닥 바로 위'"
+    },
+    {
+      "rule": 0,
+      "state": "enabled",
+      "slot": "body",
+      "prop": "paddingBottomAboveFooter",
+      "note": "바닥 바로 위일 때 — 바닥 위 12 와 합쳐 16. 마지막 줄이 높이 36 이상 컨트롤이면 초점 고리(바깥 4)가 이 안에 든다. 스크롤되면 내용 경계는 바닥 내용 위 끝에서 12"
+    },
+    {
+      "rule": 0,
+      "state": "enabled",
+      "slot": "body",
+      "prop": "scrollPadding",
+      "note": "끝 흐림 없는 본문 — 위는 머리 바로 아래일 때, 아래는 바닥이 있든 없든. 키보드로 옮긴 칸이 칸 끝에서 4 띄우고 멈춰 초점 고리가 잘리지 않는다"
     },
     {
       "rule": 0,
@@ -282,6 +313,13 @@
       "slot": "notificationList",
       "prop": "rowDelete",
       "note": "⋮ → 1280 미만 Menu Sheet(제목 = 알림 제목) · 이상 Menu 의 위험 줄 \"삭제\" 하나 → 메뉴가 닫힌 뒤 Alert Dialog \"알림 삭제\" · \"삭제한 알림은 되돌릴 수 없어요.\" [취소][삭제]. 지우기는 확인에서만 나간다. 실패하면 확인창을 닫고 critical 스낵바 + [다시 시도](다시 묻지 않고 바로 요청 — Alert Dialog 의 \"요청이 실패하면\"). 줄 밀기는 두지 않는다"
+    },
+    {
+      "rule": 0,
+      "state": "enabled",
+      "slot": "footer",
+      "prop": "paddingTop",
+      "note": "바닥 위 16 = 본문 아래 안쪽 4 + 바닥 12 — 마지막 줄 초점 고리가 스크롤 칸에 잘리지 않게(DESIGN.md 스크롤 칸 가장자리). 바닥 바로 위가 끝 흐림 없는 본문이 아니면 16 — Dialog 와 같다"
     },
     {
       "rule": 0,

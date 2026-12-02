@@ -3,7 +3,7 @@
   "source": "specs/components/dialog.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "442fdaef84ee"
+    "sha256": "8017faecf069"
   },
   "slots": {
     "overlay": "딤 — 대화상자 뒤 화면 전체",
@@ -55,7 +55,7 @@
         "header": {
           "paddingTop": 24,
           "paddingX": 24,
-          "paddingBottom": 16,
+          "paddingBottom": 12,
           "gap": 6
         },
         "title": {
@@ -102,7 +102,10 @@
         "body": {
           "paddingX": 24,
           "paddingTop": 24,
+          "paddingTopBelowHeader": 4,
           "paddingBottom": 24,
+          "paddingBottomAboveFooter": 4,
+          "scrollPadding": "위 4px · 아래 4px",
           "overflowY": "auto"
         },
         "divider": {
@@ -115,7 +118,7 @@
           "transitionEasing": "cubic-bezier(0.35, 0, 0.35, 1)"
         },
         "footer": {
-          "paddingTop": 16,
+          "paddingTop": 12,
           "paddingX": 24,
           "paddingBottom": 24,
           "gap": 8,
@@ -192,6 +195,12 @@
         "scrollFog": "on"
       },
       "enabled": {
+        "header": {
+          "paddingBottom": 16
+        },
+        "footer": {
+          "paddingTop": 16
+        },
         "fog": {
           "mask": "linear-gradient(#00000000 0%, #00000003 8%, #00000005 16%, #0000000d 22%, #00000014 29%, #00000021 35%, #0000002e 41%, #00000040 47%, #00000052 53%, #00000066 59%, #0000007a 65%, #00000094 71%, #000000ab 78%, #000000c7 84%, #000000e3 92%, #000000ff 100%)",
           "size": "위 20px · 아래 80px"
@@ -285,6 +294,13 @@
       "rule": 0,
       "state": "enabled",
       "slot": "header",
+      "prop": "paddingBottom",
+      "note": "머리 아래 16 = 머리 12 + 본문 위 안쪽 4 — 첫 줄 초점 고리가 스크롤 칸에 잘리지 않게(DESIGN.md 스크롤 칸 가장자리). 머리 바로 아래가 끝 흐림 없는 본문이 아니면 16"
+    },
+    {
+      "rule": 0,
+      "state": "enabled",
+      "slot": "header",
       "prop": "gap",
       "note": "제목 ↔ 설명. 닫기 버튼이 있으면 오른쪽 52(24 + 아이콘 22 + 6)"
     },
@@ -314,14 +330,35 @@
       "state": "enabled",
       "slot": "body",
       "prop": "paddingTop",
-      "note": "머리가 없을 때만 — 머리가 있으면 0"
+      "note": "머리가 없을 때만 — 머리가 있으면 아래 '머리 바로 아래'"
+    },
+    {
+      "rule": 0,
+      "state": "enabled",
+      "slot": "body",
+      "prop": "paddingTopBelowHeader",
+      "note": "머리 바로 아래일 때 — 머리 아래 12 와 합쳐 16. 첫 줄이 높이 36 이상 컨트롤이면 초점 고리(바깥 4)가 이 안에 든다. 스크롤되면 머리 아래 선과 내용 경계는 머리 글 끝에서 12"
     },
     {
       "rule": 0,
       "state": "enabled",
       "slot": "body",
       "prop": "paddingBottom",
-      "note": "바닥이 없을 때만 — 바닥이 있으면 0"
+      "note": "바닥이 없을 때만 — 바닥이 있으면 아래 '바닥 바로 위'"
+    },
+    {
+      "rule": 0,
+      "state": "enabled",
+      "slot": "body",
+      "prop": "paddingBottomAboveFooter",
+      "note": "바닥 바로 위일 때 — 바닥 위 12 와 합쳐 16. 마지막 줄이 높이 36 이상 컨트롤이면 초점 고리(바깥 4)가 이 안에 든다. 스크롤되면 내용 경계는 바닥 내용 위 끝에서 12"
+    },
+    {
+      "rule": 0,
+      "state": "enabled",
+      "slot": "body",
+      "prop": "scrollPadding",
+      "note": "위는 머리 바로 아래일 때, 아래는 바닥이 있든 없든 — 키보드로 옮긴 칸이 칸 끝에서 4 띄우고 멈춰 초점 고리가 잘리지 않는다"
     },
     {
       "rule": 0,
@@ -329,6 +366,13 @@
       "slot": "divider",
       "prop": "background",
       "note": "안쪽 그림자로 그린다 — 본문이 첫 자식이면(머리가 없으면) 그리지 않는다"
+    },
+    {
+      "rule": 0,
+      "state": "enabled",
+      "slot": "footer",
+      "prop": "paddingTop",
+      "note": "바닥 위 16 = 본문 아래 안쪽 4 + 바닥 12 — 마지막 줄 초점 고리가 스크롤 칸에 잘리지 않게(DESIGN.md 스크롤 칸 가장자리). 바닥 바로 위가 끝 흐림 없는 본문이 아니면 16"
     },
     {
       "rule": 0,
@@ -406,6 +450,20 @@
       "slot": "header",
       "prop": "paddingRight",
       "note": "닫기 자리 52 + 사이 4 + 단추 36 + 8 — 제목 · 설명은 남은 폭에서 줄을 바꾼다. 닫기가 없는 입력 폼은 60(오른쪽 16 + 단추 36 + 8)"
+    },
+    {
+      "rule": 4,
+      "state": "enabled",
+      "slot": "header",
+      "prop": "paddingBottom",
+      "note": "머리 아래 16 을 나누지 않는다 — 본문 위 20 이 이미 초점 고리 자리다"
+    },
+    {
+      "rule": 4,
+      "state": "enabled",
+      "slot": "footer",
+      "prop": "paddingTop",
+      "note": "바닥 위 16 을 나누지 않는다 — 본문 아래 80 이 이미 초점 고리 자리다"
     },
     {
       "rule": 4,

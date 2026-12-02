@@ -3,7 +3,7 @@
   "source": "specs/components/result-section.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "442fdaef84ee"
+    "sha256": "8017faecf069"
   },
   "slots": {
     "root": "묶음 — 놓인 자리 가운데",
