@@ -9,7 +9,7 @@ import {
 } from "@/shared/ds/dialog";
 import { Button } from "@/shared/ds/button";
 import { Callout } from "@/shared/ds/callout";
-import { SheetStepDone } from "@/widgets/calendar/ui/event-form/step-header";
+import { SheetStepDone } from "@/shared/ui/groo/step-parts";
 
 export function AddTxSheet(props: TxFormProps) {
   // 열린 거래가 바뀌면 칸 값 · 단계를 새로 쌓는다 — 제목이 같은 다른 거래의 값이 남지 않게(09b-1 의 isSyncedWith 교훈)

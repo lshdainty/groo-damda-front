@@ -43,7 +43,7 @@ import {
   useTxSheetParts,
   type RewriteSeed,
 } from "@/widgets/add-tx";
-import { SheetStepDone } from "@/widgets/calendar/ui/event-form/step-header";
+import { SheetStepDone } from "@/shared/ui/groo/step-parts";
 import type { Expense, ExpenseCategory } from "@/entities/expense";
 import type { Asset } from "@/entities/asset";
 import type { RecurringTransaction } from "@/entities/recurring-transaction";

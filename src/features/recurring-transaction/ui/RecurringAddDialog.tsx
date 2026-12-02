@@ -11,6 +11,7 @@ import {
 } from "@/shared/ds/dialog";
 import { useLeaveConfirm } from "@/shared/ds/alert-dialog";
 import { useBackClose, useWideSurface } from "@/shared/ds/overlay";
+import { SheetStepDone, StepDoneButton } from "@/shared/ui/groo/step-parts";
 import {
   useRecurringForm,
   type RecurringFormProps,
@@ -39,17 +40,6 @@ export function RecurringAddDialog(props: RecurringFormProps) {
     e.preventDefault();
     form.focusAmount();
   };
-  const doneButton = (
-    <Button
-      variant="ghost"
-      ghostColor="neutral"
-      size="small"
-      className="font-bold"
-      onClick={form.confirmStep}
-    >
-      {tc("done")}
-    </Button>
-  );
   return (
     <ResponsiveDialog
       open
@@ -72,16 +62,16 @@ export function RecurringAddDialog(props: RecurringFormProps) {
         aria-describedby={undefined}
         showCloseButton={!inStep}
         onBack={inStep ? () => void leave.request() : undefined}
-        headerAction={inStep && wide ? doneButton : undefined}
+        headerAction={
+          inStep && wide ? (
+            <StepDoneButton onClick={form.confirmStep} />
+          ) : undefined
+        }
         onOpenAutoFocus={focusOnOpen}
       >
         {leave.node}
         {/* 시트는 닫기 원이 없는 머리 오른쪽 끝(화면 여백 24 안쪽 8)에 "완료" — 대화상자는 ds 머리 동작 자리 */}
-        {inStep && !wide && (
-          <div className="absolute right-[calc(var(--spacing-global-gutter)-8px)] top-[calc(var(--spacing-x6)+14px)] z-1 -translate-y-1/2">
-            {doneButton}
-          </div>
-        )}
+        {inStep && !wide && <SheetStepDone onClick={form.confirmStep} />}
         <ResponsiveDialogBody scrollFog={form.bodyFog}>
           {form.body}
         </ResponsiveDialogBody>
