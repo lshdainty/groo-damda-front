@@ -98,9 +98,11 @@ export const SHEET_HANDLE = [
 export const SHEET_BODY =
   "min-h-0 flex-1 overflow-y-auto overscroll-contain px-global-gutter";
 // 머리 바로 아래(머리 동작 · 닫기 버튼 건너)면 위 안쪽 4 — 머리 아래 12 와 합쳐 16. 첫 줄 컨트롤(36 이상)의 초점 고리가 스크롤 칸 안에 든다.
-// 스크롤 여유도 위 4 — 키보드로 옮긴 칸이 칸 위 끝에 붙지 않아 초점 고리가 잘리지 않는다
+// 스크롤 여유도 위 4 — 키보드로 옮긴 칸이 칸 위 끝에 붙지 않아 초점 고리가 잘리지 않는다.
+// 바닥 바로 위면 아래 안쪽 4 — 바닥 위 8 과 합쳐 12(bottom-sheet.yaml body.paddingBottomAboveFooter · footer.paddingTop, groo-design#279).
+// 스크롤 여유 아래 4 는 바닥이 있든 없든 — 키보드로 내려간 칸이 칸 아래 끝에서 4 띄우고 멈춘다(body.scrollPadding)
 export const SHEET_BODY_PLAIN = [
-  "last:pb-x4",
+  "last:pb-x4 [&:has(+[data-slot=bottom-sheet-footer])]:pb-x1 scroll-pb-x1",
   "[[data-slot=bottom-sheet-header]+&]:pt-x1 [[data-slot=bottom-sheet-header]+&]:scroll-pt-x1",
   "[[data-slot=bottom-sheet-header-action]+&]:pt-x1 [[data-slot=bottom-sheet-header-action]+&]:scroll-pt-x1",
   "[[data-slot=bottom-sheet-close]+&]:pt-x1 [[data-slot=bottom-sheet-close]+&]:scroll-pt-x1",
@@ -111,8 +113,11 @@ export const SHEET_BODY_FOG =
 
 // 바닥 — 위 12 · 아래 16(그 아래 안전 영역은 시트가 둔다), 버튼 하나면 폭 전체 · 둘이면 반씩(사이 8). Button large 48
 // 짝 버튼은 ResponsivePair(03A-013 A): 한 라벨이 반 폭을 넘으면(min-content = 한 줄 라벨) 세로로 쌓고 뒤 버튼(주)이 위로 간다 — wrap-reverse
-// 짝 버튼 판정은 ResponsivePair(button 폴더)가 맡는다 — 여기는 바닥 자리 여백만(I-01 결정 6A)
-export const SHEET_FOOTER = "shrink-0 px-global-gutter pb-x4 pt-x3";
+// 짝 버튼 판정은 ResponsivePair(button 폴더)가 맡는다 — 여기는 바닥 자리 여백만(I-01 결정 6A).
+// 바로 위가 끝 흐림 없는 본문이면 위 8 — 본문 아래 안쪽 4 와 합쳐 12(bottom-sheet.yaml footer.paddingTop, groo-design#279).
+// 끝 흐림 본문 위면 12 그대로(본문 아래 80 이 이미 초점 고리 자리)
+export const SHEET_FOOTER =
+  "shrink-0 px-global-gutter pb-x4 pt-x3 [[data-slot=bottom-sheet-body]:not([data-scroll-fog])+&]:pt-x2";
 
 // 시트 위의 시트(폼 시트 위 고르기 시트 — bottom-sheet.md "폼 시트 위에는 고르기 시트와 확인창만") — 같은 층(100 · 101)이면 딤이 아래 시트 뒤에 가려
 // 두 시트가 한 면처럼 붙어 보인다. 딤을 아래 시트(101) 바로 위로, 위 시트를 그 딤 위로 올린다(Popover 200 · Alert Dialog 300 보다 아래).

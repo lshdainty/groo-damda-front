@@ -87,6 +87,8 @@ import { useDsText } from "@/shared/ds/i18n";
  * 끝 흐림(scrollFog, bottom-sheet.yaml · scroll-fog.yaml overlayBody) — 걸 본문인지는 내용의 종류로 정한다(칸 두셋처럼 늘 들어맞는
  * 본문에는 걸지 않는다). 걸면 늘 켜져 있고 본문 안 여백이 위 20(머리 아래 16 은 그대로) · 아래 80(바닥이 있어도 — 바닥이 없으면 그
  * 아래 안전 영역)이 돼 끝까지 내리면 흐림이 빈 여백 위에 놓인다. 1280 이상의 Dialog 와 같다.
+ * 끝 흐림 없는 본문 바로 아래가 바닥이면 바닥 위 12 를 본문 아래 안쪽 4 + 바닥 8 로 나눈다 — 키보드로 마지막 줄까지 내려가도 초점 고리가
+ * 스크롤 칸에 잘리지 않는다. 끝 흐림 없는 본문은 바닥이 있든 없든 스크롤 여유 아래 4(groo-design#279).
  * 쌓임: 딤 z-modal 100 · 시트 z-modal-content 101(specs/z-index.md L2) — 그 위에 Popover(L3) · Alert Dialog(L5).
  * 모션: 300ms enter-expressive 로 올라오고(딤 300ms enter) 200ms exit 로 내려간다(딤 200ms exit). 모션 줄이기면 150ms 서서히 나타남 · 사라짐.
  *

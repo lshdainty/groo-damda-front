@@ -42,7 +42,9 @@ import {
  *   SidePanelContent   패널 — size "small" 480 · "medium" 720(기본) · "large" 960, title(필수) · description(있을 때만) ·
  *                      showCloseButton(기본 켬)
  *   SidePanelBody      본문 — 이 안에서만 스크롤, 위로 스크롤되면 머리 아래 1px 선. scrollFog 면 끝 흐림(Scroll Fog overlayBody)
- *   SidePanelFooter    바닥 — 오른쪽 정렬, 사이 8. Button small 36 을 크기를 주지 않은 바로 아래 자식에 넣는다
+ *   SidePanelFooter    바닥 — 오른쪽 정렬, 사이 8. Button small 36 을 크기를 주지 않은 바로 아래 자식에 넣는다.
+ *                      바로 위가 끝 흐림 없는 본문이면 바닥 위 16 을 본문 아래 안쪽 4 + 바닥 12 로 나눈다(마지막 줄 초점 고리가
+ *                      잘리지 않게). 끝 흐림 없는 본문은 바닥이 있든 없든 스크롤 여유 아래 4(groo-design#279)
  *
  * 1280 이상의 보조 작업 패널이다 — 1280 미만에서는 같은 내용을 Bottom Sheet 로 띄운다(쓰는 쪽이 useWideSurface 로 고른다).
  *
