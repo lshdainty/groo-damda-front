@@ -34,13 +34,13 @@ export function StepDoneButton({
  * 스크롤 칸 가장자리(DESIGN.md Layout › 터치 영역) — 단계 완료 칸은 머리 오른쪽에 떠 있지만 DOM 으로는 머리와 본문 사이에 끼어,
  * ds Bottom Sheet 의 "머리 바로 아래 끝 흐림 없는 본문이면 머리 아래 16 = 머리 12 + 본문 위 안쪽 4" 나누기가 걸리지 않는다
  * (부품은 머리 동작 · 닫기 버튼만 건너 본다). 그러면 본문 첫 줄 컨트롤(36 · 40)의 초점 고리 · 누르는 영역이 스크롤 칸 위 끝에 잘린다.
- * 그래서 이 칸 바로 뒤가 끝 흐림 없는 본문이면 같은 나누기를 여기서 건다 — 본문(스크롤 칸) 위 안쪽 4 · 스크롤 여유 위 4,
+ * 그래서 이 칸 바로 뒤가 끝 흐림 없는 본문이면 같은 나누기를 여기서 건다 — 본문(스크롤 칸) 위 안쪽 4,
  * 바깥 간격(머리 아래)에서 같은 4 를 뺀다. 보이는 거리는 그대로, 음수 여백 없음. 숨긴 닫기 버튼이 사이에 있어도 맞는다(~).
+ * 스크롤 여유 위 4 는 부품 본문이 머리 유무 · 사이 칸과 상관없이 늘 둔다(groo-design#281) — 여기서 걸지 않는다.
  * 끝 흐림 본문은 위 20 을 이미 가져 건드리지 않는다.
  */
 const STEP_DONE_SCROLL_EDGE = [
   "[&+[data-slot=bottom-sheet-body]:not([data-scroll-fog])]:pt-x1",
-  "[&+[data-slot=bottom-sheet-body]:not([data-scroll-fog])]:scroll-pt-x1",
   "[[data-slot=bottom-sheet-header]:has(~&+[data-slot=bottom-sheet-body]:not([data-scroll-fog]))]:pb-x3",
 ].join(" ");
 

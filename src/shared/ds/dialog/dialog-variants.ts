@@ -84,19 +84,21 @@ export const DIALOG_CLOSE = [
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focus-ring",
 ].join(" ");
 
-// 본문 — 좌우 24, 이 안에서만 스크롤. 맨 앞 자식(머리가 없으면)이면 위 24, 맨 끝 자식(바닥이 없으면)이면 아래 24.
+// 본문 — 좌우 24, 이 안에서만 스크롤. 맨 앞 자식(머리가 없으면)이면 위 24, 바닥이 뒤따르지 않으면 아래 24.
 // 끝에 닿아도 뒤 화면이 따라 스크롤되지 않는다(overscroll-behavior: contain — Scroll Area, 2026-10-10)
 export const DIALOG_BODY = [
   "min-h-0 flex-1 overflow-y-auto overscroll-contain px-x6 first:pt-x6",
   "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-stroke-focus-ring",
 ].join(" ");
-// 머리 바로 아래면 위 안쪽 4 — 머리 아래 12 와 합쳐 16. 첫 줄 컨트롤(36 이상)의 초점 고리가 스크롤 칸 안에 든다.
-// 스크롤 여유도 위 4 — 키보드로 옮긴 칸이 칸 위 끝에 붙지 않아 초점 고리가 잘리지 않는다. 머리가 없으면 위 24 그대로.
+// 머리 바로 아래면 위 안쪽 4 — 머리 아래 12 와 합쳐 16. 첫 줄 컨트롤(36 이상)의 초점 고리가 스크롤 칸 안에 든다. 머리가 없으면 위 24 그대로.
 // 바닥 바로 위면 아래 안쪽 4 — 바닥 위 12 와 합쳐 16(dialog.yaml body.paddingBottomAboveFooter · footer.paddingTop).
-// 스크롤 여유 아래 4 는 바닥이 있든 없든 — 키보드로 내려간 칸이 칸 아래 끝에서 4 띄우고 멈춘다(body.scrollPadding)
+// 바닥이 뒤따르지 않으면 아래 24 — "맨 끝 자식" 으로 가리지 않는다. 보이는 제목이 없으면 숨은 제목이 본문 뒤에 붙어 본문이 맨 끝이
+// 아니게 되기 때문이다(그때도 바닥이 없으니 아래 24, groo-design#281).
+// 스크롤 여유 위 · 아래 4 는 머리 · 바닥이 있든 없든 — 키보드로 옮긴 칸이 칸 위 · 아래 끝에서 4 띄우고 멈춰 초점 고리가 잘리지 않는다
+// (body.scrollPadding). 본문 안 여백과는 따로다 — 겉모습은 그대로
 export const DIALOG_BODY_PLAIN = [
-  "last:pb-x6 [&:has(+[data-slot=dialog-footer])]:pb-x1 scroll-pb-x1",
-  "[[data-slot=dialog-header]+&]:pt-x1 [[data-slot=dialog-header]+&]:scroll-pt-x1",
+  "[&:not(:has(+[data-slot=dialog-footer]))]:pb-x6 [&:has(+[data-slot=dialog-footer])]:pb-x1 scroll-pt-x1 scroll-pb-x1",
+  "[[data-slot=dialog-header]+&]:pt-x1",
 ].join(" ");
 // 끝 흐림(scrollFog) — 본문 안 여백 위 20(머리가 없으면 24 그대로) · 아래 80(바닥이 있어도), 스크롤 여유도 위 20 · 아래 80
 export const DIALOG_BODY_FOG =

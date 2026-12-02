@@ -147,7 +147,8 @@ describe.each(cases)("$name 에 담은 대화", (c) => {
     expect(body.className).toContain("overflow-y-auto");
     expect(body.hasAttribute("data-scroll-fog")).toBe(false);
     expect(applies(body, "pt-x1")).toBe(true);
-    expect(applies(body, "scroll-pt-x1")).toBe(true);
+    // 스크롤 여유 위 4 는 조건 선택자가 아니라 부품 본문이 늘 건다(groo-design#281)
+    expect(has(body, "scroll-pt-x1")).toBe(true);
     expect(applies(q("header"), "pb-x3")).toBe(true);
     const content = body.querySelector("[data-slot=assistant-chat]")!;
     expect(content.parentElement).toBe(body);

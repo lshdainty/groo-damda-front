@@ -107,7 +107,7 @@ function MatchPanel({
           align="start"
           className="w-[360px]"
         >
-          <PopoverBody className="pb-x3">{content}</PopoverBody>
+          <PopoverBody>{content}</PopoverBody>
         </PopoverContent>
       </Popover>
     );

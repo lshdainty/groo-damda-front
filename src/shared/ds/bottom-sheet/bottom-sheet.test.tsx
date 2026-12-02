@@ -778,7 +778,8 @@ describe("머리 아래 16 나누기(머리 12 + 본문 위 안쪽 4)", () => {
       expect(header().className).toMatch(/(^|\s)pb-x4(\s|$)/);
       expect(applies(header(), "pb-x3")).toBe(true);
       expect(applies(body(), "pt-x1")).toBe(true);
-      expect(applies(body(), "scroll-pt-x1")).toBe(true);
+      // 스크롤 여유 위 4 는 조건 선택자가 아니라 늘 건다(groo-design#281)
+      expect(body().className.split(/\s+/)).toContain("scroll-pt-x1");
     },
   );
 
@@ -790,12 +791,12 @@ describe("머리 아래 16 나누기(머리 12 + 본문 위 안쪽 4)", () => {
     expect(body().className).toContain("pt-[20px]");
   });
 
-  it("머리와 본문 사이에 다른 칸이 있으면 나누지 않는다", async () => {
+  it("머리와 본문 사이에 다른 칸이 있으면 나누지 않는다 — 스크롤 여유 위 4 는 그래도 둔다(groo-design#281)", async () => {
     render(<Split between />);
     await tick();
     expect(applies(header(), "pb-x3")).toBe(false);
     expect(applies(body(), "pt-x1")).toBe(false);
-    expect(applies(body(), "scroll-pt-x1")).toBe(false);
+    expect(body().className.split(/\s+/)).toContain("scroll-pt-x1");
   });
 });
 

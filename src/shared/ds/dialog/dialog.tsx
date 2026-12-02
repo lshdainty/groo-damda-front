@@ -390,7 +390,8 @@ const DialogContent = React.forwardRef<
             </div>
           )}
           {children}
-          {/* 보이는 제목이 없을 때 — aria-label 을 숨은 제목으로(본문이 맨 앞 자식으로 남게 맨 뒤에 둔다) */}
+          {/* 보이는 제목이 없을 때 — aria-label 을 숨은 제목으로(본문이 맨 앞 자식으로 남아 위 24 를 받게 맨 뒤에 둔다. 본문 아래 24 는
+              "바닥이 뒤따르지 않으면" 으로 가려 이 숨은 제목에 걸리지 않는다) */}
           {!hasHeader && ariaLabel != null && (
             <DialogPrimitive.Title className="sr-only">
               {ariaLabel}
