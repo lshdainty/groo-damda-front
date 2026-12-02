@@ -133,6 +133,8 @@ export function ColorPickerRow({
       popoverClassName="w-fit"
     >
       {({ close }) => (
+        // 위 4 — Color Swatch 초점 고리 바깥 8 − 시트 본문 위 4(내장) = 4. 스크롤 칸이 고리를 자르지 않게
+        // (DESIGN.md 스크롤 칸 가장자리, groo-design#278 · 앱 `showColorPickSheet` 의 PSpacing.x1)
         <div className="pt-x1">
           <ColorSwatchGroup
             aria-label={title}
