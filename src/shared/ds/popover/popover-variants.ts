@@ -18,9 +18,13 @@ export const POPOVER = [
 ].join(" ");
 
 // 머리 — 위 24 · 좌우 24 · 아래 16 · 사이 6, 오른쪽 52(닫기 — pr-x13). 본문이 위로 스크롤되면 안쪽 아래 1px stroke-neutral-subtle(150ms) —
-// 본문이 흐림 마스크를 걸어도 선이 흐려지지 않게 머리에 그린다
+// 본문이 흐림 마스크를 걸어도 선이 흐려지지 않게 머리에 그린다.
+// 머리 바로 아래(닫기 버튼 건너)가 끝 흐림 없는 본문이면 아래 12 — 본문 위 안쪽 4 와 합쳐 16(popover.yaml header.paddingBottom ·
+// body.paddingTopBelowHeader, groo-design#280). 끝 흐림 본문 위면 16 그대로
 export const POPOVER_HEADER = [
   "flex shrink-0 flex-col gap-x1_5 px-x6 pb-x4 pr-x13 pt-x6",
+  "[&:has(+[data-slot=popover-body]:not([data-scroll-fog]))]:pb-x3",
+  "[&:has(~[data-slot=popover-close]+[data-slot=popover-body]:not([data-scroll-fog]))]:pb-x3",
   "[transition:box-shadow_var(--motion-duration-color-transition)_var(--motion-ease-easing)]",
   "[&:has(~[data-slot=popover-body][data-scrolled])]:shadow-[inset_0_-1px_0_0_var(--color-stroke-neutral-subtle)]",
 ].join(" ");
@@ -47,14 +51,23 @@ export const POPOVER_BODY = [
   "min-h-0 flex-1 overflow-y-auto overscroll-contain px-x6 first:pt-x6",
   "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-stroke-focus-ring",
 ].join(" ");
-export const POPOVER_BODY_PLAIN = "last:pb-x6";
+// 머리 바로 아래(닫기 버튼 건너)면 위 안쪽 4 — 머리 아래 12 와 합쳐 16. 첫 줄 컨트롤(36 이상)의 초점 고리가 스크롤 칸 안에 든다.
+// 스크롤 여유도 위 4 — 키보드로 옮긴 칸이 칸 위 끝에 붙지 않아 초점 고리가 잘리지 않는다. 머리가 없으면 위 24 가 이미 그 자리라 나누지 않는다.
+// 바닥 바로 위면 아래 안쪽 4 — 바닥 위 12 와 합쳐 16(popover.yaml body.paddingBottomAboveFooter · footer.paddingTop).
+// 스크롤 여유 아래 4 는 바닥이 있든 없든 — 키보드로 내려간 칸이 칸 아래 끝에서 4 띄우고 멈춘다(body.scrollPadding)
+export const POPOVER_BODY_PLAIN = [
+  "last:pb-x6 [&:has(+[data-slot=popover-footer])]:pb-x1 scroll-pb-x1",
+  "[[data-slot=popover-header]+&]:pt-x1 [[data-slot=popover-header]+&]:scroll-pt-x1",
+  "[[data-slot=popover-close]+&]:pt-x1 [[data-slot=popover-close]+&]:scroll-pt-x1",
+].join(" ");
 // 끝 흐림(scrollFog) — 본문 안 여백 위 20 · 아래 80(바닥이 있어도), 스크롤 여유도 위 20 · 아래 80
 export const POPOVER_BODY_FOG =
   "pt-[20px] pb-[80px] scroll-pt-[20px] scroll-pb-[80px]";
 
-// 바닥 — 위 16 · 좌우 24 · 아래 24, 오른쪽 정렬, 사이 8. Button small 36
+// 바닥 — 위 16 · 좌우 24 · 아래 24, 오른쪽 정렬, 사이 8. Button small 36.
+// 바로 위가 끝 흐림 없는 본문이면 위 12 — 본문 아래 안쪽 4 와 합쳐 16(popover.yaml footer.paddingTop, groo-design#280)
 export const POPOVER_FOOTER =
-  "flex shrink-0 items-center justify-end gap-x2 px-x6 pb-x6 pt-x4";
+  "flex shrink-0 items-center justify-end gap-x2 px-x6 pb-x6 pt-x4 [[data-slot=popover-body]:not([data-scroll-fog])+&]:pt-x3";
 
 // 자리 — 트리거와 8 · 화면 가장자리와 16(popover.yaml root.offset). 아래, 모자라면 위
 export const POPOVER_POSITION = {

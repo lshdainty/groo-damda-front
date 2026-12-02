@@ -593,3 +593,136 @@ describe("띄울 자리 · 모달 끄기", () => {
     place.remove();
   });
 });
+
+// 변형 클래스([선택자]:유틸)가 이 요소에 걸리는지 — jsdom 은 Tailwind CSS 를 읽지 않아, 선택자의 & 를 요소로 바꿔 직접 맞춘다
+function applies(el: Element, utility: string) {
+  const sels = el.className
+    .split(/\s+/)
+    .filter((c) => c.startsWith("[") && c.endsWith(`]:${utility}`))
+    .map((c) => c.slice(1, -(utility.length + 2)));
+  el.setAttribute("data-probe", "");
+  try {
+    return sels.some((s) => el.matches(s.replace(/&/g, "[data-probe]")));
+  } finally {
+    el.removeAttribute("data-probe");
+  }
+}
+const hasClass = (el: Element, cls: string) =>
+  el.className.split(/\s+/).includes(cls);
+
+// 머리 아래 · 바닥 위 16 나누기(groo-design#280) — 끝 흐림 없는 본문이 머리 바로 아래면 머리 12 + 본문 위 안쪽 4, 바닥 바로 위면
+// 본문 아래 안쪽 4 + 바닥 12. 키보드로 첫 · 끝 줄 컨트롤까지 가도 초점 고리가 스크롤 칸에 잘리지 않는다. 스크롤 여유 아래 4 는
+// 바닥이 있든 없든(끝 흐림 없는 본문)
+describe("머리 아래 · 바닥 위 16 나누기(본문 안쪽 4)", () => {
+  function Split({
+    scrollFog,
+    header = true,
+    footer = true,
+    between,
+  }: {
+    scrollFog?: boolean;
+    header?: boolean;
+    footer?: boolean;
+    between?: boolean;
+  }) {
+    return (
+      <Dialog defaultOpen>
+        <DialogContent
+          title={header ? "휴가 신청" : undefined}
+          aria-label={header ? undefined : "휴가 신청"}
+        >
+          <DialogBody scrollFog={scrollFog}>
+            <Button>첫 줄</Button>
+          </DialogBody>
+          {between && <div data-testid="between">사이 칸</div>}
+          {footer && (
+            <DialogFooter>
+              <Button>신청</Button>
+            </DialogFooter>
+          )}
+        </DialogContent>
+      </Dialog>
+    );
+  }
+  const header = () =>
+    document.querySelector<HTMLElement>("[data-slot=dialog-header]")!;
+  const footer = () =>
+    document.querySelector<HTMLElement>("[data-slot=dialog-footer]")!;
+
+  it("머리 + 끝 흐림 없는 본문 + 바닥 — 머리 12 · 본문 위 4 · 본문 아래 4 · 바닥 위 12, 스크롤 여유 위 · 아래 4", async () => {
+    render(<Split />);
+    await tick();
+    expect(hasClass(header(), "pb-x4")).toBe(true);
+    expect(applies(header(), "pb-x3")).toBe(true);
+    expect(applies(body()!, "pt-x1")).toBe(true);
+    expect(applies(body()!, "scroll-pt-x1")).toBe(true);
+    expect(applies(body()!, "pb-x1")).toBe(true);
+    expect(hasClass(body()!, "scroll-pb-x1")).toBe(true);
+    expect(hasClass(footer(), "pt-x4")).toBe(true);
+    expect(applies(footer(), "pt-x3")).toBe(true);
+  });
+
+  it("닫기 버튼이 있어도 머리 안이라 그대로 나눈다", async () => {
+    render(<Split footer={false} />);
+    await tick();
+    expect(closeButton()).not.toBeNull();
+    expect(applies(header(), "pb-x3")).toBe(true);
+    expect(applies(body()!, "pt-x1")).toBe(true);
+  });
+
+  it("머리가 없으면 본문 위 24 그대로 — 위는 나누지 않는다", async () => {
+    render(<Split header={false} />);
+    await tick();
+    expect(body()!.className).toContain("first:pt-x6");
+    expect(applies(body()!, "pt-x1")).toBe(false);
+    expect(applies(body()!, "scroll-pt-x1")).toBe(false);
+    expect(applies(body()!, "pb-x1")).toBe(true);
+  });
+
+  it("바닥이 없으면 본문 아래 24(맨 끝) 그대로 · 스크롤 여유 아래 4", async () => {
+    render(<Split footer={false} />);
+    await tick();
+    expect(body()!.className).toContain("last:pb-x6");
+    expect(applies(body()!, "pb-x1")).toBe(false);
+    expect(hasClass(body()!, "scroll-pb-x1")).toBe(true);
+  });
+
+  it("끝 흐림 본문은 나누지 않는다 — 머리 16 · 본문 위 20 · 아래 80 · 바닥 위 16", async () => {
+    render(<Split scrollFog />);
+    await tick();
+    expect(applies(header(), "pb-x3")).toBe(false);
+    expect(applies(body()!, "pt-x1")).toBe(false);
+    expect(applies(body()!, "pb-x1")).toBe(false);
+    expect(hasClass(body()!, "scroll-pb-x1")).toBe(false);
+    expect(body()!.className).toContain("pt-[20px]");
+    expect(body()!.className).toContain("scroll-pb-[80px]");
+    expect(applies(footer(), "pt-x3")).toBe(false);
+  });
+
+  it("본문과 바닥 사이에 다른 칸이 있으면 바닥 위를 나누지 않는다", async () => {
+    render(<Split between />);
+    await tick();
+    expect(applies(body()!, "pb-x1")).toBe(false);
+    expect(applies(footer(), "pt-x3")).toBe(false);
+  });
+
+  it("Responsive Dialog(1280 이상)도 DialogBody · DialogFooter 를 그대로 써서 함께 나눈다", async () => {
+    render(
+      <ResponsiveDialog defaultOpen>
+        <ResponsiveDialogContent title="휴가 신청">
+          <ResponsiveDialogBody>
+            <Button>첫 줄</Button>
+          </ResponsiveDialogBody>
+          <ResponsiveDialogFooter>
+            <Button>신청</Button>
+          </ResponsiveDialogFooter>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>,
+    );
+    await tick();
+    expect(applies(header(), "pb-x3")).toBe(true);
+    expect(applies(body()!, "pt-x1")).toBe(true);
+    expect(applies(body()!, "pb-x1")).toBe(true);
+    expect(applies(footer(), "pt-x3")).toBe(true);
+  });
+});
