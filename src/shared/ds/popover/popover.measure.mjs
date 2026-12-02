@@ -20,6 +20,17 @@ const TITLE = "[data-slot=popover-title]";
 const DESC = "[data-slot=popover-description]";
 const BODY = "[data-slot=popover-body]";
 const FOOTER = "[data-slot=popover-footer]";
+// 끝 흐림 없는 본문 — popover.yaml 에는 끝 흐림 조합이 없어(dialog.yaml scrollFog 를 따른다) 흐림 본문 쪽 값을 풀 수 없다.
+// 머리 · 바닥을 나누는 값은 끝 흐림 없는 본문 곁에서만 잰다
+const PLAIN = `${BODY}:not([data-scroll-fog])`;
+// 머리 바로 아래 — 닫기 버튼은 머리의 형제라 머리 다음이 닫기 · 그다음이 본문이다
+const PLAIN_UNDER_HEADER = `${PLAIN}:is(${HEADER} + *, ${CLOSE} + *)`;
+
+// "위 4px · 아래 4px" → 4(아래). 아래가 없으면 문장으로 보고 재지 않는다
+const scrollPaddingBottom = (value) => {
+  const m = /아래\s*(\d+(?:\.\d+)?)px/.exec(String(value));
+  return m ? Number(m[1]) : null;
+};
 
 export default {
   "root.minWidth": [POP, "px", "min-width"],
@@ -29,7 +40,12 @@ export default {
   "root.zIndex": [POP, "exact", "z-index"],
   "header.paddingTop": [HEADER, "px", "padding-top"],
   "header.paddingX": [HEADER, "px", "padding-left"],
-  "header.paddingBottom": [HEADER, "px", "padding-bottom"],
+  // 머리 아래 — 바로 밑(닫기 버튼 건너)이 끝 흐림 없는 본문일 때 12(본문 위 안쪽 4 와 합쳐 16, groo-design#280)
+  "header.paddingBottom": [
+    `${HEADER}:has(+ ${PLAIN}, ~ ${CLOSE} + ${PLAIN})`,
+    "px",
+    "padding-bottom",
+  ],
   "header.gap": [`${HEADER}:has(${DESC})`, "px", "row-gap"],
   "title.typography": [TITLE, "typography"],
   "title.fontWeight": [TITLE, "exact", "font-weight"],
@@ -45,8 +61,27 @@ export default {
   // 위 여백은 머리가 없을 때만, 아래 여백은 바닥이 없을 때만 — 그 견본에서만 잰다
   "body.paddingTop": [`${BODY}:first-child`, "px", "padding-top"],
   "body.paddingBottom": [`${BODY}:last-child`, "px", "padding-bottom"],
+  // 본문 위 안쪽 — 머리 바로 아래일 때 4(머리 아래 12 와 합쳐 16). 스크롤 여유 위도 같은 4
+  "body.paddingTopBelowHeader": [
+    [PLAIN_UNDER_HEADER, "px", "padding-top"],
+    [PLAIN_UNDER_HEADER, "px", "scroll-padding-top"],
+  ],
+  // 본문 아래 안쪽 — 바닥 바로 위일 때 4(바닥 위 12 와 합쳐 16)
+  "body.paddingBottomAboveFooter": [
+    `${PLAIN}:has(+ ${FOOTER})`,
+    "px",
+    "padding-bottom",
+  ],
+  // 스크롤 여유 아래 — 바닥이 있든 없든 4. 값이 "위 4px · 아래 4px" 문장이라 아래 수만 푼다
+  "body.scrollPadding": [
+    PLAIN,
+    "px",
+    "scroll-padding-bottom",
+    { lookup: scrollPaddingBottom },
+  ],
   "body.overflowY": [BODY, "exact", "overflow-y"],
-  "footer.paddingTop": [FOOTER, "px", "padding-top"],
+  // 바닥 위 — 바로 위가 끝 흐림 없는 본문일 때 12(본문 아래 안쪽 4 와 합쳐 16). 사이 칸이 끼거나 본문이 없는 바닥은 재지 않는다
+  "footer.paddingTop": [`${PLAIN} + ${FOOTER}`, "px", "padding-top"],
   "footer.paddingX": [FOOTER, "px", "padding-left"],
   "footer.paddingBottom": [FOOTER, "px", "padding-bottom"],
   "footer.gap": [`${FOOTER}:has(> :nth-child(2))`, "px", "column-gap"],

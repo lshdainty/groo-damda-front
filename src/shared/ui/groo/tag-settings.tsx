@@ -456,16 +456,20 @@ export function TagEditDialog<T extends TagLike>({
                 autoFocus={isNew}
               />
             </Field>
-            <Field label={t("tags.color")}>
-              <ColorSwatchGroup
-                value={selected}
-                currentColor={storedOutside ? initial.color : undefined}
-                onValueChange={(v) => {
-                  // "지금 색" 칸을 고르면 저장 값 그대로 — 몰래 바꾸지 않는다
-                  setColor(v === "current" ? initial.color : BASE_OF[v]!);
-                }}
-              />
-            </Field>
+            {/* 본문 마지막 줄이 색 묶음이다 — 초점 고리가 고른 고리 바깥 8 까지 나가, 본문 아래 안쪽 4(대화상자 · 시트 바닥 위
+                나누기, groo-design#279 · #280)에 4 를 더 둔다(color-swatch.md 스크롤 칸 가장자리) */}
+            <div className="pb-x1">
+              <Field label={t("tags.color")}>
+                <ColorSwatchGroup
+                  value={selected}
+                  currentColor={storedOutside ? initial.color : undefined}
+                  onValueChange={(v) => {
+                    // "지금 색" 칸을 고르면 저장 값 그대로 — 몰래 바꾸지 않는다
+                    setColor(v === "current" ? initial.color : BASE_OF[v]!);
+                  }}
+                />
+              </Field>
+            </div>
           </div>
         </ResponsiveDialogBody>
         <FormFooter

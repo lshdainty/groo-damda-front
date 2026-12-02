@@ -465,3 +465,104 @@ describe("PopoverBody · PopoverFooter", () => {
     ).toHaveLength(0);
   });
 });
+
+// 변형 클래스([선택자]:유틸)가 이 요소에 걸리는지 — jsdom 은 Tailwind CSS 를 읽지 않아, 선택자의 & 를 요소로 바꿔 직접 맞춘다
+function applies(el: Element, utility: string) {
+  const sels = el.className
+    .split(/\s+/)
+    .filter((c) => c.startsWith("[") && c.endsWith(`]:${utility}`))
+    .map((c) => c.slice(1, -(utility.length + 2)));
+  el.setAttribute("data-probe", "");
+  try {
+    return sels.some((s) => el.matches(s.replace(/&/g, "[data-probe]")));
+  } finally {
+    el.removeAttribute("data-probe");
+  }
+}
+const hasClass = (el: Element, cls: string) =>
+  el.className.split(/\s+/).includes(cls);
+
+// 머리 아래 · 바닥 위 16 나누기(groo-design#280) — Dialog 와 같다. 닫기 버튼은 머리의 형제라 머리 → 닫기 → 본문 순서로 놓인다
+describe("머리 아래 · 바닥 위 16 나누기(본문 안쪽 4)", () => {
+  function Split({
+    scrollFog,
+    header = true,
+    footer = true,
+    between,
+  }: {
+    scrollFog?: boolean;
+    header?: boolean;
+    footer?: boolean;
+    between?: boolean;
+  }) {
+    return (
+      <Popover defaultOpen>
+        <PopoverTrigger>ⓘ</PopoverTrigger>
+        <PopoverContent
+          title={header ? "휴가 종류" : undefined}
+          aria-label={header ? undefined : "휴가 종류"}
+        >
+          <PopoverBody scrollFog={scrollFog}>
+            <button type="button">첫 줄</button>
+          </PopoverBody>
+          {between && <div data-testid="between">사이 칸</div>}
+          {footer && (
+            <PopoverFooter>
+              <button type="button">완료</button>
+            </PopoverFooter>
+          )}
+        </PopoverContent>
+      </Popover>
+    );
+  }
+  const header = () =>
+    document.querySelector<HTMLElement>("[data-slot=popover-header]")!;
+  const body = () =>
+    document.querySelector<HTMLElement>("[data-slot=popover-body]")!;
+  const footer = () =>
+    document.querySelector<HTMLElement>("[data-slot=popover-footer]")!;
+
+  it("머리(닫기 건너) + 끝 흐림 없는 본문 + 바닥 — 머리 12 · 본문 위 4 · 본문 아래 4 · 바닥 위 12, 스크롤 여유 위 · 아래 4", () => {
+    render(<Split />);
+    // 머리 다음 형제는 닫기 버튼이다 — 그 건너 본문을 보는 선택자가 걸려야 한다
+    expect(header().nextElementSibling).toBe(closeButton());
+    expect(hasClass(header(), "pb-x4")).toBe(true);
+    expect(applies(header(), "pb-x3")).toBe(true);
+    expect(applies(body(), "pt-x1")).toBe(true);
+    expect(applies(body(), "scroll-pt-x1")).toBe(true);
+    expect(applies(body(), "pb-x1")).toBe(true);
+    expect(hasClass(body(), "scroll-pb-x1")).toBe(true);
+    expect(hasClass(footer(), "pt-x4")).toBe(true);
+    expect(applies(footer(), "pt-x3")).toBe(true);
+  });
+
+  it("머리가 없으면 본문 위 24 그대로 — 위는 나누지 않는다", () => {
+    render(<Split header={false} />);
+    expect(body().className).toContain("first:pt-x6");
+    expect(applies(body(), "pt-x1")).toBe(false);
+    expect(applies(body(), "scroll-pt-x1")).toBe(false);
+    expect(applies(body(), "pb-x1")).toBe(true);
+  });
+
+  it("바닥이 없으면 본문 아래 24(맨 끝) 그대로 · 스크롤 여유 아래 4", () => {
+    render(<Split footer={false} />);
+    expect(body().className).toContain("last:pb-x6");
+    expect(applies(body(), "pb-x1")).toBe(false);
+    expect(hasClass(body(), "scroll-pb-x1")).toBe(true);
+  });
+
+  it("끝 흐림 본문은 나누지 않는다 — 머리 16 · 본문 위 20 · 아래 80 · 바닥 위 16", () => {
+    render(<Split scrollFog />);
+    expect(applies(header(), "pb-x3")).toBe(false);
+    expect(applies(body(), "pt-x1")).toBe(false);
+    expect(applies(body(), "pb-x1")).toBe(false);
+    expect(hasClass(body(), "scroll-pb-x1")).toBe(false);
+    expect(applies(footer(), "pt-x3")).toBe(false);
+  });
+
+  it("본문과 바닥 사이에 다른 칸이 있으면 바닥 위를 나누지 않는다", () => {
+    render(<Split between />);
+    expect(applies(body(), "pb-x1")).toBe(false);
+    expect(applies(footer(), "pt-x3")).toBe(false);
+  });
+});
