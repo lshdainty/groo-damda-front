@@ -57,6 +57,11 @@ export interface PickerRowProps {
     React.ReactNode | ((api: { close: () => void }) => React.ReactNode);
   /** 시트 높이 같은 모양 */
   sheetClassName?: string;
+  /**
+   * 시트에서만 고르기 안을 감싸는 칸의 모양 — 시트 본문은 머리 아래 위 4 만 두므로, 그보다 바깥으로 나오는 초점 고리
+   * (Color Swatch 8)는 화면이 나머지를 더한다(DESIGN.md 스크롤 칸 가장자리). 팝오버 본문은 머리 없이 위 24 라 감싸지 않는다
+   */
+  sheetInsetClassName?: string;
   popoverClassName?: string;
   /** 본문 스크롤 대신 안쪽이 스스로 스크롤하는 고르기(아이콘 격자) */
   bodyless?: boolean;
@@ -88,6 +93,7 @@ export const PickerRow = React.forwardRef<HTMLButtonElement, PickerRowProps>(
       children,
       pickerActions,
       sheetClassName,
+      sheetInsetClassName,
       popoverClassName,
       bodyless,
       scrollFog,
@@ -228,7 +234,11 @@ export const PickerRow = React.forwardRef<HTMLButtonElement, PickerRowProps>(
                     body
                   ) : (
                     <BottomSheetBody scrollFog={scrollFog}>
-                      {body}
+                      {sheetInsetClassName ? (
+                        <div className={sheetInsetClassName}>{body}</div>
+                      ) : (
+                        body
+                      )}
                     </BottomSheetBody>
                   )}
                   {foot != null && (
