@@ -128,6 +128,26 @@ function Form({ size = "medium" }: { size?: Size }) {
 }
 
 /**
+ * 보이는 제목 없음(명령 팔레트) — aria-label 이 숨은 제목이 돼 본문 뒤에 붙는다. 본문은 맨 앞이라 위 24, 바닥이 뒤따르지 않아
+ * 아래 24(맨 끝 자식이 아니어도 — groo-design#281)
+ */
+function Untitled() {
+  return (
+    <Stage size="medium" fog="off" state="enabled">
+      {(container) => (
+        <Dialog open modal={false} container={container}>
+          <DialogContent aria-label="명령어 검색">
+            <DialogBody>
+              <Input aria-label="명령어" placeholder="명령어 검색" />
+            </DialogBody>
+          </DialogContent>
+        </Dialog>
+      )}
+    </Stage>
+  );
+}
+
+/**
  * 직접 열어 보기 — 진짜 모달이다. 다크 판에서도 그 판의 색으로 뜨게 판 안의 자리로 띄운다.
  * ResponsiveDialog 라 창 폭이 1280 이상이면 대화상자, 미만이면 시트다(폭을 줄여 보면 열린 채 바뀐다 — 입력값은 부모가 든다).
  */
@@ -202,12 +222,15 @@ function Try() {
 /** 카탈로그(/dev/ds) — 크기(medium · large) × 끝 흐림 × 상태(스크롤 · 누름 · 초점), 직접 열어 보기 */
 export const DialogDemo = () => (
   <div className="flex flex-col gap-x6 overflow-x-auto">
-    <DemoBlock title="쓰임 — 입력 폼(바닥 취소 · 저장, 머리 닫기 없음) · 조회(머리 닫기 버튼, 끝 흐림)">
+    <DemoBlock title="쓰임 — 입력 폼(바닥 취소 · 저장, 머리 닫기 없음) · 조회(머리 닫기 버튼, 끝 흐림) · 보이는 제목 없음(명령 팔레트)">
       <DemoRow label="입력 폼">
         <Form />
       </DemoRow>
       <DemoRow label="조회">
         <View />
+      </DemoRow>
+      <DemoRow label="제목 없음">
+        <Untitled />
       </DemoRow>
     </DemoBlock>
     <DemoBlock title="크기 — medium 480(기본) · large 800">

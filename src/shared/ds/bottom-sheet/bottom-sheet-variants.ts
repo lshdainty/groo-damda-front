@@ -98,14 +98,14 @@ export const SHEET_HANDLE = [
 export const SHEET_BODY =
   "min-h-0 flex-1 overflow-y-auto overscroll-contain px-global-gutter";
 // 머리 바로 아래(머리 동작 · 닫기 버튼 건너)면 위 안쪽 4 — 머리 아래 12 와 합쳐 16. 첫 줄 컨트롤(36 이상)의 초점 고리가 스크롤 칸 안에 든다.
-// 스크롤 여유도 위 4 — 키보드로 옮긴 칸이 칸 위 끝에 붙지 않아 초점 고리가 잘리지 않는다.
 // 바닥 바로 위면 아래 안쪽 4 — 바닥 위 8 과 합쳐 12(bottom-sheet.yaml body.paddingBottomAboveFooter · footer.paddingTop, groo-design#279).
-// 스크롤 여유 아래 4 는 바닥이 있든 없든 — 키보드로 내려간 칸이 칸 아래 끝에서 4 띄우고 멈춘다(body.scrollPadding)
+// 스크롤 여유 위 · 아래 4 는 머리 바로 아래이든 아니든(사이 칸이 끼어도) · 바닥이 있든 없든 — 키보드로 옮긴 칸이 칸 위 · 아래 끝에서
+// 4 띄우고 멈춰 초점 고리가 잘리지 않는다(body.scrollPadding, groo-design#281). 본문 안 여백과는 따로다 — 겉모습은 그대로
 export const SHEET_BODY_PLAIN = [
-  "last:pb-x4 [&:has(+[data-slot=bottom-sheet-footer])]:pb-x1 scroll-pb-x1",
-  "[[data-slot=bottom-sheet-header]+&]:pt-x1 [[data-slot=bottom-sheet-header]+&]:scroll-pt-x1",
-  "[[data-slot=bottom-sheet-header-action]+&]:pt-x1 [[data-slot=bottom-sheet-header-action]+&]:scroll-pt-x1",
-  "[[data-slot=bottom-sheet-close]+&]:pt-x1 [[data-slot=bottom-sheet-close]+&]:scroll-pt-x1",
+  "last:pb-x4 [&:has(+[data-slot=bottom-sheet-footer])]:pb-x1 scroll-pt-x1 scroll-pb-x1",
+  "[[data-slot=bottom-sheet-header]+&]:pt-x1",
+  "[[data-slot=bottom-sheet-header-action]+&]:pt-x1",
+  "[[data-slot=bottom-sheet-close]+&]:pt-x1",
 ].join(" ");
 // 끝 흐림(scrollFog) — 본문 안 여백 위 20 · 아래 80(바닥이 있어도), 스크롤 여유도 위 20 · 아래 80
 export const SHEET_BODY_FOG =

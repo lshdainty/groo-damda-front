@@ -3,7 +3,7 @@
   "source": "specs/components/side-panel.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "8017faecf069"
+    "sha256": "b6489742f605"
   },
   "slots": {
     "overlay": "딤 — 패널 뒤 화면 전체. 입력 폼이 아니면 누르면 닫힌다",
@@ -403,7 +403,7 @@
       "state": "enabled",
       "slot": "body",
       "prop": "scrollPadding",
-      "note": "위는 머리 바로 아래일 때, 아래는 바닥이 있든 없든 — 키보드로 옮긴 칸이 칸 끝에서 4 띄우고 멈춰 초점 고리가 잘리지 않는다"
+      "note": "위는 머리가 있든 없든, 아래는 바닥이 있든 없든 — 키보드로 옮긴 칸이 칸 끝에서 4 띄우고 멈춰 초점 고리가 잘리지 않는다. 본문 안 여백과는 따로다(겉모습은 그대로, 멈추는 자리만)"
     },
     {
       "rule": 0,

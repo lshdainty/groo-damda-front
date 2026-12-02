@@ -529,18 +529,19 @@ describe("머리 아래 · 바닥 위 16 나누기(본문 안쪽 4)", () => {
     expect(hasClass(header(), "pb-x4")).toBe(true);
     expect(applies(header(), "pb-x3")).toBe(true);
     expect(applies(body(), "pt-x1")).toBe(true);
-    expect(applies(body(), "scroll-pt-x1")).toBe(true);
+    expect(hasClass(body(), "scroll-pt-x1")).toBe(true);
     expect(applies(body(), "pb-x1")).toBe(true);
     expect(hasClass(body(), "scroll-pb-x1")).toBe(true);
     expect(hasClass(footer(), "pt-x4")).toBe(true);
     expect(applies(footer(), "pt-x3")).toBe(true);
   });
 
-  it("머리가 없으면 본문 위 24 그대로 — 위는 나누지 않는다", () => {
+  it("머리가 없으면 본문 위 24 그대로 — 위는 나누지 않고 스크롤 여유 위 4 는 둔다(groo-design#281)", () => {
     render(<Split header={false} />);
     expect(body().className).toContain("first:pt-x6");
     expect(applies(body(), "pt-x1")).toBe(false);
-    expect(applies(body(), "scroll-pt-x1")).toBe(false);
+    // 위 24 를 지나 스크롤되면 칸 위 끝이 0 이 된다 — 키보드로 옮긴 칸이 거기서 4 띄우고 멈추게
+    expect(hasClass(body(), "scroll-pt-x1")).toBe(true);
     expect(applies(body(), "pb-x1")).toBe(true);
   });
 

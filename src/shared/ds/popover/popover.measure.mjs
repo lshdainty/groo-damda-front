@@ -26,9 +26,9 @@ const PLAIN = `${BODY}:not([data-scroll-fog])`;
 // 머리 바로 아래 — 닫기 버튼은 머리의 형제라 머리 다음이 닫기 · 그다음이 본문이다
 const PLAIN_UNDER_HEADER = `${PLAIN}:is(${HEADER} + *, ${CLOSE} + *)`;
 
-// "위 4px · 아래 4px" → 4(아래). 아래가 없으면 문장으로 보고 재지 않는다
-const scrollPaddingBottom = (value) => {
-  const m = /아래\s*(\d+(?:\.\d+)?)px/.exec(String(value));
+// "위 4px · 아래 4px" → 4(위) · 4(아래). 그 쪽 수가 없으면 문장으로 보고 재지 않는다
+const scrollPaddingSide = (side) => (value) => {
+  const m = new RegExp(`${side}\\s*(\\d+(?:\\.\\d+)?)px`).exec(String(value));
   return m ? Number(m[1]) : null;
 };
 
@@ -61,23 +61,24 @@ export default {
   // 위 여백은 머리가 없을 때만, 아래 여백은 바닥이 없을 때만 — 그 견본에서만 잰다
   "body.paddingTop": [`${BODY}:first-child`, "px", "padding-top"],
   "body.paddingBottom": [`${BODY}:last-child`, "px", "padding-bottom"],
-  // 본문 위 안쪽 — 머리 바로 아래일 때 4(머리 아래 12 와 합쳐 16). 스크롤 여유 위도 같은 4
-  "body.paddingTopBelowHeader": [
-    [PLAIN_UNDER_HEADER, "px", "padding-top"],
-    [PLAIN_UNDER_HEADER, "px", "scroll-padding-top"],
-  ],
+  // 본문 위 안쪽 — 머리 바로 아래일 때 4(머리 아래 12 와 합쳐 16)
+  "body.paddingTopBelowHeader": [PLAIN_UNDER_HEADER, "px", "padding-top"],
   // 본문 아래 안쪽 — 바닥 바로 위일 때 4(바닥 위 12 와 합쳐 16)
   "body.paddingBottomAboveFooter": [
     `${PLAIN}:has(+ ${FOOTER})`,
     "px",
     "padding-bottom",
   ],
-  // 스크롤 여유 아래 — 바닥이 있든 없든 4. 값이 "위 4px · 아래 4px" 문장이라 아래 수만 푼다
+  // 스크롤 여유 — 머리 · 바닥이 있든 없든 위 · 아래 4(머리 없는 고르는 패널도 — groo-design#281).
+  // 값이 "위 4px · 아래 4px" 문장이라 쪽마다 수를 푼다
   "body.scrollPadding": [
-    PLAIN,
-    "px",
-    "scroll-padding-bottom",
-    { lookup: scrollPaddingBottom },
+    [PLAIN, "px", "scroll-padding-top", { lookup: scrollPaddingSide("위") }],
+    [
+      PLAIN,
+      "px",
+      "scroll-padding-bottom",
+      { lookup: scrollPaddingSide("아래") },
+    ],
   ],
   "body.overflowY": [BODY, "exact", "overflow-y"],
   // 바닥 위 — 바로 위가 끝 흐림 없는 본문일 때 12(본문 아래 안쪽 4 와 합쳐 16). 사이 칸이 끼거나 본문이 없는 바닥은 재지 않는다

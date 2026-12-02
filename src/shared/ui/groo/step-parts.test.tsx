@@ -133,7 +133,9 @@ describe("단계 완료 칸 뒤 본문 — 스크롤 칸 가장자리", () => {
       expect(styles(done, header, "pb-x3")).toBe(true);
       // 본문(스크롤 칸) 안쪽 위에 같은 4 — 보이는 거리는 그대로
       expect(styles(done, body, "pt-x1")).toBe(true);
-      expect(styles(done, body, "scroll-pt-x1")).toBe(true);
+      // 스크롤 여유 위 4 는 부품 본문이 늘 둔다(groo-design#281) — 이 칸이 따로 걸지 않는다
+      expect(styles(done, body, "scroll-pt-x1")).toBe(false);
+      expect(body.className).toMatch(/(^|\s)scroll-pt-x1(\s|$)/);
     },
   );
 

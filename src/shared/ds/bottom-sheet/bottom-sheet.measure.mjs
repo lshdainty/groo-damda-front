@@ -10,8 +10,6 @@
 //   closeButton.touchTarget · handle.touchTarget   누르는 영역 44 는 ::before 라 검사기가 읽지 못한다
 //   closeButton.transition*              속성마다 시간이 달라(색 150ms · 축소 100ms) 한 값으로 비교되지 않는다
 //   closeButton.scale · fog.mask · fog.size   문장 · 그라디언트라 재는 법(색 하나 · 숫자)으로 맞출 수 없다
-//     (body.scrollPadding 은 아래쪽만 scroll-padding-bottom 으로 잰다 — 위쪽은 "머리 바로 아래일 때" 라 body.paddingTop 과 같은
-//     값이고 거기서 scroll-padding-top 으로 잰다)
 //   footer.buttonSize     "large 48" 은 문장이다 — 바닥 버튼의 높이로 본다(아래 button.height 가 아니라 bottom-sheet.test.tsx)
 //   radius full(closeButton.radius · handle.radius 9999)  rounded-full 은 계산값이 매우 큰 수라 9999 와 같게 비교되지 않는다 — 테스트가 클래스를 본다
 const HEADER = "[data-slot=bottom-sheet-header]";
@@ -22,9 +20,9 @@ const FOOTER = "[data-slot=bottom-sheet-footer]";
 // 머리 바로 아래 본문 — 머리 다음 형제가 본문이거나, 그 사이에 머리 위에 떠 있는 동작 단추 · 닫기 버튼만 있다. 끝 흐림 본문은 자리와 상관없이 20
 const BODY_UNDER_HEADER = `${BODY}:is([data-scroll-fog], ${HEADER} + *, ${ACTION} + *, ${CLOSE} + *)`;
 
-// "위 4px · 아래 4px" → 4(아래). 아래가 없으면 문장으로 보고 재지 않는다
-const scrollPaddingBottom = (value) => {
-  const m = /아래\s*(\d+(?:\.\d+)?)px/.exec(String(value));
+// "위 4px · 아래 4px" → 4(위) · 4(아래). 그 쪽 수가 없으면 문장으로 보고 재지 않는다
+const scrollPaddingSide = (side) => (value) => {
+  const m = new RegExp(`${side}\\s*(\\d+(?:\\.\\d+)?)px`).exec(String(value));
   return m ? Number(m[1]) : null;
 };
 
@@ -105,24 +103,24 @@ export default {
     "px",
     "padding-bottom",
   ],
-  // 본문 위 안쪽 — 머리 바로 아래 본문(끝 흐림 없으면 4) · 끝 흐림 본문(20). 스크롤 여유(scroll-padding-top)도 같은 값이다
-  // (bottom-sheet.yaml body.paddingTop "스크롤 여유도 위 4" · 끝 흐림 scrollPadding "위 20px")
-  "body.paddingTop": [
-    [BODY_UNDER_HEADER, "px", "padding-top"],
-    [BODY_UNDER_HEADER, "px", "scroll-padding-top"],
-  ],
+  // 본문 위 안쪽 — 머리 바로 아래 본문(끝 흐림 없으면 4) · 끝 흐림 본문(20)
+  "body.paddingTop": [BODY_UNDER_HEADER, "px", "padding-top"],
   // 본문 아래 안쪽 — 끝 흐림 없는 본문 바로 아래가 바닥일 때 4(바닥 위 8 와 합쳐 12)
   "body.paddingBottomAboveFooter": [
     `${BODY}:not([data-scroll-fog]):has(+ ${FOOTER})`,
     "px",
     "padding-bottom",
   ],
-  // 스크롤 여유 아래 — 끝 흐림 없으면 바닥이 있든 없든 4 · 끝 흐림이면 80. 값이 "위 4px · 아래 4px" 문장이라 아래 수만 푼다
+  // 스크롤 여유 — 끝 흐림 없으면 머리 · 바닥이 있든 없든 위 · 아래 4 · 끝 흐림이면 위 20 · 아래 80(groo-design#281).
+  // 값이 "위 4px · 아래 4px" 문장이라 쪽마다 수를 푼다
   "body.scrollPadding": [
-    BODY,
-    "px",
-    "scroll-padding-bottom",
-    { lookup: scrollPaddingBottom },
+    [BODY, "px", "scroll-padding-top", { lookup: scrollPaddingSide("위") }],
+    [
+      BODY,
+      "px",
+      "scroll-padding-bottom",
+      { lookup: scrollPaddingSide("아래") },
+    ],
   ],
   // 바닥 위는 바로 위가 본문일 때만 스펙 규칙이 정한다(끝 흐림 없으면 8 · 끝 흐림이면 12 — groo-design#279). 사이 칸이 끼거나
   // 본문이 없는 바닥은 스펙이 조합으로 나누지 않아 재지 않는다

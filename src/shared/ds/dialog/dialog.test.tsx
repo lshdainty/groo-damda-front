@@ -439,7 +439,7 @@ describe("본문 · 바닥", () => {
     expect(b.tabIndex).toBe(0);
   });
 
-  it("scrollFog 면 위 20 · 아래 80 여백, 아니면 맨 끝일 때만 아래 24", async () => {
+  it("scrollFog 면 위 20 · 아래 80 여백, 아니면 바닥이 뒤따르지 않을 때 아래 24", async () => {
     render(
       <Dialog defaultOpen>
         <DialogContent title="거래 상세">
@@ -462,7 +462,7 @@ describe("본문 · 바닥", () => {
       </Dialog>,
     );
     await tick();
-    expect(body()!.className).toContain("last:pb-x6");
+    expect(applies(body()!, "pb-x6")).toBe(true);
     expect(body()!.hasAttribute("data-scroll-fog")).toBe(false);
   });
 
@@ -655,7 +655,7 @@ describe("머리 아래 · 바닥 위 16 나누기(본문 안쪽 4)", () => {
     expect(hasClass(header(), "pb-x4")).toBe(true);
     expect(applies(header(), "pb-x3")).toBe(true);
     expect(applies(body()!, "pt-x1")).toBe(true);
-    expect(applies(body()!, "scroll-pt-x1")).toBe(true);
+    expect(hasClass(body()!, "scroll-pt-x1")).toBe(true);
     expect(applies(body()!, "pb-x1")).toBe(true);
     expect(hasClass(body()!, "scroll-pb-x1")).toBe(true);
     expect(hasClass(footer(), "pt-x4")).toBe(true);
@@ -670,20 +670,32 @@ describe("머리 아래 · 바닥 위 16 나누기(본문 안쪽 4)", () => {
     expect(applies(body()!, "pt-x1")).toBe(true);
   });
 
-  it("머리가 없으면 본문 위 24 그대로 — 위는 나누지 않는다", async () => {
+  it("머리가 없으면 본문 위 24 그대로 — 위는 나누지 않고 스크롤 여유 위 4 는 둔다(groo-design#281)", async () => {
     render(<Split header={false} />);
     await tick();
     expect(body()!.className).toContain("first:pt-x6");
     expect(applies(body()!, "pt-x1")).toBe(false);
-    expect(applies(body()!, "scroll-pt-x1")).toBe(false);
+    expect(hasClass(body()!, "scroll-pt-x1")).toBe(true);
     expect(applies(body()!, "pb-x1")).toBe(true);
+    expect(applies(body()!, "pb-x6")).toBe(false);
   });
 
-  it("바닥이 없으면 본문 아래 24(맨 끝) 그대로 · 스크롤 여유 아래 4", async () => {
+  it("바닥이 없으면 본문 아래 24 그대로 · 스크롤 여유 아래 4", async () => {
     render(<Split footer={false} />);
     await tick();
-    expect(body()!.className).toContain("last:pb-x6");
+    expect(applies(body()!, "pb-x6")).toBe(true);
     expect(applies(body()!, "pb-x1")).toBe(false);
+    expect(hasClass(body()!, "scroll-pb-x1")).toBe(true);
+  });
+
+  // 숨은 제목은 본문 뒤(맨 끝)에 붙는다 — "맨 끝 자식" 으로 가리면 본문 아래가 0 이 된다(groo-design#281)
+  it("보이는 제목도 바닥도 없으면 본문 아래 24 — 숨은 제목이 뒤에 붙어도", async () => {
+    render(<Split header={false} footer={false} />);
+    await tick();
+    expect(body()!.matches(":last-child")).toBe(false);
+    expect(applies(body()!, "pb-x6")).toBe(true);
+    expect(applies(body()!, "pb-x1")).toBe(false);
+    expect(hasClass(body()!, "scroll-pt-x1")).toBe(true);
     expect(hasClass(body()!, "scroll-pb-x1")).toBe(true);
   });
 
