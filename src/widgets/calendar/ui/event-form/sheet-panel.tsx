@@ -18,7 +18,7 @@ import {
 } from "@/widgets/calendar/model/use-event-form";
 import { formSheetContentProps } from "./sheet-content-props";
 import { EventFormSheetBody } from "./sheet-body";
-import { SheetStepDone } from "./step-header";
+import { SheetStepDone } from "@/shared/ui/groo/step-parts";
 
 import type { ComponentProps } from "react";
 

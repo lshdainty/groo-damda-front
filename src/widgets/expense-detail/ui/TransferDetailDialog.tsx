@@ -21,7 +21,7 @@ import { ConfirmDialog } from "@/shared/ui/groo/dialogs";
 import { useAssets, useDeleteTransfer } from "@/features/asset";
 import { RecurringAddDialog } from "@/features/recurring-transaction/ui/RecurringAddDialog";
 import { useTxForm, useTxSheetParts } from "@/widgets/add-tx";
-import { SheetStepDone } from "@/widgets/calendar/ui/event-form/step-header";
+import { SheetStepDone } from "@/shared/ui/groo/step-parts";
 import type { Asset, AssetTransfer } from "@/entities/asset";
 import { isTransferDeletable } from "@/entities/asset";
 
