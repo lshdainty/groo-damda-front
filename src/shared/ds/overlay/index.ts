@@ -29,3 +29,4 @@ export {
   readKeyboardViewport,
   useKeyboardViewport,
 } from "./use-keyboard-viewport";
+export { useRevealKeyboardFocus } from "./use-reveal-keyboard-focus";

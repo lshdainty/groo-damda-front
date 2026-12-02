@@ -223,9 +223,9 @@ function bodyOf(el: HTMLElement) {
 /**
  * 초점 칸 전체가 스크롤 상자의 보이는 칸 안에 오게 상자만 스크롤한다. 보이는 칸은 상자에서 scroll-padding(끝 흐림이면
  * 위 20 · 아래 80)을 뺀 안쪽이다. 칸이 그보다 크면 칸의 위를 맞춘다. 문서 · 보이는 영역은 건드리지 않는다
- * (scrollIntoView 는 잠긴 문서까지 움직인다).
+ * (scrollIntoView 는 잠긴 문서까지 움직인다). 키보드로 옮긴 초점(useRevealKeyboardFocus)도 이 셈을 쓴다.
  */
-function revealFocused(surface: HTMLElement, scroller: HTMLElement) {
+export function revealFocused(surface: HTMLElement, scroller: HTMLElement) {
   const focused = document.activeElement;
   if (!(focused instanceof HTMLElement) || !surface.contains(focused)) return;
   if (focused === scroller || !scroller.contains(focused)) return;

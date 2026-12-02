@@ -29,6 +29,7 @@ import {
   useWideSurface,
   withButtonSize,
   type OpenChange,
+  useRevealKeyboardFocus,
 } from "@/shared/ds/overlay";
 import { useScrollFog } from "@/shared/ds/scroll-fog";
 
@@ -413,6 +414,8 @@ const DialogBody = React.forwardRef<HTMLDivElement, DialogBodyProps>(
     const busy = React.useContext(DialogContext)?.busy ?? false;
     useBodyScroll(own);
     useScrollFog(own, scrollFog ? "overlayBody" : null);
+    // 키보드로 옮긴 초점 칸(처음 ↔ 끝 넘김 포함)을 본문 안에 드러낸다
+    useRevealKeyboardFocus(own);
     return (
       <div
         ref={mergeRefs(ref, own)}
