@@ -108,8 +108,8 @@ export function keyboardBottomInset(
  *     밀려 올라가도(offsetTop) 그만큼 따라간다.
  *   - center — 대화상자의 가운데를 쓸 수 있는 영역의 가운데에 둔다(클래스의 −translate-y-1/2 는 그대로).
  *   - 초점 칸 — 키보드가 뜰 때 · 높이가 바뀔 때 · 초점이 옮겨 갈 때, 초점 칸 전체가 본문의 보이는 칸(scroll-padding —
- *     끝 흐림 위 20 · 아래 80 — 을 뺀 안쪽) 안에 오게 본문을 스크롤한다(revealFocused). 바닥 버튼은 본문 밖이라 칸이
- *     바닥 위에 선다. 보이는 영역을 밀기만 할 때(scroll)는 하지 않는다 — 손으로 본문을 보는 중에 끌어당기지 않게.
+ *     끝 흐림 위 20 · 아래 80 — 을 뺀 안쪽) 안에 오게 본문을 스크롤한다(revealFocused — Field 안이면 라벨부터 꼬리까지
+ *     Field 한 벌, 보이는 칸보다 크면 입력 요소). 바닥 버튼은 본문 밖이라 칸이 바닥 위에 선다. 보이는 영역을 밀기만 할 때(scroll)는 하지 않는다 — 손으로 본문을 보는 중에 끌어당기지 않게.
  *   - 키보드가 내려가면 그렇게 넣은 스크롤을 되돌린다 — 본문이 다시 길어졌는데 넣은 스크롤이 남으면 칸 위 라벨이
  *     머리 밑에 가린 채로 있다(2026-11-17 QA — 거래 추가 2단계 "거래처"). 넣은 뒤 사용자가 직접 민 스크롤은 그대로 둔다.
  *   - 쓸 수 있는 영역이 머리 · 바닥만으로 차 본문에 초점 칸 하나도 안 들어가면(가로 화면의 폰) 본문만 스크롤하는
@@ -222,8 +222,12 @@ function bodyOf(el: HTMLElement) {
 
 /**
  * 초점 칸 전체가 스크롤 상자의 보이는 칸 안에 오게 상자만 스크롤한다. 보이는 칸은 상자에서 scroll-padding(끝 흐림이면
- * 위 20 · 아래 80)을 뺀 안쪽이다. 칸이 그보다 크면 칸의 위를 맞춘다. 문서 · 보이는 영역은 건드리지 않는다
- * (scrollIntoView 는 잠긴 문서까지 움직인다). 키보드로 옮긴 초점(useRevealKeyboardFocus)도 이 셈을 쓴다.
+ * 위 20 · 아래 80)을 뺀 안쪽이다. 문서 · 보이는 영역은 건드리지 않는다(scrollIntoView 는 잠긴 문서까지 움직인다).
+ * 키보드로 옮긴 초점(useRevealKeyboardFocus)도 이 셈을 쓴다.
+ *
+ * 드러낼 상자는 revealBox — 초점 요소가 Field 안이면 그 Field 한 벌(머리 라벨 · 입력 · 꼬리)이다. 이미 보이면 움직이지
+ * 않고, 위로 숨었으면 윗변을, 아래로 숨었으면 아랫변을 보이는 칸 끝에 맞춘다(가까운 쪽까지만). 상자가 보이는 칸보다
+ * 크면 위를 맞춘다.
  */
 export function revealFocused(surface: HTMLElement, scroller: HTMLElement) {
   const focused = document.activeElement;
@@ -233,12 +237,32 @@ export function revealFocused(surface: HTMLElement, scroller: HTMLElement) {
   const style = getComputedStyle(scroller);
   const top = box.top + (parseFloat(style.scrollPaddingTop) || 0);
   const bottom = box.bottom - (parseFloat(style.scrollPaddingBottom) || 0);
-  const field = focused.getBoundingClientRect();
-  if (field.height > bottom - top || field.top < top) {
-    scroller.scrollTop -= top - field.top;
-  } else if (field.bottom > bottom) {
-    scroller.scrollTop += field.bottom - bottom;
+  const target = revealBox(focused, scroller, bottom - top);
+  if (target.height > bottom - top || target.top < top) {
+    scroller.scrollTop -= top - target.top;
+  } else if (target.bottom > bottom) {
+    scroller.scrollTop += target.bottom - bottom;
   }
+}
+
+/**
+ * 드러낼 상자 — 초점 요소가 Field(`data-slot="field"`) 안이면 가장 가까운 Field 한 벌(머리: 라벨 · 필수 표시 · 보조 액션 →
+ * 입력 → 꼬리: 설명 · 오류 · 글자 수), 아니면 초점 요소. DESIGN.md Layout › Safe Area "화면 키보드" "초점 칸 전체가 …
+ * 보입니다 · 칸이 반쯤이라도 가리지 않습니다" — 입력만 맞추면 칸 이름표(라벨)가 머리 밑에 가린다(2026-12-03 QA, 이음 부서
+ * 수정 대화상자 끝 → Tab 넘김에 "한글 이름" 라벨이 위로 숨음).
+ * Field 가 보이는 칸(`visible`)보다 크면(긴 Textarea 등) 한 벌을 다 보일 수 없으니 초점 요소로 되돌린다 — 입력 위를 맞춘다.
+ */
+function revealBox(
+  focused: HTMLElement,
+  scroller: HTMLElement,
+  visible: number,
+) {
+  const field = focused.closest<HTMLElement>('[data-slot="field"]');
+  if (field && field !== scroller && scroller.contains(field)) {
+    const rect = field.getBoundingClientRect();
+    if (rect.height <= visible) return rect;
+  }
+  return focused.getBoundingClientRect();
 }
 
 /**
