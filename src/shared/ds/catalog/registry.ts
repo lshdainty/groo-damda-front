@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import { lazy, type ComponentType } from "react";
 
 /**
  * 컴포넌트 라이브러리(src/shared/ds) 등록부 — 개발 전용 카탈로그(/dev/ds)가 그린다.
@@ -12,6 +12,8 @@ import type { ComponentType } from "react";
  *
  * 데모는 그 폴더의 <이름>.demo.tsx 가 내보내는 컴포넌트 하나다 — 스펙의 변형 · 크기 · 상태를 모두 그린 화면.
  * 파일을 두면 저절로 붙는다(아래 DEMOS) — 이 파일은 고치지 않는다.
+ * 데모는 그릴 때 불러온다(lazy) — 검사기(npm run ds:check)는 데모를 하나씩 따로 띄우므로(/dev/ds?spec=<이름>) 그 데모의
+ * 모듈만 받는다.
  */
 export type DsEntry = {
   name: string;
@@ -21,11 +23,16 @@ export type DsEntry = {
 
 const DEMOS = import.meta.glob<Record<string, ComponentType>>(
   "../*/*.demo.tsx",
-  { eager: true },
 );
-const demoFor = (spec: string) => {
-  const mod = DEMOS[`../${spec}/${spec}.demo.tsx`];
-  return mod ? Object.values(mod)[0] : undefined;
+const demoFor = (spec: string): ComponentType | undefined => {
+  const load = DEMOS[`../${spec}/${spec}.demo.tsx`];
+  return load
+    ? lazy(() =>
+        load().then((mod) => ({
+          default: Object.values(mod)[0] as ComponentType,
+        })),
+      )
+    : undefined;
 };
 
 export type DsFamily = {

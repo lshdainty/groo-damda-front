@@ -22,6 +22,8 @@
   컴포넌트를 만들면 견본과 `<name>.measure.mjs`(무엇을 어느 CSS 로 재나)를 같이 단다. 한 폴더가 스펙 둘을
   그리면(avatar 의 Avatar Stack) 그 폴더에 `<스펙>.measure.mjs` 를 함께 둔다. Playwright 크로미움이
   필요하다(처음 한 번 `npx playwright install chromium`). 아직 CI 에는 없다 — 커밋 전에 돌린다.
+  데모 × 판(라이트 · 다크)을 한 쪽씩 따로(`/dev/ds?spec=<이름>&mode=light`) 여러 쪽에 나눠 띄운다 — 카탈로그 전체를 한 쪽에
+  그리면 견본 3천여 개라 30분을 넘긴다. 이 맥에서 전체 2분 안팎, 쪽 수 · 기다림 한도는 `--workers=` · `--timeout=`(초).
   잴 수 없는 값(문장 · 비율 · 그림자 · 시간)은 그 measure 파일 머리에 까닭을 적고 동작 테스트가 맡는다.
 - `src/shared/ui/<name>.tsx` — **옛 컴포넌트**. 화면을 하나씩 `shared/ds` 로 옮기는 동안만 남는다 — 새로 쓰지 않는다.
   옮기는 순서는 "먼저 라이브러리를 다 만들고, 화면은 나중에 화면 단위로" 다.
