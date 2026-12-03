@@ -83,8 +83,6 @@ describe("가린 금액 점(공용 상수)", () => {
       "subscription:pricePerMonthNote",
       "asset:holdings.avgPriceInline",
       "asset:holdings.todayChange",
-      "asset:holdings.editSummary_one",
-      "asset:holdings.editSummary_other",
     ]);
   });
 });

@@ -100,8 +100,9 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
               t("holdings.editSummaryUnknown", { count: holdings.length })
             : t("holdings.editSummary", {
                 count: holdings.length,
-                // 외화 예수금 원화 평가도 같은 칸 안이라 합계에 든다(서버 holdingBalance 범위)
-                total: KRW(holdingsTotal + fxCashKrwTotal),
+                // 외화 예수금 원화 평가도 같은 칸 안이라 합계에 든다(서버 holdingBalance 범위).
+                // 외화 예수금이 음수면 합계도 음수다 — 단위까지 공용 money 로 담아 부호가 ₩ 앞에 선다(en "−₩171,040", ko "−171,040원")
+                total: money(holdingsTotal + fxCashKrwTotal),
               })}
         </span>
       }

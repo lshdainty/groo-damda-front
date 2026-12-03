@@ -98,8 +98,30 @@ describe("formatFxAmount — 통화 자릿수(센트)를 늘 보인다", () => {
     expect(formatFxRate(1385.5)).toBe("1,385.5");
     expect(formatFxRate("1385.500000")).toBe("1,385.5");
     expect(fxRateInputText("1385.500000")).toBe("1385.5");
-    expect(fxAmountInputText("1234.56000000", "USD")).toBe("1234.56");
-    expect(fxAmountInputText(-50, "USD")).toBe("-50.00");
-    expect(fxAmountInputText(null, "USD")).toBe("");
+    expect(fxAmountInputText("1234.56000000")).toBe("1234.56");
+    expect(fxAmountInputText(null)).toBe("");
+  });
+});
+
+describe("fxAmountInputText — 편집 칸의 처음 값은 앱과 같은 규칙(끝 0 을 뗀다)", () => {
+  // 앱: 서버 값을 decimalStringFromJson 이 끝 0 을 뗀 글로 들고, 편집 칸은 그 글을 그대로 연다(investment_add_dialog _FxCashEditRow)
+  it("서버 8자리 꼴 123.40000000 → 123.4 (센트 두 자리로 늘리지 않는다)", () => {
+    expect(fxAmountInputText("123.40000000")).toBe("123.4");
+    expect(fxAmountInputText(123.4)).toBe("123.4");
+    expect(fxAmountInputText("50")).toBe("50");
+    expect(fxAmountInputText(-50)).toBe("-50");
+  });
+  it("0 은 앱처럼 '0'", () => {
+    expect(fxAmountInputText("0.00000000")).toBe("0");
+    expect(fxAmountInputText(0)).toBe("0");
+    expect(fxAmountInputText("-0.00")).toBe("0");
+  });
+  it("음수는 '-' 를 단 글 — 칸은 부호 단추 − 와 절댓값으로 보인다", () => {
+    expect(fxAmountInputText("-50.25000000")).toBe("-50.25");
+  });
+  it("표시용 formatFxAmount 는 그대로 센트 두 자리", () => {
+    expect(formatFxAmount("123.40000000", "USD")).toBe("$123.40");
+    expect(formatFxAmount("1234.5", "USD")).toBe("$1,234.50");
+    expect(formatFxAmount("0", "USD")).toBe("$0.00");
   });
 });
