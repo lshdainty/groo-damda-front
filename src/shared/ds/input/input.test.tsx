@@ -285,6 +285,32 @@ describe("Input", () => {
     expect(clearButton()).toBeNull();
   });
 
+  // QA web1204b — type="search" 칸에 크롬 기본 지우기 X 가 Input 의 지우기 옆에 하나 더 섰다. type 은 그대로 둔다(폰 키보드 "검색" 키 ·
+  // 검색 역할). 보이는 모양은 개발 서버 카탈로그에서 크로미움으로 쟀다(type="text" 와 픽셀이 같다) — 여기서는 클래스로 본다
+  it('type="search" 여도 지우기는 하나 — 브라우저 기본 지우기 X · 돋보기를 그리지 않는다', () => {
+    render(
+      <Input
+        aria-label="검색"
+        type="search"
+        prefixIcon={<Search />}
+        clearable
+      />,
+    );
+    expect(input().type).toBe("search");
+    expect(classes(input())).toEqual(
+      expect.arrayContaining([
+        "[&::-webkit-search-cancel-button]:appearance-none",
+        "[&::-webkit-search-decoration]:appearance-none",
+        "[&::-webkit-search-results-button]:appearance-none",
+        "[&::-webkit-search-results-decoration]:appearance-none",
+      ]),
+    );
+    act(() => setNativeValue(input(), "연차"));
+    expect(
+      container.querySelectorAll("[data-slot=text-input-clear]"),
+    ).toHaveLength(1);
+  });
+
   it("뒤 단추 슬롯 — 맨 뒤면 오른쪽 여백을 바깥 여백으로 갖고 입력 글은 슬롯만큼 비는다", () => {
     render(
       <Input
