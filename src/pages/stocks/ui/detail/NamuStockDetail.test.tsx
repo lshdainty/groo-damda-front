@@ -19,6 +19,8 @@ const st = vi.hoisted(() => ({
   dailyArgs: [] as [string | null, string, boolean][],
   quoteArgs: [] as [string | null, string | null][],
   execArgs: [] as [string | null, string | null, boolean][],
+  /** 화면 언어 — 머리 이름 고르기(ko: 한글 먼저 · en: 영문 먼저) */
+  lang: "ko",
 }));
 
 vi.mock("react-i18next", () => ({
@@ -32,6 +34,7 @@ vi.mock("react-i18next", () => ({
       if (k === "holding.sharesUnit") return `${o?.count}주`;
       return o && "defaultValue" in o ? String(o.defaultValue) : k;
     },
+    i18n: { language: st.lang },
   }),
   initReactI18next: { type: "3rdParty", init: () => {} },
 }));
@@ -58,6 +61,7 @@ vi.mock("@/features/stock/model/useStockMaster", () => ({
           }
         : {
             nameKr: "모아 테크놀로지스",
+            nameEn: "Moa Technologies",
             marketCode: "NAS",
             countryCode: "US",
             securityType: "STOCK",
@@ -233,6 +237,7 @@ beforeEach(async () => {
     dailyArgs: [],
     quoteArgs: [],
     execArgs: [],
+    lang: "ko",
   });
   qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   container = document.createElement("div");
@@ -259,6 +264,23 @@ const sections = () =>
   );
 const section = (name: string) =>
   container.querySelector(`[data-section=${name}]`);
+
+describe("머리 이름은 화면 언어를 따른다", () => {
+  const headName = () => container.querySelector("#stock-name")!.textContent;
+  it("미국 종목 ko: 한글 이름 · en: 영문 이름", () => {
+    st.country = "US";
+    render();
+    expect(headName()).toBe("모아 테크놀로지스");
+    st.lang = "en";
+    render();
+    expect(headName()).toBe("Moa Technologies");
+  });
+  it("국내 종목(영문 이름 없음) en: 한글 이름", () => {
+    st.lang = "en";
+    render();
+    expect(headName()).toBe("숲길전자");
+  });
+});
 
 describe("나무 상세 띠 차례 (U3)", () => {
   it("국내 보유 종목: 보유 → 오늘 시세 → 호가 · 체결 → 투자자별 → 기본 정보 → 일별 시세", () => {

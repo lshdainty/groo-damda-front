@@ -2,6 +2,7 @@ import { useSaveFailureText } from "@/shared/lib/save-failure-text";
 import { PriceFailBand, PriceStaleCallout } from "./price-fail-band";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { pickHoldingName } from "@/entities/asset";
 import { EllipsisVertical, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/shared/ds/button";
 import { Callout } from "@/shared/ds/callout";
@@ -76,7 +77,7 @@ export function WatchGroups({
   quotesRetrying?: boolean;
   onRetryQuotes?: () => void;
 }) {
-  const { t } = useTranslation("stocks");
+  const { t, i18n } = useTranslation("stocks");
   if (failed)
     return (
       <BandFailure
@@ -157,7 +158,7 @@ export function WatchGroups({
                 return (
                   <StockLine
                     key={i.rowId}
-                    name={i.nameKr}
+                    name={pickHoldingName(i, i18n.language).name}
                     detail={`${i.symbol} · ${t(`market.${i.marketCode}`, { defaultValue: i.marketCode })}`}
                     amount={
                       q.price != null ? amountText(q.price, i.currency) : null

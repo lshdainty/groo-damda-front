@@ -27,6 +27,7 @@ import {
   useNamuQuote,
 } from "@/features/stock/model/useNamu";
 import { useStockBySymbol } from "@/features/stock/model/useStockMaster";
+import { pickHoldingName } from "@/entities/asset";
 import {
   changePctOf,
   usePrevClose,
@@ -136,7 +137,7 @@ const flush = (name: string, node: React.ReactNode) =>
   ) : null;
 
 function TossBody({ symbol, desk }: { symbol: string; desk: boolean }) {
-  const { t } = useTranslation("stocks");
+  const { t, i18n } = useTranslation("stocks");
   const mask = useMasked("stocks.detail");
   const master = useStockBySymbol(symbol, { reference: true }).data ?? null;
   const infoQ = useTossStockInfo([symbol]);
@@ -154,7 +155,16 @@ function TossBody({ symbol, desk }: { symbol: string; desk: boolean }) {
     holdingsQ.data?.items.find((h) => h.symbol === symbol) ?? null;
   const limitsQ = useTossPriceLimits(symbol);
 
-  const name = master?.nameKr ?? info?.name ?? holding?.name ?? symbol;
+  // 이름은 화면 언어를 따른다(마스터 nameKr · nameEn) — 마스터에 없으면 토스 정보 · 보유 이름, 그것도 없으면 종목 코드
+  const name = pickHoldingName(
+    {
+      nameKr: master?.nameKr,
+      nameEn: master?.nameEn,
+      holdingName: info?.name || holding?.name,
+      symbol,
+    },
+    i18n.language,
+  ).name;
   // 통화는 시세 응답의 것을 먼저 쓴다. 어디서도 모르면 빈 값 — 숫자만 보이고 KRW 로 추정하지 않는다(검수 M6)
   const currency = knownCurrency ?? holding?.currency ?? "";
   const isUs = currency === "USD";
@@ -584,7 +594,7 @@ const dateText = (v: string): string =>
   /^\d{8}$/.test(v) ? `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6)}` : v;
 
 function NamuBody({ symbol, desk }: { symbol: string; desk: boolean }) {
-  const { t } = useTranslation("stocks");
+  const { t, i18n } = useTranslation("stocks");
   const mask = useMasked("stocks.detail");
   const masterQ = useStockBySymbol(symbol, { reference: true });
   const master = masterQ.data ?? null;
@@ -614,7 +624,16 @@ function NamuBody({ symbol, desk }: { symbol: string; desk: boolean }) {
   const afterQuote = quoteQ.isFetched;
   const investorsQ = useNamuInvestors(symbol, market === "KR" && afterQuote);
 
-  const name = master?.nameKr ?? q?.name ?? holding?.name ?? symbol;
+  // 이름은 화면 언어를 따른다(마스터 nameKr · nameEn) — 마스터에 없으면 나무 시세 · 보유 이름, 그것도 없으면 종목 코드
+  const name = pickHoldingName(
+    {
+      nameKr: master?.nameKr,
+      nameEn: master?.nameEn,
+      holdingName: q?.name || holding?.name,
+      symbol,
+    },
+    i18n.language,
+  ).name;
   const currency: string =
     q?.currency ??
     holding?.currency ??

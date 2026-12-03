@@ -12,7 +12,7 @@ import {
   SearchableListSkeleton,
 } from "@/shared/ds/searchable-list";
 import { useStockSearch } from "@/features/stock/model/useStockMaster";
-import type { HoldingType } from "@/entities/asset";
+import { pickHoldingName, type HoldingType } from "@/entities/asset";
 import { nextHoldingKey } from "./form-lib";
 import { PICK_LIST, PickResults, PickerSurface } from "./PickerField";
 import type { AssetForm } from "./use-asset-form";
@@ -25,7 +25,7 @@ const MANUAL = "__manual__";
  * 시세 게이트가 꺼져 있으면(비구독 · 토스 미연결) 연동해도 평가액을 못 구하므로 검색 결과도 직접 입력 줄로 더한다(사용자 결정).
  */
 export function StockAddButton({ f }: { f: AssetForm }) {
-  const { t, holdings, setHoldings, liveEnabled, manualHoldingType } = f;
+  const { t, i18n, holdings, setHoldings, liveEnabled, manualHoldingType } = f;
   return (
     <PickerSurface
       surfaceTitle={t("holdings.addStockTitle")}
@@ -46,6 +46,7 @@ export function StockAddButton({ f }: { f: AssetForm }) {
       {({ close }) => (
         <StockSearchList
           t={t}
+          language={i18n.language}
           linkedSymbols={holdings
             .filter((h) => h.linked && h.tossSymbol)
             .map((h) => h.tossSymbol as string)}
@@ -68,7 +69,8 @@ export function StockAddButton({ f }: { f: AssetForm }) {
                     key: nextHoldingKey(),
                     holdingType: manualHoldingType,
                     linked: false,
-                    holdingName: s.nameKr,
+                    // 직접 입력 줄로 더할 때도 보이던 이름(화면 언어로 고른 이름)을 그대로 담는다
+                    holdingName: pickHoldingName(s, i18n.language).name,
                     holdingValue: 0,
                   },
             ]);
@@ -95,11 +97,14 @@ export function StockAddButton({ f }: { f: AssetForm }) {
 
 function StockSearchList({
   t,
+  language,
   linkedSymbols,
   onAddFound,
   onAddManual,
 }: {
   t: AssetForm["t"];
+  /** 종목 이름을 고를 화면 언어 */
+  language: string;
   linkedSymbols: string[];
   onAddFound: (s: {
     symbol: string;
@@ -154,7 +159,7 @@ function StockSearchList({
                   <SearchableListItem
                     key={`${s.marketCode}:${s.symbol}`}
                     value={`${s.marketCode}:${s.symbol}`}
-                    title={s.nameKr}
+                    title={pickHoldingName(s, language).name}
                     detail={`${s.symbol} · ${s.marketCode}`}
                   />
                 ))}
