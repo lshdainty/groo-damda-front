@@ -239,6 +239,9 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             "first:pl-[var(--text-input-px)] last:pr-[var(--text-input-px)] disabled:cursor-not-allowed",
             // 브라우저 자동 완성의 바탕색을 지운다 — 글자색은 칸 그대로(SEED)
             "[&:-webkit-autofill]:bg-clip-text [&:-webkit-autofill]:[-webkit-text-fill-color:var(--color-fg-neutral)] [&:-webkit-autofill]:[transition:background-color_9999s_9999s]",
+            // 브라우저 기본 검색 꾸밈을 지운다 — type="search" 칸(폰 키보드 "검색" 키 · 검색 역할 때문에 둔다)에 크롬 · 사파리가 그리는
+            // 지우기 X 와 돋보기가 지우기 단추(clearable) 옆에 겹쳐 서지 않게. 지우기는 이 Input 의 단추 하나다
+            "[&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none [&::-webkit-search-results-button]:appearance-none [&::-webkit-search-results-decoration]:appearance-none",
             valueColor,
             className,
           )}
