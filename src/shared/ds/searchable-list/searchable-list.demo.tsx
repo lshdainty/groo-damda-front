@@ -33,6 +33,7 @@ import {
   SearchableListSkeleton,
 } from "./searchable-list";
 import { focusSearchableList, matchesSearch } from "./searchable-list-dom";
+import { useServerSearch, useServerSearchResults } from "./use-server-search";
 
 // 거르는 것은 쓰는 쪽이다 — 공용 규칙 matchesSearch(NFC · 대소문자 · 공백 무시 · 이름 + 별칭, Q-007-1 C). 한글 초성 검색은 아직 정하지 않았다
 const matches = (query: string, ...names: string[]) =>
@@ -422,9 +423,13 @@ type Result =
   | { status: "ok"; data: Card[] }
   | { status: "error" };
 
-/** 서버 검색 · 단계 안(inline) — 마지막 입력 뒤 300ms 에 한 번 보낸다. 받는 동안은 옛 결과를 남기고, 처음에는 줄 스켈레톤. 실패는 0건과 따로 */
+/**
+ * 서버 검색 · 단계 안(inline) — 마지막 입력 뒤 300ms 에 한 번 보낸다. 받는 동안(치는 300ms · 요청)은 옛 결과를 1초까지 남기고,
+ * 그 뒤와 처음은 줄 스켈레톤(처음 0 ~ 1초 빈 자리). 0건 안내는 실제로 0건일 때만, 실패는 0건과 따로(use-server-search.ts)
+ */
 function ServerSearch() {
-  const [query, setQuery] = useState("");
+  const search = useServerSearch();
+  const query = search.query;
   const [cardId, setCardId] = useState<string | undefined>(undefined);
   const [requests, setRequests] = useState(0);
   const [fail, setFail] = useState(false);
@@ -452,7 +457,17 @@ function ServerSearch() {
     }, 700);
   };
 
-  const rows = result.status === "error" ? undefined : result.data;
+  const {
+    items: rows,
+    status,
+    phase,
+  } = useServerSearchResults(search, {
+    data: result.status === "error" ? undefined : result.data,
+    fetching: result.status === "pending",
+    // 받는 동안 든 결과는 이전 검색어의 것이다
+    previous: result.status === "pending",
+    failed: result.status === "error",
+  });
   return (
     <div className="flex w-[360px] flex-col gap-x3">
       <div className="flex items-center gap-x2 text-t3 text-fg-neutral-subtle">
@@ -479,14 +494,16 @@ function ServerSearch() {
           placement="inline"
           value={cardId}
           onValueChange={setCardId}
-          query={query}
-          onQueryChange={setQuery}
-          onSearch={(q) => request(q)}
+          {...search.listProps}
+          onSearch={(q) => {
+            search.listProps.onSearch(q);
+            request(q);
+          }}
         >
           <SearchableListInput placeholder="카드 이름 검색" />
-          {rows === undefined && result.status === "pending" ? (
-            <SearchableListSkeleton prefix="cardArt" />
-          ) : result.status === "error" ? (
+          {status === "loading" ? (
+            <SearchableListSkeleton prefix="cardArt" phase={phase} />
+          ) : status === "error" ? (
             <SearchableListError
               retrying={retrying}
               onRetry={() => {
@@ -494,11 +511,11 @@ function ServerSearch() {
                 request(query);
               }}
             />
-          ) : rows && rows.length === 0 ? (
+          ) : status === "empty" ? (
             <SearchableListEmpty description="카드사 이름으로도 찾아보세요." />
           ) : (
             <SearchableListResults aria-label="카드 상품">
-              {rows?.map((c) => (
+              {rows.map((c) => (
                 <SearchableListItem
                   key={c.id}
                   value={c.id}

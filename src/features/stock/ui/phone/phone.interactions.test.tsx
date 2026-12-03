@@ -53,6 +53,8 @@ vi.mock("../../model/useStockMaster", () => ({
           : undefined,
       isError: mocks.search === "error" && keyword.trim() !== "",
       isFetching: mocks.fetching,
+      // 받는 중이면 든 결과는 이전 검색어의 것이다(keepPreviousData)
+      isPlaceholderData: mocks.fetching,
       refetch: () => {},
     };
   },
@@ -342,15 +344,19 @@ describe("찾기 — 받는 동안 '결과 없음' 이 비치지 않는다(검�
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
   };
-  it("첫 글자를 친 직후(질의가 아직 안 나간 300ms)에는 '결과 없음' 이 아니라 Skeleton", async () => {
+  it("첫 글자를 친 직후(질의가 아직 안 나간 300ms)에는 '결과 없음' 이 아니라 빈 자리(1초까지 보이지 않는 Skeleton)", async () => {
     const input = await open();
     await type(input, "가");
     expect(
       document.querySelector("[data-slot=searchable-list-empty]"),
     ).toBeNull();
     expect(
-      document.querySelector("[data-slot=searchable-list-skeleton]"),
-    ).not.toBeNull();
+      document
+        .querySelector(
+          "[data-slot=searchable-list-skeleton] [data-slot=skeleton]",
+        )
+        ?.getAttribute("data-wait"),
+    ).toBe("quiet");
   });
   it("300ms 뒤 질의가 나가고 진짜 0건이면 그때 '결과 없음'", async () => {
     mocks.results = [];

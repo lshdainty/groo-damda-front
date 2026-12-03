@@ -207,9 +207,14 @@ describe("종목 검색으로 고른 수동 줄(비구독)", () => {
     expect("holdingAlias" in added).toBe(false);
   });
 
-  it("이미 담은 코드 든 수동 줄의 종목은 목록에서 빠진다 — 같은 수동 줄이 또 생기지 않게", () => {
+  it("이미 담은 코드 든 수동 줄의 종목은 목록에서 빠진다 — 같은 수동 줄이 또 생기지 않게", async () => {
     draw(investWith([codedManual]));
-    const found = searchStock("애플");
+    searchStock("애플");
+    // 검색어를 보낸 뒤(300ms)에 본다 — 치는 동안은 받는 중이라 줄을 그리지 않는다
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 350));
+    });
+    const found = options();
     // 남는 건 "직접 추가" 줄 하나
     expect(found).toHaveLength(1);
     expect(found[0]!.textContent).toContain("holdings.addManual");

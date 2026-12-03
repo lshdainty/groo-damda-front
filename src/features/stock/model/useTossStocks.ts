@@ -71,7 +71,7 @@ export const useTossTrades = (
   enabled = true,
 ) =>
   useQuery({
-    queryKey: stockKeys.trades(symbol ?? ""),
+    queryKey: stockKeys.trades(symbol ?? "", count),
     queryFn: () => stockApi.getTrades(symbol!, count),
     enabled: !!symbol && enabled,
     ...COMMON,
@@ -210,7 +210,12 @@ export const useTossRankings = (
   opts?: { count?: number; enabled?: boolean },
 ) =>
   useQuery({
-    queryKey: stockKeys.rankings(type, marketCountry, duration),
+    queryKey: stockKeys.rankings(
+      type,
+      marketCountry,
+      duration,
+      opts?.count ?? 20,
+    ),
     queryFn: () =>
       stockApi.getRankings(type, marketCountry, duration, {
         count: opts?.count ?? 20,

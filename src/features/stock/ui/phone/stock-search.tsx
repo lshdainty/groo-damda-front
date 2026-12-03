@@ -1,7 +1,6 @@
 import { loadFailed } from "@/shared/api";
 import {
   forwardRef,
-  useEffect,
   useRef,
   useState,
   type ComponentPropsWithoutRef,
@@ -24,6 +23,8 @@ import {
   SearchableListItem,
   SearchableListResults,
   SearchableListSkeleton,
+  useServerSearch,
+  useServerSearchResults,
 } from "@/shared/ds/searchable-list";
 import type { StockMasterItem } from "../../api/stockApi";
 import { useStockSearch } from "../../model/useStockMaster";
@@ -147,30 +148,25 @@ export function StockSearchEntry({
 
 function SearchBody({ onPick }: { onPick: (item: StockMasterItem) => void }) {
   const { t, i18n } = useTranslation("stocks");
-  const [typed, setTyped] = useState("");
-  const [keyword, setKeyword] = useState("");
-  const q = useStockSearch(keyword.trim(), 20);
-  const asked = typed.trim().length > 0;
-  // 받는 동안은 옛 결과를 그대로 둔다 — 첫 글자 뒤 300ms(질의가 아직 안 나간 때)에 "결과 없음" 이 비치지 않게(검수 M2)
-  const [kept, setKept] = useState<StockMasterItem[]>([]);
-  if (q.data && q.data !== kept) setKept(q.data);
-  const results = q.data ?? kept;
-  // 입력과 검색어가 갈리거나(기다리는 300ms) 질의가 도는 중이면 "받는 중" 이다
-  const pending = typed.trim() !== keyword.trim() || q.isFetching;
-  // 받는 중이 1초를 넘으면 옛 결과 대신 Skeleton — 1초를 센 입력값을 기억하고, 입력이 바뀌면 다시 센다
-  const [slowFor, setSlowFor] = useState<string | null>(null);
-  useEffect(() => {
-    if (!asked || !pending) return;
-    const id = window.setTimeout(() => setSlowFor(typed), 1000);
-    return () => window.clearTimeout(id);
-  }, [asked, pending, typed]);
-  const slow = pending && slowFor === typed;
+  const search = useServerSearch();
+  const q = useStockSearch(search.keyword, 20);
+  const asked = search.query.trim().length > 0;
+  // 받는 동안(치는 300ms · 검색어가 바뀌어 질의)은 이전 결과를 1초까지 두고, 그 뒤와 처음은 줄 스켈레톤(처음 0 ~ 1초 빈 자리) —
+  // "결과 없음" 은 실제로 0건일 때만(검수 M2 · use-server-search.ts)
+  const {
+    items: results,
+    status,
+    phase,
+  } = useServerSearchResults(search, {
+    data: q.data,
+    fetching: q.isFetching,
+    previous: q.isPlaceholderData,
+    failed: loadFailed(q),
+  });
   return (
     <SearchableList
       selectionMark="off"
-      query={typed}
-      onQueryChange={setTyped}
-      onSearch={setKeyword}
+      {...search.listProps}
       onValueChange={(v) => {
         const hit = results.find((s) => `${s.marketCode}:${s.symbol}` === v);
         if (hit) onPick(hit);
@@ -184,15 +180,15 @@ function SearchBody({ onPick }: { onPick: (item: StockMasterItem) => void }) {
         </p>
       ) : (
         <ScrollFog use="overlayBody" className="min-h-0 flex-1">
-          {loadFailed(q) && !pending ? (
+          {status === "error" ? (
             <SearchableListError
               title={t("search.failTitle")}
               retrying={q.isFetching}
               onRetry={() => void q.refetch()}
             />
-          ) : pending && (slow || results.length === 0) ? (
-            <SearchableListSkeleton />
-          ) : results.length === 0 ? (
+          ) : status === "loading" ? (
+            <SearchableListSkeleton phase={phase} />
+          ) : status === "empty" ? (
             <SearchableListEmpty />
           ) : (
             <SearchableListResults aria-label={t("search.label")}>

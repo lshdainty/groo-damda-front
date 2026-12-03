@@ -12,6 +12,8 @@ import {
   SearchableListItem,
   SearchableListResults,
   SearchableListSkeleton,
+  useServerSearch,
+  useServerSearchResults,
 } from "@/shared/ds/searchable-list";
 import { useCardCatalogs } from "@/features/card-catalog";
 import type { CardCatalogSummary, CardType } from "@/entities/card";
@@ -60,17 +62,23 @@ function CardProductList({
   selectedId: number | undefined;
   onPick: (card: CardCatalogSummary) => void;
 }) {
-  const [typed, setTyped] = useState("");
-  const [keyword, setKeyword] = useState("");
+  const search = useServerSearch();
   const [includeDiscontinued, setIncludeDiscontinued] = useState(false);
   const q = useCardCatalogs({
-    keyword: keyword.trim() || undefined,
+    keyword: search.keyword || undefined,
     cardType,
     includeDiscontinued: includeDiscontinued || undefined,
     page: 0,
     size: 40,
   });
-  const items = q.data?.content ?? [];
+  // 받는 동안(치는 300ms · 검색어 · 단종 스위치가 바뀌어 질의)은 이전 결과를 1초까지 두고, 그 뒤와 처음은 줄 스켈레톤
+  // (처음 0 ~ 1초 빈 자리). 0건 안내는 실제로 0건일 때만(use-server-search.ts)
+  const { items, status, phase } = useServerSearchResults(search, {
+    data: q.data?.content,
+    fetching: q.isFetching,
+    previous: q.isPlaceholderData,
+    failed: loadFailed(q),
+  });
   return (
     <SearchableList
       value={selectedId != null ? String(selectedId) : undefined}
@@ -78,9 +86,7 @@ function CardProductList({
         const card = items.find((c) => String(c.rowId) === id);
         if (card) onPick(card);
       }}
-      query={typed}
-      onQueryChange={setTyped}
-      onSearch={setKeyword}
+      {...search.listProps}
       className={PICK_LIST}
     >
       <SearchableListInput
@@ -95,14 +101,14 @@ function CardProductList({
         />
       </List>
       <PickResults>
-        {loadFailed(q) ? (
+        {status === "error" ? (
           <SearchableListError
             retrying={q.isFetching}
             onRetry={() => void q.refetch()}
           />
-        ) : q.isLoading ? (
-          <SearchableListSkeleton prefix="cardArt" />
-        ) : items.length === 0 ? (
+        ) : status === "loading" ? (
+          <SearchableListSkeleton prefix="cardArt" phase={phase} />
+        ) : status === "empty" ? (
           <SearchableListEmpty description={t("editDialog.cardEmptyHint")} />
         ) : (
           <SearchableListResults aria-label={t("editDialog.cardProduct")}>

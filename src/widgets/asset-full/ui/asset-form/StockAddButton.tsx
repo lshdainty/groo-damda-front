@@ -1,5 +1,4 @@
 import { loadFailed } from "@/shared/api";
-import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/shared/ds/button";
 import {
@@ -10,6 +9,8 @@ import {
   SearchableListItem,
   SearchableListResults,
   SearchableListSkeleton,
+  useServerSearch,
+  useServerSearchResults,
 } from "@/shared/ds/searchable-list";
 import { useStockSearch } from "@/features/stock/model/useStockMaster";
 import { pickHoldingName, type HoldingType } from "@/entities/asset";
@@ -125,16 +126,24 @@ function StockSearchList({
   }) => void;
   onAddManual: (name: string) => void;
 }) {
-  const [typed, setTyped] = useState("");
-  const [keyword, setKeyword] = useState("");
-  const searchQ = useStockSearch(keyword.trim());
-  const { data: matches = [], isFetching, refetch } = searchQ;
-  // 처음 받기 실패만 — 받아 둔 결과가 있으면 그대로 둔다
-  const isError = loadFailed(searchQ);
-  const results = matches
-    .filter((s) => !linkedSymbols.includes(s.symbol))
-    .slice(0, 6);
-  const query = typed.trim();
+  const search = useServerSearch();
+  const searchQ = useStockSearch(search.keyword);
+  // 받는 동안은 이전 결과를 1초까지 두고, 그 뒤와 처음은 줄 스켈레톤(처음 0 ~ 1초 빈 자리) — 0건 안내는 실제로 0건일 때만
+  // (use-server-search.ts)
+  const { items, status, phase } = useServerSearchResults(
+    search,
+    {
+      data: searchQ.data,
+      fetching: searchQ.isFetching,
+      previous: searchQ.isPlaceholderData,
+      // 처음 받기 실패만 — 받아 둔 결과가 있으면 그대로 둔다
+      failed: loadFailed(searchQ),
+    },
+    // 이미 담은 종목은 뺀 뒤에 0건인지 본다
+    { filter: (s) => !linkedSymbols.includes(s.symbol) },
+  );
+  const results = items.slice(0, 6);
+  const query = search.query.trim();
   return (
     <SearchableList
       selectionMark="off"
@@ -143,29 +152,27 @@ function StockSearchList({
         const s = results.find((r) => `${r.marketCode}:${r.symbol}` === v);
         if (s) onAddFound(s);
       }}
-      query={typed}
-      onQueryChange={setTyped}
-      onSearch={setKeyword}
+      {...search.listProps}
       className={PICK_LIST}
     >
       <SearchableListInput placeholder={t("holdings.searchPlaceholder")} />
       {query === "" ? null : (
         <PickResults>
-          {isError ? (
+          {status === "error" ? (
             // 실패는 0건과 따로 — "결과가 없어요" 로 보이지 않는다(searchable-list.md)
             <SearchableListError
-              retrying={isFetching}
-              onRetry={() => void refetch()}
+              retrying={searchQ.isFetching}
+              onRetry={() => void searchQ.refetch()}
             />
-          ) : isFetching && results.length === 0 ? (
-            <SearchableListSkeleton />
+          ) : status === "loading" ? (
+            <SearchableListSkeleton phase={phase} />
           ) : (
-            results.length === 0 && <SearchableListEmpty />
+            status === "empty" && <SearchableListEmpty />
           )}
-          {/* 직접 추가 줄은 늘 맨 아래(I-17 20) — 불러오는 중에는 아직 그리지 않는다 */}
-          {!(isFetching && results.length === 0 && !isError) && (
+          {/* 직접 추가 줄은 늘 맨 아래(I-17 20) — 처음 받는 중에는 아직 그리지 않는다 */}
+          {status !== "loading" && (
             <SearchableListResults aria-label={t("holdings.sectionTitle")}>
-              {!isError &&
+              {status === "results" &&
                 results.map((s) => (
                   <SearchableListItem
                     key={`${s.marketCode}:${s.symbol}`}

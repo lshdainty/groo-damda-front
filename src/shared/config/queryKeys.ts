@@ -173,13 +173,16 @@ export const subscriptionKeys = {
 
 export const stockKeys = {
   all: ["stocks"] as const,
-  search: (keyword: string) => [...stockKeys.all, "search", keyword] as const,
+  // 받는 개수(limit)도 키에 — 종목 추가(8) · 종목 찾기(20)가 같은 검색어로 남의 캐시를 받지 않게
+  search: (keyword: string, limit: number) =>
+    [...stockKeys.all, "search", keyword, limit] as const,
   symbolName: (symbol: string) =>
     [...stockKeys.all, "symbol-name", symbol] as const,
   prices: (symbols: string[]) => [...stockKeys.all, "prices", symbols] as const,
   orderbook: (symbol: string) =>
     [...stockKeys.all, "orderbook", symbol] as const,
-  trades: (symbol: string) => [...stockKeys.all, "trades", symbol] as const,
+  trades: (symbol: string, count: number) =>
+    [...stockKeys.all, "trades", symbol, count] as const,
   exchangeRate: () => [...stockKeys.all, "exchange-rate"] as const,
   // `day` = 그 시장 달력의 오늘 — 날이 바뀌면 키가 바뀌어 어제 달력을 쓰지 않는다
   marketCalendar: (market: "KR" | "US", day?: string) =>
@@ -208,8 +211,8 @@ export const stockKeys = {
       tz ?? "Asia/Seoul",
       day ?? "",
     ] as const,
-  rankings: (type: string, market: string, duration: string) =>
-    [...stockKeys.all, "rankings", type, market, duration] as const,
+  rankings: (type: string, market: string, duration: string, count: number) =>
+    [...stockKeys.all, "rankings", type, market, duration, count] as const,
   indicators: (symbols: string[]) =>
     [...stockKeys.all, "indicators", symbols] as const,
   watchGroups: () => [...stockKeys.all, "watch-groups"] as const,
