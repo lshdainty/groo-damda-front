@@ -112,6 +112,8 @@ export function keyboardBottomInset(
  *     Field 한 벌, 보이는 칸보다 크면 입력 요소). 바닥 버튼은 본문 밖이라 칸이 바닥 위에 선다. 보이는 영역을 밀기만 할 때(scroll)는 하지 않는다 — 손으로 본문을 보는 중에 끌어당기지 않게.
  *   - 키보드가 내려가면 그렇게 넣은 스크롤을 되돌린다 — 본문이 다시 길어졌는데 넣은 스크롤이 남으면 칸 위 라벨이
  *     머리 밑에 가린 채로 있다(2026-11-17 QA — 거래 추가 2단계 "거래처"). 넣은 뒤 사용자가 직접 민 스크롤은 그대로 둔다.
+ *     초점이 본문에 남은 채 내려갔으면 되돌린 자리에서 초점 칸(Field 한 벌)을 한 번 더 보이게 한다 — 되돌린 자리가
+ *     라벨이 가렸던 처음 자리일 수 있다(groo-design #282 "초점이 남은 채 키보드가 닫힌 뒤에도 다시 맞춘다").
  *   - 쓸 수 있는 영역이 머리 · 바닥만으로 차 본문에 초점 칸 하나도 안 들어가면(가로 화면의 폰) 본문만 스크롤하는
  *     규칙을 지킬 수 없다 — 그때만 표면 전체가 스크롤하고 초점 칸을 그 안에서 보이게 한다(isCramped · setCramped).
  * 키보드가 없으면 박은 값을 모두 걷는다 — 그때는 클래스(dvh)가 정한다. 키보드가 떠 있는 동안 표면에
@@ -145,6 +147,8 @@ export function useKeyboardViewport(
       const layoutHeight = layoutViewportHeight();
       const kb = readKeyboardViewport(layoutHeight);
       if (!kb) {
+        // 키보드가 막 내려갔는가 — 지난번엔 떠 있었다. 처음부터 없던 때(마우스 · 하드웨어 키보드)는 아무것도 맞추지 않는다
+        const closed = lastHeight !== null;
         lastHeight = null;
         el.style.removeProperty("max-height");
         el.style.removeProperty(placement === "bottom" ? "bottom" : "top");
@@ -156,6 +160,10 @@ export function useKeyboardViewport(
           revealed.scroller.scrollTop = revealed.from;
         }
         revealed = null;
+        // 초점이 본문에 남은 채 키보드만 내려갔으면(안드로이드 뒤로 · 키보드 내림 단추) 되돌린 자리에서 칸을 한 번 더
+        // 맞춘다 — 되돌린 자리가 라벨이 머리 밑에 가렸던 처음 자리일 수 있다(라벨이 가린 칸을 눌러 들어간 경우).
+        // DESIGN.md 「화면 키보드」(groo-design #282) "초점이 남은 채 키보드가 닫힌 뒤에도 다시 맞춘다". 이미 보이면 그대로
+        if (closed && body) revealFocused(el, body);
         return;
       }
       // 바닥 고정 버튼을 도구줄 몫만큼 띄운다 — 그만큼 쓸 수 있는 높이도 준다

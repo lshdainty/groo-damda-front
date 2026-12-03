@@ -420,18 +420,31 @@ describe("대화상자 — 키보드가 뜨면 보이는 영역 가운데", () =
 });
 
 describe("초점 칸 — 키보드 · 바닥 버튼 위에 칸 전체가 보이게 본문을 스크롤", () => {
-  /** 본문 100 ~ 400(아래 scroll-padding 80 → 보이는 칸 320 까지) · 초점 칸 380 ~ 436 으로 잰 것처럼 */
-  function fakeLayout(field: { top: number; bottom: number }) {
+  /**
+   * 본문 — 키보드가 떠 있으면 아래 변이 보이는 높이를 따라간다(494 → 100 ~ 400, 아래 scroll-padding 80 → 보이는 칸
+   * 320 까지), 내려가면 100 ~ 750 으로 다시 길어진다. 본문 안 상자(초점 칸 · Field)는 본문 스크롤을 따라 움직인다 —
+   * 넘긴 값은 본문 스크롤이 `at` 일 때의 자리.
+   */
+  function bodyRect() {
+    const bottom = vv.height < 844 ? vv.height - 94 : 750;
+    return { top: 100, bottom, height: bottom - 100 } as DOMRect;
+  }
+  function scrolled(rect: { top: number; bottom: number }, at: number) {
+    const shift = body().scrollTop - at;
+    return {
+      top: rect.top - shift,
+      bottom: rect.bottom - shift,
+      height: rect.bottom - rect.top,
+    } as DOMRect;
+  }
+  function fakeLayout(field: { top: number; bottom: number }, at = 0) {
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
       function (this: Element) {
         if (this.getAttribute("data-slot") === "bottom-sheet-body") {
-          return { top: 100, bottom: 400, height: 300 } as DOMRect;
+          return bodyRect();
         }
         if (this.getAttribute("aria-label") === "금액") {
-          return {
-            ...field,
-            height: field.bottom - field.top,
-          } as DOMRect;
+          return scrolled(field, at);
         }
         return { top: 0, bottom: 0, height: 0 } as DOMRect;
       },
@@ -468,7 +481,7 @@ describe("초점 칸 — 키보드 · 바닥 버튼 위에 칸 전체가 보이�
   });
 
   it("칸이 위로 벗어나 있으면 칸의 위를 맞춘다", async () => {
-    fakeLayout({ top: 60, bottom: 116 });
+    fakeLayout({ top: 60, bottom: 116 }, 200);
     render(<FogSheet />);
     body().scrollTop = 200;
     await act(async () => document.querySelector("input")!.focus());
@@ -477,23 +490,25 @@ describe("초점 칸 — 키보드 · 바닥 버튼 위에 칸 전체가 보이�
     expect(body().scrollTop).toBe(200 - (100 + 20 - 60));
   });
 
-  it("Field 안 칸은 라벨부터 꼬리까지 Field 한 벌을 보인다 — 키보드를 내리면 그 스크롤도 되돌린다", async () => {
-    // 본문 100 ~ 400(보이는 칸 120 ~ 320) · Field 60 ~ 170(라벨 60 · 입력 90 ~ 146 · 설명 ~170)
+  /** 본문 스크롤 200 일 때 Field 60 ~ 170(라벨 60 · 입력 90 ~ 146 · 설명 ~170) — 라벨이 보이는 칸 위(120) 밖에 가려 있다 */
+  function fakeFieldLayout() {
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
       function (this: Element) {
         if (this.getAttribute("data-slot") === "bottom-sheet-body") {
-          return { top: 100, bottom: 400, height: 300 } as DOMRect;
+          return bodyRect();
         }
         if (this.getAttribute("data-slot") === "field") {
-          return { top: 60, bottom: 170, height: 110 } as DOMRect;
+          return scrolled({ top: 60, bottom: 170 }, 200);
         }
         if (this.getAttribute("aria-label") === "금액") {
-          return { top: 90, bottom: 146, height: 56 } as DOMRect;
+          return scrolled({ top: 90, bottom: 146 }, 200);
         }
         return { top: 0, bottom: 0, height: 0 } as DOMRect;
       },
     );
-    render(
+  }
+  function FieldSheet() {
+    return (
       <BottomSheet open form>
         <BottomSheetContent title="거래 추가">
           <BottomSheetBody
@@ -508,22 +523,62 @@ describe("초점 칸 — 키보드 · 바닥 버튼 위에 칸 전체가 보이�
             <button type="button">추가</button>
           </BottomSheetFooter>
         </BottomSheetContent>
-      </BottomSheet>,
+      </BottomSheet>
     );
+  }
+  const fieldTop = () =>
+    document
+      .querySelector<HTMLElement>("[data-slot=field]")!
+      .getBoundingClientRect().top;
+  /** 본문의 보이는 칸 위 — 본문 위 100 + scroll-padding 20 */
+  const VISIBLE_TOP = 120;
+
+  it("Field 안 칸은 라벨부터 꼬리까지 Field 한 벌을 보인다 — 초점이 떠난 뒤 키보드를 내리면 그 스크롤도 되돌린다", async () => {
+    fakeFieldLayout();
+    render(<FieldSheet />);
     body().scrollTop = 200;
     await act(async () => document.querySelector("input")!.focus());
     setViewport({ visual: 494 });
     await fire(vv, "resize");
     // 입력(90)이 아니라 Field 윗변(60)을 보이는 칸 위(120)에
-    expect(body().scrollTop).toBe(200 - (100 + 20 - 60));
+    expect(body().scrollTop).toBe(200 - (VISIBLE_TOP - 60));
 
+    await act(async () => document.querySelector("input")!.blur());
     setViewport({ visual: 844 });
     await fire(vv, "resize");
     expect(body().scrollTop).toBe(200);
   });
 
+  it("라벨이 가린 채 눌러 들어간 칸 — 초점이 남은 채 키보드만 내려가도(안드로이드 뒤로) 라벨까지 보인다", async () => {
+    fakeFieldLayout();
+    render(<FieldSheet />);
+    body().scrollTop = 200;
+    expect(fieldTop()).toBeLessThan(VISIBLE_TOP); // 라벨이 머리 밑에 가려 있다
+    await act(async () => document.querySelector("input")!.focus());
+    setViewport({ visual: 494 });
+    await fire(vv, "resize");
+    expect(fieldTop()).toBe(VISIBLE_TOP);
+
+    // 초점은 그대로, 키보드만 내려간다 — 넣은 스크롤을 되돌린(200) 자리에서 라벨이 다시 가리면 안 된다
+    setViewport({ visual: 844 });
+    await fire(vv, "resize");
+    expect(document.activeElement).toBe(document.querySelector("input"));
+    expect(fieldTop()).toBeGreaterThanOrEqual(VISIBLE_TOP);
+    expect(body().scrollTop).toBe(200 - (VISIBLE_TOP - 60));
+  });
+
+  it("처음부터 키보드가 없으면(마우스 · 하드웨어 키보드) 초점이 와도 · 창이 바뀌어도 그대로 둔다", async () => {
+    fakeFieldLayout();
+    render(<FieldSheet />);
+    body().scrollTop = 200;
+    await act(async () => document.querySelector("input")!.focus());
+    await fire(window, "resize");
+    await fire(document, "focusout");
+    expect(body().scrollTop).toBe(200);
+  });
+
   it("키보드를 내리면 넣은 스크롤을 되돌린다 — 칸 위 라벨이 머리 밑에 가린 채 남지 않는다", async () => {
-    fakeLayout({ top: 380, bottom: 436 });
+    fakeLayout({ top: 380, bottom: 436 }, 30);
     render(<FogSheet />);
     body().scrollTop = 30;
     await act(async () => document.querySelector("input")!.focus());
@@ -544,7 +599,8 @@ describe("초점 칸 — 키보드 · 바닥 버튼 위에 칸 전체가 보이�
     await fire(vv, "resize");
     setViewport({ visual: 514 });
     await fire(vv, "resize");
-    expect(body().scrollTop).toBe(2 * (436 - (400 - 80)));
+    // 594 에서 한 번(본문 500 → 보이는 칸 420), 514 에서 또 한 번(본문 420 → 340) — 칸 아래 변 436 이 340 에
+    expect(body().scrollTop).toBe(436 - (420 - 80));
 
     // resize 가 늦게 오는 iOS — focusout 으로 내려가도 같다
     setViewport({ visual: 844 });
