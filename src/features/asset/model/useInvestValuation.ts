@@ -1,7 +1,12 @@
 import { useMemo } from "react";
 import { useMyFeatures } from "@/features/subscription/model/useSubscription";
 import { useLivePrices } from "@/features/stock/model/useLivePrices";
-import { qtyNumber, type Asset, type AssetHolding } from "@/entities/asset";
+import {
+  manualHoldingValue,
+  qtyNumber,
+  type Asset,
+  type AssetHolding,
+} from "@/entities/asset";
 
 /** 투자 자산의 라이브 평가 요약 — value(평가액), changeAmt/changePct(전일 대비, 연동 종목만). */
 export interface InvestValuation {
@@ -45,7 +50,7 @@ export function linkedSymbolsOf(assets: Asset[]): string[] {
  * 투자 자산들의 라이브 평가 맵 (assetRowId → {value, changeAmt, changePct}).
  *
  * - 평가액 = Σ 보유: 연동(linked) = 현재가 × 수량(외화는 환율 환산),
- *   수동 = holdingValue 그대로. + 외화 예수금 원화 평가(`fxCashBalance`, 서버 holdingBalance 와 같은 범위).
+ *   수동 = `manualHoldingValue`(holdingValue ?? totalCost — 서버와 같은 식). + 외화 예수금 원화 평가(`fxCashBalance`, 서버 holdingBalance 와 같은 범위).
  * - 시세·환율·전일종가 조달은 전부 {@link useLivePrices} 에 있다. 자산 목록·상세·편집이
  *   같은 훅을 써야 한 화면에서 총액과 종목별 금액이 어긋나지 않는다(실제로 어긋난 적이 있다).
  * - 프로(SECURITIES)+증권사 연결이 아니거나, 연동 종목 시세가 하나라도 미확보면
@@ -112,7 +117,8 @@ export function useInvestValuationState(investAssets: Asset[]): {
             hasChangeBase = true;
           }
         } else {
-          value += h.holdingValue ?? 0;
+          // null 수동 줄(전량 매도 취소 · 매매로 생긴 줄)은 서버처럼 원가로 — 0 으로 세면 머리 평가액이 원가만큼 빠진다
+          value += manualHoldingValue(h);
         }
       }
       if (!complete) continue;

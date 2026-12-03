@@ -59,6 +59,7 @@ export {
 } from "./lib/holding-name";
 export { TransferRow } from "./ui/transfer-row";
 export { isTransferDeletable } from "./lib/deletable";
+export { manualHoldingValue } from "./lib/holding-value";
 export { PAYMENT_ASSET_TYPES, allowAssetFor } from "./lib/payment-assets";
 export { assetTypeLabel } from "./lib/asset-labels";
 export { ASSET_EDIT_PARAM, editAssetPath } from "./lib/edit-path";

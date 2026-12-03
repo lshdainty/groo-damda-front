@@ -21,6 +21,7 @@ import {
   type AssetFormValues,
   type AssetHolding,
   type FxCashLineInput,
+  manualHoldingValue,
   normalizeQty,
   normalizeSignedAmount,
   type AssetType,
@@ -365,7 +366,8 @@ export function AssetEditDialog({
           ? (normalizeQty(h.quantity) ?? "0")
           : normalizeQty(h.quantity),
         holdingName: h.linked ? null : (h.holdingName ?? ""),
-        holdingValue: h.linked ? null : (h.holdingValue ?? 0),
+        // 수동 줄은 값이 꼭 있어야 한다 — 비었으면 서버가 평가하는 값(원가)을 싣는다. 0 으로 채우면 평가액이 원가만큼 빠진다
+        holdingValue: h.linked ? null : manualHoldingValue(h),
         // 안 적었으면 안 보낸다 — 서버가 같은 종목의 기존 원가를 잇는다.
         totalCost: h.totalCost ?? null,
         sortOrder: i,

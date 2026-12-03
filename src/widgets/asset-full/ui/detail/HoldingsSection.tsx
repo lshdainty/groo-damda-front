@@ -16,6 +16,7 @@ import {
   formatFxAmount,
   formatQty,
   holdingNameOf,
+  manualHoldingValue,
   qtyNumber,
   type Asset,
   type AssetHolding,
@@ -88,7 +89,8 @@ export function HoldingRow({
       }
     }
   } else {
-    value = holding.holdingValue ?? 0;
+    // 서버와 같은 식(holdingValue ?? totalCost) — null 수동 줄을 "0원" 으로 찍지 않는다
+    value = manualHoldingValue(holding);
   }
 
   // 수량 표기는 문자열을 그대로 다듬는다 — 코인은 8자리까지(0.00012345 BTC 가 0 으로 보이지 않게).

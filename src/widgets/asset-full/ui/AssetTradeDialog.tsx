@@ -58,6 +58,11 @@ import {
   isForeignCurrency,
 } from "@/shared/lib/groo/currency";
 import { dsLocale, withCommaBreaks } from "@/shared/ds/i18n";
+import {
+  liftToTradeFloor,
+  tradeBeforeCreatedMessage,
+  tradeFloorKey,
+} from "../lib/trade-floor";
 
 /**
  * 매수·매도 입력.
@@ -263,9 +268,38 @@ export function AssetTradeDialog({
     return () => clearTimeout(id);
   }, [payload]);
 
+  // 폼을 열 때 부르는 첫 미리보기 — 매매 하한(자산을 만든 시각, `earliestTradeAt`)만 묻는다. 거래일시를 비워 서버의 지금으로
+  // 묻는다(지금은 하한보다 이를 수 없어 400 이 나지 않는다). 매수 · 매도의 하한은 같아 종류를 바꿔도 다시 묻지 않는다
+  const floorQ = useTradePreview(
+    holdingKey.length > 0
+      ? {
+          assetRowId: asset.rowId,
+          tradeType: "BUY",
+          holdingType: holding.holdingType ?? "STOCK",
+          holdingKey,
+          linked: holding.linked,
+          quantity: "0",
+        }
+      : null,
+    { silent: true },
+  );
   // 실현손익·예수금 잔액은 서버가 계산한다 — 화면이 같은 규칙을 따로 들고 있으면 갈라진다.
   const previewQ = useTradePreview(settled, { silent: true });
   const preview = previewQ.data;
+  // 매매 하한("yyyy-MM-ddTHH:mm") — 입력을 다 채운 미리보기가 실어 준 값이 먼저, 없으면 첫 미리보기 값. 없으면 제한 없음
+  const floorKey = tradeFloorKey(
+    preview?.earliestTradeAt ?? floorQ.data?.earliestTradeAt,
+  );
+  const floorDay = floorKey?.slice(0, 10) ?? null;
+  // 하한보다 이른 시각(AST_046) — 서버가 요청 언어로 만든 문구를 날짜 칸 오류 글로. 미리보기(지금 입력) · 저장(마지막 누름) 둘 다
+  const previewFloorError = tradeBeforeCreatedMessage(previewQ.error);
+  const saveFloorError = tradeBeforeCreatedMessage(createMut.error);
+  const floorError = previewFloorError ?? saveFloorError;
+  // 거래일시를 바꾸면 저장 때 받은 AST_046 은 낡은 글이다 — 걷어 내고 미리보기가 새 값으로 다시 판단한다
+  const changeTradeDate = (next: string) => {
+    if (saveFloorError) createMut.reset();
+    setTradeDate(next);
+  };
   const cashDelta = preview?.cashDelta ?? null;
   const cashAfter = preview?.cashAfter ?? null;
   const realizedPreview = isSell ? (preview?.realizedPl ?? null) : null;
@@ -347,9 +381,15 @@ export function AssetTradeDialog({
     tried && fxMode && !fxRateOk ? t("form.exchangeRateRequired") : undefined;
   // 결제 계좌 후보를 저장할 때 다시 받다 또 실패했다 — 요청은 보내지 않고 폼 Callout 으로 알린다(submit)
   const [refFailed, setRefFailed] = useState(false);
+  // AST_046 은 맨 위 Callout 이 아니라 날짜 칸이 말한다 — 그 칸으로 스크롤
+  const saveFailedShown = (createMut.isError && !saveFloorError) || refFailed;
   const errorRef = useScrollToError<HTMLDivElement>(
-    createMut.isError || refFailed,
+    saveFailedShown,
     createMut.error ?? refFailed,
+  );
+  const floorErrorRef = useScrollToError<HTMLDivElement>(
+    saveFloorError != null,
+    createMut.error,
   );
   // 서버 글은 내지 않는다 — 고쳐 다시 할 수 있는 보유 수량 부족만 오류 코드(ASSET_012)로 가려 고정 글을 준다
   const sft = useSaveFailureText();
@@ -421,7 +461,7 @@ export function AssetTradeDialog({
     >
       <ResponsiveDialogContent title={t("trade.title")}>
         <ResponsiveDialogBody>
-          {(createMut.isError || refFailed) && (
+          {saveFailedShown && (
             <div ref={errorRef}>
               <Callout tone="critical" role="alert" className="mb-x4">
                 {createMut.isError
@@ -656,10 +696,11 @@ export function AssetTradeDialog({
             )}
 
             {/* 거래일 — 고르는 값이라 Input Button 줄 + Date Picker(1280 미만 시트 · 이상 팝오버, "완료" 로 넣는다) */}
-            <div className="-mx-global-gutter">
+            <div ref={floorErrorRef} className="-mx-global-gutter">
               <PickerRow
                 title={t("trade.date")}
                 value={dateText}
+                errorMessage={floorError}
                 surfaceTitle={t("trade.date")}
                 dismissible={false}
                 onOpen={() => setDateDraft(parseDayKey(dayPart))}
@@ -668,8 +709,14 @@ export function AssetTradeDialog({
                   <Button
                     disabled={!dateDraft}
                     onClick={() => {
+                      // 하한 날을 골랐는데 시각이 하한보다 이르면 하한 시각으로 올린다 — 같은 시각은 된다
                       if (dateDraft)
-                        setTradeDate(`${dayKey(dateDraft)}T${timePart}`);
+                        changeTradeDate(
+                          liftToTradeFloor(
+                            `${dayKey(dateDraft)}T${timePart}`,
+                            floorKey,
+                          ),
+                        );
                       close();
                     }}
                   >
@@ -682,6 +729,8 @@ export function AssetTradeDialog({
                   aria-label={t("trade.date")}
                   value={dateDraft}
                   onValueChange={setDateDraft}
+                  // 자산을 만든 날보다 이른 날은 막는다(그날은 된다 — 시각은 아래 칸이 하한으로 올린다)
+                  min={floorDay ? parseDayKey(floorDay) : undefined}
                   autoFocus
                 />
               </PickerRow>
@@ -690,9 +739,19 @@ export function AssetTradeDialog({
               <Input
                 type="time"
                 value={timePart}
-                onChange={(e) =>
-                  setTradeDate(`${dayPart}T${e.target.value || timePart}`)
+                // 하한 날이면 하한 시각부터 — 치는 중(시 칸만 바뀐 값)에는 올리지 않고 칸을 떠날 때 올린다
+                min={
+                  floorKey && dayPart === floorDay
+                    ? floorKey.slice(11, 16)
+                    : undefined
                 }
+                onChange={(e) =>
+                  changeTradeDate(`${dayPart}T${e.target.value || timePart}`)
+                }
+                onBlur={() => {
+                  const lifted = liftToTradeFloor(tradeDate, floorKey);
+                  if (lifted !== tradeDate) changeTradeDate(lifted);
+                }}
               />
             </Field>
 
@@ -706,7 +765,8 @@ export function AssetTradeDialog({
             </Field>
 
             {/* 예수금이 어떻게 되는지 먼저 보여 준다 — 저장하고 나서 놀라지 않게. 키-값 줄 */}
-            {loadFailed(previewQ) ? (
+            {/* 하한보다 이른 시각(AST_046)은 미리보기 실패가 아니라 날짜 칸 오류다 — 다시 시도 띠를 세우지 않는다 */}
+            {loadFailed(previewQ) && !previewFloorError ? (
               <BandFailure
                 title={tc("query.failedNamed", {
                   name: t("trade.previewName"),
