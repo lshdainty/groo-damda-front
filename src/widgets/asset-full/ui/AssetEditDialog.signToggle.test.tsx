@@ -212,7 +212,8 @@ describe("외화 예수금 금액", () => {
 
   it("저장된 음수는 − 단추와 절댓값 — 숫자를 고쳐도 음수로 보낸다", () => {
     draw(withFx(-12.5));
-    expect(fxAmount().value).toBe("12.50");
+    // 처음 값은 앱과 같이 끝 0 을 뗀 글이다(센트 두 자리로 늘리지 않는다)
+    expect(fxAmount().value).toBe("12.5");
     expect(pressed(fxAmount())).toBe("true");
     setInput(fxAmount(), "1,234.56");
     save();

@@ -143,12 +143,12 @@ function initialOf(item: Asset | null, kindArg: AssetKind | null) {
     }
     return [];
   })();
-  // 외화 예수금 줄(2-C) — 칸에 그대로 채울 글로 연다(서버가 8 · 6자리로 준 값을 통화 자릿수 · 끝 0 뗀 환율로)
+  // 외화 예수금 줄(2-C) — 칸에 그대로 채울 글로 연다(서버가 8 · 6자리로 준 금액 · 환율 모두 끝 0 을 뗀 글로 — 앱과 같다)
   const fxCash: EditFxCash[] = (item?.fxCash ?? []).map((l) => ({
     key: nextHoldingKey(),
     rowId: l.rowId,
     currency: l.currency,
-    amount: fxAmountInputText(l.amount, l.currency),
+    amount: fxAmountInputText(l.amount),
     exchangeRate: fxRateInputText(l.exchangeRate),
   }));
   return {

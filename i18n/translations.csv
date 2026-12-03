@@ -2413,8 +2413,8 @@ asset,holdings.linkedPending_one,{{n}}주 · 시세 연동 대기,{{n}} share ·
 asset,holdings.linkedPending_other,{{n}}주 · 시세 연동 대기,{{n}} shares · awaiting live price
 asset,holdings.manualSub,직접 입력,Manual entry
 asset,holdings.todayChange,오늘 {{sign}}{{amount}}원,Today {{sign}}₩{{amount}}
-asset,holdings.editSummary_one,{{count}}종목 · {{total}}원,{{count}} holding · ₩{{total}}
-asset,holdings.editSummary_other,{{count}}종목 · {{total}}원,{{count}} holdings · ₩{{total}}
+asset,holdings.editSummary_one,{{count}}종목 · {{total}},{{count}} holding · {{total}}
+asset,holdings.editSummary_other,{{count}}종목 · {{total}},{{count}} holdings · {{total}}
 asset,holdings.editSummaryUnknown_one,{{count}}종목 · —,{{count}} holding · —
 asset,holdings.editSummaryUnknown_other,{{count}}종목 · —,{{count}} holdings · —
 asset,holdings.searchPlaceholder,종목 이름이나 코드,Name or symbol

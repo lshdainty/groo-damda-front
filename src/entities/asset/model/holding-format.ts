@@ -248,17 +248,15 @@ export function formatFxRate(rate?: string | number | null): string {
 }
 
 /**
- * 입력 칸에 채울 외화 금액 — 쉼표 없이 통화 자릿수만큼(`1234.56000000` → `1234.56`, `50` → `50.00`).
- * 칸의 상태는 쉼표 없는 글이라(쉼표는 보일 때 {@link groupDecimalInput} 이 찍는다) 표시용 {@link formatFxAmount} 와 따로 둔다.
+ * 입력 칸에 채울 외화 금액 — 쉼표 없이 끝 0 을 뗀 글(`123.40000000` → `123.4`, `0.00000000` → `0`, 없으면 빈 글).
+ * 앱 편집 칸의 처음 값(`decimalStringFromJson` 이 뗀 글 그대로)과 같다 — 통화 자릿수로 늘리지 않는다(`50` → `50`).
+ * 늘 센트 두 자리를 보이는 것은 표시용 {@link formatFxAmount}(`$1,234.50`)의 몫이다.
+ * 칸의 상태는 쉼표 없는 글이라(쉼표는 보일 때 {@link groupDecimalInput} 이 찍는다) 음수면 `-` 가 붙고, 칸은 그것을 부호 단추로 보인다.
  */
 export function fxAmountInputText(
   amount: string | number | null | undefined,
-  code: string,
 ): string {
-  if (normalizeSignedAmount(amount) == null) return "";
-  return formatFxAmount(amount, code, { symbol: "" })
-    .replace(/,/g, "")
-    .replace("−", "-");
+  return normalizeSignedAmount(amount) ?? "";
 }
 
 /*
