@@ -77,7 +77,7 @@ describe("잔액·한도 라벨은 단위 없이 글만 둔다", () => {
     ko: {
       "editDialog.balanceLabelAccount": "잔액",
       "editDialog.balanceLabelCard": "이전 미결제 사용액",
-      "editDialog.balanceLabelInvest": "평가액",
+      "editDialog.holdingsTotalLabel": "평가금액 합계",
       "editDialog.balanceLabelOverdraft": "사용 중인 금액",
       "editDialog.creditLimit": "신용한도",
       "editDialog.overdraftLimitLabel": "약정 한도",
@@ -85,7 +85,7 @@ describe("잔액·한도 라벨은 단위 없이 글만 둔다", () => {
     en: {
       "editDialog.balanceLabelAccount": "Balance",
       "editDialog.balanceLabelCard": "Unpaid balance",
-      "editDialog.balanceLabelInvest": "Valuation",
+      "editDialog.holdingsTotalLabel": "Total holdings value",
       "editDialog.balanceLabelOverdraft": "Amount used",
       "editDialog.creditLimit": "Credit limit",
       "editDialog.overdraftLimitLabel": "Credit line",

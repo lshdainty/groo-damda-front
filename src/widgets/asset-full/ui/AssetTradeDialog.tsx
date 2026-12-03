@@ -25,8 +25,13 @@ import { AmountInput } from "@/shared/ui/groo/amount-input";
 import { PickerRow } from "@/shared/ui/groo/picker-row";
 import { i18n } from "@/shared/i18n/config";
 import { useCreateTrade, useAssets, useTradePreview } from "@/features/asset";
-import { useStockSymbolName } from "@/features/stock/model/useStockMaster";
-import { sanitizeQty, qtyNumber, formatQty, toKrw } from "@/entities/asset";
+import {
+  sanitizeQty,
+  qtyNumber,
+  formatQty,
+  holdingNameOf,
+  toKrw,
+} from "@/entities/asset";
 import type {
   Asset,
   AssetHolding,
@@ -113,13 +118,11 @@ export function AssetTradeDialog({
   // 통째로 재생성돼서 rowId 로는 거래를 묶을 수 없다.
   const holdingKey =
     (holding.linked ? holding.tossSymbol : holding.holdingName) ?? "";
-  // 티커가 아니라 종목명으로 보여 준다 — 편집 화면과 같은 이름이어야 헷갈리지 않는다.
-  const { data: masterName } = useStockSymbolName(
-    holding.linked ? (holding.tossSymbol ?? "") : "",
+  // 티커가 아니라 종목명으로 보여 준다 — 편집 · 상세와 같은 고르기라 같은 이름이 선다(이름이 코드와 다르면 설명 맨 앞에 코드).
+  const { name: holdingName, code: holdingCode } = holdingNameOf(
+    holding,
+    i18n.language,
   );
-  const holdingName = holding.linked
-    ? (masterName ?? holding.tossSymbol ?? "")
-    : (holding.holdingName ?? "");
 
   const qty = qtyNumber(quantity) ?? 0;
   const amountNum = Number(amount.replace(/[^\d]/g, "")) || 0;
@@ -325,15 +328,18 @@ export function AssetTradeDialog({
             <List aria-label={t("trade.holding")} className="-mx-global-gutter">
               <ListItem
                 title={holdingName}
-                detail={t("trade.heldSummary", {
-                  qty: formatQty(
-                    holding.quantity,
-                    holding.holdingType ?? "STOCK",
-                  ),
-                  avg: holding.avgPrice
-                    ? money(Math.round(Number(holding.avgPrice)))
-                    : "—",
-                })}
+                detail={`${holdingCode ? `${holdingCode} · ` : ""}${t(
+                  "trade.heldSummary",
+                  {
+                    qty: formatQty(
+                      holding.quantity,
+                      holding.holdingType ?? "STOCK",
+                    ),
+                    avg: holding.avgPrice
+                      ? money(Math.round(Number(holding.avgPrice)))
+                      : "—",
+                  },
+                )}`}
               />
             </List>
 

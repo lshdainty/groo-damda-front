@@ -22,7 +22,13 @@ vi.mock("react-i18next", () => ({
 }));
 vi.mock("@/features/asset", () => ({
   holdingsOf: () => [
-    { rowId: 1, linked: true, tossSymbol: "005930", quantity: "3" },
+    {
+      rowId: 1,
+      linked: true,
+      tossSymbol: "005930",
+      quantity: "3",
+      nameKr: "숲길전자",
+    },
   ],
   useAssetTrades: () => ({ data: [], isLoading: false, isError: false }),
   useDeleteTrade: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -31,9 +37,6 @@ vi.mock("@/features/subscription/model/useSubscription", () => ({
   useMyFeatures: () => ({
     data: { features: ["SECURITIES"], connectedBrokers: ["NAMU"] },
   }),
-}));
-vi.mock("@/features/stock/model/useStockMaster", () => ({
-  useStockSymbolName: () => ({ data: "숲길전자" }),
 }));
 vi.mock("@/features/stock/model/useLivePrices", () => ({
   useLivePrices: () => ({

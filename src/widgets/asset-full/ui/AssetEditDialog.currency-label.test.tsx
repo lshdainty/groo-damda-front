@@ -48,7 +48,6 @@ vi.mock("@/features/card-catalog", () => ({
 }));
 vi.mock("@/features/stock/model/useStockMaster", () => ({
   useStockSearch: () => ({ data: [], isFetching: false }),
-  useStockSymbolName: () => ({ data: undefined }),
 }));
 vi.mock("@/features/stock/model/useLivePrices", () => ({
   useLivePrices: () => ({
@@ -222,7 +221,12 @@ describe("금액 칸의 단위는 고른 통화를 따른다", () => {
 
   it("연동 합계만은 안 따른다 — 시세를 원화로 환산해 더한 값이다", () => {
     open(investWithHoldings("USD"));
-    expect(unitOf("editDialog.balanceLabelInvest")).toBe("원");
+    expect(unitOf("editDialog.holdingsTotalLabel")).toBe("원");
+  });
+
+  it("보유가 있어도 예수금 칸은 고른 통화를 따른다 — 예수금은 자산 통화다", () => {
+    open(investWithHoldings("USD"));
+    expect(unitOf("editDialog.balanceLabelInvestCash")).toBe("$");
   });
 
   it("영어 화면의 원화는 `₩` — `Balance (원)` 은 남의 글자다", async () => {

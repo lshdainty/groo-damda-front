@@ -91,7 +91,6 @@ vi.mock("@/features/stock/model/useStockMaster", () => ({
       isFetching: false,
     };
   },
-  useStockSymbolName: () => ({ data: undefined }),
 }));
 vi.mock("@/features/stock/model/useLivePrices", () => ({
   useLivePrices: () => ({

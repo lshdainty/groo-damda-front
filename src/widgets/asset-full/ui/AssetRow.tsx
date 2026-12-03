@@ -19,8 +19,7 @@ import { HIDE_AMOUNTS_MASK } from "@/shared/lib/groo/hide-amounts-core";
 import { won } from "@/shared/lib/groo/money-text";
 import { BarCaption, BarredItem, MeterBar } from "@/shared/ui/groo/band-parts";
 import { holdingsOf, type InvestValuation } from "@/features/asset";
-import { useStockSymbolName } from "@/features/stock/model/useStockMaster";
-import { assetTypeLabel, type Asset } from "@/entities/asset";
+import { assetTypeLabel, holdingNameOf, type Asset } from "@/entities/asset";
 import {
   CARD_TYPES,
   cardUsageOf,
@@ -35,17 +34,14 @@ import {
  */
 
 function InvestHoldingsSub({ asset }: { asset: Asset }) {
-  const { t } = useTranslation("asset");
+  const { t, i18n } = useTranslation("asset");
   const hs = holdingsOf(asset);
   const first = hs[0];
-  const firstSymbol = first?.linked ? (first.tossSymbol ?? "") : "";
-  const { data: firstName } = useStockSymbolName(firstSymbol);
-  if (hs.length === 0) {
+  if (!first) {
     return <>{t("holdings.emptySub")}</>;
   }
-  const label = first?.linked
-    ? (firstName ?? first.tossSymbol ?? "")
-    : (first?.holdingName ?? "");
+  // 줄 설명은 한 줄이라 이름만 — 코드는 상세 보유 줄 설명에 선다
+  const label = holdingNameOf(first, i18n.language).name;
   return (
     <>
       {hs.length > 1

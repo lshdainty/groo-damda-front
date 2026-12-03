@@ -60,12 +60,3 @@ export function useStockBySymbol(
     staleTime: 60 * 60_000,
   });
 }
-
-/** 심볼 → 한글 종목명 (연결된 종목 표시용). */
-export function useStockSymbolName(symbol: string | null | undefined) {
-  const query = useStockBySymbol(symbol, { reference: true });
-  return {
-    ...query,
-    data: query.data?.nameKr ?? (query.data === null ? null : undefined),
-  };
-}

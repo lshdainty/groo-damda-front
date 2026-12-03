@@ -32,6 +32,12 @@ export type {
   InstallmentDue,
 } from "./model/types";
 
+export {
+  pickHoldingName,
+  holdingNameOf,
+  type HoldingNameSource,
+  type HoldingNameLabel,
+} from "./lib/holding-name";
 export { TransferRow } from "./ui/transfer-row";
 export { isTransferDeletable } from "./lib/deletable";
 export { PAYMENT_ASSET_TYPES, allowAssetFor } from "./lib/payment-assets";
