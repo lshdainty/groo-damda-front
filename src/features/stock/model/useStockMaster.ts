@@ -18,7 +18,7 @@ import { stockApi, type StockMasterItem } from "../api/stockApi";
 export function useStockSearch(keyword: string, limit = 8) {
   const term = keyword.trim();
   return useQuery({
-    queryKey: stockKeys.search(term),
+    queryKey: stockKeys.search(term, limit),
     queryFn: () => stockApi.searchStocks(term, { size: limit }),
     enabled: term.length > 0,
     // 검색어를 바꾸는 동안 새 결과가 올 때까지 옛 결과를 둔다 — Searchable List 는 받는 동안 이전 결과를 남긴다(searchable-list.md)
