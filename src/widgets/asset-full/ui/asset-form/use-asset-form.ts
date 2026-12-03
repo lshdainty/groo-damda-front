@@ -37,6 +37,7 @@ import {
   fxDecimalsOf,
   fxRateInputText,
   fxToKrw,
+  manualHoldingValue,
   qtyNumber,
 } from "@/entities/asset";
 import type { YNType } from "@/shared/types";
@@ -119,7 +120,12 @@ function initialOf(item: Asset | null, kindArg: AssetKind | null) {
         holdingAliasInit: h.holdingAlias ?? undefined,
         nameKr: h.nameKr ?? undefined,
         nameEn: h.nameEn ?? undefined,
-        holdingValue: h.holdingValue ?? undefined,
+        // 수동 줄은 서버가 평가하는 값으로 연다(holdingValue ?? totalCost). null 을 0 으로 채우면 칸을 안 건드리고
+        // 저장해도 0 이 저장돼 평가액에서 원가만큼 빠진다(서버는 수동 줄에 값이 꼭 있어야 해 0 을 그대로 받는다).
+        // 연동 줄은 평가액을 보내지 않는다(시세 × 수량) — 서버 값 그대로 둔다
+        holdingValue: h.linked
+          ? (h.holdingValue ?? undefined)
+          : (h.holdingValue ?? h.totalCost ?? undefined),
         totalCost: h.totalCost ?? undefined,
       }));
     }
@@ -313,7 +319,7 @@ export function useAssetForm({ item, kind: kindArg = null }: UseAssetFormArgs) {
   const live = useLivePrices(activeHoldingSymbols, priceActive);
   const holdingValueOf = useMemo(() => {
     return (h: EditHolding): number | null => {
-      if (!h.linked) return h.holdingValue ?? 0;
+      if (!h.linked) return manualHoldingValue(h);
       const krw = h.tossSymbol ? live.unitKrw(h.tossSymbol) : null;
       return krw != null
         ? Math.round(krw * (qtyNumber(h.quantity) ?? 0))
@@ -560,7 +566,7 @@ export function useAssetForm({ item, kind: kindArg = null }: UseAssetFormArgs) {
       (limitShown && parseAmount(creditLimit) > MAX_BALANCE) ||
       (dueShown && parseAmount(dueStr) > MAX_BALANCE) ||
       (editingGroup === "invest" &&
-        holdings.some((h) => !h.linked && (h.holdingValue ?? 0) > MAX_BALANCE)),
+        holdings.some((h) => !h.linked && manualHoldingValue(h) > MAX_BALANCE)),
     // 외화 예수금 줄의 금액 · 환율 — 칸마다 오류가 선다
     fxCash:
       editingGroup === "invest" &&

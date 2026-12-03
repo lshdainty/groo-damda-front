@@ -181,6 +181,12 @@ export interface AssetTradePreview {
   feeKrw?: number | null;
   /** 저장하면 외화 예수금 줄이 새로 생긴다 */
   fxLineCreated?: boolean | null;
+  /**
+   * 받아들이는 가장 이른 거래일시 — 자산을 만든 시각(시작 잔액 INIT 앵커, 분 단위). 이 시각 자체는 된다.
+   * 사용자 시계 ISO(`"2026-12-03T19:13:00"`)라 거래일시와 그대로 견준다. 자산 응답의 `createAt` 은 UTC 라 하한으로 못 쓴다.
+   * 제한이 없으면(기초 보유 · 옛 자산) · 옛 서버면 없다. 이보다 이른 매매는 생성 · 미리보기가 400(AST_046)
+   */
+  earliestTradeAt?: string | null;
 }
 
 export interface AssetTradeFormValues {
@@ -193,7 +199,8 @@ export interface AssetTradeFormValues {
   /** 원화 거래대금 — 외화 결제(`settlementCurrency`)면 싣지 않는다(서버가 fxAmount × 환율로 정한다) */
   amount?: number;
   fee?: number;
-  tradeDate: string;
+  /** 사용자 시계 `yyyy-MM-ddTHH:mm:ss`. 생략하면 서버의 지금 — 폼을 열 때 하한만 묻는 미리보기가 쓴다 */
+  tradeDate?: string;
   description?: string;
   settlementAssetRowId?: number | null;
   /** 외화 예수금 결제 통화(2-C, "USD"). `settlementAssetRowId` 와 같이 보내면 400(AST_044) */
