@@ -15,6 +15,9 @@ import {
   BottomSheetContent,
 } from "@/shared/ds/bottom-sheet";
 import { Dialog, DialogBody, DialogContent } from "@/shared/ds/dialog";
+import { Field } from "@/shared/ds/field";
+import { Input } from "@/shared/ds/input";
+import { Textarea } from "@/shared/ds/textarea";
 import {
   SidePanel,
   SidePanelBody,
@@ -272,5 +275,139 @@ describe("화면 키보드", () => {
     await press("Tab");
     await focus(byText("끝"));
     expect(scroll.scrollTop()).toBe(536);
+  });
+});
+
+/*
+ * Field 한 벌 — 초점 요소가 Field 안이면 머리(라벨) → 입력 → 꼬리(설명)까지가 드러낼 상자다. 입력만 보이면 라벨이 머리 밑에
+ * 가린다(2026-12-03 QA, 이음 부서 수정 대화상자 1280 — 끝 칸 → Tab 두 번: 넘김으로 머리 닫기, 보통 Tab 으로 첫 칸. 브라우저가
+ * 입력만 보이게 scrollTop 52 → 30 에서 멈춰 "한글 이름" 라벨이 위로 숨음). 보통 Tab · Shift+Tab 은 브라우저가 입력을 먼저
+ * 스크롤한 뒤라, 그 자리(입력은 보이고 라벨 · 꼬리는 숨은)를 심고 다음 프레임의 보정을 본다.
+ */
+describe("Field 한 벌 — 라벨부터 꼬리까지", () => {
+  /** 본문 보이는 칸 100~500 기준, 스크롤 0 일 때 자리. Field · 입력은 data-place 로 자리를 받는다. */
+  const FIELD_PLACES: Record<string, { top: number; bottom: number }> = {
+    "위-field": { top: 160, bottom: 260 }, // 라벨 160~184 · 입력 192~232 · 설명 ~260
+    "위-input": { top: 192, bottom: 232 },
+    "보임-field": { top: 300, bottom: 400 },
+    "보임-input": { top: 332, bottom: 372 },
+    "아래-field": { top: 440, bottom: 520 }, // 입력 452~492 · 설명 ~520
+    "아래-input": { top: 452, bottom: 492 },
+    "긴글-field": { top: 600, bottom: 1100 }, // 보이는 칸(400)보다 크다
+    "긴글-input": { top: 632, bottom: 1060 },
+  };
+
+  function layOutFields(body: HTMLElement) {
+    let scrollTop = 0;
+    Object.defineProperty(body, "scrollTop", {
+      get: () => scrollTop,
+      set: (v: number) => {
+        scrollTop = Math.max(0, v);
+      },
+      configurable: true,
+    });
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        if (this === body) return DOMRect.fromRect({ y: BOX.top, height: 400 });
+        const place = FIELD_PLACES[this.getAttribute("data-place") ?? ""];
+        if (place && body.contains(this)) {
+          return DOMRect.fromRect({
+            y: place.top - scrollTop,
+            height: place.bottom - place.top,
+          });
+        }
+        return DOMRect.fromRect({ y: 0, height: 0 });
+      },
+    );
+    return {
+      scrollTop: () => scrollTop,
+      setScrollTop: (v: number) => (scrollTop = v),
+    };
+  }
+
+  const setUp = () => {
+    render(
+      <Dialog open>
+        <DialogContent title="부서 수정">
+          <DialogBody>
+            {["위", "보임", "아래"].map((name) => (
+              <Field
+                key={name}
+                label={name}
+                description="설명"
+                data-place={`${name}-field`}
+              >
+                <Input data-place={`${name}-input`} />
+              </Field>
+            ))}
+            <Field label="긴 글" data-place="긴글-field">
+              <Textarea data-place="긴글-input" />
+            </Field>
+          </DialogBody>
+        </DialogContent>
+      </Dialog>,
+    );
+    return layOutFields(
+      document.querySelector<HTMLElement>("[data-slot=dialog-body]")!,
+    );
+  };
+  const control = (name: string) =>
+    document.querySelector<HTMLElement>(`[data-place=${name}-input]`)!;
+  const fieldBox = (name: string) =>
+    document
+      .querySelector<HTMLElement>(`[data-place=${name}-field]`)!
+      .getBoundingClientRect();
+
+  it("보통 Tab — 입력은 보여도 라벨이 위로 숨었으면 Field 윗변을 칸 위에(QA 재현)", async () => {
+    const scroll = setUp();
+    // 브라우저가 입력만 보이게 멈춘 자리 — 라벨 80 은 칸 위 100 밖, 입력 112 는 안
+    scroll.setScrollTop(80);
+    await press("Tab");
+    await focus(control("위"));
+    expect(scroll.scrollTop()).toBe(60);
+    expect(fieldBox("위").top).toBeGreaterThanOrEqual(BOX.top);
+  });
+
+  it("Shift+Tab 으로 위 Field — 라벨까지 보인다", async () => {
+    const scroll = setUp();
+    scroll.setScrollTop(80);
+    await press("Tab");
+    await focus(control("보임"));
+    expect(scroll.scrollTop()).toBe(80);
+    await press("Tab", true);
+    await focus(control("위"));
+    expect(scroll.scrollTop()).toBe(60);
+  });
+
+  it("아래 Field — 입력은 보여도 꼬리(설명)가 숨었으면 Field 아랫변을 칸 아래에", async () => {
+    const scroll = setUp();
+    await press("Tab");
+    await focus(control("아래"));
+    expect(scroll.scrollTop()).toBe(20);
+    expect(fieldBox("아래").bottom).toBeLessThanOrEqual(BOX.bottom);
+  });
+
+  it("Field 가 보이는 칸보다 크면(긴 Textarea) 입력 요소 기준 — 입력 위를 칸 위에", async () => {
+    const scroll = setUp();
+    await press("Tab");
+    await focus(control("긴글"));
+    // 입력(428)도 칸(400)보다 커 입력 윗변 632 를 칸 위 100 에 — Field 윗변 600 이 아니다
+    expect(scroll.scrollTop()).toBe(532);
+  });
+
+  it("Field 한 벌이 이미 보이면 움직이지 않는다", async () => {
+    const scroll = setUp();
+    scroll.setScrollTop(10);
+    await press("Tab");
+    await focus(control("보임"));
+    expect(scroll.scrollTop()).toBe(10);
+  });
+
+  it("마우스 · 손가락으로 누른 초점은 라벨이 숨어 있어도 움직이지 않는다", async () => {
+    const scroll = setUp();
+    scroll.setScrollTop(80);
+    pointer();
+    await focus(control("위"));
+    expect(scroll.scrollTop()).toBe(80);
   });
 });

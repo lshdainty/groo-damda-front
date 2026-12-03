@@ -23,6 +23,7 @@ import {
   AlertDialogTitle,
 } from "@/shared/ds/alert-dialog";
 import { Dialog, DialogBody, DialogContent } from "@/shared/ds/dialog";
+import { Field } from "@/shared/ds/field";
 import {
   MenuSheet,
   MenuSheetContent,
@@ -474,6 +475,51 @@ describe("초점 칸 — 키보드 · 바닥 버튼 위에 칸 전체가 보이�
     setViewport({ visual: 494 });
     await fire(vv, "resize");
     expect(body().scrollTop).toBe(200 - (100 + 20 - 60));
+  });
+
+  it("Field 안 칸은 라벨부터 꼬리까지 Field 한 벌을 보인다 — 키보드를 내리면 그 스크롤도 되돌린다", async () => {
+    // 본문 100 ~ 400(보이는 칸 120 ~ 320) · Field 60 ~ 170(라벨 60 · 입력 90 ~ 146 · 설명 ~170)
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        if (this.getAttribute("data-slot") === "bottom-sheet-body") {
+          return { top: 100, bottom: 400, height: 300 } as DOMRect;
+        }
+        if (this.getAttribute("data-slot") === "field") {
+          return { top: 60, bottom: 170, height: 110 } as DOMRect;
+        }
+        if (this.getAttribute("aria-label") === "금액") {
+          return { top: 90, bottom: 146, height: 56 } as DOMRect;
+        }
+        return { top: 0, bottom: 0, height: 0 } as DOMRect;
+      },
+    );
+    render(
+      <BottomSheet open form>
+        <BottomSheetContent title="거래 추가">
+          <BottomSheetBody
+            scrollFog
+            style={{ scrollPaddingTop: 20, scrollPaddingBottom: 80 }}
+          >
+            <Field label="금액" description="설명">
+              <input aria-label="금액" />
+            </Field>
+          </BottomSheetBody>
+          <BottomSheetFooter>
+            <button type="button">추가</button>
+          </BottomSheetFooter>
+        </BottomSheetContent>
+      </BottomSheet>,
+    );
+    body().scrollTop = 200;
+    await act(async () => document.querySelector("input")!.focus());
+    setViewport({ visual: 494 });
+    await fire(vv, "resize");
+    // 입력(90)이 아니라 Field 윗변(60)을 보이는 칸 위(120)에
+    expect(body().scrollTop).toBe(200 - (100 + 20 - 60));
+
+    setViewport({ visual: 844 });
+    await fire(vv, "resize");
+    expect(body().scrollTop).toBe(200);
   });
 
   it("키보드를 내리면 넣은 스크롤을 되돌린다 — 칸 위 라벨이 머리 밑에 가린 채 남지 않는다", async () => {
