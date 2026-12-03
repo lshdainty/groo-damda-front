@@ -3,7 +3,7 @@
   "source": "specs/components/input.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "b6489742f605"
+    "sha256": "79719955a8bc"
   },
   "slots": {
     "root": "상자(Container) — 테두리 · 바탕 · 모서리. 어디를 눌러도 입력으로 포커스가 간다",
@@ -13,7 +13,9 @@
     "prefixText": "앞 글자 — https:// · 만 · − 같은 고정 글",
     "suffixText": "뒤 글자 — 단위(원 · % · 일 · 회 · cm)",
     "suffixIcon": "뒤 아이콘",
-    "clearButton": "지우기 버튼 — 값이 있고 막히지 않았을 때만. 검색칸 · 선택 사항인 칸에 둔다. 누르는 영역 44"
+    "clearButton": "지우기 버튼 — 값이 있고 막히지 않았을 때만. 검색칸 · 선택 사항인 칸에 둔다. 누르는 영역 44",
+    "signToggle": "부호 단추 — 음수가 정상인 금액 칸에만, 앞 붙이개 자리. 글은 지금 부호 + · −(U+2212), 기본 +. 이름 \"음수\" 로 고정하고 켜지면 음수(aria-pressed). 누르는 영역 44",
+    "signToggleFocusRing": "부호 단추의 키보드 포커스 링 — 보이는 글 상자 둘레(44 영역 둘레가 아니다). 키보드로 옮길 때만"
   },
   "axes": {
     "variant": ["outline", "underline"],
@@ -90,6 +92,24 @@
           },
           "radius": 9999,
           "touchTarget": "44 × 44"
+        },
+        "signToggle": {
+          "foreground": {
+            "light": "#1A1F2E",
+            "dark": "#F5F6FA"
+          },
+          "fontWeight": 400,
+          "width": "+ · − 중 넓은 글자 폭",
+          "cursor": "pointer",
+          "touchTarget": "44 × 44"
+        },
+        "signToggleFocusRing": {
+          "width": 2,
+          "offset": 2,
+          "color": {
+            "light": "#0147AD",
+            "dark": "#7AA9F6"
+          }
         }
       },
       "focused": {
@@ -147,6 +167,13 @@
             "light": "#8A91A0",
             "dark": "#838997"
           }
+        },
+        "signToggle": {
+          "foreground": {
+            "light": "#8A91A0",
+            "dark": "#838997"
+          },
+          "cursor": "not-allowed"
         }
       }
     },
@@ -274,6 +301,14 @@
         },
         "clearButton": {
           "size": 22
+        },
+        "signToggle": {
+          "typography": {
+            "fontSize": 16,
+            "lineHeight": 22,
+            "fontWeight": 400,
+            "fontFamily": "Pretendard, Inter, sans-serif"
+          }
         }
       }
     },
@@ -329,6 +364,14 @@
         },
         "clearButton": {
           "size": 18
+        },
+        "signToggle": {
+          "typography": {
+            "fontSize": 14,
+            "lineHeight": 19,
+            "fontWeight": 400,
+            "fontFamily": "Pretendard, Inter, sans-serif"
+          }
         }
       }
     },
@@ -383,6 +426,14 @@
         },
         "clearButton": {
           "size": 22
+        },
+        "signToggle": {
+          "typography": {
+            "fontSize": 18,
+            "lineHeight": 24,
+            "fontWeight": 400,
+            "fontFamily": "Pretendard, Inter, sans-serif"
+          }
         }
       }
     },
@@ -437,6 +488,14 @@
         },
         "clearButton": {
           "size": 18
+        },
+        "signToggle": {
+          "typography": {
+            "fontSize": 16,
+            "lineHeight": 22,
+            "fontWeight": 400,
+            "fontFamily": "Pretendard, Inter, sans-serif"
+          }
         }
       }
     },
@@ -487,6 +546,41 @@
       "slot": "clearButton",
       "prop": "touchTarget",
       "note": "보이는 원(22 · 18)과 따로 둘레로 넓힌다 — 상자 밖은 상자가 자른다(medium 40 은 44 × 40). 기초 Inclusive Design"
+    },
+    {
+      "rule": 0,
+      "state": "enabled",
+      "slot": "signToggle",
+      "prop": "foreground",
+      "note": "값 글자색과 같다 — 부호도 값의 일부다. 호버 · 누름 바탕 상자를 그리지 않고, 켬 · 끔은 단추 글(+ · −)로만 보인다"
+    },
+    {
+      "rule": 0,
+      "state": "enabled",
+      "slot": "signToggle",
+      "prop": "width",
+      "note": "부호를 바꿔도 숫자가 밀리지 않게 고정한다 — px 값을 따로 두지 않는다. 웹은 두 글자를 grid 한 칸에 겹쳐 두고 지금 부호만 보이게(visibility), 앱은 두 글자 중 넓은 폭을 재어 둔다"
+    },
+    {
+      "rule": 0,
+      "state": "enabled",
+      "slot": "signToggle",
+      "prop": "touchTarget",
+      "note": "touch-min — 보이는 글 둘레로 넓힌다. 상자 밖은 상자가 자른다(medium 40 은 44 × 40). 누를 때 초점을 가져가지 않는다"
+    },
+    {
+      "rule": 0,
+      "state": "enabled",
+      "slot": "signToggleFocusRing",
+      "prop": "width",
+      "note": "Button 의 포커스 링과 같다 — 키보드로 옮길 때만 그린다"
+    },
+    {
+      "rule": 0,
+      "state": "enabled",
+      "slot": "signToggleFocusRing",
+      "prop": "offset",
+      "note": "칸 상자의 좌우 여백 안에 들어 상자 가장자리에 잘리지 않는다. 좌우 여백이 0 인 밑줄형에서 칸 왼쪽 밖으로 나가는 4 는 그 칸을 둔 스크롤 칸의 가장자리 규칙(기초 Layout › 터치 영역)이 맡는다"
     },
     {
       "rule": 0,

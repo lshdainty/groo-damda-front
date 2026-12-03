@@ -271,7 +271,23 @@ describe("매수 — 결제를 달러 예수금으로", () => {
 });
 
 describe("매도 — 받을 곳", () => {
-  it("원화 예수금 / 달러 예수금을 고르고, 달러면 외화 칸으로 판다", () => {
+  it("기본 받을 곳은 매수 결제의 기본과 같은 이름(증권계좌 예수금) — 같은 대상이다(QA, 앱과 같다)", () => {
+    mount(krwInvest);
+    const buyDefault = (fieldControl("trade.settlement")!.textContent ?? "")
+      .replace(/\s+/g, " ")
+      .trim();
+    expect(buyDefault).toContain("trade.settlementCash");
+    act(() => root.unmount());
+    root = createRoot(container);
+    mount(krwInvest, "SELL");
+    const sellDefault = (fieldControl("trade.receiveTo")!.textContent ?? "")
+      .replace(/\s+/g, " ")
+      .trim();
+    expect(sellDefault).toBe(buyDefault);
+    expect(text()).toContain("trade.receiveCashHelp");
+  });
+
+  it("증권계좌 예수금 / 달러 예수금을 고르고, 달러면 외화 칸으로 판다", () => {
     st.preview = { ...fxPreview, fxDelta: 1233.33, fxAfter: 1283.33 };
     mount(krwInvest, "SELL");
     expect(fieldControl("trade.receiveTo")).not.toBeNull();

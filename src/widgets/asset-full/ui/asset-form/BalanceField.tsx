@@ -10,7 +10,9 @@ import type { AssetForm } from "./use-asset-form";
 /**
  * 금액 칸 하나(I-17 12 · 13) — 입출금 · 예금 · 적금 · 현금 "잔액", 대출 "남은 대출 금액", 마이너스 통장 "사용 중인 금액",
  * 신용카드 "이전 미결제 사용액"(청구분 칸이 있으면 "그 뒤 쓴 금액"), 투자 "예수금"(보유가 있어도). 단위는 칸 뒤 글자(고른 통화).
- * 쓰는 동안 쉼표 · 부호 키 막기 · 상한(`MAX_BALANCE`)은 AmountInput 이 한다. 체크카드는 잔액이 없어 그리지 않는다.
+ * 쓰는 동안 쉼표 · 상한(`MAX_BALANCE`)은 AmountInput 이 한다. 체크카드는 잔액이 없어 그리지 않는다.
+ * 투자 예수금만 칸 앞에 부호 단추(+/−)를 둔다 — 음수(미수)가 정상이다(groo-design input.md 「음수를 받는 금액」).
+ * 다른 종류는 종류가 부호를 정해 칸은 절댓값이다(입출금 +, 마이너스 통장 · 대출 −, QA #19).
  * 도움말은 Field 설명이다 — 한도 초과(저장은 막지 않는다 · QA #125)는 맨 위 줄에 경고 아이콘과 함께.
  */
 export function BalanceField({ f }: { f: AssetForm }) {
@@ -33,6 +35,7 @@ export function BalanceField({ f }: { f: AssetForm }) {
     isOverdraft,
     holdings,
     balanceNegative,
+    setBalanceNegative,
   } = f;
   if (kind === "체크카드") return null;
 
@@ -115,8 +118,10 @@ export function BalanceField({ f }: { f: AssetForm }) {
         value={balanceStr}
         onValueChange={setBalanceStr}
         unit={unit}
-        // 투자 예수금만 부호가 선다 — 음수(미수)가 정상이다(QA B). 다른 종류는 종류가 부호를 정해 칸은 절댓값이다
+        // 투자 예수금만 부호 단추 — 다른 종류는 종류가 부호를 정한다
+        signToggle={editingGroup === "invest"}
         negative={editingGroup === "invest" && balanceNegative}
+        onNegativeChange={setBalanceNegative}
       />
     </Field>
   );

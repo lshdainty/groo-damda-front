@@ -1,6 +1,6 @@
 // Input 의 동작 — 모양 · 색은 scripts/check-ds-spec.mjs 가 크로미움에서 스펙 값과 맞춘다.
 // 검사기가 못 재는 값(안쪽 그림자 · ::after 테두리 · 그 전환 · placeholder · 반응형)은 여기서 클래스로 본다(input.measure.mjs 머리).
-import { act, createRef, type ReactNode } from "react";
+import { act, createRef, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { Search } from "lucide-react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -380,5 +380,191 @@ describe("Input", () => {
     expect(input().value).toBe("🇰🇷가나");
     expect(container.querySelector("[id$=count]")!.textContent).toBe("3/3");
     expect(onChange).toHaveBeenCalledTimes(1);
+  });
+});
+
+// 음수를 받는 금액(groo-design input.md 「음수를 받는 금액」) — 앞 붙이개 자리의 부호 단추. 칸에는 절댓값만, 부호는 단추가 든다
+describe("Input 부호 단추(signToggle)", () => {
+  const sign = () => slot("sign") as HTMLButtonElement;
+  let seen: boolean[] = [];
+  beforeEach(() => {
+    seen = [];
+  });
+
+  /** 제어형 — 부호 · 값을 들고, 부호가 바뀐 기록을 남긴다 */
+  function Signed({
+    initial = "",
+    initialNegative = false,
+    ...props
+  }: {
+    initial?: string;
+    initialNegative?: boolean;
+    disabled?: boolean;
+    readOnly?: boolean;
+    variant?: "outline" | "underline";
+  }) {
+    const [value, setValue] = useState(initial);
+    const [negative, setNegative] = useState(initialNegative);
+    return (
+      <Input
+        aria-label="잔액"
+        inputMode="numeric"
+        suffix="원"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        signToggle
+        negative={negative}
+        onNegativeChange={(next) => {
+          seen.push(next);
+          setNegative(next);
+        }}
+        {...props}
+      />
+    );
+  }
+  const fire = (el: Element, type: string, Ctor = MouseEvent) => {
+    const e = new Ctor(type, { bubbles: true, cancelable: true });
+    act(() => {
+      el.dispatchEvent(e);
+    });
+    return e.defaultPrevented;
+  };
+  const shownSign = () =>
+    [...sign().querySelectorAll("span")].find(
+      (s) => !s.className.includes("invisible"),
+    )?.textContent;
+
+  it("signToggle 이 없으면 단추가 없다 — 음수를 받는 칸에만", () => {
+    render(<Input aria-label="금액" />);
+    expect(sign()).toBeNull();
+  });
+
+  it('앞 붙이개 자리 — 기본은 "+", 이름은 "음수" 로 고정 + aria-pressed, 부호 글은 읽지 않는다', () => {
+    render(<Signed initial="1,234" />);
+    expect(sign().tagName).toBe("BUTTON");
+    expect(sign().type).toBe("button");
+    expect(box().firstElementChild).toBe(sign());
+    expect(sign().getAttribute("aria-label")).toBe("음수");
+    expect(sign().getAttribute("aria-pressed")).toBe("false");
+    expect(shownSign()).toBe("+");
+    for (const span of sign().querySelectorAll("span"))
+      expect(span.getAttribute("aria-hidden")).toBe("true");
+    // 두 글자를 한 칸에 겹친다(폭 = 넓은 글자 폭) — "−" 는 U+2212
+    expect(sign().textContent).toBe("+\u2212");
+    expect(classes(sign())).toEqual(expect.arrayContaining(["grid"]));
+  });
+
+  it("누르면 부호만 바뀌고 초점은 칸에 남는다 — pointerdown · mousedown 을 막는다", () => {
+    render(<Signed initial="1,234" />);
+    act(() => input().focus());
+    expect(fire(sign(), "pointerdown")).toBe(true);
+    expect(fire(sign(), "mousedown")).toBe(true);
+    act(() => sign().click());
+    expect(seen).toEqual([true]);
+    expect(sign().getAttribute("aria-pressed")).toBe("true");
+    expect(shownSign()).toBe("\u2212");
+    expect(input().value).toBe("1,234");
+    expect(document.activeElement).toBe(input());
+    act(() => sign().click());
+    expect(seen).toEqual([true, false]);
+    expect(shownSign()).toBe("+");
+    expect(document.activeElement).toBe(input());
+  });
+
+  it("칸에서 '-' 를 치면 −, '+' 를 치면 + — 칸에는 숫자만 남고 캐럿은 지운 부호만큼 당긴다", () => {
+    render(<Signed initial="1234" />);
+    act(() => input().focus());
+    act(() => setNativeValue(input(), "-1234"));
+    expect(seen).toEqual([true]);
+    expect(input().value).toBe("1234");
+    expect(input().selectionStart).toBe(4);
+    act(() => setNativeValue(input(), "1234+"));
+    expect(seen).toEqual([true, false]);
+    expect(input().value).toBe("1234");
+    // 이미 + 인데 '+' 를 또 쳐도 알리지 않는다
+    act(() => setNativeValue(input(), "+1234"));
+    expect(seen).toEqual([true, false]);
+  });
+
+  it('"−1,234" · "-1234" 를 붙여 넣으면 − — 쉼표는 그대로 칸에 남는다', () => {
+    render(<Signed />);
+    act(() => setNativeValue(input(), "\u22121,234"));
+    expect(seen).toEqual([true]);
+    expect(input().value).toBe("1,234");
+    act(() => sign().click());
+    act(() => setNativeValue(input(), "-1234"));
+    expect(seen).toEqual([true, false, true]);
+    expect(input().value).toBe("1234");
+  });
+
+  it("값을 비우거나 0 이어도 부호는 그대로다", () => {
+    render(<Signed initial="500" initialNegative />);
+    act(() => setNativeValue(input(), ""));
+    expect(sign().getAttribute("aria-pressed")).toBe("true");
+    act(() => setNativeValue(input(), "0"));
+    expect(sign().getAttribute("aria-pressed")).toBe("true");
+    expect(seen).toEqual([]);
+  });
+
+  it("막힘 — 누를 수 없고 지금 부호만 fg-disabled 로 보인다(커서 not-allowed)", () => {
+    render(<Signed initial="1,234" initialNegative disabled />);
+    expect(sign().disabled).toBe(true);
+    expect(sign().dataset.fieldDisabled).toBe("true");
+    expect(classes(sign())).toEqual(
+      expect.arrayContaining([
+        "text-fg-disabled",
+        "data-[field-disabled]:cursor-not-allowed",
+      ]),
+    );
+    expect(shownSign()).toBe("\u2212");
+    act(() => sign().click());
+    expect(seen).toEqual([]);
+  });
+
+  it("읽기 전용 — 누를 수 없고 지금 부호만 보인다(값 글자색)", () => {
+    render(<Signed initial="1,234" initialNegative readOnly />);
+    expect(sign().disabled).toBe(true);
+    expect(sign().dataset.fieldDisabled).toBeUndefined();
+    expect(classes(sign())).toContain("text-fg-neutral");
+    expect(shownSign()).toBe("\u2212");
+    act(() => sign().click());
+    expect(seen).toEqual([]);
+  });
+
+  it("Tab 순서 — 칸 바로 앞(단추 다음 초점 갈 곳이 칸이다). 지우기와 달리 Tab 에서 빼지 않는다", () => {
+    render(
+      <>
+        <button type="button">앞</button>
+        <Signed initial="1,234" />
+      </>,
+    );
+    const focusables = [
+      ...container.querySelectorAll<HTMLElement>("button, input"),
+    ].filter((el) => el.tabIndex >= 0 && !(el as HTMLButtonElement).disabled);
+    const at = focusables.indexOf(sign());
+    expect(at).toBeGreaterThan(-1);
+    expect(focusables[at + 1]).toBe(input());
+    expect(sign().hasAttribute("tabindex")).toBe(false);
+  });
+
+  it("포커스 링은 Button 과 같다 — 키보드로 옮길 때만 2px · 2px 띄움 · stroke-focus-ring", () => {
+    render(<Signed />);
+    expect(classes(sign())).toEqual(
+      expect.arrayContaining([
+        "focus-visible:outline-2",
+        "focus-visible:outline-offset-2",
+        "focus-visible:outline-stroke-focus-ring",
+      ]),
+    );
+  });
+
+  it("상자는 넘침을 자르고, 밑줄형은 위아래만 자른다 — 링이 왼쪽 밖으로 나가게", () => {
+    render(<Signed />);
+    expect(classes(box())).toContain("overflow-hidden");
+    render(<Signed variant="underline" />);
+    expect(classes(box())).toEqual(
+      expect.arrayContaining(["overflow-x-visible", "overflow-y-clip"]),
+    );
+    expect(classes(box())).not.toContain("overflow-hidden");
   });
 });

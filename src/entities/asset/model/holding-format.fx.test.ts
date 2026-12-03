@@ -51,11 +51,10 @@ describe("sanitizeAmountText — 칸 입력 정리", () => {
     expect(sanitizeAmountText("1,234.567", 2)).toBe("1234.56");
     expect(sanitizeAmountText("12a.3.4", 2)).toBe("12.34");
   });
-  it("signed 면 맨 앞 '-'(U+2212 도) 를 지키고, 아니면 버린다", () => {
-    expect(sanitizeAmountText("-10.5", 2, true)).toBe("-10.5");
-    expect(sanitizeAmountText("−3", 2, true)).toBe("-3");
+  it("부호는 받지 않는다 — 음수는 칸 앞 부호 단추가 든다", () => {
     expect(sanitizeAmountText("-10.5", 2)).toBe("10.5");
-    expect(sanitizeAmountText("-", 2, true)).toBe("-");
+    expect(sanitizeAmountText("−3", 2)).toBe("3");
+    expect(sanitizeAmountText("-", 2)).toBe("");
   });
   it("환율은 6자리까지", () => {
     expect(sanitizeAmountText("1385.1234567", 6)).toBe("1385.123456");

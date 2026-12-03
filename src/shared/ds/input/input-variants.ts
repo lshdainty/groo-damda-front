@@ -7,12 +7,14 @@ import { cva } from "class-variance-authority";
  *
  * 테두리는 상자 안쪽 1px(inset shadow), 포커스 · 오류의 2px 는 ::after 로 안쪽에 덧그린다 — 굵어져도 내용이
  * 밀리지 않고, 색만 100ms 로 나타난다(SEED). 읽기 전용이면 포커스 테두리가 없고, 오류는 포커스해도 빨간 2px 그대로다.
+ * 상자(outline)는 넘치는 것을 자르고, 밑줄형은 위아래만 자른다(overflow-x: visible · overflow-y: clip — 부호 단추의 포커스 링이
+ * 왼쪽 밖으로 4 나간다. 위아래 여백 8 · 6 이 링 4 보다 커 위아래로는 잘리지 않는다).
  * 크기마다 --text-input-px(좌우 여백 — 맨 앞 · 맨 뒤 요소가 가진다) · --text-input-icon(앞 · 뒤 아이콘) ·
  * --text-input-clear(지우기)를 정한다.
  */
 export const textInputVariants = cva(
   [
-    "relative flex w-full min-w-0 items-center overflow-hidden bg-transparent font-sans",
+    "relative flex w-full min-w-0 items-center bg-transparent font-sans",
     "cursor-text data-[disabled]:cursor-not-allowed",
     "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border-solid after:border-transparent after:content-['']",
     "after:[transition:border-color_var(--motion-duration-d2)_var(--motion-ease-easing)]",
@@ -23,9 +25,10 @@ export const textInputVariants = cva(
     variants: {
       variant: {
         outline:
-          "shadow-[inset_0_0_0_1px_var(--color-stroke-neutral-weak)] after:border-2 data-[disabled]:bg-bg-disabled data-[readonly]:bg-bg-disabled",
+          "overflow-hidden shadow-[inset_0_0_0_1px_var(--color-stroke-neutral-weak)] after:border-2 data-[disabled]:bg-bg-disabled data-[readonly]:bg-bg-disabled",
+        // 밑줄형은 위아래만 자른다 — 좌우 여백이 0 이라 부호 단추의 포커스 링이 왼쪽 밖으로 나가야 한다(input.md 「음수를 받는 금액」)
         underline:
-          "rounded-none shadow-[inset_0_-1px_0_0_var(--color-stroke-neutral-weak)] after:border-b-2",
+          "overflow-x-visible overflow-y-clip rounded-none shadow-[inset_0_-1px_0_0_var(--color-stroke-neutral-weak)] after:border-b-2",
       },
       size: {
         large: "",

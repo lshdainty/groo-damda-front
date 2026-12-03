@@ -3,7 +3,7 @@
 // - 비구독(시세 게이트 밖)이 종목 검색으로 고른 줄은 수동 줄이지만 코드(marketCode · tossSymbol)를 들고 간다. 유형은 늘 STOCK(QA D8).
 // - 코드 있는 수동 줄의 이름 칸은 별칭을 고친다 — holdingName 은 매매 짝 키라 그대로 둔다. 비우면 "" (해제).
 // - 별칭 · 코드는 Patch(키 없음 = 유지) — 안 고친 줄 · 코드 없는 옛 줄은 키째 뺀다.
-// - 투자 예수금 음수(QA B) — 칸이 "-50,000" 으로 보이고, 숫자를 고쳐도 부호가 남는다.
+// 음수 예수금 · 잔액의 부호 단추는 AssetEditDialog.signToggle.test.tsx 가 본다.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -326,48 +326,6 @@ describe("코드 없는 옛 줄(직접 입력 · 금) — 지금처럼", () => {
   });
 });
 
-describe("투자 예수금 음수(QA B)", () => {
-  const minus = () => investWith([gold], { cashBalance: -50_000 });
-  const cash = () => fieldControl("editDialog.balanceLabelInvestCash")!;
-
-  it('칸이 "-50,000" 으로 보인다 — 부호를 떼지 않는다', () => {
-    draw(minus());
-    expect(cash().value).toBe("-50,000");
-  });
-
-  it("숫자를 고쳐도 부호가 남는다 — 음수로 저장", () => {
-    draw(minus());
-    setInput(cash(), "-60,000");
-    expect(cash().value).toBe("-60,000");
-    save();
-    expect(updated!.cashBalance).toBe(-60_000);
-  });
-
-  it("안 고치면 키째 뺀다(유지)", () => {
-    draw(minus());
-    save();
-    expect("cashBalance" in updated!).toBe(false);
-  });
-
-  it("다 비우고 다시 치면 양수 — 부호 키는 받지 않는다(앱 금액 칸과 같다)", () => {
-    draw(minus());
-    setInput(cash(), "");
-    setInput(cash(), "70000");
-    expect(cash().value).toBe("70,000");
-    save();
-    expect(updated!.cashBalance).toBe(70_000);
-  });
-
-  it("양수 예수금은 부호 없이 — 다른 자산 유형의 절댓값 칸은 그대로", () => {
-    draw(investWith([gold], { cashBalance: 50_000 }));
-    expect(cash().value).toBe("50,000");
-    setInput(cash(), "-40000");
-    expect(cash().value).toBe("40,000");
-    save();
-    expect(updated!.cashBalance).toBe(40_000);
-  });
-});
-
 describe("숫자 칸 — 쓰는 동안 쉼표(input.md 「숫자 · 금액」)", () => {
   const withFx = () =>
     investWith([{ ...gold, quantity: "1234.5" }], {
@@ -390,11 +348,11 @@ describe("숫자 칸 — 쓰는 동안 쉼표(input.md 「숫자 · 금액」)",
     });
   }
 
-  it("보유 수량 · 외화 금액(음수) · 환율이 쉼표로 보인다 — 소수는 그대로", () => {
+  it("보유 수량 · 외화 금액(음수) · 환율이 쉼표로 보인다 — 소수는 그대로, 외화 금액의 부호는 칸 앞 단추가 든다", () => {
     draw(withFx());
     expect(qty().value).toBe("1,234.5");
     setInput(fxAmount(), "-1234.56");
-    expect(fxAmount().value).toBe("-1,234.56");
+    expect(fxAmount().value).toBe("1,234.56");
     setInput(fxRate(), "1385.5");
     expect(fxRate().value).toBe("1,385.5");
     setInput(qty(), "0.05");
@@ -425,9 +383,9 @@ describe("숫자 칸 — 쓰는 동안 쉼표(input.md 「숫자 · 금액」)",
     await typeAt(qty(), "1,2394.5", 5);
     expect(qty().value).toBe("12,394.5");
     expect(qty().selectionStart).toBe(5);
-    // 부호 있는 금액: "-1234" 의 "-12" 뒤(3)에 친 칸 → "-1,234" 에서 "-1,2" 뒤(4)
+    // 부호를 친 금액: "-1234" 의 "-12" 뒤(3)에 친 칸 → 부호는 단추로 가고 "1,234" 에서 "1,2" 뒤(3)
     await typeAt(fxAmount(), "-1234", 3);
-    expect(fxAmount().value).toBe("-1,234");
-    expect(fxAmount().selectionStart).toBe(4);
+    expect(fxAmount().value).toBe("1,234");
+    expect(fxAmount().selectionStart).toBe(3);
   });
 });
