@@ -8,7 +8,7 @@ import {
   formatYearMonth,
   parseLocalDate,
 } from "@/shared/lib/date";
-import { isEn } from "@/shared/lib/groo/format";
+import { amountToneClass, isEn, kindSign } from "@/shared/lib/groo/format";
 import { isFinished } from "./recurring-schedule";
 
 /*
@@ -136,9 +136,10 @@ export function recurringAmountTone(it: RecurringTransaction): {
 } {
   if (it.expenseType === "TRANSFER")
     return { sign: "", className: "text-fg-neutral" };
-  // 0 은 부호 없이 "0원"(앱 recAmountText 와 같다 — 서버가 금액을 안 주면 0 으로 온다). 색은 종류를 따른다.
-  const zero = it.amount === 0;
-  return it.expenseType === "EXPENSE"
-    ? { sign: zero ? "" : "−", className: "text-fg-neutral" }
-    : { sign: zero ? "" : "+", className: "text-fg-brand" };
+  // 0 은 부호 없이 "0원"(앱 recAmountText 와 같다 — 서버가 금액을 안 주면 0 으로 온다). 0 원 수입은 색도 fg-neutral
+  const kind = it.expenseType === "EXPENSE" ? "expense" : "income";
+  return {
+    sign: kindSign(kind, it.amount),
+    className: amountToneClass(kind, it.amount),
+  };
 }

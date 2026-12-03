@@ -99,7 +99,8 @@ export const minusOf = (n: number): string =>
 
 /**
  * [minusOf] 의 거울 — **크기만** 들고 있는 값 중 **버는 쪽**(수입) 앞에 붙일 부호.
- * `+{KRW(v)}` 처럼 플러스를 문자로 박아 두던 자리를 이걸로 바꾼다.
+ * `+{KRW(v)}` 처럼 플러스를 문자로 박아 두던 자리를 이걸로 바꾼다. 부호 있는 값(증감 · 잔액 · 손익)의 부호도 이것이다 —
+ * `v >= 0 ? "+" : "−"` 로 쓰면 0 이 `+0` 이 된다.
  *
  * - `0` → 부호 없음. 반복 수입이 하나도 없는 계정에서 `+0` 으로 보이던 걸 `0` 으로.
  *   QA #1 이 지적한 `−0` 과 **같은 결함**이다 — 지출 쪽만 고치면 같은 카드 안에서
@@ -111,6 +112,40 @@ export const minusOf = (n: number): string =>
  * 반복 거래 관리는 같은 화면을 두 플랫폼이 그린다.
  */
 export const plusOf = (n: number): string => (n > 0 ? "+" : n < 0 ? MINUS : "");
+
+/*
+ * 0 원에는 부호를 붙이지 않는다 — "+0원" · "−0원" 이 아니라 "0원" · "₩0"(groo-design content-placeholder.md
+ * "정말 0 이면 '0원'"). "+" 는 수입 색 fg-brand 와 짝이므로(DESIGN.desk.md 「금액 색」) 0 은 색도 fg-neutral 이다.
+ *
+ * 부호는 아래 셋 중 하나로만 붙인다 — 자리마다 `>= 0 ? "+" : "−"` 를 쓰면 0 이 "+0" 으로 샌다.
+ *   부호 있는 값(증감 · 잔액 · 손익)          → [plusOf](v) + 절댓값, 또는 `money(v, { sign: true })`
+ *   크기만 든 값(수입 합계 · 지출 합계)         → [plusOf] · [minusOf]
+ *   종류가 부호를 정하는 값(거래 · 반복 · 프리셋) → [kindSign]
+ */
+
+/** 금액의 종류 — 수입 · 지출 · 이체 */
+export type AmountKind = "income" | "expense" | "transfer";
+
+/**
+ * 종류가 정하는 금액 부호 — 수입 `+` · 지출 `−` · 이체 없음. **0 은 종류와 상관없이 부호 없음.**
+ * 값의 부호는 보지 않는다(환불은 음수 지출이라 값의 부호로 가르면 수입으로 샌다). 값은 `KRW(n, { abs: true })` 처럼 절댓값으로 쓴다.
+ */
+export const kindSign = (kind: AmountKind, n: number): string =>
+  n === 0 || kind === "transfer" ? "" : kind === "income" ? "+" : MINUS;
+
+/**
+ * 금액 색의 뜻 — `+` 가 붙는 수입만 `income`(fg-brand), 0 · 지출 · 이체는 `neutral`(fg-neutral).
+ * 지출을 빨갛게 칠하지 않는다(DESIGN.desk.md 「금액 색」).
+ */
+export const amountTone = (
+  kind: AmountKind,
+  n: number,
+): "income" | "neutral" =>
+  kind === "income" && n !== 0 ? "income" : "neutral";
+
+/** [amountTone] 의 글 색 클래스 — `text-fg-brand` · `text-fg-neutral` */
+export const amountToneClass = (kind: AmountKind, n: number): string =>
+  amountTone(kind, n) === "income" ? "text-fg-brand" : "text-fg-neutral";
 
 export const KRW = (
   n: number,

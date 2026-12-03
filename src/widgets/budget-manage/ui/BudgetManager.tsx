@@ -11,7 +11,7 @@ import {
 } from "@/features/expense";
 import type { ExpenseBudget, ExpenseCategory } from "@/entities/expense";
 import { isHttpStatus } from "@/shared/api";
-import { MINUS } from "@/shared/lib/groo/format";
+import { plusOf } from "@/shared/lib/groo/format";
 import { formatMonthShort } from "@/shared/lib/date";
 import { won, useMasked } from "@/shared/lib/groo/money-text";
 import { Icon } from "@/shared/ui/groo/primitives";
@@ -564,8 +564,9 @@ function TotalArea({
     {
       key: "assignable",
       name: t("manager.assignable"),
-      value: mask((remaining < 0 ? MINUS : "+") + won(Math.abs(remaining))),
-      tone: remaining < 0 ? "critical" : "brand",
+      // 0 은 부호 없이 "0원" · 기본 색(+ 와 brand 는 짝)
+      value: mask(plusOf(remaining) + won(Math.abs(remaining))),
+      tone: remaining < 0 ? "critical" : remaining > 0 ? "brand" : "default",
     },
   ];
   const content = (

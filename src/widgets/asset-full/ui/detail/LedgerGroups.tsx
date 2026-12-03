@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { ExpenseRow, isRefundedTx, type Expense } from "@/entities/expense";
 import { TransferRow, type AssetTransfer, type Asset } from "@/entities/asset";
 import { useAssetCurrencyOf } from "@/features/asset";
-import { KRW, MINUS, formatDay } from "@/shared/lib/groo/format";
+import { KRW, MINUS, formatDay, plusOf } from "@/shared/lib/groo/format";
 import { MaskAmount, WonUnit } from "@/shared/lib/groo/hide-amounts";
 import { wonPre } from "@/shared/lib/groo/hide-amounts-core";
 import {
@@ -107,7 +107,8 @@ function DayHead({
           {inn > 0 && (
             <span className="ml-x2 text-fg-brand">
               <MaskAmount card="ledger.txList" kind="income">
-                +{wonPre()}
+                {plusOf(inn)}
+                {wonPre()}
                 {KRW(inn)}
               </MaskAmount>
               <WonUnit card="ledger.txList" kind="income" />

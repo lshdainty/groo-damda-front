@@ -6,7 +6,7 @@ import { Card } from "@/shared/ds/card";
 import { Skeleton } from "@/shared/ds/skeleton";
 import { cn } from "@/shared/lib/cn";
 import { useWeekdayFit, WeekdayProbe } from "@/shared/ds/date-picker";
-import { KRW, MINUS, minusOf } from "@/shared/lib/groo/format";
+import { KRW, amountTone, minusOf, plusOf } from "@/shared/lib/groo/format";
 import { MaskAmount, WonUnit } from "@/shared/lib/groo/hide-amounts";
 import { useHideAmounts, wonPre } from "@/shared/lib/groo/hide-amounts-core";
 import { CALENDAR_CELL_CARDS } from "@/pages/expense/model/mobile-consts";
@@ -103,9 +103,14 @@ export function SummaryCard({
     <Card data-slot="summary-card" className="px-x6 pb-x6 pt-x4">
       <MonthHead month={month} onChange={onPickMonth} />
       <div className="mt-x3 grid grid-cols-[repeat(auto-fit,minmax(10.5rem,1fr))] gap-x6">
-        <Metric label={t("income")} loading={summaryLoading} tone="income">
+        <Metric
+          label={t("income")}
+          loading={summaryLoading}
+          tone={amountTone("income", monthIn)}
+        >
           <MaskAmount card="ledger.monthSummary" kind="income">
-            +{wonPre()}
+            {plusOf(monthIn)}
+            {wonPre()}
             {KRW(monthIn)}
           </MaskAmount>
           <WonUnit card="ledger.monthSummary" kind="income" />
@@ -124,7 +129,7 @@ export function SummaryCard({
           tone="neutral"
         >
           <MaskAmount card="ledger.monthSummary" kind="net">
-            {monthIn - monthOut >= 0 ? "+" : MINUS}
+            {plusOf(monthIn - monthOut)}
             {wonPre()}
             {KRW(Math.abs(monthIn - monthOut))}
           </MaskAmount>

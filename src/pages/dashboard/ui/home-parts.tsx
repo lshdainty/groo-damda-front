@@ -34,6 +34,7 @@ import { cn } from "@/shared/lib/cn";
 import { formatDateSmart, formatMonthShort } from "@/shared/lib/date";
 import {
   MINUS,
+  amountToneClass,
   formatChangeRate,
   formatPercent,
 } from "@/shared/lib/groo/format";
@@ -394,7 +395,7 @@ export function MonthNote({
   );
 }
 
-/** 폰 "이번 달 가계부" — 키-값 두 줄(수입 fg-brand + "+", 지출 fg-neutral + U+2212) */
+/** 폰 "이번 달 가계부" — 키-값 두 줄(수입 fg-brand + "+", 지출 fg-neutral + U+2212). 0 은 부호 없이 fg-neutral */
 export function MonthRows({
   income,
   expense,
@@ -410,7 +411,12 @@ export function MonthRows({
       <ListItem
         title={t("chart.income")}
         suffix={
-          <span className="whitespace-nowrap font-bold tabular-nums text-fg-brand">
+          <span
+            className={cn(
+              "whitespace-nowrap font-bold tabular-nums",
+              amountToneClass("income", income),
+            )}
+          >
             {mIn(wonIn(income))}
           </span>
         }

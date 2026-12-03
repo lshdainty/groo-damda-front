@@ -5,7 +5,13 @@ import { ChipGroup, InputChip } from "@/shared/ds/chip";
 import { formatRangeValue, parseDayKey } from "@/shared/ds/date-picker";
 import { List, ListItem } from "@/shared/ds/list";
 import { Skeleton } from "@/shared/ds/skeleton";
-import { KRW, minusOf } from "@/shared/lib/groo/format";
+import { cn } from "@/shared/lib/cn";
+import {
+  KRW,
+  amountToneClass,
+  minusOf,
+  plusOf,
+} from "@/shared/lib/groo/format";
 import { MaskAmount, WonUnit } from "@/shared/lib/groo/hide-amounts";
 import { wonPre } from "@/shared/lib/groo/hide-amounts-core";
 import type { ExpenseCategory } from "@/entities/expense";
@@ -43,9 +49,15 @@ export function SummaryRows({
       <ListItem
         title={incomeLabel}
         suffix={val(
-          <span className="num font-bold tabular-nums text-fg-brand">
+          <span
+            className={cn(
+              "num font-bold tabular-nums",
+              amountToneClass("income", monthIn),
+            )}
+          >
             <MaskAmount card="ledger.monthSummary" kind="income">
-              +{wonPre()}
+              {plusOf(monthIn)}
+              {wonPre()}
               {withCommaBreaks(KRW(monthIn))}
             </MaskAmount>
             <WonUnit card="ledger.monthSummary" kind="income" />
@@ -70,7 +82,7 @@ export function SummaryRows({
         suffix={val(
           <span className="num font-bold tabular-nums text-fg-neutral">
             <MaskAmount card="ledger.monthSummary" kind="net">
-              {monthIn - monthOut >= 0 ? "+" : "−"}
+              {plusOf(monthIn - monthOut)}
               {wonPre()}
               {withCommaBreaks(KRW(Math.abs(monthIn - monthOut)))}
             </MaskAmount>

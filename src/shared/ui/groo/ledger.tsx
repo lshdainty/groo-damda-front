@@ -8,7 +8,7 @@ import { ScrollAutoHide } from "@/shared/ds/scroll-auto-hide";
 import { cn } from "@/shared/lib/index";
 import { useWeekdayFit, WeekdayProbe } from "@/shared/ds/date-picker";
 import { withCommaBreaks } from "@/shared/ds/i18n";
-import { KRW, MINUS } from "@/shared/lib/groo/format";
+import { KRW, MINUS, plusOf } from "@/shared/lib/groo/format";
 import { MaskAmount, WonUnit } from "@/shared/lib/groo/hide-amounts";
 import { wonPre } from "@/shared/lib/groo/hide-amounts-core";
 import { useShellScroller } from "@/shared/lib/groo/shell-scroller";
@@ -676,7 +676,8 @@ export function LedgerDayTotals({
       {inn > 0 && (
         <span className={cn("text-fg-brand", out > 0 && "ml-x2")}>
           <MaskAmount card={card} kind="income">
-            +{wonPre()}
+            {plusOf(inn)}
+            {wonPre()}
             {withCommaBreaks(KRW(inn))}
           </MaskAmount>
           <WonUnit card={card} kind="income" />

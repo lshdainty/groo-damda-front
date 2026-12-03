@@ -12,7 +12,7 @@ import {
 import { TagGroup, TagGroupItem } from "@/shared/ds/tag-group";
 import { cn } from "@/shared/lib/cn";
 import { useTallTitle } from "@/shared/lib/groo/use-tall-title";
-import { KRW, MINUS, isEn } from "@/shared/lib/groo/format";
+import { KRW, amountToneClass, isEn, kindSign } from "@/shared/lib/groo/format";
 import { HideUnit, MaskAmount } from "@/shared/lib/groo/hide-amounts";
 import {
   kindOfExpense,
@@ -142,14 +142,12 @@ export function ExpenseRow({
         "whitespace-nowrap font-bold tabular-nums",
         outOfSum
           ? "text-fg-neutral-subtle"
-          : isIncome
-            ? "text-fg-brand"
-            : "text-fg-neutral",
+          : amountToneClass(isIncome ? "income" : "expense", expense.amount),
       )}
     >
       <MaskAmount card={maskCard} kind={kindOfExpense(expense.expenseType)}>
         <span className={refunded ? "line-through" : undefined}>
-          {isIncome ? "+" : MINUS}
+          {kindSign(isIncome ? "income" : "expense", expense.amount)}
           {isEn() ? "₩" : ""}
           {KRW(expense.amount, { abs: true })}
         </span>

@@ -15,6 +15,7 @@ import {
   isEn,
   minusOf,
   money,
+  plusOf,
 } from "@/shared/lib/groo/format";
 import {
   INSIGHT_SAME_MAX,
@@ -726,7 +727,8 @@ export function ExpenseMobile({
                                 kind="income"
                                 mask={HIDE_AMOUNTS_MASK_NARROW}
                               >
-                                +{KRW(data.inn)}
+                                {plusOf(data.inn)}
+                                {KRW(data.inn)}
                               </MaskAmount>
                             </LedgerCellMoney>
                           )}
@@ -784,7 +786,8 @@ export function ExpenseMobile({
                               card={CALENDAR_CELL_CARDS}
                               kind="income"
                             >
-                              +{wonPre()}
+                              {plusOf(tipDay.inn)}
+                              {wonPre()}
                               {KRW(tipDay.inn)}
                             </MaskAmount>
                             <WonUnit card={CALENDAR_CELL_CARDS} kind="income" />

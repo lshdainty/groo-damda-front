@@ -11,7 +11,7 @@ import { Callout } from "@/shared/ds/callout";
 import { List } from "@/shared/ds/list";
 import { formatDateSmart, todayLocalKey } from "@/shared/lib/date";
 import { formatOriginalAmount } from "@/shared/lib/groo/currency";
-import { KRW, MINUS, isEn } from "@/shared/lib/groo/format";
+import { KRW, amountTone, isEn, kindSign } from "@/shared/lib/groo/format";
 import { wonPre } from "@/shared/lib/groo/hide-amounts-core";
 import { kindOfExpense } from "@/shared/lib/groo/hide-amounts-cards";
 import { MaskAmount } from "@/shared/lib/groo/hide-amounts";
@@ -253,7 +253,8 @@ export function TxDetailDialog({
   const isIncome = expense.expenseType === "INCOME";
   // 종류는 부호가 아니라 타입으로 — 환불이 음수 지출이라 부호로 가르면 수입으로 샌다.
   const txKind = kindOfExpense(expense.expenseType);
-  const sign = isIncome ? "+" : MINUS;
+  // 0 원은 부호 없이 · fg-neutral(kindSign · amountTone)
+  const sign = kindSign(isIncome ? "income" : "expense", expense.amount);
 
   // 같은 가맹점의 같은 달 거래 (상세 제외)
   const merchantKey = expense.merchant?.trim() ?? "";
@@ -609,7 +610,12 @@ export function TxDetailDialog({
               amount={
                 <AmountText amount={expense.amount} sign={sign} kind={txKind} />
               }
-              amountClassName={isIncome ? "text-fg-brand" : undefined}
+              amountClassName={
+                amountTone(isIncome ? "income" : "expense", expense.amount) ===
+                "income"
+                  ? "text-fg-brand"
+                  : undefined
+              }
               dateTime={dateTimeLabel(expense.expenseDate)}
             />
 

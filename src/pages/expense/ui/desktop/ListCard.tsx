@@ -6,8 +6,15 @@ import { ListHeader } from "@/shared/ds/list";
 import { ResultSection } from "@/shared/ds/result-section";
 import { useDsText } from "@/shared/ds/i18n";
 import { Skeleton } from "@/shared/ds/skeleton";
+import { cn } from "@/shared/lib/cn";
 import { List, ListItem } from "@/shared/ds/list";
-import { KRW, formatDay, minusOf } from "@/shared/lib/groo/format";
+import {
+  KRW,
+  amountToneClass,
+  formatDay,
+  minusOf,
+  plusOf,
+} from "@/shared/lib/groo/format";
 import { MaskAmount, WonUnit } from "@/shared/lib/groo/hide-amounts";
 import { wonPre } from "@/shared/lib/groo/hide-amounts-core";
 import { ExpenseRow, isExpenseDeletable } from "@/entities/expense";
@@ -218,9 +225,15 @@ export function ListCard({
                 <WonUnit card="ledger.txList" kind="expense" />
               </b>{" "}
               · {t("income")}{" "}
-              <b className="num whitespace-nowrap font-bold text-fg-brand">
+              <b
+                className={cn(
+                  "num whitespace-nowrap font-bold",
+                  amountToneClass("income", inn),
+                )}
+              >
                 <MaskAmount card="ledger.txList" kind="income">
-                  +{wonPre()}
+                  {plusOf(inn)}
+                  {wonPre()}
                   {KRW(inn)}
                 </MaskAmount>
                 <WonUnit card="ledger.txList" kind="income" />
