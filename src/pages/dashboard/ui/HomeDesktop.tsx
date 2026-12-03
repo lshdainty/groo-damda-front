@@ -29,7 +29,7 @@ import {
   formatYearMonth,
   parseLocalDate,
 } from "@/shared/lib/date";
-import { MINUS, toLocalIso } from "@/shared/lib/groo/format";
+import { plusOf, toLocalIso } from "@/shared/lib/groo/format";
 import { monthDailyAverage } from "@/shared/lib/groo/daily-average";
 import {
   HIDE_AMOUNTS_MASK,
@@ -457,7 +457,7 @@ function BalancePrefix({ balance }: { balance: number }) {
     <>
       {t("balance")}{" "}
       <b className="font-bold tabular-nums text-fg-neutral">
-        {m(balance >= 0 ? `+${dsMoney(balance)}` : MINUS + dsMoney(-balance))}
+        {m(plusOf(balance) + dsMoney(Math.abs(balance)))}
       </b>{" "}
       ·{" "}
     </>

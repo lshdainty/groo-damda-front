@@ -4,7 +4,7 @@ import { List, ListButtonItem, ListItem, ListTile } from "@/shared/ds/list";
 import { TagGroup, TagGroupItem } from "@/shared/ds/tag-group";
 import { cn } from "@/shared/lib/cn";
 import { useTallTitle } from "@/shared/lib/groo/use-tall-title";
-import { KRW, MINUS, isEn } from "@/shared/lib/groo/format";
+import { KRW, isEn, plusOf } from "@/shared/lib/groo/format";
 import {
   formatAssetAmount,
   isForeignCurrency,
@@ -132,13 +132,13 @@ export function TransferRow({
     >
       {isForeignCurrency(shownCurrency) ? (
         <MaskAmount card="ledger.txList" kind="transfer">
-          {signed == null ? "" : signed < 0 ? MINUS : "+"}
+          {signed == null ? "" : plusOf(signed)}
           {foreignText(signed ?? transfer.amount, shownCurrency)}
         </MaskAmount>
       ) : (
         <>
           <MaskAmount card="ledger.txList" kind="transfer">
-            {signed == null ? "" : signed < 0 ? MINUS : "+"}
+            {signed == null ? "" : plusOf(signed)}
             {isEn() ? "₩" : ""}
             {KRW(signed ?? transfer.amount, { abs: true })}
           </MaskAmount>

@@ -51,7 +51,7 @@ import type {
   AssetTradeFormValues,
   TradeType,
 } from "@/entities/asset";
-import { MINUS, money } from "@/shared/lib/groo/format";
+import { MINUS, money, plusOf } from "@/shared/lib/groo/format";
 import {
   currencyUnit,
   formatAssetAmount,
@@ -320,7 +320,8 @@ export function AssetTradeDialog({
     rateOf: { currency?: string | null; exchangeRate?: number | null },
     signed = false,
   ) => {
-    const sign = n < 0 ? MINUS : signed ? "+" : "";
+    // 0 은 부호 없이(signed 여도 "+0" 이 아니다)
+    const sign = signed ? plusOf(n) : n < 0 ? MINUS : "";
     if (!isForeignCurrency(code))
       return { main: sign + money(Math.abs(n)), approx: null };
     const krw = toKrw(Math.abs(n), {
@@ -855,7 +856,7 @@ export function AssetTradeDialog({
                     title={t("trade.realizedPreview")}
                     suffix={
                       <span className="text-end font-bold tabular-nums text-fg-neutral">
-                        {realizedPreview >= 0 ? "+" : "−"}
+                        {plusOf(realizedPreview)}
                         {withCommaBreaks(money(Math.abs(realizedPreview)))}
                       </span>
                     }

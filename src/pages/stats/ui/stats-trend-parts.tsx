@@ -33,7 +33,7 @@ import {
 import { Skeleton, LoadingRegion } from "@/shared/ds/skeleton";
 import { cn } from "@/shared/lib/cn";
 import { chartColorOf } from "@/shared/lib/groo/chart-palette";
-import { MINUS, formatPercent } from "@/shared/lib/groo/format";
+import { MINUS, formatPercent, plusOf } from "@/shared/lib/groo/format";
 import { won, useMasked } from "@/shared/lib/groo/money-text";
 import {
   BandEmpty,
@@ -518,8 +518,7 @@ export function SavingsBarsSection({
       </>
     );
   }
-  const signed = (v: number) =>
-    (v > 0 ? "+" : v < 0 ? MINUS : "") + won(Math.abs(v)).replace(MINUS, "");
+  const signed = (v: number) => plusOf(v) + won(Math.abs(v)).replace(MINUS, "");
   const name = t("chart.savingsName", { period: m.periodLbl, unit: title });
   return (
     <>

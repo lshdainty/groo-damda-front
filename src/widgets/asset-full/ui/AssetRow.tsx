@@ -13,7 +13,7 @@ import {
   formatAssetAmount,
   isForeignCurrency,
 } from "@/shared/lib/groo/currency";
-import { MINUS, formatChangeRate } from "@/shared/lib/groo/format";
+import { MINUS, formatChangeRate, plusOf } from "@/shared/lib/groo/format";
 import type { HideCardKey } from "@/shared/lib/groo/hide-amounts-cards";
 import { HIDE_AMOUNTS_MASK } from "@/shared/lib/groo/hide-amounts-core";
 import { won } from "@/shared/lib/groo/money-text";
@@ -186,7 +186,7 @@ export function AssetRow({
                 ? HIDE_AMOUNTS_MASK
                 : `${formatChangeRate(investVal.changePct, { sign: "none" })}${
                     investVal.changeAmt != null
-                      ? ` (${investVal.changeAmt >= 0 ? "+" : MINUS}${won(Math.abs(investVal.changeAmt))})`
+                      ? ` (${plusOf(investVal.changeAmt)}${won(Math.abs(investVal.changeAmt))})`
                       : ""
                   }`
             }

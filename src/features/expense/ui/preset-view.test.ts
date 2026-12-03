@@ -42,4 +42,14 @@ describe("프리셋 금액 글", () => {
       "text-fg-neutral",
     );
   });
+
+  it('금액 0 은 부호 없이 "0원" · 수입이어도 fg-neutral(+ 와 fg-brand 는 짝)', () => {
+    expect(presetAmountText(p({ amount: 0 }))).toBe("0원");
+    expect(presetAmountText(p({ amount: 0, expenseType: "INCOME" }))).toBe(
+      "0원",
+    );
+    expect(presetAmountColor(p({ amount: 0, expenseType: "INCOME" }))).toBe(
+      "text-fg-neutral",
+    );
+  });
 });

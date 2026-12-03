@@ -6,7 +6,7 @@ import { cn } from "@/shared/lib/cn";
 import { useWeekdayFit, WeekdayProbe } from "@/shared/ds/date-picker";
 import { MaskAmount, WonUnit } from "@/shared/lib/groo/hide-amounts";
 import { useHideAmounts, wonPre } from "@/shared/lib/groo/hide-amounts-core";
-import { KRW, MINUS, minusOf } from "@/shared/lib/groo/format";
+import { KRW, amountTone, minusOf, plusOf } from "@/shared/lib/groo/format";
 import { CALENDAR_CELL_CARDS } from "@/pages/expense/model/mobile-consts";
 import {
   BAR_OPACITY,
@@ -146,10 +146,11 @@ export function MiniCalendar({
         <MonthKv
           label={t("income")}
           loading={summaryLoading}
-          tone="income"
+          tone={amountTone("income", monthIn)}
           value={
             <MaskAmount card="ledger.monthSummary" kind="income">
-              +{wonPre()}
+              {plusOf(monthIn)}
+              {wonPre()}
               {KRW(monthIn)}
             </MaskAmount>
           }
@@ -172,7 +173,7 @@ export function MiniCalendar({
           loading={summaryLoading}
           value={
             <MaskAmount card="ledger.monthSummary" kind="net">
-              {monthIn - monthOut >= 0 ? "+" : MINUS}
+              {plusOf(monthIn - monthOut)}
               {wonPre()}
               {KRW(Math.abs(monthIn - monthOut))}
             </MaskAmount>

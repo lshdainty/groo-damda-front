@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Delta } from "@/shared/ds/card";
 import { List } from "@/shared/ds/list";
 import { KvRow } from "./KvRow";
-import { KRW, MINUS, formatChangeRate } from "@/shared/lib/groo/format";
+import { KRW, MINUS, formatChangeRate, plusOf } from "@/shared/lib/groo/format";
 import { won } from "@/shared/lib/groo/money-text";
 import { BigAmount } from "@/shared/ui/groo/band-parts";
 import { withCommaBreaks } from "@/shared/ds/i18n";
@@ -158,7 +158,7 @@ export function AssetAmount({
                   `${formatChangeRate(investVal.changePct, { sign: "none" })}${
                     investVal.changeAmt != null
                       ? ` · ${t("holdings.todayChange", {
-                          sign: investVal.changeAmt >= 0 ? "+" : MINUS,
+                          sign: plusOf(investVal.changeAmt),
                           amount: KRW(Math.abs(investVal.changeAmt)),
                         })}`
                       : ""

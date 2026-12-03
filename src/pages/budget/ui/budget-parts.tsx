@@ -27,7 +27,7 @@ import { cn } from "@/shared/lib/cn";
 import { formatMonthShort } from "@/shared/lib/date";
 import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
 import { won, useMasked } from "@/shared/lib/groo/money-text";
-import { MINUS, formatPercent } from "@/shared/lib/groo/format";
+import { MINUS, formatPercent, plusOf } from "@/shared/lib/groo/format";
 import type { HideCardKey } from "@/shared/lib/groo/hide-amounts-cards";
 import {
   BandEmpty,
@@ -128,8 +128,16 @@ export function TotalSection({
     {
       key: "assignable",
       name: t("manager.assignable"),
-      value: mask((m.overAllocated ? MINUS : "+") + won(Math.abs(m.allocable))),
-      tone: m.overAllocated ? "critical" : "brand",
+      // 0 은 부호 없이 "0원" · 기본 색(+ 와 brand 는 짝)
+      value: mask(
+        (m.overAllocated ? MINUS : plusOf(Math.abs(m.allocable))) +
+          won(Math.abs(m.allocable)),
+      ),
+      tone: m.overAllocated
+        ? "critical"
+        : m.allocable === 0
+          ? "default"
+          : "brand",
     },
   ];
   return (

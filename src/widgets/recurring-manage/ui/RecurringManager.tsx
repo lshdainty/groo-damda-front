@@ -24,7 +24,7 @@ import { ManagerHead } from "@/shared/ui/groo/manager-layout";
 import { Icon } from "@/shared/ui/groo/primitives";
 import { cn } from "@/shared/lib/cn";
 import { isIconName } from "@/shared/lib";
-import { MINUS, money } from "@/shared/lib/groo/format";
+import { kindSign, money } from "@/shared/lib/groo/format";
 import { MaskAmount } from "@/shared/lib/groo/hide-amounts";
 import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
 import {
@@ -278,7 +278,7 @@ export function RecurringManager({
           {t("monthLead")}{" "}
           <MaskAmount card="etc.recurring">
             {/* 0 은 부호 없이 "0원"(앱 _MonthTotal 과 같다) */}
-            {`${g.total === 0 ? "" : g.kind === "EXPENSE" ? MINUS : "+"}${money(g.total)}`}
+            {`${kindSign(g.kind === "EXPENSE" ? "expense" : "income", g.total)}${money(g.total)}`}
           </MaskAmount>
         </span>
       )}

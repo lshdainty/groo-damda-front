@@ -330,7 +330,7 @@ describe("줄", () => {
     expect(amounts[1]!.className).toContain("text-fg-brand");
   });
 
-  it("금액이 0 이면 부호 없이 '0원' — 지출 · 수입 모두(색은 종류를 따른다)", () => {
+  it("금액이 0 이면 부호 없이 '0원' — 지출 · 수입 모두, 색도 fg-neutral(+ 와 fg-brand 는 짝 — DESIGN.desk.md 「금액 색」)", () => {
     state.items = [
       named(1, { description: "지출영", amount: 0 }),
       named(2, { expenseType: "INCOME", description: "수입영", amount: 0 }),
@@ -341,7 +341,8 @@ describe("줄", () => {
         /0원$/.test(el.textContent ?? "") && el.className.includes("font-bold"),
     );
     expect(amounts.map((a) => a.textContent)).toEqual(["0원", "0원"]);
-    expect(amounts[1]!.className).toContain("text-fg-brand");
+    expect(amounts[1]!.className).toContain("text-fg-neutral");
+    expect(amounts[1]!.className).not.toContain("text-fg-brand");
     expect(container.textContent).not.toMatch(/[−+]0원/);
   });
 });

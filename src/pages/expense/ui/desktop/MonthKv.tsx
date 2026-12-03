@@ -13,7 +13,8 @@ export function MonthKv({
   label: string;
   value: ReactNode;
   unit?: ReactNode;
-  tone?: "income";
+  /** 값 색 — `amountTone` 이 고른다(0 원 수입은 neutral) */
+  tone?: "income" | "neutral";
   loading?: boolean;
 }) {
   return (

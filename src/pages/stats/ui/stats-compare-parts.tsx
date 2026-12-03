@@ -23,7 +23,7 @@ import {
 import { List, ListItem, ListTile } from "@/shared/ds/list";
 import { Skeleton, LoadingRegion } from "@/shared/ds/skeleton";
 import { cn } from "@/shared/lib/cn";
-import { KRW, MINUS, formatChangeRate } from "@/shared/lib/groo/format";
+import { KRW, formatChangeRate, plusOf } from "@/shared/lib/groo/format";
 import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
 import { won, useMasked } from "@/shared/lib/groo/money-text";
 import { Icon } from "@/shared/ui/groo/primitives";
@@ -329,7 +329,7 @@ export function CompareCategorySection({
                   r.diff === 0 ? "text-fg-neutral" : tone,
                 )}
               >
-                {r.diff === 0 ? "" : up ? "+" : MINUS}
+                {plusOf(r.diff)}
                 {mask(won(Math.abs(r.diff)))}
               </span>
               <span className="block text-t3 tabular-nums text-fg-neutral-subtle">

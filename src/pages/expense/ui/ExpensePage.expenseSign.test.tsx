@@ -104,6 +104,34 @@ describe("월 요약 지출 칸 — 부호는 값을 따른다", () => {
   });
 });
 
+describe("월 요약 수입 · 합계 칸 — 0 이면 부호 없이 fg-neutral", () => {
+  const incomeEl = () => container.querySelectorAll("[data-metric]")[0]!;
+
+  it("수입이 0 이면 `+0` 이 아니라 `0` 이고, 색은 fg-brand 가 아니라 fg-neutral", () => {
+    const { income } = amounts(0, 51_999);
+
+    expect(income).not.toContain("+");
+    expect(income).toContain("0");
+    expect(incomeEl().className).toContain("text-fg-neutral");
+    expect(incomeEl().className).not.toContain("text-fg-brand");
+  });
+
+  it("수입이 있으면 `+` 와 fg-brand(짝)", () => {
+    const { income } = amounts(3_200_000, 0);
+
+    expect(income).toContain("+3,200,000");
+    expect(incomeEl().className).toContain("text-fg-brand");
+  });
+
+  it("수입 = 지출이면 합계는 `+0` 이 아니라 `0`", () => {
+    const { net } = amounts(51_999, 51_999);
+
+    expect(net).not.toContain("+");
+    expect(net).not.toContain(MINUS);
+    expect(net).toContain("0");
+  });
+});
+
 describe("부호를 붙이는 자리는 다섯 곳뿐이고 전부 minusOf 를 지난다", () => {
   // 폰 화면은 ExpenseMobile.tsx 로 나뉘었다(I-07 10) — 두 파일을 함께 본다
   const SRC = [

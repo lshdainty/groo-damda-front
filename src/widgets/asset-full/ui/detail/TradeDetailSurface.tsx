@@ -14,7 +14,7 @@ import {
 } from "@/shared/ds/dialog";
 import { List } from "@/shared/ds/list";
 import { useWideSurface } from "@/shared/ds/overlay";
-import { MINUS, money } from "@/shared/lib/groo/format";
+import { money, plusOf } from "@/shared/lib/groo/format";
 import { useTradeLabel } from "./trade-label";
 import {
   FX_CASH_LABEL_KEY,
@@ -98,7 +98,7 @@ export function TradeDetailSurface({
         value={
           sell && trade.realizedPl != null && trade.realizedPl !== 0
             ? mask(
-                `${trade.realizedPl > 0 ? "+" : MINUS}${money(Math.abs(trade.realizedPl))}`,
+                `${plusOf(trade.realizedPl)}${money(Math.abs(trade.realizedPl))}`,
               )
             : null
         }
