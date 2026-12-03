@@ -1,6 +1,6 @@
 import { useSaveFailureText } from "@/shared/lib/save-failure-text";
 import { useState } from "react";
-import { Coins } from "lucide-react";
+import { Coins, Search, SearchX } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { MAX_AMOUNT } from "@/shared/lib/groo/amount";
@@ -9,6 +9,10 @@ import { Callout } from "@/shared/ds/callout";
 import { Field } from "@/shared/ds/field";
 import { Input } from "@/shared/ds/input";
 import { List, ListButtonItem, ListItem, ListTile } from "@/shared/ds/list";
+import { ResultSection } from "@/shared/ds/result-section";
+import { ScrollFog } from "@/shared/ds/scroll-fog";
+import { matchesSearch } from "@/shared/ds/searchable-list";
+import { useDsText } from "@/shared/ds/i18n";
 import { Textarea } from "@/shared/ds/textarea";
 import { Icon } from "@/shared/ui/groo/primitives";
 import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
@@ -201,50 +205,100 @@ export function SmsSub({
   );
 }
 
-/** "모두 보기" — 지금 종류의 프리셋 전부. 고르면 칩과 같은 길(금액이 있으면 2단계, 비었으면 1단계) */
+/**
+ * "모두 보기" — 지금 종류의 프리셋 전부(사용 많은 순). 고르면 칩과 같은 길(금액이 있으면 2단계, 비었으면 1단계).
+ *
+ * 위 밑줄 검색칸이 이름 · 기본 내역(거래처)으로 거른다 — 앱 `PresetPickBody` 와 같은 규칙(`matchesSearch`: NFC · 대소문자 ·
+ * 공백 무시 · 포함). 검색칸은 흐림 밖 위에 붙고 결과만 끝 흐림(overlayBody) 안에서 스크롤한다(searchable-list.md 「끝 흐림은
+ * 결과에만」) — 그래서 본문 끝 흐림은 끄고(AddTxSheet) 이 단계가 본문 높이를 채운다.
+ * 목록은 Searchable List 로 옮기지 않는다 — 프리셋 줄은 오른쪽 금액 열이 있어 기존 줄을 그대로 쓰고 구조만 같게 짠다(↓ ↑ · Enter
+ * 이동은 없다. 줄은 Tab 으로 옮기고 Enter · Space 로 고른다). 열 때 검색칸에 초점을 주지 않는다 — 둘러보는 단계라 키보드가 바로
+ * 올라오지 않게. 결과 없음은 Searchable List 빈 상태(SearchableListEmpty)와 같은 Result Section · 문구다.
+ */
 export function PresetAllSub({ f }: { f: TxForm }) {
   const { t } = useTranslation("expense");
-  const all = f.templates
-    .filter((p) => p.expenseType === f.type)
+  const dsT = useDsText();
+  const [query, setQuery] = useState("");
+  const typed = query.trim();
+  const shown = f.templates
+    .filter(
+      (p) =>
+        p.expenseType === f.type &&
+        matchesSearch(query, p.templateName, p.merchant),
+    )
     .sort((a, b) => b.useCount - a.useCount);
   return (
-    <>
-      <List aria-label={t("addTx.presetAllTitle")}>
-        {all.map((p) => {
-          const cat = f.categories.find((c) => c.rowId === p.categoryRowId);
-          const palette = getPaletteByColor(cat?.color ?? null);
-          return (
-            <ListButtonItem
-              key={p.rowId}
-              title={p.templateName}
-              prefix={
-                p.expenseType === "TRANSFER" ? (
-                  <ListTile>
-                    <ArrowRightLeft aria-hidden className="size-[20px]" />
-                  </ListTile>
-                ) : (
-                  <ListTile
-                    style={{ background: palette.bg, color: palette.color }}
-                  >
-                    <Icon name={cat?.icon ?? "tag"} size={20} />
-                  </ListTile>
-                )
-              }
-              suffix={
-                p.lockAmount === "Y" && p.amount != null ? (
-                  <RowValue>{money(p.amount)}</RowValue>
-                ) : undefined
-              }
-              suffixText
-              onClick={() => {
-                f.setSub(null);
-                f.togglePreset(p);
-              }}
-            />
-          );
-        })}
-      </List>
-    </>
+    <div data-testid="preset-all" className="flex min-h-0 flex-1 flex-col">
+      {/* 검색칸 — 흐림 밖 위에 붙는다. 결과와 사이 8(searchable-list.yaml root.gap) */}
+      <div className="px-global-gutter pb-x2">
+        <Input
+          variant="underline"
+          prefixIcon={<Search />}
+          clearable
+          type="text"
+          autoComplete="off"
+          enterKeyHint="search"
+          placeholder={t("addTx.presetSearch")}
+          aria-label={t("addTx.presetSearch")}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </div>
+      <ScrollFog
+        use="overlayBody"
+        data-testid="preset-all-results"
+        className="min-h-0 flex-1"
+      >
+        {shown.length === 0 ? (
+          <ResultSection
+            kind="empty"
+            size="medium"
+            icon={<SearchX />}
+            title={
+              typed
+                ? dsT("searchableList.emptyFor", { query: typed })
+                : dsT("searchableList.empty")
+            }
+          />
+        ) : (
+          <List aria-label={t("addTx.presetAllTitle")}>
+            {shown.map((p) => {
+              const cat = f.categories.find((c) => c.rowId === p.categoryRowId);
+              const palette = getPaletteByColor(cat?.color ?? null);
+              return (
+                <ListButtonItem
+                  key={p.rowId}
+                  title={p.templateName}
+                  prefix={
+                    p.expenseType === "TRANSFER" ? (
+                      <ListTile>
+                        <ArrowRightLeft aria-hidden className="size-[20px]" />
+                      </ListTile>
+                    ) : (
+                      <ListTile
+                        style={{ background: palette.bg, color: palette.color }}
+                      >
+                        <Icon name={cat?.icon ?? "tag"} size={20} />
+                      </ListTile>
+                    )
+                  }
+                  suffix={
+                    p.lockAmount === "Y" && p.amount != null ? (
+                      <RowValue>{money(p.amount)}</RowValue>
+                    ) : undefined
+                  }
+                  suffixText
+                  onClick={() => {
+                    f.setSub(null);
+                    f.togglePreset(p);
+                  }}
+                />
+              );
+            })}
+          </List>
+        )}
+      </ScrollFog>
+    </div>
   );
 }
 

@@ -22,6 +22,12 @@ import {
   setupFormDom,
   tick,
 } from "@/widgets/calendar/ui/event-form/test-utils";
+import { trackInputModality } from "@/shared/lib/input-modality";
+import {
+  pressKey,
+  pressPointer,
+  ringTargets,
+} from "@/shared/lib/input-modality.test-utils";
 import type { Expense, ExpenseCategory } from "@/entities/expense";
 
 declare global {
@@ -509,6 +515,249 @@ describe("프리셋", () => {
     await press("addTx.next");
     await press("addTx.add");
     expect(sent.touched).toEqual([]);
+  });
+});
+
+describe("프리셋 모두 보기 — 검색칸으로 거른다(앱 PresetPickBody 와 같은 규칙)", () => {
+  const preset = (
+    rowId: number,
+    templateName: string,
+    o: Record<string, unknown> = {},
+  ) => ({
+    rowId,
+    templateName,
+    expenseType: "EXPENSE",
+    categoryRowId: 11,
+    assetRowId: null,
+    toAssetRowId: null,
+    merchant: null,
+    paymentMethod: null,
+    description: null,
+    isFixed: false,
+    useCount: 20 - rowId,
+    lockAmount: "Y",
+    amount: 1000 * rowId,
+    ...o,
+  });
+  // 칩은 8개까지 — 9개 이상이면 "모두 보기" 칩이 붙는다
+  beforeEach(() => {
+    state.presets = [
+      preset(1, "점심", { merchant: "김밥천국" }),
+      preset(2, "Coffee Bean", { merchant: "Starbucks" }),
+      preset(3, "저녁 회식"),
+      preset(4, "택시"),
+      preset(5, "Netflix"),
+      preset(6, "관리비"),
+      preset(7, "편의점"),
+      preset(8, "주유"),
+      preset(9, "Gym"),
+      // 다른 종류 — 지출 단계의 목록에 나오지 않는다
+      preset(10, "월급", { expenseType: "INCOME" }),
+    ];
+  });
+  const openAll = async () => {
+    await open();
+    await press("addTx.showAll");
+  };
+  const step = () =>
+    document.body.querySelector<HTMLElement>('[data-testid="preset-all"]')!;
+  const search = () =>
+    step().querySelector<HTMLInputElement>(
+      'input[aria-label="addTx.presetSearch"]',
+    )!;
+  const results = () =>
+    document.body.querySelector<HTMLElement>(
+      '[data-testid="preset-all-results"]',
+    )!;
+  const names = () =>
+    [...results().querySelectorAll('[data-slot="list-body"]')].map(
+      (b) => b.querySelector('[data-slot="list-title"]')?.textContent ?? "",
+    );
+
+  it("열면 지금 종류의 프리셋 전부가 사용 많은 순이고, 검색칸은 비어 있다", async () => {
+    await openAll();
+    expect(search()).not.toBeNull();
+    expect(search().value).toBe("");
+    expect(names()).toEqual([
+      "점심",
+      "Coffee Bean",
+      "저녁 회식",
+      "택시",
+      "Netflix",
+      "관리비",
+      "편의점",
+      "주유",
+      "Gym",
+    ]);
+  });
+
+  it("한글 이름 — 공백을 무시하고 포함으로 거른다", async () => {
+    await openAll();
+    setValue(search(), "저녁");
+    expect(names()).toEqual(["저녁 회식"]);
+    setValue(search(), "저녁회식");
+    expect(names()).toEqual(["저녁 회식"]);
+  });
+
+  it("영문 이름 — 대소문자를 무시한다", async () => {
+    await openAll();
+    setValue(search(), "COFFEE");
+    expect(names()).toEqual(["Coffee Bean"]);
+    setValue(search(), "net");
+    expect(names()).toEqual(["Netflix"]);
+  });
+
+  it("기본 내역(거래처)으로도 찾는다 — 한글 · 영문 모두", async () => {
+    await openAll();
+    setValue(search(), "김밥");
+    expect(names()).toEqual(["점심"]);
+    setValue(search(), "starbucks");
+    expect(names()).toEqual(["Coffee Bean"]);
+  });
+
+  it("조합형(NFD)으로 들어온 한글도 같은 글로 본다", async () => {
+    await openAll();
+    setValue(search(), "택시".normalize("NFD"));
+    expect(names()).toEqual(["택시"]);
+  });
+
+  it("다른 종류의 프리셋은 검색해도 나오지 않는다", async () => {
+    await openAll();
+    setValue(search(), "월급");
+    expect(names()).toEqual([]);
+  });
+
+  it("결과가 없으면 Searchable List 빈 상태(Result Section · 검색어 제목 · role=status)를 결과 자리에 보인다", async () => {
+    await openAll();
+    setValue(search(), "없는이름");
+    expect(names()).toEqual([]);
+    const empty = results().querySelector('[data-slot="result-section"]');
+    expect(empty).not.toBeNull();
+    expect(empty!.getAttribute("role")).toBe("status");
+    expect(empty!.textContent).toContain(
+      '"없는이름"에 대한 검색 결과가 없어요',
+    );
+    // 검색칸은 그대로 남아 고칠 수 있다
+    expect(search().value).toBe("없는이름");
+    // 지우면 다시 모두
+    setValue(search(), "");
+    expect(names()).toHaveLength(9);
+  });
+
+  it("검색칸은 결과 스크롤(끝 흐림) 밖 위에 있고, 결과만 overlayBody 흐림으로 스크롤한다", async () => {
+    await openAll();
+    const fog = results();
+    expect(fog.getAttribute("data-slot")).toBe("scroll-fog");
+    expect(fog.getAttribute("data-use")).toBe("overlayBody");
+    // 검색칸은 흐림 상자 안에 없고, 흐림 상자보다 앞(위)에 선다
+    expect(fog.contains(search())).toBe(false);
+    expect(
+      search().compareDocumentPosition(fog) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // 목록은 흐림 상자 안
+    expect(fog.querySelector('[data-slot="list"]')).not.toBeNull();
+    // 시트 본문은 끝 흐림을 끈다 — 흐림이 검색칸까지 덮지 않게(흐림은 결과에만)
+    const body = step().closest('[data-slot="bottom-sheet-body"]')!;
+    expect(body.getAttribute("data-scroll-fog")).toBeNull();
+    expect(
+      body.querySelectorAll('[data-scroll-fog], [data-slot="scroll-fog"]'),
+    ).toHaveLength(1);
+  });
+
+  it("1280 이상 대화상자에서도 같다 — 본문 흐림을 끄고 결과만 흐린다", async () => {
+    setupFormDom(true);
+    await act(async () => {
+      root.render(<AddTxSheet mobile={false} onClose={() => {}} />);
+    });
+    await tick();
+    await press("addTx.showAll");
+    const body = step().closest('[data-slot="dialog-body"]')!;
+    expect(body).not.toBeNull();
+    expect(body.getAttribute("data-scroll-fog")).toBeNull();
+    expect(results().contains(search())).toBe(false);
+    expect(results().getAttribute("data-use")).toBe("overlayBody");
+  });
+
+  it("다른 단계의 본문은 그대로 끝 흐림이다", async () => {
+    await open();
+    const body = document.body.querySelector(
+      '[data-slot="bottom-sheet-body"]',
+    )!;
+    expect(body.getAttribute("data-scroll-fog")).toBe("overlayBody");
+  });
+
+  it("열 때 검색칸에 초점을 주지 않고, 검색칸은 단계 머리(←) 다음 Tab 자리다", async () => {
+    await openAll();
+    expect(document.activeElement).not.toBe(search());
+    const dialog = step().closest("[role=dialog]")!;
+    const tabbables = [
+      ...dialog.querySelectorAll<HTMLElement>("button, input, [tabindex]"),
+    ].filter(
+      (el) =>
+        !(el as HTMLButtonElement).disabled &&
+        el.getAttribute("tabindex") !== "-1" &&
+        !el.closest("[hidden],[inert]"),
+    );
+    const at = tabbables.indexOf(search());
+    expect(at).toBeGreaterThan(0);
+    // 검색칸 앞은 머리의 단추들뿐이다(← 뒤로 · 닫기) — 본문의 첫 Tab 자리가 검색칸
+    const before = tabbables.slice(0, at);
+    expect(before.every((el) => !step().contains(el))).toBe(true);
+    expect(
+      before.some((el) => el.getAttribute("data-slot") === "bottom-sheet-back"),
+    ).toBe(true);
+    // 검색칸 다음은 결과 줄
+    expect(results().contains(tabbables[at + 1]!)).toBe(true);
+  });
+
+  it("줄마다 Tab 으로 가는 버튼이고, 키보드 초점이면 줄 링을 그린다", async () => {
+    trackInputModality();
+    await openAll();
+    const rows = [
+      ...results().querySelectorAll<HTMLButtonElement>(
+        '[data-slot="list-body"]',
+      ),
+    ];
+    expect(rows).toHaveLength(9);
+    for (const b of rows) {
+      // 버튼 — Enter · Space 로 누른다(브라우저 기본), Tab 순서에서 빠지지 않는다
+      expect(b.tagName).toBe("BUTTON");
+      expect(b.getAttribute("type")).toBe("button");
+      expect(b.getAttribute("tabindex")).not.toBe("-1");
+      const content = b.closest('[data-slot="list-content"]')!;
+      act(() => b.focus());
+      pressKey();
+      expect(document.activeElement).toBe(b);
+      expect(ringTargets(content)).toEqual([content]);
+      pressPointer();
+      expect(ringTargets(content)).toEqual([]);
+    }
+  });
+
+  it("거른 뒤 고르면 칩과 같은 길 — 채우고 2단계로 간다", async () => {
+    await openAll();
+    setValue(search(), "gym");
+    expect(names()).toEqual(["Gym"]);
+    click(results().querySelector('[data-slot="list-body"]')!);
+    await tick();
+    expect(
+      document.body.querySelector('[data-testid="preset-all"]'),
+    ).toBeNull();
+    expect(dialogText()).toContain("9,000원");
+    await press("addTx.add");
+    expect(sent.create).toMatchObject({ categoryRowId: 11, amount: 9000 });
+  });
+
+  it("금액이 빈 프리셋을 고르면 1단계에 남는다", async () => {
+    state.presets = state.presets.map((p) =>
+      p.rowId === 4 ? { ...p, lockAmount: "N", amount: null } : p,
+    );
+    await openAll();
+    setValue(search(), "택시");
+    click(results().querySelector('[data-slot="list-body"]')!);
+    await tick();
+    expect(dialogText()).toContain("addTx.emptyPresetHint:택시");
+    expect(dialogText()).toContain("addTx.stepMeta");
   });
 });
 
