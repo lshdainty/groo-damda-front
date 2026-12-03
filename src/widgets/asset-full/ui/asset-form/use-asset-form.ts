@@ -16,7 +16,6 @@ import {
   groupOfKind,
   isAccountKind,
   kindOfAsset,
-  kindTakesSign,
   type AssetGroup,
   type AssetKind,
 } from "../../lib/asset-kind";
@@ -154,7 +153,7 @@ function initialOf(item: Asset | null, kindArg: AssetKind | null) {
     isIncludedInTotal: (item?.isIncludedInTotal ?? "Y") as YNType,
     // 새 자산은 가리지 않는다 — 만들자마자 금액이 안 보이면 잘못 만든 줄 안다.
     isAmountHidden: (item?.isAmountHidden ?? "N") as YNType,
-    // 칸에는 절대값만 보인다 — 부호는 칸 앞 부호 단추(`balanceNegative`)가 들거나, 빚 종류면 종류가 정한다(QA #19).
+    // 절대값으로 보여 준다 — 계좌 · 카드는 부호를 종류가 정하므로 칸에 `-` 가 남아 있을 이유가 없다(QA #19).
     //
     // 신용카드는 이 칸이 **이월 금액**(카드를 등록할 때 적은 이전 미결제 사용액)이다(D7).
     // 지금 잔액(이월 + 그 뒤 사용)으로 채우면 이름만 고쳐 저장해도 서버가 그 값을 이월로
@@ -173,15 +172,11 @@ function initialOf(item: Asset | null, kindArg: AssetKind | null) {
           ),
         )
       : "",
-    // 부호 단추(groo-design input.md 「음수를 받는 금액」) — 투자 예수금(미수)과 빚 아닌 계좌(입출금 · 예금 · 적금 · 현금)는
-    // 마이너스가 정상이다. 저장된 음수를 −로 열어 숫자를 고쳐도 부호가 뒤집혀 저장되지 않는다(QA B).
-    // 빚 종류(대출 · 마이너스통장)와 카드는 종류가 부호를 정해 단추가 없다 — 음수 입출금은 마이너스통장으로 열린다(account-sub).
+    // 투자 예수금의 부호(QA B) — 음수(미수)가 정상이라 칸 앞 부호 단추가 든다(groo-design input.md 「음수를 받는 금액」).
+    // 저장된 음수를 −로 열어 숫자를 고쳐도 부호가 뒤집혀 저장되지 않는다. 다른 종류의 부호는 종류가 정한다.
     balanceNegative:
-      !!item &&
-      kindTakesSign(kind) &&
-      ((item.assetType === "INVESTMENT"
-        ? (item.cashBalance ?? item.balance)
-        : item.balance) ?? 0) < 0,
+      item?.assetType === "INVESTMENT" &&
+      (item.cashBalance ?? item.balance ?? 0) < 0,
     // 신용카드의 결제 대기 청구분 칸(2026-09-22) — 기존 카드는 서버가 준 값으로 연다.
     dueStr:
       item?.assetType === "CREDIT_CARD" && item.dueCarryover
@@ -248,7 +243,7 @@ export function useAssetForm({ item, kind: kindArg = null }: UseAssetFormArgs) {
   const unlockedRef = useRef(false);
   /** 금액 칸의 숫자(절댓값) — 부호는 따로 든다. 비우거나 0 이어도 부호는 그대로다(저장할 때 0 은 부호 없이) */
   const [balanceStr, setBalanceStr] = useState<string>(init.balanceStr);
-  /** 금액 칸 앞 부호 단추(−) — 부호를 사용자가 정하는 종류(`kindTakesSign`)에서만 저장에 쓰인다 */
+  /** 투자 예수금 칸 앞 부호 단추(−) — 계좌 · 카드는 종류가 부호를 정해 쓰지 않는다 */
   const [balanceNegative, setBalanceNegative] = useState(init.balanceNegative);
   const [dueStr, setDueStr] = useState<string>(init.dueStr);
   /**
@@ -666,7 +661,6 @@ export function useAssetForm({ item, kind: kindArg = null }: UseAssetFormArgs) {
     setBalanceStr,
     balanceNegative,
     setBalanceNegative,
-    balanceSigned: kindTakesSign(kind),
     balanceChanged,
     dueStr,
     setDueStr,

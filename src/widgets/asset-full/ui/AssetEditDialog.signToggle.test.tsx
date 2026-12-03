@@ -1,14 +1,13 @@
 // 음수를 받는 금액(groo-design input.md 「음수를 받는 금액」) — 자산 폼의 세 칸이 보내는 부호.
 //
-// - 투자 원화 예수금(cashBalance) · 빚 아닌 계좌 잔액(입출금 · 예금 · 적금 · 현금, 외화 계좌 포함) · 외화 예수금 금액(fxCash[].amount)
-//   칸 앞에 부호 단추(+/−)가 선다. 칸에는 절댓값만 보이고 부호는 단추가 든다 — 기록용 앱이라 마이너스가 정상이다.
-// - 저장된 음수를 열면 단추가 − 이고, 숫자를 고쳐도 음수로 저장된다(QA B — 예전엔 계좌 잔액이 편집 한 번에 양수가 됐다).
-// - 0 은 부호 없이 0 으로 보낸다. 대출 · 마이너스 통장 · 카드는 종류가 부호를 정해 단추가 없다(QA #19).
+// - 투자 원화 예수금(cashBalance) · 외화 예수금 금액(fxCash[].amount) 칸 앞에 부호 단추(+/−)가 선다.
+//   칸에는 절댓값만 보이고 부호는 단추가 든다 — 미수 · 마이너스 예수금이 정상이다.
+// - 저장된 음수를 열면 단추가 − 이고, 숫자를 고쳐도 음수로 저장된다(QA B). 0 은 부호 없이 0 으로 보낸다.
+// - 계좌 잔액(입출금 · 예금 · 적금 · 현금 · 대출 · 마이너스 통장)과 카드는 종류가 부호를 정해 단추가 없다(QA #19, 사용자 결정 2026-12-03).
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Asset } from "@/entities/asset";
-import type { AssetKind } from "../lib/asset-kind";
 import {
   click,
   fieldControl,
@@ -84,12 +83,10 @@ const asset = (extra: Partial<Asset>): Asset =>
 
 let container: HTMLDivElement;
 let root: Root;
-let created: Record<string, unknown> | null = null;
 let updated: Record<string, unknown> | null = null;
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   installDomStubs();
-  created = null;
   updated = null;
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -100,16 +97,13 @@ afterEach(() => {
   container.remove();
 });
 
-const draw = (item: Asset | null, kind?: AssetKind) =>
+const draw = (item: Asset) =>
   act(() =>
     root.render(
       <AssetEditDialog
         item={item}
-        kind={kind}
         onClose={() => {}}
-        onCreate={(v) => {
-          created = v as unknown as Record<string, unknown>;
-        }}
+        onCreate={() => {}}
         onUpdate={(v) => {
           updated = v as unknown as Record<string, unknown>;
         }}
@@ -171,65 +165,25 @@ describe("투자 원화 예수금", () => {
   });
 });
 
-describe("계좌 잔액 — 빚 아닌 종류는 사용자가 부호를 정한다", () => {
+describe("계좌 잔액 — 부호는 종류가 정한다(단추 없음)", () => {
   const balance = () => fieldControl("editDialog.balanceLabelAccount")!;
 
   it.each([
+    ["입출금", "BANK_ACCOUNT"],
     ["현금", "CASH"],
     ["적금(예금 · 적금은 SAVINGS)", "SAVINGS"],
   ] as const)(
-    "기존 음수 잔액(%s)을 편집해도 음수로 남는다 — 예전엔 양수로 뒤집혔다",
+    "%s 잔액 칸에는 부호 단추가 없고 양수로 저장한다",
     (_n, assetType) => {
-      draw(asset({ assetType, balance: -30_000 }));
-      expect(balance().value).toBe("30,000");
-      expect(pressed(balance())).toBe("true");
+      draw(asset({ assetType, balance: 30_000 }));
+      expect(signOf(balance())).toBeNull();
       setInput(balance(), "35,000");
       save();
-      expect(updated!.balance).toBe(-35_000);
+      expect(updated!.balance).toBe(35_000);
     },
   );
 
-  it("외화 계좌도 같다 — 칸은 절댓값, 저장은 음수", () => {
-    draw(
-      asset({
-        assetType: "CASH",
-        balance: -120,
-        currency: "USD",
-        exchangeRate: 1380,
-      }),
-    );
-    expect(balance().value).toBe("120");
-    expect(pressed(balance())).toBe("true");
-    save();
-    expect(updated!.balance).toBe(-120);
-  });
-
-  it("입출금 잔액을 −로 바꾸면 음수로 저장한다", () => {
-    draw(asset({ assetType: "BANK_ACCOUNT", balance: 10_000 }));
-    expect(pressed(balance())).toBe("false");
-    click(signOf(balance()));
-    save();
-    expect(updated!.balance).toBe(-10_000);
-  });
-
-  it("새 예금 — 칸에 '-1,234' 를 붙여 넣으면 음수로 만든다", () => {
-    draw(null, "예금");
-    setInput(fieldControl("editDialog.nameLabel")!, "새 예금");
-    setInput(balance(), "-1,234");
-    expect(balance().value).toBe("1,234");
-    expect(pressed(balance())).toBe("true");
-    save("addAction");
-    expect(created!.balance).toBe(-1_234);
-  });
-
-  it("− 인 채 0 이면 부호 없이 0", () => {
-    draw(asset({ assetType: "CASH", balance: -30_000 }));
-    setInput(balance(), "0");
-    save();
-    expect(Object.is(updated!.balance, 0)).toBe(true);
-  });
-
-  it("대출 · 마이너스 통장은 단추가 없다 — 종류가 음수로 정한다(QA #19)", () => {
+  it("대출 · 마이너스 통장도 단추가 없다 — 종류가 음수로 정한다(QA #19)", () => {
     draw(asset({ assetType: "LOAN", balance: -3_000_000 }));
     const loan = fieldControl("editDialog.balanceLabelLoan")!;
     expect(signOf(loan)).toBeNull();

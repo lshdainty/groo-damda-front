@@ -11,17 +11,13 @@ export type AccountSub =
   "입출금" | "마이너스통장" | "적금" | "예금" | "현금" | "대출";
 
 /**
- * 잔액을 **음수(빚)** 로 들고 있는 계좌 종류 — 부호를 종류가 정한다(QA #19).
+ * 잔액을 **음수(빚)** 로 들고 있는 계좌 종류.
  *
- * 사용자는 쓴 금액을 절대값으로 넣고 저장할 때 음수가 된다. 신용카드가 이미
+ * 사용자는 어디서나 절대값을 넣고 부호는 종류가 정한다(QA #19). 신용카드가 이미
  * 그렇게 동작하고 있었고(`AssetEditDialog` 의 `cardBalance`), 대출·마이너스통장을
- * 같은 규칙에 태운다. 그 밖의 계좌(입출금 · 예금 · 적금 · 현금)는 마이너스 잔액도 정상이라
- * (기록용 앱) 칸 앞 부호 단추로 사용자가 부호를 정한다(groo-design input.md 「음수를 받는 금액」).
+ * 같은 규칙에 태운다.
  */
 const DEBT_SUBS = new Set<AccountSub>(["대출", "마이너스통장"]);
-
-/** 종류가 부호를 정하는 계좌(대출 · 마이너스통장) — 금액 칸에 부호 단추를 두지 않는다 */
-export const isDebtSub = (sub: AccountSub): boolean => DEBT_SUBS.has(sub);
 
 export function subToAssetType(sub: AccountSub): AssetType {
   switch (sub) {
@@ -63,16 +59,9 @@ export function assetTypeToSub(t: AssetType, balance = 0): AccountSub {
 }
 
 /**
- * 사용자가 절대값으로 넣은 잔액에 부호를 씌운다 — 빚 종류(대출 · 마이너스통장)는 **종류가 정한 음수**(QA #19),
- * 그 밖은 칸의 부호 단추(`negative`)대로. 0 은 부호 없이 0 이다(-0 을 보내지 않는다).
+ * 사용자가 절대값으로 넣은 잔액에 **종류가 정한 부호**를 씌운다(QA #19).
  * 여러 번 적용해도 같다(멱등) — 화면이 저장값을 다시 읽어 넣어도 뒤집히지 않는다.
  */
-export function signedBalanceOf(
-  sub: AccountSub,
-  amount: number,
-  negative = false,
-): number {
-  const abs = Math.abs(amount);
-  if (abs === 0) return 0;
-  return DEBT_SUBS.has(sub) || negative ? -abs : abs;
+export function signedBalanceOf(sub: AccountSub, amount: number): number {
+  return DEBT_SUBS.has(sub) ? -Math.abs(amount) : Math.abs(amount);
 }

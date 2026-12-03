@@ -227,7 +227,7 @@ export function AssetEditDialog({
       );
       return;
     }
-    // 칸에는 절대값만 들어온다 — 부호는 아래에서 붙인다(빚 종류는 종류가, 그 밖은 칸 앞 부호 단추 balanceNegative 가 정한다).
+    // 칸에는 절대값만 들어온다 — 계좌 잔액은 아래에서 종류가 부호를 붙이고, 투자 예수금은 칸 앞 부호 단추(balanceNegative)가 든다.
     const parsedBalance = parseAmount(balanceStr);
     // 통화·환율은 세 묶음이 똑같이 싣는다. 환율은 외화일 때만 값이 있고,
     // 원화로 되돌리면 `null` 로 나가 서버에 남은 옛 환율을 지운다.
@@ -415,13 +415,9 @@ export function AssetEditDialog({
     // account
     const assetType = subToAssetType(accountSub);
     const resolvedName = name.trim();
-    // 대출·마이너스통장은 빚이라 종류가 음수로 정한다(QA #19). 그 밖(입출금 · 예금 · 적금 · 현금)은 칸 앞 부호 단추대로 —
-    // 마이너스 잔액도 정상이다(기록용 앱). 서버는 isOverdraft 를 안 보내면 보낸 부호를 그대로 둔다(AssetSignPolicy).
-    const accountBalance = signedBalanceOf(
-      accountSub,
-      parsedBalance,
-      balanceNegative,
-    );
+    // 부호는 종류가 정한다 — 대출·마이너스통장은 빚이라 음수로 저장한다(QA #19).
+    // 사용자가 절대값으로 넣은 값을 여기서 뒤집으므로 서버가 옛 버전이어도 값이 맞는다.
+    const accountBalance = signedBalanceOf(accountSub, parsedBalance);
     // 약정 한도는 선택 입력. 신용카드 한도와 같은 컬럼을 쓴다(둘 다 '빌릴 수 있는 최대').
     const overdraftLimit = isOverdraft
       ? parseAmount(creditLimit) || null
