@@ -31,6 +31,17 @@ import {
   formatQty,
   holdingNameOf,
   toKrw,
+  FX_CASH_CURRENCIES,
+  FX_CASH_LABEL_KEY,
+  FX_RATE_DECIMALS,
+  decimalScale,
+  decimalSign,
+  formatFxAmount,
+  fxDecimalsOf,
+  fxRateInputText,
+  normalizeSignedAmount,
+  sanitizeAmountText,
+  type FxCashCurrency,
 } from "@/entities/asset";
 import type {
   Asset,
@@ -40,6 +51,7 @@ import type {
 } from "@/entities/asset";
 import { MINUS, money } from "@/shared/lib/groo/format";
 import {
+  currencyUnit,
   formatAssetAmount,
   isForeignCurrency,
 } from "@/shared/lib/groo/currency";
@@ -54,6 +66,10 @@ import { dsLocale, withCommaBreaks } from "@/shared/ds/i18n";
  *
  * <p>거래대금은 수수료를 뺀 순수 금액이다. 수수료는 매수면 취득원가에 들어가고 매도면
  * 대금에서 빠진다 — 어느 쪽이든 예수금에서 실제로 나간다.
+ *
+ * <p>달러 결제(2-C) — 원화 투자 자산은 결제(매수) · 받을 곳(매도)에 "달러 예수금" 을 고를 수 있다. 고르면 금액 · 수수료 칸이 달러
+ * (센트까지)로 바뀌고 적용 환율 칸이 선다(기본은 그 줄의 환율). 원화 거래대금 · 수수료는 서버가 1회 반올림해 정하고 미리보기로 보인다.
+ * 매수는 달러 예수금 줄이 줄고 매도는 는다 — 원화 예수금은 그대로다. 잔액이 모자라도 막지 않는다(마이너스가 정상).
  */
 export function AssetTradeDialog({
   asset,
@@ -112,6 +128,42 @@ export function AssetTradeDialog({
   const [settlementAssetRowId, setSettlementAssetRowId] = useState<
     number | null
   >(null);
+  // 달러 결제(2-C) — 원화 투자 자산만(서버 AST_038). 고른 통화가 있으면 외화 모드다
+  const fxAllowed = !isForeignCurrency(asset.currency);
+  const [fxCurrency, setFxCurrency] = useState<FxCashCurrency | null>(null);
+  const fxMode = fxAllowed && fxCurrency != null;
+  const fxLine = fxMode
+    ? (asset.fxCash ?? []).find((l) => l.currency === fxCurrency)
+    : undefined;
+  const fxDigits = fxDecimalsOf(fxCurrency);
+  // 금액 · 수수료 · 환율은 칸에 친 글 그대로 — 숫자로 바꾸지 않고 문자열로 보낸다(서버 BigDecimal)
+  const [fxAmount, setFxAmount] = useState("");
+  const [fxFee, setFxFee] = useState("");
+  const [fxRate, setFxRate] = useState("");
+  /** 결제 선택 값 — 원화 예수금 · 달러 예수금(통화) · 결제 계좌(rowId) */
+  const settleValue = fxMode
+    ? `__fx_${fxCurrency}__`
+    : settlementAssetRowId != null
+      ? String(settlementAssetRowId)
+      : "__cash__";
+  const chooseSettle = (v: string) => {
+    const fx = /^__fx_(\w+)__$/.exec(v)?.[1] as FxCashCurrency | undefined;
+    if (fx) {
+      setFxCurrency(fx);
+      // 결제 계좌와 같이 보내면 400(AST_044) — 달러를 고르면 계좌 선택을 걷는다
+      setSettlementAssetRowId(null);
+      // 적용 환율의 기본은 그 줄의 환율 — 이미 적어 둔 값은 덮지 않는다. 줄이 없으면 비워 둔다(직접 입력)
+      if (!fxRate) {
+        const line = (asset.fxCash ?? []).find((l) => l.currency === fx);
+        setFxRate(fxRateInputText(line?.exchangeRate));
+      }
+      return;
+    }
+    setFxCurrency(null);
+    setSettlementAssetRowId(v === "__cash__" ? null : Number(v));
+  };
+  const fxLabel = (code: string) =>
+    t(FX_CASH_LABEL_KEY[code as FxCashCurrency] ?? "fxCash.sectionTitle");
 
   const isSell = type === "SELL";
   // 종목 식별자 — 연동은 토스 종목코드, 미연동은 항목명. 보유 목록은 편집할 때마다
@@ -130,9 +182,43 @@ export function AssetTradeDialog({
 
   const heldQty = qtyNumber(holding.quantity) ?? 0;
 
+  // 외화 칸 검사 — 금액 0 초과 · 수수료 0 이상(비우면 0) · 환율 0 초과, 소수는 통화 자릿수 · 환율 6자리까지
+  const fxAmountNorm = normalizeSignedAmount(fxAmount);
+  const fxAmountOk =
+    decimalSign(fxAmountNorm) === 1 &&
+    (decimalScale(fxAmountNorm) ?? 99) <= fxDigits;
+  const fxFeeNorm = fxFee.trim() ? normalizeSignedAmount(fxFee) : null;
+  const fxFeeOk =
+    !fxFee.trim() ||
+    (fxFeeNorm != null &&
+      decimalSign(fxFeeNorm) !== -1 &&
+      (decimalScale(fxFeeNorm) ?? 99) <= fxDigits);
+  const fxRateNorm = normalizeSignedAmount(fxRate);
+  const fxRateOk =
+    decimalSign(fxRateNorm) === 1 &&
+    (decimalScale(fxRateNorm) ?? 99) <= FX_RATE_DECIMALS;
+  const amountOk = fxMode ? fxAmountOk && fxFeeOk && fxRateOk : amountNum > 0;
+
   // 저장할 때 그대로 보낼 값 — 미리보기도 같은 몸통을 쓴다.
   const payload: AssetTradeFormValues | null = useMemo(() => {
-    if (!(holdingKey.length > 0 && qty > 0 && amountNum > 0)) return null;
+    if (!(holdingKey.length > 0 && qty > 0 && amountOk)) return null;
+    if (fxMode && fxCurrency) {
+      // 외화 결제 — 원화 amount · fee · 결제 계좌는 싣지 않는다(서버가 fxAmount × 환율로 정한다 · 같이 보내면 AST_044)
+      return {
+        assetRowId: asset.rowId,
+        tradeType: type,
+        holdingType: holding.holdingType ?? "STOCK",
+        holdingKey,
+        linked: holding.linked,
+        quantity: sanitizeQty(quantity),
+        tradeDate: `${tradeDate}:00`,
+        description: description.trim() || undefined,
+        settlementCurrency: fxCurrency,
+        fxAmount: fxAmountNorm ?? undefined,
+        fxFee: fxFeeNorm ?? undefined,
+        fxRate: fxRateNorm ?? undefined,
+      };
+    }
     return {
       assetRowId: asset.rowId,
       tradeType: type,
@@ -144,11 +230,18 @@ export function AssetTradeDialog({
       fee: feeNum,
       tradeDate: `${tradeDate}:00`,
       description: description.trim() || undefined,
-      settlementAssetRowId,
+      // 결제 계좌는 매수에만 — 매수에서 골라 두고 매도로 바꿔도 싣지 않는다(외화 받을 곳과 같이 오면 AST_044, 앱과 같은 규칙)
+      ...(type === "BUY" ? { settlementAssetRowId } : {}),
     };
   }, [
     holdingKey,
     qty,
+    amountOk,
+    fxMode,
+    fxCurrency,
+    fxAmountNorm,
+    fxFeeNorm,
+    fxRateNorm,
     amountNum,
     feeNum,
     asset.rowId,
@@ -220,11 +313,17 @@ export function AssetTradeDialog({
     parts.approx == null ? parts.main : `${parts.main}(${parts.approx})`;
 
   // 예수금으로 살 때만 잔액을 본다 — 결제 계좌는 마이너스를 막지 않는다(서버도 같은 규칙).
-  const viaCash = settlementAssetRowId == null;
+  // 매도는 늘 예수금(원화 · 달러)으로 받는다 — 결제 계좌는 매수 전용이다
+  const viaCash = (isSell || settlementAssetRowId == null) && !fxMode;
+  // 달러 예수금 미리보기 — 거래 전 → 거래 후(외화), 서버가 정한 원화 거래대금 · 수수료
+  const fxBefore = preview?.fxBefore ?? null;
+  const fxAfter = preview?.fxAfter ?? null;
+  const amountKrw = preview?.amountKrw ?? null;
+  const feeKrw = preview?.feeKrw ?? null;
   const canSubmit =
     holdingKey.length > 0 &&
     qty > 0 &&
-    amountNum > 0 &&
+    amountOk &&
     (!isSell || qty <= heldQty) &&
     // 예수금이 모자라도 막지 않는다 — 기록용 앱이라 마이너스로 쌓이는 게 정상이다.
     true;
@@ -237,7 +336,13 @@ export function AssetTradeDialog({
         ? t("trade.insufficientQty")
         : undefined;
   const amountError =
-    tried && amountNum <= 0 ? t("trade.amountRequired") : undefined;
+    tried && (fxMode ? !fxAmountOk : amountNum <= 0)
+      ? t("trade.amountRequired")
+      : undefined;
+  const fxFeeError =
+    tried && fxMode && !fxFeeOk ? t("trade.feeInvalid") : undefined;
+  const fxRateError =
+    tried && fxMode && !fxRateOk ? t("form.exchangeRateRequired") : undefined;
   // 결제 계좌 후보를 저장할 때 다시 받다 또 실패했다 — 요청은 보내지 않고 폼 Callout 으로 알린다(submit)
   const [refFailed, setRefFailed] = useState(false);
   const errorRef = useScrollToError<HTMLDivElement>(
@@ -253,7 +358,14 @@ export function AssetTradeDialog({
     createMut.error,
     failCode === "ASSET_012"
       ? t("trade.saveInsufficientQty")
-      : t("trade.saveFailed"),
+      : // 달러 결제 칸(환율 · 금액 자릿수 · 결제 충돌 · 지원 통화 · 원화 투자 아님) — 고쳐 다시 할 수 있다
+        failCode === "AST_038" ||
+          failCode === "AST_039" ||
+          failCode === "AST_040" ||
+          failCode === "AST_041" ||
+          failCode === "AST_044"
+        ? t("trade.saveFxFailed")
+        : t("trade.saveFailed"),
   );
   // 이중 제출 가드 — 같은 프레임의 두 번째 누름은 렌더 전 클로저라 isPending 이 아직 false 다. 누르는 순간 켜고 끝나면(성공 · 실패) 끈다
   const savingRef = useRef(false);
@@ -287,9 +399,16 @@ export function AssetTradeDialog({
     send();
   };
 
-  const critical = viaCash && (cashAfter ?? 0) < 0;
+  const critical = fxMode
+    ? decimalSign(fxAfter) === -1
+    : viaCash && (cashAfter ?? 0) < 0;
   const dirty =
-    quantity !== "" || amount !== "" || fee !== "" || description !== "";
+    quantity !== "" ||
+    amount !== "" ||
+    fee !== "" ||
+    fxAmount !== "" ||
+    fxFee !== "" ||
+    description !== "";
   return (
     <ResponsiveDialog
       open
@@ -356,44 +475,153 @@ export function AssetTradeDialog({
               />
             </Field>
 
-            <Field
-              label={t("trade.amount")}
-              description={t("trade.amountHelp")}
-              invalid={amountError != null}
-              errorMessage={amountError}
-            >
-              <AmountInput value={amount} onValueChange={setAmount} />
-            </Field>
+            {fxMode && fxCurrency ? (
+              <>
+                {/* 달러 결제 — 금액 · 수수료는 달러(센트까지). 원화는 서버가 적용 환율로 정한다 */}
+                <Field
+                  label={t("trade.amountFx", {
+                    unit: currencyUnit(fxCurrency),
+                  })}
+                  description={t("trade.amountHelp")}
+                  invalid={amountError != null}
+                  errorMessage={amountError}
+                >
+                  <Input
+                    inputMode="decimal"
+                    autoComplete="off"
+                    value={fxAmount}
+                    placeholder="0"
+                    suffix={currencyUnit(fxCurrency)}
+                    onChange={(e) =>
+                      setFxAmount(sanitizeAmountText(e.target.value, fxDigits))
+                    }
+                  />
+                </Field>
+                <Field
+                  label={t("trade.feeFx", { unit: currencyUnit(fxCurrency) })}
+                  indicator={t("editDialog.optional")}
+                  invalid={fxFeeError != null}
+                  errorMessage={fxFeeError}
+                >
+                  <Input
+                    inputMode="decimal"
+                    autoComplete="off"
+                    value={fxFee}
+                    placeholder="0"
+                    suffix={currencyUnit(fxCurrency)}
+                    onChange={(e) =>
+                      setFxFee(sanitizeAmountText(e.target.value, fxDigits))
+                    }
+                  />
+                </Field>
+                <Field
+                  label={t("form.exchangeRate")}
+                  description={
+                    fxLine
+                      ? t("trade.fxRateHelp", { code: fxCurrency })
+                      : t("trade.fxRateHelpNoLine", { code: fxCurrency })
+                  }
+                  invalid={fxRateError != null}
+                  errorMessage={fxRateError}
+                >
+                  <Input
+                    inputMode="decimal"
+                    autoComplete="off"
+                    value={fxRate}
+                    placeholder={t("form.exchangeRatePlaceholder", {
+                      code: fxCurrency,
+                    })}
+                    onChange={(e) =>
+                      setFxRate(
+                        sanitizeAmountText(e.target.value, FX_RATE_DECIMALS),
+                      )
+                    }
+                  />
+                </Field>
+              </>
+            ) : (
+              <>
+                <Field
+                  label={t("trade.amount")}
+                  description={t("trade.amountHelp")}
+                  invalid={amountError != null}
+                  errorMessage={amountError}
+                >
+                  <AmountInput value={amount} onValueChange={setAmount} />
+                </Field>
 
-            <Field label={t("trade.fee")} indicator={t("editDialog.optional")}>
-              <AmountInput value={fee} onValueChange={setFee} />
-            </Field>
+                <Field
+                  label={t("trade.fee")}
+                  indicator={t("editDialog.optional")}
+                >
+                  <AmountInput value={fee} onValueChange={setFee} />
+                </Field>
+              </>
+            )}
+
+            {/* 매도 대금을 받을 곳 — 원화 투자 자산만 원화 예수금 · 달러 예수금 중에서 고른다(그 밖은 늘 예수금).
+              통장으로 자동 이체되지는 않는다 — 사용자가 이체로 관리한다. */}
+            {isSell && fxAllowed && (
+              <Field
+                label={t("trade.receiveTo")}
+                description={
+                  fxMode
+                    ? t("trade.receiveFxHelp", {
+                        name: fxLabel(fxCurrency ?? "USD"),
+                      })
+                    : t("trade.receiveKrwHelp")
+                }
+              >
+                <Select
+                  value={fxMode ? settleValue : "__cash__"}
+                  onValueChange={chooseSettle}
+                >
+                  <SelectGroup>
+                    <SelectItem
+                      value="__cash__"
+                      label={t("trade.receiveKrw")}
+                    />
+                    {FX_CASH_CURRENCIES.map((c) => (
+                      <SelectItem
+                        key={c}
+                        value={`__fx_${c}__`}
+                        label={fxLabel(c)}
+                      />
+                    ))}
+                  </SelectGroup>
+                </Select>
+              </Field>
+            )}
 
             {/* 결제 계좌는 매수에만. 매도 대금은 예수금에 남기고 사용자가 이체로 관리한다 — 팔았다고 통장으로 자동 이체되지는 않는다. */}
             {!isSell && (
               <Field
                 label={t("trade.settlement")}
                 description={
-                  viaCash
-                    ? t("trade.settlementCashHelp")
-                    : t("trade.settlementAccountHelp")
+                  fxMode
+                    ? t("trade.settlementFxHelp", {
+                        name: fxLabel(fxCurrency ?? "USD"),
+                      })
+                    : viaCash
+                      ? t("trade.settlementCashHelp")
+                      : t("trade.settlementAccountHelp")
                 }
               >
-                <Select
-                  value={
-                    settlementAssetRowId != null
-                      ? String(settlementAssetRowId)
-                      : "__cash__"
-                  }
-                  onValueChange={(v) =>
-                    setSettlementAssetRowId(v === "__cash__" ? null : Number(v))
-                  }
-                >
+                <Select value={settleValue} onValueChange={chooseSettle}>
                   <SelectGroup>
                     <SelectItem
                       value="__cash__"
                       label={t("trade.settlementCash")}
                     />
+                    {/* 달러 예수금 — 원화 투자 자산에서만(같은 계좌의 외화 예수금 줄) */}
+                    {fxAllowed &&
+                      FX_CASH_CURRENCIES.map((c) => (
+                        <SelectItem
+                          key={c}
+                          value={`__fx_${c}__`}
+                          label={fxLabel(c)}
+                        />
+                      ))}
                   </SelectGroup>
                   <SelectGroup>
                     {settlementOptions.map((a) => (
@@ -475,34 +703,78 @@ export function AssetTradeDialog({
                 aria-label={t("trade.preview")}
                 className="-mx-global-gutter"
               >
-                <ListItem
-                  title={
-                    viaCash ? t("trade.cashAfter") : t("trade.settlementDelta")
-                  }
-                  suffix={
-                    <span
-                      className={`text-end font-bold tabular-nums ${critical ? "text-fg-critical" : "text-fg-neutral"}`}
-                    >
-                      {/* 서버가 아직 답하기 전에는 자리만 잡아 둔다 — 틀린 값을 잠깐 보여 주느니 낫다. */}
-                      {cashAfter == null || cashDelta == null
-                        ? "—"
-                        : viaCash
-                          ? moneyNode(
-                              moneyParts(cashAfter, cashCurrency, asset),
-                            )
-                          : // 결제 계좌에서 나가는 금액 = 충당액(결제 계좌 통화, I-13 L6). 예수금이 넉넉하면 0
-                            moneyNode(
-                              moneyParts(
-                                -fundingAmount,
-                                fundingCurrency,
-                                settlementAsset ?? {
-                                  currency: fundingCurrency,
-                                },
-                              ),
-                            )}
-                    </span>
-                  }
-                />
+                {fxMode && fxCurrency ? (
+                  <>
+                    {/* 달러 예수금 — 거래 전 → 거래 후(원화 예수금은 그대로다) */}
+                    <ListItem
+                      title={t("trade.fxAfter", { name: fxLabel(fxCurrency) })}
+                      suffix={
+                        <span
+                          className={`text-end font-bold tabular-nums ${critical ? "text-fg-critical" : "text-fg-neutral"}`}
+                        >
+                          {fxBefore == null || fxAfter == null
+                            ? "—"
+                            : withCommaBreaks(
+                                `${formatFxAmount(fxBefore, fxCurrency)} → ${formatFxAmount(fxAfter, fxCurrency)}`,
+                              )}
+                        </span>
+                      }
+                    />
+                    {/* 원화 환산 — 서버가 적용 환율로 1회 반올림한 거래대금(+ 수수료) */}
+                    <ListItem
+                      title={t("trade.krwConverted")}
+                      suffix={
+                        <span className="text-end font-bold tabular-nums text-fg-neutral">
+                          {amountKrw == null ? (
+                            "—"
+                          ) : (
+                            <span className="flex flex-col items-end">
+                              <span>{withCommaBreaks(money(amountKrw))}</span>
+                              {feeKrw != null && feeKrw > 0 && (
+                                <span className="text-t3 font-medium text-fg-neutral-subtle">
+                                  {t("trade.feeKrwInline", {
+                                    amount: money(feeKrw),
+                                  })}
+                                </span>
+                              )}
+                            </span>
+                          )}
+                        </span>
+                      }
+                    />
+                  </>
+                ) : (
+                  <ListItem
+                    title={
+                      viaCash
+                        ? t("trade.cashAfter")
+                        : t("trade.settlementDelta")
+                    }
+                    suffix={
+                      <span
+                        className={`text-end font-bold tabular-nums ${critical ? "text-fg-critical" : "text-fg-neutral"}`}
+                      >
+                        {/* 서버가 아직 답하기 전에는 자리만 잡아 둔다 — 틀린 값을 잠깐 보여 주느니 낫다. */}
+                        {cashAfter == null || cashDelta == null
+                          ? "—"
+                          : viaCash
+                            ? moneyNode(
+                                moneyParts(cashAfter, cashCurrency, asset),
+                              )
+                            : // 결제 계좌에서 나가는 금액 = 충당액(결제 계좌 통화, I-13 L6). 예수금이 넉넉하면 0
+                              moneyNode(
+                                moneyParts(
+                                  -fundingAmount,
+                                  fundingCurrency,
+                                  settlementAsset ?? {
+                                    currency: fundingCurrency,
+                                  },
+                                ),
+                              )}
+                      </span>
+                    }
+                  />
+                )}
                 {realizedPreview != null && (
                   <ListItem
                     title={t("trade.realizedPreview")}
@@ -530,9 +802,17 @@ export function AssetTradeDialog({
                 })}
               </p>
             )}
+            {/* 달러 예수금 줄이 아직 없다 — 저장하면 새로 생긴다(마이너스로 시작할 수도 있다) */}
+            {fxMode && fxCurrency && preview?.fxLineCreated === true && (
+              <p className="m-0 text-t3 text-fg-neutral-subtle">
+                {t("trade.fxLineCreated", { name: fxLabel(fxCurrency) })}
+              </p>
+            )}
             {!isSell && critical && (
               <p className="m-0 text-t3 text-fg-critical">
-                {t("trade.insufficientCash")}
+                {fxMode && fxCurrency
+                  ? t("trade.insufficientFx", { name: fxLabel(fxCurrency) })
+                  : t("trade.insufficientCash")}
               </p>
             )}
           </div>

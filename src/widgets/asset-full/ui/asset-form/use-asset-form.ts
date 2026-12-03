@@ -25,11 +25,25 @@ import {
   CATEGORY_HOLDING_TYPE,
 } from "@/shared/lib/groo/bank-colors";
 import type { CardCatalogSummary, CardType } from "@/entities/card";
-import { type Asset, type HoldingType, qtyNumber } from "@/entities/asset";
+import {
+  type Asset,
+  type FxCashCurrency,
+  type HoldingType,
+  FX_CASH_CURRENCIES,
+  FX_RATE_DECIMALS,
+  decimalScale,
+  decimalSign,
+  fxAmountInputText,
+  fxDecimalsOf,
+  fxRateInputText,
+  fxToKrw,
+  qtyNumber,
+} from "@/entities/asset";
 import type { YNType } from "@/shared/types";
 import { useLivePrices } from "@/features/stock/model/useLivePrices";
 import { useMyFeatures } from "@/features/subscription/model/useSubscription";
 import {
+  type EditFxCash,
   type EditHolding,
   nextHoldingKey,
   ASSET_NAME_MAX,
@@ -56,6 +70,7 @@ function valuesKey(v: {
   exchangeRate: string;
   brandPick: string | null;
   holdings: EditHolding[];
+  fxCash: EditFxCash[];
   selectedCard: CardCatalogSummary | null;
   creditLimit: string;
   paymentDay: string;
@@ -73,6 +88,7 @@ function valuesKey(v: {
     v.exchangeRate,
     v.brandPick,
     v.holdings.map(({ key: _key, ...rest }) => rest),
+    v.fxCash.map(({ key: _key, ...rest }) => rest),
     v.selectedCard?.rowId ?? null,
     v.creditLimit,
     v.paymentDay,
@@ -117,6 +133,14 @@ function initialOf(item: Asset | null, kindArg: AssetKind | null) {
     }
     return [];
   })();
+  // 외화 예수금 줄(2-C) — 칸에 그대로 채울 글로 연다(서버가 8 · 6자리로 준 값을 통화 자릿수 · 끝 0 뗀 환율로)
+  const fxCash: EditFxCash[] = (item?.fxCash ?? []).map((l) => ({
+    key: nextHoldingKey(),
+    rowId: l.rowId,
+    currency: l.currency,
+    amount: fxAmountInputText(l.amount, l.currency),
+    exchangeRate: fxRateInputText(l.exchangeRate),
+  }));
   return {
     kind,
     brandPick: item?.institution ?? null,
@@ -151,6 +175,7 @@ function initialOf(item: Asset | null, kindArg: AssetKind | null) {
         : "",
     exchangeRate: item?.exchangeRate != null ? trimRate(item.exchangeRate) : "",
     holdings,
+    fxCash,
     selectedCard: cardSummaryOf(item, group),
     creditLimit: item?.creditLimit != null ? String(item.creditLimit) : "",
     paymentDay: item?.paymentDay != null ? String(item.paymentDay) : "",
@@ -294,6 +319,34 @@ export function useAssetForm({ item, kind: kindArg = null }: UseAssetFormArgs) {
   const holdingsTotalUnknown = holdings.some(
     (h) => h.linked && holdingValueOf(h) == null,
   );
+
+  // 외화 예수금(2-C) — 원화 투자 자산만 둔다(서버 AST_038). 통화당 한 줄이라 아직 없는 통화만 추가 단추가 선다.
+  const [fxCash, setFxCash] = useState<EditFxCash[]>(init.fxCash);
+  const fxCashAllowed = editingGroup === "invest" && !isForeign;
+  const fxAddable: FxCashCurrency[] = fxCashAllowed
+    ? FX_CASH_CURRENCIES.filter((c) => !fxCash.some((l) => l.currency === c))
+    : [];
+  const addFxCash = (currency: FxCashCurrency) =>
+    setFxCash((prev) => [
+      ...prev,
+      { key: nextHoldingKey(), currency, amount: "", exchangeRate: "" },
+    ]);
+  /** 줄마다 칸 오류 — 금액은 유효한 수 · 통화 자릿수까지(AST_041), 환율은 0 초과 · 6자리까지(AST_040) */
+  const fxLineIssues = (l: EditFxCash) => {
+    const amountScale = decimalScale(l.amount);
+    const rateScale = decimalScale(l.exchangeRate);
+    return {
+      amount: amountScale == null || amountScale > fxDecimalsOf(l.currency),
+      exchangeRate:
+        decimalSign(l.exchangeRate) !== 1 ||
+        rateScale == null ||
+        rateScale > FX_RATE_DECIMALS,
+    };
+  };
+  /** 한 줄의 원화 평가 미리보기("약 …원") — 서버와 같은 HALF_UP 1회. 칸이 덜 찼으면 null */
+  const fxCashKrwOf = (l: EditFxCash): number | null =>
+    fxToKrw(l.amount, l.exchangeRate);
+  const fxCashKrwTotal = fxCash.reduce((s, l) => s + (fxCashKrwOf(l) ?? 0), 0);
 
   // 카드
   const cardType: CardType = kind === "체크카드" ? "CHECK" : "CREDIT";
@@ -492,6 +545,15 @@ export function useAssetForm({ item, kind: kindArg = null }: UseAssetFormArgs) {
       (dueShown && parseAmount(dueStr) > MAX_BALANCE) ||
       (editingGroup === "invest" &&
         holdings.some((h) => !h.linked && (h.holdingValue ?? 0) > MAX_BALANCE)),
+    // 외화 예수금 줄의 금액 · 환율 — 칸마다 오류가 선다
+    fxCash:
+      editingGroup === "invest" &&
+      fxCash.some((l) => {
+        const e = fxLineIssues(l);
+        return e.amount || e.exchangeRate;
+      }),
+    // 외화 계좌로 바꿨는데 외화 예수금 줄이 남았다 — 서버가 AST_038 로 막으므로 먼저 말한다(줄을 몰래 지우지 않는다)
+    fxCashForeign: editingGroup === "invest" && isForeign && fxCash.length > 0,
   };
   const canSubmit =
     !nameErr &&
@@ -499,7 +561,9 @@ export function useAssetForm({ item, kind: kindArg = null }: UseAssetFormArgs) {
     !issues.card &&
     !issues.paymentDay &&
     !issues.exchangeRate &&
-    !issues.amountTooLarge;
+    !issues.amountTooLarge &&
+    !issues.fxCash &&
+    !issues.fxCashForeign;
 
   // 바뀐 값 — 닫기 · 뒤로 가기 전에 "작성한 내용이 사라져요" 를 묻는다. 종류는 따로 본다(1단계가 고른 종류만으로는 쓴 글이 아니다).
   // 찾기 글(query · stockQ · cardKeyword)은 쓴 값이 아니라 빼고, 보유 줄의 react key 도 뺀다.
@@ -515,6 +579,7 @@ export function useAssetForm({ item, kind: kindArg = null }: UseAssetFormArgs) {
       exchangeRate,
       brandPick,
       holdings,
+      fxCash,
       selectedCard,
       creditLimit,
       paymentDay,
@@ -538,6 +603,7 @@ export function useAssetForm({ item, kind: kindArg = null }: UseAssetFormArgs) {
     setCurrency(null);
     setExchangeRate(init.exchangeRate);
     setHoldings(init.holdings);
+    setFxCash(init.fxCash);
     setSelectedCard(init.selectedCard);
     setCreditLimit(init.creditLimit);
     setPaymentDay(init.paymentDay);
@@ -599,6 +665,14 @@ export function useAssetForm({ item, kind: kindArg = null }: UseAssetFormArgs) {
     holdingValueOf,
     holdingsTotal,
     holdingsTotalUnknown,
+    fxCash,
+    setFxCash,
+    fxCashAllowed,
+    fxAddable,
+    addFxCash,
+    fxLineIssues,
+    fxCashKrwOf,
+    fxCashKrwTotal,
     // 연동 보유의 시세 · 환율을 못 받았다 — 평가액 미리보기가 비어 보이는 대신 그 자리 실패 + [다시 시도](판단 (5))
     holdingPricesFailed: priceActive && live.failed,
     holdingPricesRetrying: live.retrying,

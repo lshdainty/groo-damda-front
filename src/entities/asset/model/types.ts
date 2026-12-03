@@ -59,6 +59,36 @@ export interface AssetHolding {
   sortOrder?: number;
 }
 
+/**
+ * 외화 예수금 한 줄(2-C) — 원화 증권(투자) 계좌의 달러 등. 보유 목록(`holdings`)과 별개다(서버가 `fxCash` 키로 따로 주고받는다).
+ *
+ * 금액 · 환율은 **문자열로 다룬다**. 응답은 JSON 숫자(금액 소수 8자리 꼴 `1234.56000000`, 환율 6자리 꼴 `1385.500000`)라
+ * 풀면 number 가 되지만, 표시 · 환산은 `formatFxAmount` · `fxToKrw`(문자열 · BigInt)를 거친다. 원화 평가는 서버의 `krwValue` 다.
+ */
+export interface FxCashLine {
+  rowId?: number;
+  /** ISO 4217 — 지금은 "USD" 만(`FX_CASH_CURRENCIES`) */
+  currency: string;
+  /** 외화 금액(통화 단위) — 음수 허용(마이너스가 정상) */
+  amount: string | number;
+  /** 통화 1단위당 원화 */
+  exchangeRate: string | number;
+  /** 원화 평가 = round(amount × exchangeRate) HALF_UP 1회 — 응답 전용 */
+  krwValue?: number;
+  sortOrder?: number;
+}
+
+/** 저장 요청의 외화 예수금 한 줄 — 정밀도를 지키려 금액 · 환율을 **문자열**로 보낸다(서버가 BigDecimal 로 읽는다). */
+export interface FxCashLineInput {
+  rowId?: number;
+  currency: string;
+  /** 음수 허용, 소수는 통화 자릿수까지(USD 2 — 넘으면 AST_041) */
+  amount: string;
+  /** 0 초과, 소수 6자리까지(AST_040) */
+  exchangeRate: string;
+  sortOrder?: number;
+}
+
 /** 매수·매도 거래 유형. OPENING 은 앱을 쓰기 전부터 갖고 있던 보유라 돈이 오가지 않는다. */
 export type TradeType = "OPENING" | "BUY" | "SELL";
 
@@ -87,6 +117,14 @@ export interface AssetTrade {
   description?: string | null;
   /** 결제 계좌 — 지정하면 증권계좌 예수금 대신 이 계좌에서 오간다. */
   settlementAssetRowId?: number | null;
+  /** 외화 예수금 결제 통화(2-C, "USD") — 원화 결제면 null. 이때 amount · fee 는 서버가 환율로 정한 원화다. */
+  settlementCurrency?: string | null;
+  /** 외화 체결 금액(수수료 제외) — JSON 숫자. 원화 결제면 null */
+  fxAmount?: string | number | null;
+  /** 외화 수수료 — 원화 결제면 null */
+  fxFee?: string | number | null;
+  /** 적용 환율(통화 1단위당 원화) — 원화 결제면 null */
+  fxRate?: string | number | null;
 }
 
 /**
@@ -110,6 +148,20 @@ export interface AssetTradePreview {
   cashCurrency?: string | null;
   /** fundingAmount 의 통화(결제 계좌 통화). 결제 계좌가 없거나 옛 서버면 없다 */
   fundingCurrency?: string | null;
+  /** 외화 결제 통화(2-C) — 원화 결제면 null(아래 외화 칸도 전부 null). 외화 결제면 cashDelta = 0 */
+  fxCurrency?: string | null;
+  /** 거래 전 외화 예수금 줄 금액(줄이 없으면 0) — JSON 숫자 */
+  fxBefore?: string | number | null;
+  /** 외화 예수금 증감 — 매수 −(금액 + 수수료) · 매도 +(금액 − 수수료) */
+  fxDelta?: string | number | null;
+  /** 거래 후 외화 예수금 줄 금액 */
+  fxAfter?: string | number | null;
+  /** 서버가 정할 원화 거래대금(수수료 제외). 환율을 모르거나 폼이 덜 찼으면 null */
+  amountKrw?: number | null;
+  /** 서버가 정할 원화 수수료. 환율을 모르면 null */
+  feeKrw?: number | null;
+  /** 저장하면 외화 예수금 줄이 새로 생긴다 */
+  fxLineCreated?: boolean | null;
 }
 
 export interface AssetTradeFormValues {
@@ -119,11 +171,20 @@ export interface AssetTradeFormValues {
   holdingKey: string;
   linked: boolean;
   quantity: string;
-  amount: number;
+  /** 원화 거래대금 — 외화 결제(`settlementCurrency`)면 싣지 않는다(서버가 fxAmount × 환율로 정한다) */
+  amount?: number;
   fee?: number;
   tradeDate: string;
   description?: string;
   settlementAssetRowId?: number | null;
+  /** 외화 예수금 결제 통화(2-C, "USD"). `settlementAssetRowId` 와 같이 보내면 400(AST_044) */
+  settlementCurrency?: string;
+  /** 외화 체결 금액 — 수수료 제외 · 0 초과 · 소수 2자리. 정밀도를 지키려 문자열로 */
+  fxAmount?: string;
+  /** 외화 수수료 — 0 이상, 생략 시 0 */
+  fxFee?: string;
+  /** 적용 환율 — 생략 시 달러 예수금 줄의 환율(줄이 없으면 필수) */
+  fxRate?: string;
 }
 
 export interface Asset {
@@ -171,6 +232,13 @@ export interface Asset {
   tossQuantity?: number | null;
   /** 투자 보유 항목들 (INVESTMENT 전용, 구버전 응답이면 없음) */
   holdings?: AssetHolding[];
+  /** 외화 예수금 줄(2-C, 원화 투자 전용). 없으면 빈 배열 · 옛 서버면 없다. `holdings` 에는 나오지 않는다 */
+  fxCash?: FxCashLine[];
+  /**
+   * 외화 예수금 원화 평가 합 — `holdingBalance` **안에 든** 외화 몫(원). 없으면 0 · 옛 서버면 없다.
+   * 보유(주식 · 금 · 코인) 평가만은 `holdingBalance − fxCashBalance` 다.
+   */
+  fxCashBalance?: number;
   /** 이번 달(1일~말일) 사용 합계 — CHECK_CARD 전용, 서버 계산(예정 제외·환불 상계).
       연결계좌 즉시 차감으로 잔액이 늘 0 이라, 행·상세는 잔액 대신 이 값을 보여준다 */
   monthlyUsedAmount?: number | null;
@@ -258,6 +326,11 @@ export interface AssetFormValues {
   dueCarryoverAmount?: number;
   /** 투자 보유 항목 전체 교체 (INVESTMENT 전용, 미전달 시 유지) */
   holdings?: AssetHolding[];
+  /**
+   * 외화 예수금 줄 전체 맞춤(2-C) — 키 없음 · null = 그대로, `[]` = 전부 삭제. 원화 투자 자산 전용(아니면 AST_038).
+   * 편집 화면이 이 칸의 주인이라 투자 저장은 늘 싣는다.
+   */
+  fxCash?: FxCashLineInput[];
 }
 
 export interface AssetUpdateFormValues {
@@ -310,6 +383,11 @@ export interface AssetUpdateFormValues {
   dueCarryoverAmount?: number;
   /** 투자 보유 항목 전체 교체 (INVESTMENT 전용, 미전달 시 유지) */
   holdings?: AssetHolding[];
+  /**
+   * 외화 예수금 줄 전체 맞춤(2-C) — 키 없음 · null = 그대로, `[]` = 전부 삭제. 원화 투자 자산 전용(아니면 AST_038).
+   * 편집 화면이 이 칸의 주인이라 투자 저장은 늘 싣는다.
+   */
+  fxCash?: FxCashLineInput[];
 }
 
 /**

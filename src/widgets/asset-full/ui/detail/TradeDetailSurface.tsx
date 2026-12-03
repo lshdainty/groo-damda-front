@@ -16,7 +16,14 @@ import { List } from "@/shared/ds/list";
 import { useWideSurface } from "@/shared/ds/overlay";
 import { MINUS, money } from "@/shared/lib/groo/format";
 import { useTradeLabel } from "./trade-label";
-import { qtyNumber, type AssetTrade } from "@/entities/asset";
+import {
+  FX_CASH_LABEL_KEY,
+  formatFxAmount,
+  formatFxRate,
+  qtyNumber,
+  type AssetTrade,
+  type FxCashCurrency,
+} from "@/entities/asset";
 import { KvRow } from "./KvRow";
 
 /**
@@ -41,6 +48,10 @@ export function TradeDetailSurface({
   const qty = qtyNumber(trade.quantity) ?? 0;
   const unit = qty > 0 ? Math.round(trade.amount / qty) : null;
   const sell = trade.tradeType === "SELL";
+  // 달러 결제(2-C) — 결제 · 달러 금액 · 적용 환율을 더 보인다. 원화 거래대금 · 수수료는 서버가 그 환율로 정한 값이다
+  const fx = trade.settlementCurrency ?? null;
+  const fxText = (v: AssetTrade["fxAmount"], krw: number) =>
+    `${formatFxAmount(v, fx ?? "USD")} · ${money(krw)}`;
   const body = (
     <List aria-label={t("trade.detailTitle")}>
       <KvRow
@@ -53,11 +64,34 @@ export function TradeDetailSurface({
         label={t("trade.unitPrice")}
         value={unit != null ? mask(money(unit)) : null}
       />
-      <KvRow label={t("trade.amountLabel")} value={mask(money(trade.amount))} />
+      {fx && (
+        <KvRow
+          label={t("trade.settledWith")}
+          value={t(
+            FX_CASH_LABEL_KEY[fx as FxCashCurrency] ?? "fxCash.sectionTitle",
+          )}
+        />
+      )}
+      <KvRow
+        label={t("trade.amountLabel")}
+        value={mask(
+          fx ? fxText(trade.fxAmount, trade.amount) : money(trade.amount),
+        )}
+      />
       <KvRow
         label={t("trade.feeLabel")}
-        value={trade.fee > 0 ? mask(money(trade.fee)) : null}
+        value={
+          trade.fee > 0
+            ? mask(fx ? fxText(trade.fxFee, trade.fee) : money(trade.fee))
+            : null
+        }
       />
+      {fx && trade.fxRate != null && (
+        <KvRow
+          label={t("form.exchangeRate")}
+          value={formatFxRate(trade.fxRate)}
+        />
+      )}
       <KvRow
         label={t("trade.realizedPreview")}
         value={

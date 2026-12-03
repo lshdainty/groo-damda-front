@@ -6,16 +6,22 @@ import { Input } from "@/shared/ds/input";
 import { ListHeader } from "@/shared/ds/list";
 import { Field } from "@/shared/ds/field";
 import { AmountInput } from "@/shared/ui/groo/amount-input";
-import { KRW, wonPrefix } from "@/shared/lib/groo/format";
+import { KRW, money, wonPrefix } from "@/shared/lib/groo/format";
 import { MAX_BALANCE } from "@/shared/lib/groo/amount";
+import { currencyUnit } from "@/shared/lib/groo/currency";
 import {
+  FX_CASH_LABEL_KEY,
+  FX_RATE_DECIMALS,
   HOLDING_UNIT_KEY,
   HOLDING_TYPES,
+  fxDecimalsOf,
   holdingNameOf,
+  sanitizeAmountText,
   sanitizeQty,
   qtyNumber,
+  type FxCashCurrency,
 } from "@/entities/asset";
-import { type EditHolding, nextHoldingKey } from "./form-lib";
+import { type EditFxCash, type EditHolding, nextHoldingKey } from "./form-lib";
 import { StockAddButton } from "./StockAddButton";
 import type { AssetForm } from "./use-asset-form";
 
@@ -23,6 +29,10 @@ import type { AssetForm } from "./use-asset-form";
  * 투자의 "보유 종목" 칸(I-17 16) — 머리(칸 이름 + 오른쪽 요약), 종목 추가 줄, 유형 묶음(주식 · 금 · 코인)별 보유 줄.
  * 보유 줄은 이름(연동 = 글 + "연동" Badge · 직접 = Input) · 수량 · 평가액(연동 = 읽기 전용 · 직접 = 금액 칸) · 매수원가 · 지우기.
  * 저장 본문의 보유 목록 계약(전체 교체 · sortOrder · 연동 · 직접 키)은 껍데기 handleSubmit 이 그대로 쥔다.
+ *
+ * 외화 예수금(2-C)도 이 칸 안에 금 · 코인과 같은 꼴로 선다 — 추가 단추는 금 · 코인 옆, 묶음 머리 "외화 예수금" 아래 통화마다 한 줄
+ * (이름 + 지우기 · 금액 · 환율, 금액 칸 아래 "약 …원"). 원화 투자 자산에서만 단추가 서고, 저장은 `fxCash` 키로 따로 간다.
+ * 머리 요약의 합계는 보유 평가 + 외화 예수금 원화 평가다(서버 holdingBalance 와 같은 범위).
  */
 export function HoldingsEditor({ f }: { f: AssetForm }) {
   const {
@@ -40,6 +50,15 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
     holdingPricesFailed,
     holdingPricesRetrying,
     retryHoldingPrices,
+    fxCash,
+    setFxCash,
+    fxAddable,
+    addFxCash,
+    fxLineIssues,
+    fxCashKrwOf,
+    fxCashKrwTotal,
+    issues,
+    showErrors,
   } = f;
   // 보유 평가 · 매수원가는 외화 계좌에서도 원화다(I-13 길 A) — 칸은 "원" 그대로, 외화 계좌에만 칸 아래 안내
   const krwHint = isForeign ? t("holdings.krwInputHint") : undefined;
@@ -47,6 +66,10 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
     setHoldings((prev) =>
       prev.map((x) => (x.key === key ? { ...x, ...p } : x)),
     );
+  const patchFx = (key: string, p: Partial<EditFxCash>) =>
+    setFxCash((prev) => prev.map((x) => (x.key === key ? { ...x, ...p } : x)));
+  const fxLabel = (code: string) =>
+    t(FX_CASH_LABEL_KEY[code as FxCashCurrency] ?? "fxCash.sectionTitle");
   return (
     <Field
       label={t("holdings.sectionTitle")}
@@ -57,7 +80,8 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
               t("holdings.editSummaryUnknown", { count: holdings.length })
             : t("holdings.editSummary", {
                 count: holdings.length,
-                total: KRW(holdingsTotal),
+                // 외화 예수금 원화 평가도 같은 칸 안이라 합계에 든다(서버 holdingBalance 범위)
+                total: KRW(holdingsTotal + fxCashKrwTotal),
               })}
         </span>
       }
@@ -68,6 +92,9 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
             : t("holdings.editEmptyHelpManual")
           : undefined
       }
+      // 외화 계좌로 바꿨는데 외화 예수금 줄이 남았다 — 서버가 막는다(AST_038). 줄은 지우지 않고 바로 말한다
+      invalid={issues.fxCashForeign}
+      errorMessage={t("fxCash.foreignAsset")}
     >
       <div
         className="flex flex-col gap-x2"
@@ -109,6 +136,19 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
               {type === "GOLD"
                 ? t("holdings.addGold")
                 : t("holdings.addCrypto")}
+            </Button>
+          ))}
+          {/* 외화 예수금 — 원화 투자 자산이고 그 통화 줄이 아직 없을 때만(통화당 한 줄) */}
+          {fxAddable.map((code) => (
+            <Button
+              key={code}
+              type="button"
+              variant="neutralOutline"
+              size="small"
+              onClick={() => addFxCash(code)}
+            >
+              <Plus aria-hidden />
+              {t("holdings.addFxCash", { name: fxLabel(code) })}
             </Button>
           ))}
         </div>
@@ -273,6 +313,102 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
               );
             })}
           </div>
+        )}
+        {fxCash.length > 0 && (
+          <section aria-label={t("fxCash.sectionTitle")}>
+            <div className="-mx-x6">
+              <ListHeader as="h3">{t("fxCash.sectionTitle")}</ListHeader>
+            </div>
+            {fxCash.map((l) => {
+              const err = fxLineIssues(l);
+              const krw = fxCashKrwOf(l);
+              const name = fxLabel(l.currency);
+              return (
+                <div
+                  key={l.key}
+                  data-slot="fx-cash-row"
+                  className="flex flex-col gap-x3 py-x3"
+                >
+                  <div className="flex items-center gap-x2">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-sans text-t5 font-medium text-fg-neutral">
+                        <span className="min-w-0 break-keep">{name}</span>
+                      </div>
+                      <div className="num font-sans text-t3 text-fg-neutral-subtle">
+                        {l.currency}
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      ghostColor="neutralSubtle"
+                      layout="iconOnly"
+                      size="small"
+                      aria-label={t("holdings.removeOf", { name })}
+                      onClick={() =>
+                        setFxCash((prev) => prev.filter((x) => x.key !== l.key))
+                      }
+                    >
+                      <Trash2 />
+                    </Button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-x-x4 gap-y-x3">
+                    {/* 금액 — 통화 단위(USD 센트까지). 마이너스도 정상이다(잔액 부족으로 막지 않는다) */}
+                    <Field
+                      label={t("fxCash.amount")}
+                      description={
+                        krw != null
+                          ? t("fx.approxKrw", { amount: money(krw) })
+                          : undefined
+                      }
+                      invalid={showErrors && err.amount}
+                      errorMessage={t("fxCash.amountRequired")}
+                    >
+                      <Input
+                        inputMode="decimal"
+                        autoComplete="off"
+                        value={l.amount}
+                        placeholder="0"
+                        suffix={currencyUnit(l.currency)}
+                        onChange={(e) =>
+                          patchFx(l.key, {
+                            amount: sanitizeAmountText(
+                              e.target.value,
+                              fxDecimalsOf(l.currency),
+                              true,
+                            ),
+                          })
+                        }
+                      />
+                    </Field>
+                    {/* 환율 — 통화 1단위당 원화. 기본은 수동 입력, 구독자는 서버가 16시에 갱신한다 */}
+                    <Field
+                      label={t("form.exchangeRate")}
+                      invalid={showErrors && err.exchangeRate}
+                      errorMessage={t("form.exchangeRateRequired")}
+                    >
+                      <Input
+                        inputMode="decimal"
+                        autoComplete="off"
+                        value={l.exchangeRate}
+                        placeholder={t("form.exchangeRatePlaceholder", {
+                          code: l.currency,
+                        })}
+                        onChange={(e) =>
+                          patchFx(l.key, {
+                            exchangeRate: sanitizeAmountText(
+                              e.target.value,
+                              FX_RATE_DECIMALS,
+                            ),
+                          })
+                        }
+                      />
+                    </Field>
+                  </div>
+                </div>
+              );
+            })}
+          </section>
         )}
       </div>
     </Field>

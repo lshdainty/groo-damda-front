@@ -13,14 +13,23 @@ import { CheckRows } from "./CheckRows";
 import { focusNameField } from "./focus";
 
 /**
- * 저장 실패 Callout 의 고정 글 — 서버 원문은 내지 않는다(28-5). 고쳐 다시 할 수 있는 두 코드만 가려 다른 고정 글:
- * AST_037 카드는 원화만 · AST_036 외화 자산 환율 필수(I-13). 그 밖은 "자산을 저장하지 못했어요."
+ * 저장 실패 Callout 의 고정 글 — 서버 원문은 내지 않는다(28-5). 고쳐 다시 할 수 있는 코드만 가려 다른 고정 글:
+ * AST_037 카드는 원화만 · AST_036 외화 자산 환율 필수(I-13) · AST_038~042 외화 예수금 칸(2-C). 그 밖은 "자산을 저장하지 못했어요."
  */
 function saveFailedText(t: AssetForm["t"], err: unknown): string {
   const code = (err as { response?: { data?: { code?: unknown } } } | null)
     ?.response?.data?.code;
   if (code === "AST_037") return t("editDialog.saveCardForeign");
   if (code === "AST_036") return t("editDialog.saveRateRequired");
+  // 외화 예수금(2-C) — 원화 투자 아님 · 지원 안 하는 통화 · 환율 · 금액 자릿수 · 통화 중복. 칸을 고치면 다시 할 수 있다
+  if (
+    code === "AST_038" ||
+    code === "AST_039" ||
+    code === "AST_040" ||
+    code === "AST_041" ||
+    code === "AST_042"
+  )
+    return t("editDialog.saveFxCash");
   return t("editDialog.saveFailed");
 }
 

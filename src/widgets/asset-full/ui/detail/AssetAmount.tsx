@@ -7,7 +7,12 @@ import { KRW, MINUS, formatChangeRate } from "@/shared/lib/groo/format";
 import { won } from "@/shared/lib/groo/money-text";
 import { BigAmount } from "@/shared/ui/groo/band-parts";
 import { withCommaBreaks } from "@/shared/ds/i18n";
-import type { Asset } from "@/entities/asset";
+import {
+  FX_CASH_LABEL_KEY,
+  formatFxAmount,
+  type Asset,
+  type FxCashCurrency,
+} from "@/entities/asset";
 import {
   formatAssetAmount,
   isForeignCurrency,
@@ -18,7 +23,8 @@ import type { AssetDetailModel } from "./use-asset-detail";
 
 /**
  * 금액 블록(신용카드 밖, I-17 45) — 라벨 R10(t3 · 500 · subtle) + 금액 R13(t9 · 700 · 고정폭 · 원까지 · 빼기 U+2212).
- * 투자는 아래에 List 키-값 줄 둘(예수금 · 평가금액 — 예수금이 0 이 아닐 때만)과 등락 Delta 를 더한다.
+ * 투자는 아래에 List 키-값 줄(예수금 · 외화 예수금 · 평가금액 — 예수금이나 외화 예수금이 있을 때만)과 등락 Delta 를 더한다.
+ * 외화 예수금의 원화 평가는 서버 holdingBalance 안에 들어 있어(2-C) 평가금액 줄은 그 몫을 뺀 종목 평가다 — 세 줄을 더하면 큰 금액이다.
  * 이 자산만 가렸으면 금액을 전부 가린다(화면 묶음 가림 `asset.detail` 과 합집합).
  * 큰 금액은 늘 원화 합계다(I-13 길 A). 외화 자산의 예수금 · 잔액은 자산 통화("$100.00")로 쓰고 아래에 작게 "약 130,000원".
  */
@@ -36,6 +42,10 @@ export function AssetAmount({
   const foreignText = (n: number) =>
     (n < 0 ? MINUS : "") +
     formatAssetAmount(Math.abs(n), asset.currency, dsLocale());
+  // 외화 예수금 줄 — 한 통화면 그 통화 금액 + 약 원화, 여럿이면(아직 USD 하나뿐) 원화 합계만
+  const fxLines = asset.fxCash ?? [];
+  const fxOnly = fxLines.length === 1 ? fxLines[0] : null;
+  const showFx = isInv && fxLines.length > 0;
   const label = isCheckLinked
     ? t("assetDetail.valueCheckCard")
     : isCard
@@ -72,7 +82,7 @@ export function AssetAmount({
       )}
       {isInv && (
         <div className="-mx-global-gutter mt-x1">
-          {model.investCash !== 0 && (
+          {(model.investCash !== 0 || showFx) && (
             <List aria-label={label}>
               <KvRow
                 label={t("holdings.cashBalance")}
@@ -99,9 +109,44 @@ export function AssetAmount({
                   )
                 }
               />
+              {showFx && (
+                <KvRow
+                  label={
+                    fxOnly
+                      ? t(
+                          FX_CASH_LABEL_KEY[
+                            fxOnly.currency as FxCashCurrency
+                          ] ?? "fxCash.sectionTitle",
+                        )
+                      : t("fxCash.sectionTitle")
+                  }
+                  value={
+                    fxOnly ? (
+                      <>
+                        <span className="block">
+                          {withCommaBreaks(
+                            m(formatFxAmount(fxOnly.amount, fxOnly.currency)),
+                          )}
+                        </span>
+                        <span className="block text-t3 text-fg-neutral-subtle">
+                          {withCommaBreaks(
+                            m(
+                              t("fx.approxKrw", {
+                                amount: won(model.investFx),
+                              }),
+                            ),
+                          )}
+                        </span>
+                      </>
+                    ) : (
+                      withCommaBreaks(m(won(model.investFx)))
+                    )
+                  }
+                />
+              )}
               <KvRow
                 label={t("holdings.holdingBalance")}
-                value={withCommaBreaks(m(won(model.investHolding)))}
+                value={withCommaBreaks(m(won(model.investStock)))}
               />
             </List>
           )}

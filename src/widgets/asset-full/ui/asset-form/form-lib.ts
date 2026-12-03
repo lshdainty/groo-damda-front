@@ -46,6 +46,20 @@ export type EditHolding = {
   nameEn?: string;
 };
 
+/**
+ * 외화 예수금 편집 줄(2-C) — 금액 · 환율은 칸에 친 글 그대로 든다(숫자로 바꾸지 않는다). 저장할 때 `normalizeSignedAmount` 로 다듬는다.
+ * 보유 줄(EditHolding)과 따로 둔다 — 서버도 `fxCash` 키로 따로 받고, `holdings` 안에 넣으면 400(AST_043)이다.
+ */
+export type EditFxCash = {
+  key: string;
+  rowId?: number;
+  currency: string;
+  /** 외화 금액 — 음수 허용, 통화 자릿수까지 */
+  amount: string;
+  /** 통화 1단위당 원화 */
+  exchangeRate: string;
+};
+
 let editHoldingSeq = 0;
 export const nextHoldingKey = () => `eh-${++editHoldingSeq}`;
 

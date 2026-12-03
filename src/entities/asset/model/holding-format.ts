@@ -89,3 +89,186 @@ export function formatQty(
   const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   return `${neg ? "−" : ""}${grouped}${frac ? `.${frac}` : ""}`;
 }
+
+/*
+ * 외화 예수금(2-C) · 달러 결제 — 금액은 숫자가 아니라 **문자열로** 다룬다.
+ *
+ * 서버는 BigDecimal 을 JSON 숫자로 준다(금액 소수 8자리 꼴 `1234.56000000`, 환율 6자리 꼴 `1385.500000`).
+ * JSON 을 푼 뒤엔 number 지만 곧바로 글로 돌려 다듬고, 원화 환산은 BigInt 로 센다 — `1234.56 × 1385.5` 를
+ * double 로 곱하면 끝자리가 흔들려 서버의 HALF_UP 1회 반올림과 1원씩 어긋난다.
+ */
+
+/** 이번에 여는 외화 예수금 통화(사용자 결정 2026-12-03 — USD 하나). 늘릴 때는 이 목록만 고친다(서버 FxCashRules.SUPPORTED 짝). */
+export const FX_CASH_CURRENCIES = ["USD"] as const;
+export type FxCashCurrency = (typeof FX_CASH_CURRENCIES)[number];
+
+/** 외화 예수금 줄 이름 i18n 키 — 통화마다 하나("달러 예수금"). */
+export const FX_CASH_LABEL_KEY: Record<FxCashCurrency, string> = {
+  USD: "fxCash.lineUSD",
+};
+
+/** 환율 소수 자릿수 상한(서버 decimal(18,6)) */
+export const FX_RATE_DECIMALS = 6;
+
+/** 통화 기본 소수 자릿수 — 원 · 엔 · 동 0, 그 밖 2(서버 `Currency.getDefaultFractionDigits` · `formatOriginalAmount` 와 같은 규칙). */
+export function fxDecimalsOf(code: string | null | undefined): number {
+  return code === "KRW" || code === "JPY" || code === "VND" ? 0 : 2;
+}
+
+/**
+ * 소수 입력 정리 — 숫자 · 소수점 하나(+ `signed` 면 맨 앞 `-`)만 남기고 소수는 `maxDecimals` 자리에서 자른다.
+ * 쓰는 중 상태('-' · '12.' · '.5')는 그대로 둔다 — 서버로 보낼 때 {@link normalizeSignedAmount} 가 다듬는다.
+ */
+export function sanitizeAmountText(
+  raw: string,
+  maxDecimals: number,
+  signed = false,
+): string {
+  const trimmed = raw.trim();
+  const neg = signed && /^[-−]/.test(trimmed);
+  const cleaned = trimmed.replace(/[^\d.]/g, "");
+  const [head = "", ...rest] = cleaned.split(".");
+  const body =
+    rest.length > 0 && maxDecimals > 0
+      ? `${head}.${rest.join("").slice(0, maxDecimals)}`
+      : head;
+  return `${neg ? "-" : ""}${body}`;
+}
+
+/** 금액류 값을 글로 — 서버가 숫자로 준 값도 받는다. 지수 표기(1e-7)는 십진 글로 편다. */
+function decimalText(q?: string | number | null): string {
+  if (q == null) return "";
+  if (typeof q === "number") {
+    if (!Number.isFinite(q)) return "";
+    const s = String(q);
+    return /e/i.test(s) ? q.toFixed(20).replace(/\.?0+$/, "") : s;
+  }
+  return q.replace(/,/g, "").replace(/^−/, "-").trim();
+}
+
+/**
+ * 부호 있는 금액 → 서버 전송용 정규 문자열(자릿수 무손실). 유효한 십진수가 아니면 null.
+ *
+ * {@link normalizeQty} 는 수량용이라 음수를 버린다 — 외화 예수금은 마이너스가 정상이라(기록용 앱) 부호를 지킨다.
+ * 쓰는 중 상태('12.' · '.5' · '-.5')를 정리하고, 끝 0(서버가 8자리로 준 `1234.56000000`)과 앞 0 을 뗀다. `-0` 은 `0`.
+ */
+export function normalizeSignedAmount(
+  q?: string | number | null,
+): string | null {
+  let s = decimalText(q);
+  if (!s) return null;
+  const neg = s.startsWith("-");
+  if (neg) s = s.slice(1);
+  if (s.endsWith(".")) s = s.slice(0, -1);
+  if (s.startsWith(".")) s = `0${s}`;
+  if (!/^\d+(\.\d+)?$/.test(s)) return null;
+  const [intRaw = "0", fracRaw = ""] = s.split(".");
+  const int = intRaw.replace(/^0+(?=\d)/, "");
+  const frac = fracRaw.replace(/0+$/, "");
+  const body = frac ? `${int}.${frac}` : int;
+  return neg && body !== "0" ? `-${body}` : body;
+}
+
+/** 정규 문자열의 소수 자릿수 — `1234.5` → 1. 유효하지 않으면 null. */
+export function decimalScale(q?: string | number | null): number | null {
+  const s = normalizeSignedAmount(q);
+  if (s == null) return null;
+  const dot = s.indexOf(".");
+  return dot < 0 ? 0 : s.length - dot - 1;
+}
+
+/** 부호 — 음수 -1 · 0 은 0 · 양수 1. 유효하지 않으면 null(숫자로 바꾸지 않는다). */
+export function decimalSign(q?: string | number | null): -1 | 0 | 1 | null {
+  const s = normalizeSignedAmount(q);
+  if (s == null) return null;
+  if (s === "0") return 0;
+  return s.startsWith("-") ? -1 : 1;
+}
+
+/** 십진 글 → (정수 BigInt, 소수 자릿수). 유효하지 않으면 null. */
+function toScaled(q?: string | number | null): [bigint, number] | null {
+  const s = normalizeSignedAmount(q);
+  if (s == null) return null;
+  const [int = "0", frac = ""] = s.replace("-", "").split(".");
+  const v = BigInt(`${int}${frac}`);
+  return [s.startsWith("-") ? -v : v, frac.length];
+}
+
+/** BigInt 나눗셈을 HALF_UP(0.5 는 0 에서 먼 쪽 — 서버 RoundingMode.HALF_UP) 으로 */
+function divHalfUp(n: bigint, d: bigint): bigint {
+  const neg = n < 0n;
+  const a = neg ? -n : n;
+  const q = (a + d / 2n) / d;
+  return neg ? -q : q;
+}
+
+/**
+ * 외화 금액 × 환율 → 원화(정수, HALF_UP 1회) — 서버 `FxCashRules.toKrw` 와 같은 식. 하나라도 유효하지 않으면 null.
+ * 화면 미리보기("약 …원")용이다. 저장되는 원화는 서버가 정한다.
+ */
+export function fxToKrw(
+  amount?: string | number | null,
+  rate?: string | number | null,
+): number | null {
+  const a = toScaled(amount);
+  const r = toScaled(rate);
+  if (!a || !r) return null;
+  const scale = 10n ** BigInt(a[1] + r[1]);
+  return Number(divHalfUp(a[0] * r[0], scale));
+}
+
+const groupInt = (int: string) => int.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+
+/**
+ * 외화 금액 표시 — `$1,234.56` · `−$10.50`. 소수는 통화 자릿수에 맞춰 **늘 보인다**(`formatOriginalAmount` 와 같은 규칙,
+ * 2026-10-25 사용자 결정). 숫자로 바꾸지 않고 글을 그대로 다듬는다 — 서버가 8자리로 준 금액도 자릿수가 흔들리지 않는다.
+ * 통화 자릿수보다 긴 값은 HALF_UP 으로 맞춘다. `sign: "always"` 면 양수에 `+`(증감 표시).
+ */
+export function formatFxAmount(
+  amount: string | number | null | undefined,
+  code: string,
+  opts?: { sign?: "auto" | "always"; symbol?: string },
+): string {
+  const scaled = toScaled(amount) ?? ([0n, 0] as [bigint, number]);
+  const digits = fxDecimalsOf(code);
+  // 통화 자릿수로 맞춘다(넘치면 HALF_UP, 모자라면 0 을 채운다)
+  const [v, scale] = scaled;
+  const fixed =
+    scale > digits
+      ? divHalfUp(v, 10n ** BigInt(scale - digits))
+      : v * 10n ** BigInt(digits - scale);
+  const neg = fixed < 0n;
+  const abs = (neg ? -fixed : fixed).toString().padStart(digits + 1, "0");
+  const int = abs.slice(0, abs.length - digits) || "0";
+  const frac = digits > 0 ? abs.slice(abs.length - digits) : "";
+  const sym = opts?.symbol ?? (code === "USD" ? "$" : `${code} `);
+  const sign = neg ? "−" : opts?.sign === "always" && fixed > 0n ? "+" : "";
+  return `${sign}${sym}${groupInt(int)}${frac ? `.${frac}` : ""}`;
+}
+
+/** 환율 표시 — 끝 0 을 떼고 정수부에 쉼표(`1385.500000` → `1,385.5`). */
+export function formatFxRate(rate?: string | number | null): string {
+  const s = normalizeSignedAmount(rate);
+  if (s == null) return "—";
+  const [int = "0", frac = ""] = s.split(".");
+  return `${groupInt(int)}${frac ? `.${frac}` : ""}`;
+}
+
+/**
+ * 입력 칸에 채울 외화 금액 — 쉼표 없이 통화 자릿수만큼(`1234.56000000` → `1234.56`, `50` → `50.00`).
+ * 칸이 쉼표를 받지 않으므로 표시용 {@link formatFxAmount} 와 따로 둔다.
+ */
+export function fxAmountInputText(
+  amount: string | number | null | undefined,
+  code: string,
+): string {
+  if (normalizeSignedAmount(amount) == null) return "";
+  return formatFxAmount(amount, code, { symbol: "" })
+    .replace(/,/g, "")
+    .replace("−", "-");
+}
+
+/** 입력 칸에 채울 환율 — 끝 0 을 뗀 글(`1385.500000` → `1385.5`). */
+export function fxRateInputText(rate?: string | number | null): string {
+  return normalizeSignedAmount(rate) ?? "";
+}
