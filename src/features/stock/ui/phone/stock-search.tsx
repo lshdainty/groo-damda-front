@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { pickHoldingName } from "@/entities/asset";
 import { cn } from "@/shared/lib/cn";
 import { Search } from "lucide-react";
 import { BottomSheet, BottomSheetContent } from "@/shared/ds/bottom-sheet";
@@ -145,7 +146,7 @@ export function StockSearchEntry({
 }
 
 function SearchBody({ onPick }: { onPick: (item: StockMasterItem) => void }) {
-  const { t } = useTranslation("stocks");
+  const { t, i18n } = useTranslation("stocks");
   const [typed, setTyped] = useState("");
   const [keyword, setKeyword] = useState("");
   const q = useStockSearch(keyword.trim(), 20);
@@ -199,7 +200,7 @@ function SearchBody({ onPick }: { onPick: (item: StockMasterItem) => void }) {
                 <SearchableListItem
                   key={`${s.marketCode}:${s.symbol}`}
                   value={`${s.marketCode}:${s.symbol}`}
-                  title={s.nameKr}
+                  title={pickHoldingName(s, i18n.language).name}
                   detail={`${s.symbol} · ${t(`market.${s.marketCode}`, { defaultValue: s.marketCode })} · ${t(`securityType.${s.securityType}`, { defaultValue: s.securityType })}`}
                 />
               ))}

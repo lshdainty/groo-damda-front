@@ -18,13 +18,20 @@ function sources(dir: string): string[] {
   });
 }
 
-/** 종목 이름을 그리는 자리 — 투자 상세 줄 · 목록 줄 · 매매 · 거래 기록 · 편집 폼 */
+/**
+ * 종목 이름을 그리는 자리 — 투자 상세 줄 · 목록 줄 · 매매 · 거래 기록 · 편집 폼 · 종목 추가 검색,
+ * 증권 화면의 종목 검색 · 관심 종목 · 종목 상세 머리
+ */
 const NAME_SITES = [
   "widgets/asset-full/ui/detail/HoldingsSection.tsx",
   "widgets/asset-full/ui/detail/trade-label.ts",
   "widgets/asset-full/ui/AssetRow.tsx",
   "widgets/asset-full/ui/AssetTradeDialog.tsx",
   "widgets/asset-full/ui/asset-form/HoldingsEditor.tsx",
+  "widgets/asset-full/ui/asset-form/StockAddButton.tsx",
+  "features/stock/ui/phone/stock-search.tsx",
+  "features/stock/ui/phone/watch-groups.tsx",
+  "pages/stocks/ui/detail/StockDetailView.tsx",
 ];
 
 describe("종목 이름 고르기 — 한 길", () => {
@@ -41,5 +48,8 @@ describe("종목 이름 고르기 — 한 길", () => {
     expect(code).toMatch(/\b(holdingNameOf|pickHoldingName)\(/);
     // 마스터 이름을 직접 집어 쓰지 않는다 — 언어를 건너뛴다
     expect(code).not.toMatch(/\??\.nameKr\s*\?\?/);
+    // 줄 제목 · 이름 자리에 한글 이름을 그대로 꽂지 않는다
+    expect(code).not.toMatch(/\b(title|name)=\{[\w?.]*\.nameKr\}/);
+    expect(code).not.toMatch(/\bholdingName:\s*[\w?.]*\.nameKr\b/);
   });
 });

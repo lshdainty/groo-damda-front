@@ -38,6 +38,10 @@ const st = vi.hoisted(() => ({
   bookPending: false,
   tradesPending: false,
   investors: [] as unknown[],
+  /** 화면 언어 — 머리 이름 고르기(ko: 한글 먼저 · en: 영문 먼저) */
+  lang: "ko",
+  /** 마스터 영문 이름 — 국내 종목은 없을 수 있다 */
+  masterNameEn: "Forest Road Electronics" as string | null,
 }));
 
 vi.mock("react-i18next", () => ({
@@ -51,6 +55,7 @@ vi.mock("react-i18next", () => ({
       if (k in names) return names[k]!;
       return o && "defaultValue" in o ? String(o.defaultValue) : k;
     },
+    i18n: { language: st.lang },
   }),
   initReactI18next: { type: "3rdParty", init: () => {} },
 }));
@@ -69,6 +74,7 @@ vi.mock("@/features/stock/model/useStockMaster", () => ({
       ? undefined
       : {
           nameKr: "숲길전자",
+          nameEn: st.masterNameEn,
           marketCode: "KOSPI",
           securityType: "STOCK",
           // 마스터가 늘 KRW 를 돌려주면 "통화를 어디서도 모른다" 를 만들 수 없다 — 코드는 마스터 통화도 쓴다(T1)
@@ -242,6 +248,8 @@ beforeEach(() => {
   st.bookPending = false;
   st.tradesPending = false;
   st.investors = [];
+  st.lang = "ko";
+  st.masterNameEn = "Forest Road Electronics";
   qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -263,6 +271,25 @@ const render = () =>
   );
 const section = (name: string) =>
   container.querySelector(`[data-section=${name}]`)!;
+
+describe("머리 이름은 화면 언어를 따른다 — 코드는 보조 줄", () => {
+  const headName = () => container.querySelector("#stock-name")!.textContent;
+  it("ko: 마스터 한글 이름", () => {
+    render();
+    expect(headName()).toBe("숲길전자");
+  });
+  it("en: 마스터 영문 이름", () => {
+    st.lang = "en";
+    render();
+    expect(headName()).toBe("Forest Road Electronics");
+  });
+  it("en 인데 영문 이름이 없으면(국내 종목) 한글 이름", () => {
+    st.lang = "en";
+    st.masterNameEn = null;
+    render();
+    expect(headName()).toBe("숲길전자");
+  });
+});
 
 describe("기본 정보 — 조회가 실패하면 '정상' 으로 보이지 않는다(H2)", () => {
   it("받았으면 거래상태 '정상'", () => {

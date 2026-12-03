@@ -57,6 +57,34 @@ describe("종목 이름 고르기 — 화면 언어를 따른다", () => {
     expect(pickHoldingName({ holdingName: "금 현물" }, "ko").code).toBeNull();
   });
 
+  it("종목 마스터 한 건(검색 결과 · 관심 종목) — 국내는 영문 이름이 없을 수 있다", () => {
+    const kr = {
+      symbol: "005930",
+      nameKr: "숲빛전자",
+      nameEn: null,
+      marketCode: "KOSPI",
+    };
+    const us = {
+      symbol: "AAPL",
+      nameKr: "애플",
+      nameEn: "Apple Inc.",
+      marketCode: "NAS",
+    };
+    expect(pickHoldingName(kr, "ko")).toEqual({
+      name: "숲빛전자",
+      code: "005930",
+    });
+    expect(pickHoldingName(kr, "en")).toEqual({
+      name: "숲빛전자",
+      code: "005930",
+    });
+    expect(pickHoldingName(us, "ko")).toEqual({ name: "애플", code: "AAPL" });
+    expect(pickHoldingName(us, "en")).toEqual({
+      name: "Apple Inc.",
+      code: "AAPL",
+    });
+  });
+
   it("보유 한 줄 — 연동만 심볼을 코드로 본다", () => {
     expect(
       holdingNameOf(

@@ -22,6 +22,8 @@ const mocks = vi.hoisted(() => ({
   failed: false,
   snack: [] as Array<{ message: string; action?: { onClick: () => void } }>,
   del: vi.fn(),
+  /** 화면 언어 — 종목 이름 고르기(ko: 한글 먼저 · en: 영문 먼저) */
+  lang: "ko",
 }));
 vi.mock("@/shared/ds/snackbar", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/shared/ds/snackbar")>()),
@@ -36,6 +38,7 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (k: string, o?: Record<string, unknown>) =>
       o?.name != null ? `${k}|${o.name}|${o.count ?? ""}` : k,
+    i18n: { language: mocks.lang },
   }),
   initReactI18next: { type: "3rdParty", init: () => {} },
 }));
@@ -113,6 +116,7 @@ beforeEach(() => {
   mocks.opts = [];
   mocks.failed = false;
   mocks.snack = [];
+  mocks.lang = "ko";
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -470,6 +474,101 @@ describe("그룹 폼", () => {
         (b) => b.textContent === "cancel",
       ),
     ).toBe(false);
+  });
+});
+
+describe("종목 이름은 화면 언어를 따른다 — 찾기 결과 · 관심 종목 줄", () => {
+  const apple = {
+    rowId: 3,
+    stockMasterRowId: 3,
+    countryCode: "US",
+    marketCode: "NAS",
+    symbol: "AAPL",
+    nameKr: "애플",
+    nameEn: "Apple Inc.",
+    securityType: "STOCK" as const,
+    currency: "USD",
+  };
+  const kr = {
+    ...apple,
+    rowId: 4,
+    countryCode: "KR",
+    marketCode: "KOSPI",
+    symbol: "005930",
+    nameKr: "삼성전자",
+    nameEn: null,
+    currency: "KRW",
+  };
+  const searchTitles = async () => {
+    mocks.results = [apple, kr];
+    render(<StockSearchEntry onPick={() => {}} />);
+    await act(async () => {
+      container
+        .querySelector<HTMLButtonElement>("[data-slot=stock-search-entry]")!
+        .click();
+    });
+    const input = document.querySelector<HTMLInputElement>(
+      'input[role="combobox"]',
+    )!;
+    const set = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )!.set!;
+    await act(async () => {
+      set.call(input, "a");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 350));
+    });
+    return [...document.querySelectorAll('[role="option"]')].map(
+      (o) => o.textContent,
+    );
+  };
+  it("찾기 결과 ko: 한글 이름, 코드는 보조 줄", async () => {
+    const [a, k] = await searchTitles();
+    expect(a).toContain("애플");
+    expect(a).not.toContain("Apple Inc.");
+    expect(a).toContain("AAPL");
+    expect(k).toContain("삼성전자");
+  });
+  it("찾기 결과 en: 영문 이름 · 영문 이름이 없으면 한글 이름", async () => {
+    mocks.lang = "en";
+    const [a, k] = await searchTitles();
+    expect(a).toContain("Apple Inc.");
+    expect(a).not.toContain("애플");
+    expect(a).toContain("AAPL");
+    expect(k).toContain("삼성전자");
+  });
+  const watchNames = () => {
+    render(
+      <WatchGroups
+        onRetry={() => {}}
+        priceOf={() => ({ price: null, changePct: null })}
+        track={() => () => {}}
+        onOpen={() => {}}
+        onAddGroup={() => {}}
+        onRenameGroup={() => {}}
+        onDeleteGroup={() => {}}
+        groups={[
+          { rowId: 1, groupName: "관심", sortOrder: 1, items: [apple, kr] },
+        ]}
+      />,
+    );
+    return [...container.querySelectorAll("li")].map((li) => li.textContent);
+  };
+  it("관심 종목 줄 ko: 한글 이름", () => {
+    const [a, k] = watchNames();
+    expect(a).toContain("애플");
+    expect(a).not.toContain("Apple Inc.");
+    expect(k).toContain("삼성전자");
+  });
+  it("관심 종목 줄 en: 영문 이름 · 없으면 한글 이름", () => {
+    mocks.lang = "en";
+    const [a, k] = watchNames();
+    expect(a).toContain("Apple Inc.");
+    expect(a).not.toContain("애플");
+    expect(k).toContain("삼성전자");
   });
 });
 
