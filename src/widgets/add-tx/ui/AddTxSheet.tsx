@@ -44,6 +44,7 @@ function AddTxSheetBody(props: TxFormProps) {
   }
 
   const { title, body, footer, bodyRef, contentRef, back } = p;
+  const pickBody = sub === "presetAll";
 
   return (
     <>
@@ -91,7 +92,13 @@ function AddTxSheetBody(props: TxFormProps) {
         >
           {leave.node}
           {!wide && showSubDone && <SheetStepDone onClick={subDone} />}
-          <ResponsiveDialogBody ref={bodyRef} scrollFog>
+          {/* 프리셋 고르기는 검색칸을 흐림 밖 위에 붙이고 결과만 흐림 안에서 스크롤한다(searchable-list.md 「끝 흐림은 결과에만」) —
+              본문 끝 흐림을 끄고 단계가 본문 높이를 채운다(PresetAllSub) */}
+          <ResponsiveDialogBody
+            ref={bodyRef}
+            scrollFog={!pickBody}
+            className={pickBody ? "flex flex-col" : undefined}
+          >
             {f.saveFailed && !sub && f.main === "2" && (
               <div className="pb-x3">
                 <Callout tone="critical" role="alert">
@@ -103,7 +110,13 @@ function AddTxSheetBody(props: TxFormProps) {
                 </Callout>
               </div>
             )}
-            <div className="-mx-x6">{body}</div>
+            <div
+              className={
+                pickBody ? "-mx-x6 flex min-h-0 flex-1 flex-col" : "-mx-x6"
+              }
+            >
+              {body}
+            </div>
           </ResponsiveDialogBody>
           {p.above}
           {(footer || wide) && (

@@ -1210,6 +1210,7 @@ expense,addTx.currencyTitle,통화,Currency
 expense,addTx.presetLoadFailed,프리셋을 불러오지 못했어요.,Couldn't load presets.
 expense,addTx.emptyPresetHint,"""{{name}}"" 프리셋은 금액이 비어 있어요. 금액을 넣고 [다음]을 눌러주세요.","The ""{{name}}"" preset has no amount. Enter one and press [Next]."
 expense,addTx.presetAllTitle,프리셋 고르기,Choose a preset
+expense,addTx.presetSearch,프리셋 검색,Search presets
 expense,addTx.showAll,모두 보기,See all
 expense,addTx.category,카테고리,Category
 expense,addTx.account,계좌 · 카드,Account or card
