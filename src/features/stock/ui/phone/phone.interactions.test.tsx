@@ -342,15 +342,19 @@ describe("찾기 — 받는 동안 '결과 없음' 이 비치지 않는다(검�
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
   };
-  it("첫 글자를 친 직후(질의가 아직 안 나간 300ms)에는 '결과 없음' 이 아니라 Skeleton", async () => {
+  it("첫 글자를 친 직후(질의가 아직 안 나간 300ms)에는 '결과 없음' 이 아니라 빈 자리(1초까지 보이지 않는 Skeleton)", async () => {
     const input = await open();
     await type(input, "가");
     expect(
       document.querySelector("[data-slot=searchable-list-empty]"),
     ).toBeNull();
     expect(
-      document.querySelector("[data-slot=searchable-list-skeleton]"),
-    ).not.toBeNull();
+      document
+        .querySelector(
+          "[data-slot=searchable-list-skeleton] [data-slot=skeleton]",
+        )
+        ?.getAttribute("data-wait"),
+    ).toBe("quiet");
   });
   it("300ms 뒤 질의가 나가고 진짜 0건이면 그때 '결과 없음'", async () => {
     mocks.results = [];
@@ -389,7 +393,7 @@ describe("찾기 — 받는 동안 '결과 없음' 이 비치지 않는다(검�
       document.querySelector("[data-slot=searchable-list-skeleton]"),
     ).toBeNull();
   });
-  it("받는 중이 1초를 넘으면 옛 결과 대신 Skeleton", async () => {
+  it("받는 중이 1초를 넘어도 옛 결과를 그대로 둔다 — 스켈레톤은 처음 받을 때만", async () => {
     mocks.results = [
       {
         rowId: 1,
@@ -411,8 +415,11 @@ describe("찾기 — 받는 동안 '결과 없음' 이 비치지 않는다(검�
     });
     expect(
       document.querySelector("[data-slot=searchable-list-skeleton]"),
-    ).not.toBeNull();
-    expect(document.querySelectorAll('[role="option"]').length).toBe(0);
+    ).toBeNull();
+    expect(
+      document.querySelector("[data-slot=searchable-list-empty]"),
+    ).toBeNull();
+    expect(document.querySelectorAll('[role="option"]').length).toBe(1);
   });
   it("실패하면 실패 한 벌(받는 중이 아닐 때)", async () => {
     mocks.search = "error";

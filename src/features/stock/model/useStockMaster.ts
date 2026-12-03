@@ -10,7 +10,7 @@ import {
   referenceSilent,
   type ReferenceOpts,
 } from "@/shared/api";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { stockKeys } from "@/shared/config";
 import { stockApi, type StockMasterItem } from "../api/stockApi";
 
@@ -21,6 +21,8 @@ export function useStockSearch(keyword: string, limit = 8) {
     queryKey: stockKeys.search(term),
     queryFn: () => stockApi.searchStocks(term, { size: limit }),
     enabled: term.length > 0,
+    // 검색어를 바꾸는 동안 새 결과가 올 때까지 옛 결과를 둔다 — Searchable List 는 받는 동안 이전 결과를 남긴다(searchable-list.md)
+    placeholderData: keepPreviousData,
     retry: false,
     // 마스터는 하루 1회 갱신 데이터라 세션 내 재검색은 캐시로 충분하다.
     staleTime: 5 * 60_000,

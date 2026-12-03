@@ -94,6 +94,8 @@ import { useDsText } from "@/shared/ds/i18n";
  *   이 자리만 강조가 비지 않는다 — 열면 첫 줄을 짚고 칠 때마다 첫 줄로 돌아가, Enter 는 늘 짚은 줄(기본 첫 줄)을 실행한다. 마우스로 짚었다가
  *   포인터가 목록을 떠나면 지우지 않고 키보드로 짚었던 줄(없으면 첫 줄)로 돌아간다. 줄은 라디오 없음(selectionMark "off") · 분류 머리 없음.
  * 서버 검색은 마지막 입력 뒤 300ms 에 한 번 — 글자마다 보내지 않는다. 들고 있는 목록은 onQueryChange 로 바로 거른다.
+ *   받는 중(치는 300ms · 한글 조합 · 질의)의 모습은 use-server-search.ts(useServerSearch · useServerSearchResults)가 정한다 — 이전 결과는
+ *   그대로, 처음이면 줄 스켈레톤(0 ~ 1초 빈 자리), 0건 안내는 실제로 0건일 때만. 서버 검색 화면은 모두 이 훅을 쓴다.
  * 결과 개수는 알리지 않는다(SEED 문서 검색과 같다) — 0건 · 실패만 Result Section 의 role="status" 가 한 번 알린다.
  *
  *   focusSearchableList · matchesSearch  searchable-list-dom.ts — 시트 · 팝오버의 onOpenAutoFocus 에 거는 첫 초점(검색칸 + 지금 값을 가운데로,

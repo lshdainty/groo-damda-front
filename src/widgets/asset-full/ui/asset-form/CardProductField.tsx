@@ -12,6 +12,8 @@ import {
   SearchableListItem,
   SearchableListResults,
   SearchableListSkeleton,
+  useServerSearch,
+  useServerSearchResults,
 } from "@/shared/ds/searchable-list";
 import { useCardCatalogs } from "@/features/card-catalog";
 import type { CardCatalogSummary, CardType } from "@/entities/card";
@@ -60,17 +62,22 @@ function CardProductList({
   selectedId: number | undefined;
   onPick: (card: CardCatalogSummary) => void;
 }) {
-  const [typed, setTyped] = useState("");
-  const [keyword, setKeyword] = useState("");
+  const search = useServerSearch();
   const [includeDiscontinued, setIncludeDiscontinued] = useState(false);
   const q = useCardCatalogs({
-    keyword: keyword.trim() || undefined,
+    keyword: search.keyword || undefined,
     cardType,
     includeDiscontinued: includeDiscontinued || undefined,
     page: 0,
     size: 40,
   });
-  const items = q.data?.content ?? [];
+  // 받는 동안(치는 300ms · 한글 조합 · 질의 — 단종 스위치를 바꿔도)은 이전 결과를 두고, 처음 받는 중이면 스켈레톤(0 ~ 1초는 빈 자리).
+  // 0건 안내는 실제로 0건일 때만(use-server-search.ts)
+  const { items, status } = useServerSearchResults(search, {
+    data: q.data?.content,
+    fetching: q.isFetching,
+    failed: loadFailed(q),
+  });
   return (
     <SearchableList
       value={selectedId != null ? String(selectedId) : undefined}
@@ -78,13 +85,12 @@ function CardProductList({
         const card = items.find((c) => String(c.rowId) === id);
         if (card) onPick(card);
       }}
-      query={typed}
-      onQueryChange={setTyped}
-      onSearch={setKeyword}
+      {...search.listProps}
       className={PICK_LIST}
     >
       <SearchableListInput
         placeholder={t("editDialog.cardSearchPlaceholder")}
+        {...search.inputProps}
       />
       {/* 단종 스위치 줄은 검색칸 바로 아래에 고정 — 흐림 스크롤은 결과만(지시서 19) */}
       <List className="shrink-0">
@@ -95,14 +101,14 @@ function CardProductList({
         />
       </List>
       <PickResults>
-        {loadFailed(q) ? (
+        {status === "error" ? (
           <SearchableListError
             retrying={q.isFetching}
             onRetry={() => void q.refetch()}
           />
-        ) : q.isLoading ? (
+        ) : status === "loading" ? (
           <SearchableListSkeleton prefix="cardArt" />
-        ) : items.length === 0 ? (
+        ) : status === "empty" ? (
           <SearchableListEmpty description={t("editDialog.cardEmptyHint")} />
         ) : (
           <SearchableListResults aria-label={t("editDialog.cardProduct")}>
