@@ -14,6 +14,7 @@ import { formatDateSmart } from "@/shared/lib/date";
 import {
   HOLDING_UNIT_KEY,
   formatQty,
+  holdingNameOf,
   qtyNumber,
   type Asset,
   type AssetHolding,
@@ -23,7 +24,6 @@ import {
 import { holdingsOf, useAssetTrades, useDeleteTrade } from "@/features/asset";
 import { useLivePrices } from "@/features/stock/model/useLivePrices";
 import { useMyFeatures } from "@/features/subscription/model/useSubscription";
-import { useStockSymbolName } from "@/features/stock/model/useStockMaster";
 import { useAssetMask } from "../../lib/asset-groups";
 import { AssetTradeDialog } from "../AssetTradeDialog";
 import { TradeDetailSurface } from "./TradeDetailSurface";
@@ -61,14 +61,10 @@ export function HoldingRow({
   pricesPending?: boolean;
   onTrade?: (type: TradeType) => void;
 }) {
-  const { t } = useTranslation("asset");
+  const { t, i18n } = useTranslation("asset");
   const m = useAssetMask("asset.detail", asset.isAmountHidden === "Y");
-  const { data: masterName } = useStockSymbolName(
-    holding.linked ? (holding.tossSymbol ?? "") : "",
-  );
-  const name = holding.linked
-    ? (masterName ?? holding.tossSymbol ?? "")
-    : (holding.holdingName ?? "");
+  // 이름은 보유 응답의 마스터 이름에서 언어에 맞춰 고른다 — 이름이 코드와 다르면 설명 맨 앞에 코드
+  const { name, code } = holdingNameOf(holding, i18n.language);
 
   // 수량은 정밀도 때문에 문자열로 온다 — 표시·미리보기 계산에서만 숫자로 푼다(저장은 서버 몫).
   const qty = qtyNumber(holding.quantity) ?? 0;
@@ -101,13 +97,14 @@ export function HoldingRow({
     !holding.linked && qty > 0
       ? `${qtyLabel}${t(HOLDING_UNIT_KEY[holding.holdingType ?? "STOCK"])}`
       : null;
-  const sub = holding.linked
+  const status = holding.linked
     ? live && priceLabel
       ? t("holdings.linkedSub", { count: qty, n: qtyLabel, price: priceLabel })
       : t("holdings.linkedPending", { count: qty, n: qtyLabel })
     : manualQty
       ? `${manualQty} · ${t("holdings.manualSub")}`
       : t("holdings.manualSub");
+  const sub = code ? `${code} · ${status}` : status;
 
   return (
     <ListItem

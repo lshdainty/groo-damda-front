@@ -75,9 +75,6 @@ vi.mock("@/features/recurring-transaction", () => ({
 vi.mock("@/features/savingGoal", () => ({
   useSavingGoals: () => stub({ goals: [] }),
 }));
-vi.mock("@/features/stock/model/useStockMaster", () => ({
-  useStockSymbolName: () => ({ data: undefined }),
-}));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (k: string) => k }),
   initReactI18next: { type: "3rdParty", init: () => {} },

@@ -13,10 +13,6 @@ vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => {} },
 }));
 // 기본은 1280 이상 대화상자 쪽을 본다(시트는 같은 본문 · 같은 바닥 단추). 바닥 [거래 취소] 의 색은 두 폭 모두 본다
-// 연동 종목 이름은 종목 마스터 조회(useQuery)로 읽는다 — 마스터에 없으면 티커 그대로
-vi.mock("@/features/stock/model/useStockMaster", () => ({
-  useStockSymbolName: () => ({ data: null }),
-}));
 vi.mock("@/shared/ds/overlay", async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   useWideSurface: () => wideSurface,

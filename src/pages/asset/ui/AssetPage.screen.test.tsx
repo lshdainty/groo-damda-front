@@ -35,9 +35,6 @@ vi.mock("lucide-react/dynamic", async (importOriginal) => ({
   ...(await importOriginal<typeof import("lucide-react/dynamic")>()),
   DynamicIcon: () => <span />,
 }));
-vi.mock("@/features/stock/model/useStockMaster", () => ({
-  useStockSymbolName: () => ({ data: undefined }),
-}));
 
 const q = (data: unknown, extra: object = {}) => ({
   data,

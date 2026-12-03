@@ -29,7 +29,6 @@ vi.mock("@/features/card-catalog", () => ({
 }));
 vi.mock("@/features/stock/model/useStockMaster", () => ({
   useStockSearch: () => ({ data: [], isFetching: false }),
-  useStockSymbolName: () => ({ data: undefined }),
 }));
 vi.mock("@/features/stock/model/useLivePrices", () => ({
   useLivePrices: () => ({
@@ -90,6 +89,7 @@ const invest: Asset = {
   assetName: "증권",
   assetType: "INVESTMENT",
   balance: OVER,
+  cashBalance: OVER,
   institution: "키움증권",
   holdings: [],
 } as unknown as Asset;
@@ -122,7 +122,7 @@ function probe(item: Asset) {
 }
 
 describe("금액 상한은 보이는 칸만 센다", () => {
-  it("① 보유 종목이 생겨 예수금 칸이 사라지면 옛 예수금이 상한 위여도 저장된다", () => {
+  it("① 보유 종목이 생겨도 예수금 칸은 남는다 — 상한 위 예수금은 계속 막힌다(2026-12-03 예수금 칸 상시)", () => {
     const r = probe(invest);
     // 보유가 없을 땐 예수금 칸이 보이고 상한 위라 막힌다
     expect(r.f.issues.amountTooLarge).toBe(true);
@@ -138,8 +138,9 @@ describe("금액 상한은 보이는 칸만 센다", () => {
         } as never,
       ]),
     );
-    expect(r.f.issues.amountTooLarge).toBe(false);
-    expect(r.f.canSubmit).toBe(true);
+    // 예전엔 칸이 사라져 옛 값이 조용히 남았다 — 지금은 칸이 보이므로 여전히 센다
+    expect(r.f.issues.amountTooLarge).toBe(true);
+    expect(r.f.canSubmit).toBe(false);
   });
 
   it("② 마이너스 통장 → 입출금으로 바꿔 한도 칸이 사라지면 옛 한도가 상한 위여도 저장된다", () => {

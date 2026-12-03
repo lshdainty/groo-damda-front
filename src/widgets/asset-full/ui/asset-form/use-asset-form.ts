@@ -97,6 +97,8 @@ function initialOf(item: Asset | null, kindArg: AssetKind | null) {
         tossSymbol: h.tossSymbol ?? undefined,
         quantity: h.quantity ?? undefined,
         holdingName: h.holdingName ?? undefined,
+        nameKr: h.nameKr ?? undefined,
+        nameEn: h.nameEn ?? undefined,
         holdingValue: h.holdingValue ?? undefined,
         totalCost: h.totalCost ?? undefined,
       }));
@@ -128,13 +130,17 @@ function initialOf(item: Asset | null, kindArg: AssetKind | null) {
     // 신용카드는 이 칸이 **이월 금액**(카드를 등록할 때 적은 이전 미결제 사용액)이다(D7).
     // 지금 잔액(이월 + 그 뒤 사용)으로 채우면 이름만 고쳐 저장해도 서버가 그 값을 이월로
     // 받아 빚이 두 배가 됐다(QA 23차 1). 이월이 없으면 0 이다.
+    // 투자는 이 칸이 **예수금**이다(보유가 있어도 칸을 보인다, 2026-12-03). 총액(balance = 예수금 + 보유 평가)으로
+    // 채우면 보유 평가가 예수금으로 한 번 더 잡힌다 — 서버가 따로 주는 cashBalance 로 연다.
     // 값은 쉼표 없는 숫자 문자열이다 — 금액 칸(AmountInput)이 쓰는 동안 쉼표를 찍는다.
     balanceStr: item
       ? String(
           Math.abs(
             (item.assetType === "CREDIT_CARD"
               ? item.carryoverAmount
-              : item.balance) ?? 0,
+              : item.assetType === "INVESTMENT"
+                ? (item.cashBalance ?? item.balance)
+                : item.balance) ?? 0,
           ),
         )
       : "",
@@ -283,8 +289,8 @@ export function useAssetForm({ item, kind: kindArg = null }: UseAssetFormArgs) {
     [holdings, holdingValueOf],
   );
   // 연동 줄 중 시세를 모르는 것이 있다 — 합계를 0 · 부분합으로 말하면 조용히 틀린 값이라 "—"(판단 (5) 덧붙임).
-  // 저장은 막지 않는다: 연동 줄은 평가액을 보내지 않고(AssetEditDialog holdingsPayload holdingValue null · 보유가 있으면
-  // balance 생략) 서버가 시세 × 수량으로 따로 센다
+  // 저장은 막지 않는다: 연동 줄은 평가액을 보내지 않고(AssetEditDialog holdingsPayload holdingValue null · 투자는
+  // balance 대신 예수금만 cashBalance) 서버가 시세 × 수량으로 따로 센다
   const holdingsTotalUnknown = holdings.some(
     (h) => h.linked && holdingValueOf(h) == null,
   );
@@ -458,10 +464,9 @@ export function useAssetForm({ item, kind: kindArg = null }: UseAssetFormArgs) {
 
   // 지금 그려지는 금액 칸 — BalanceField · LimitField · DueField 의 "그리지 않는다" 조건과 같다.
   // 잠긴 칸(이월 회차 닫힘)은 저장에 실리지 않고 고칠 수도 없어 세지 않는다
-  const balanceShown =
-    kind !== "체크카드" &&
-    !(editingGroup === "invest" && holdings.length > 0) &&
-    !carryoverLocked;
+  const balanceShown = kind !== "체크카드" && !carryoverLocked;
+  /** 금액 칸을 처음 값에서 바꿨다 — 투자 수정은 바꿨을 때만 예수금을 싣는다(AssetEditDialog) */
+  const balanceChanged = balanceStr !== init.balanceStr;
   const limitShown = isOverdraft || isCreditCardEdit;
   const dueShown = dueField != null && !dueField.locked;
 
@@ -570,6 +575,7 @@ export function useAssetForm({ item, kind: kindArg = null }: UseAssetFormArgs) {
     unlockedRef,
     balanceStr,
     setBalanceStr,
+    balanceChanged,
     dueStr,
     setDueStr,
     paymentDayConfirmedRef,

@@ -11,21 +11,13 @@ import { MAX_BALANCE } from "@/shared/lib/groo/amount";
 import {
   HOLDING_UNIT_KEY,
   HOLDING_TYPES,
+  holdingNameOf,
   sanitizeQty,
   qtyNumber,
 } from "@/entities/asset";
-import { useStockSymbolName } from "@/features/stock/model/useStockMaster";
 import { type EditHolding, nextHoldingKey } from "./form-lib";
 import { StockAddButton } from "./StockAddButton";
 import type { AssetForm } from "./use-asset-form";
-
-/** 연동 항목 이름 — 저장돼 있던 항목은 심볼→마스터 이름 조회(캐시), 검색 추가분은 displayName. */
-function LinkedHoldingName({ holding }: { holding: EditHolding }) {
-  const { data: masterName } = useStockSymbolName(
-    holding.displayName ? "" : (holding.tossSymbol ?? ""),
-  );
-  return <>{holding.displayName ?? masterName ?? holding.tossSymbol ?? ""}</>;
-}
 
 /**
  * 투자의 "보유 종목" 칸(I-17 16) — 머리(칸 이름 + 오른쪽 요약), 종목 추가 줄, 유형 묶음(주식 · 금 · 코인)별 보유 줄.
@@ -35,6 +27,7 @@ function LinkedHoldingName({ holding }: { holding: EditHolding }) {
 export function HoldingsEditor({ f }: { f: AssetForm }) {
   const {
     t,
+    i18n,
     tCommon,
     holdings,
     setHoldings,
@@ -132,6 +125,8 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
                   {rows.map((h) => {
                     const val = holdingValueOf(h);
                     const nameOf = h.linked ? undefined : (h.holdingName ?? "");
+                    // 연동 이름은 저장된 보유(서버 응답) · 검색 추가분(검색 결과) 모두 마스터 이름에서 언어에 맞춰 고른다
+                    const label = holdingNameOf(h, i18n.language);
                     return (
                       <div
                         key={h.key}
@@ -144,14 +139,16 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
                               <>
                                 <div className="flex flex-wrap items-center gap-x2 font-sans text-t5 font-medium text-fg-neutral">
                                   <span className="min-w-0 break-keep">
-                                    <LinkedHoldingName holding={h} />
+                                    {label.name}
                                   </span>
                                   <Badge variant="weak" tone="informative">
                                     {t("holdings.linkedBadge")}
                                   </Badge>
                                 </div>
                                 <div className="num font-sans text-t3 text-fg-neutral-subtle">
-                                  {t("holdings.editLinkedSub")}
+                                  {label.code
+                                    ? `${label.code} · ${t("holdings.editLinkedSub")}`
+                                    : t("holdings.editLinkedSub")}
                                 </div>
                               </>
                             ) : (
@@ -174,7 +171,7 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
                             size="small"
                             aria-label={t("holdings.removeOf", {
                               name: h.linked
-                                ? (h.displayName ?? h.tossSymbol ?? "")
+                                ? label.name
                                 : (h.holdingName ?? ""),
                             })}
                             onClick={() =>

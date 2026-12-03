@@ -9,7 +9,7 @@ import type { AssetForm } from "./use-asset-form";
 
 /**
  * 금액 칸 하나(I-17 12 · 13) — 입출금 · 예금 · 적금 · 현금 "잔액", 대출 "남은 대출 금액", 마이너스 통장 "사용 중인 금액",
- * 신용카드 "이전 미결제 사용액"(청구분 칸이 있으면 "그 뒤 쓴 금액"), 투자 "예수금"(보유가 없을 때). 단위는 칸 뒤 글자(고른 통화).
+ * 신용카드 "이전 미결제 사용액"(청구분 칸이 있으면 "그 뒤 쓴 금액"), 투자 "예수금"(보유가 있어도). 단위는 칸 뒤 글자(고른 통화).
  * 쓰는 동안 쉼표 · 부호 키 막기 · 상한(`MAX_BALANCE`)은 AmountInput 이 한다. 체크카드는 잔액이 없어 그리지 않는다.
  * 도움말은 Field 설명이다 — 한도 초과(저장은 막지 않는다 · QA #125)는 맨 위 줄에 경고 아이콘과 함께.
  */
@@ -31,6 +31,7 @@ export function BalanceField({ f }: { f: AssetForm }) {
     overLimitBy,
     newCardBillWindow,
     isOverdraft,
+    holdings,
   } = f;
   if (kind === "체크카드") return null;
 
@@ -82,6 +83,9 @@ export function BalanceField({ f }: { f: AssetForm }) {
         : t("editDialog.cardBalanceHelp"),
     );
   }
+  // 보유가 있으면 예수금과 평가금액이 나란히 선다 — 이 칸이 종목 값이 아니라 남은 현금이라는 걸 먼저 말한다
+  if (editingGroup === "invest" && holdings.length > 0)
+    lines.push(t("editDialog.investCashHelp"));
   if (isOverdraft) lines.push(t("editDialog.overdraftHelp"));
   if (kind === "대출") lines.push(t("editDialog.loanHelp"));
   // 잔액 수동 수정 = 새 앵커. 그 시각 이전 내역은 이 잔액에 이미 들어 있는 것으로 보고 이후 내역만 더해진다.

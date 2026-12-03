@@ -24,7 +24,6 @@ vi.mock("@/features/card-catalog", () => ({
 }));
 vi.mock("@/features/stock/model/useStockMaster", () => ({
   useStockSearch: () => ({ data: [], isFetching: false }),
-  useStockSymbolName: () => ({ data: undefined }),
 }));
 const live = vi.hoisted(() => ({ failed: false, retry: vi.fn() }));
 vi.mock("@/features/stock/model/useLivePrices", () => ({

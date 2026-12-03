@@ -41,8 +41,9 @@ export type EditHolding = {
   holdingValue?: number;
   /** 총 매수원가 — 실현손익의 기준. 안 적으면 서버가 기존 값을 잇는다. */
   totalCost?: number;
-  /** 검색에서 추가한 연동 항목의 종목명(표시용 — payload 미포함) */
-  displayName?: string;
+  /** 종목 마스터 한글 · 영문 이름 — 저장된 보유는 서버 응답에서, 검색 추가분은 검색 결과에서(표시용 — payload 미포함) */
+  nameKr?: string;
+  nameEn?: string;
 };
 
 let editHoldingSeq = 0;

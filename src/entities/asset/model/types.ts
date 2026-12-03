@@ -45,6 +45,12 @@ export interface AssetHolding {
    */
   quantity?: string | null;
   holdingName?: string | null;
+  /**
+   * 종목 마스터 한글 · 영문 이름(연동 · 미연동 모두, 서버가 실어 준다 — 읽기 전용).
+   * 화면은 `holdingNameOf` 로 언어에 맞춰 고른다. 저장 본문에는 싣지 않는다. 옛 서버면 없다.
+   */
+  nameKr?: string | null;
+  nameEn?: string | null;
   holdingValue?: number | null;
   /** 총 매수원가 (원화, 수수료 포함). 평가액과의 차이가 평가손익이다. */
   totalCost?: number | null;
@@ -63,6 +69,12 @@ export interface AssetTrade {
   holdingType: HoldingType;
   /** 종목 식별자 — 연동은 토스 종목코드, 미연동은 항목명. */
   holdingKey: string;
+  /**
+   * 종목 마스터 한글 · 영문 이름(연동 거래만 — 다 판 종목도 서버가 찾아 준다). 미연동 · 옛 서버면 없다.
+   * 화면은 `pickHoldingName` 으로 언어에 맞춰 고른다.
+   */
+  nameKr?: string | null;
+  nameEn?: string | null;
   linked: boolean;
   /** 소수 허용이라 문자열로 주고받는다(AssetHolding.quantity 와 같은 이유). */
   quantity: string;
@@ -205,8 +217,13 @@ export interface Asset {
 export interface AssetFormValues {
   assetName: string;
   assetType: AssetType;
-  /** 미전달 = 서버 산정. 투자+holdings 는 서버가 평가액을 BigDecimal 로 잡으므로 보내지 않는다 */
+  /** 미전달 = 서버 산정. 투자는 보내지 않는다 — 예수금은 `cashBalance`, 보유 평가는 서버가 BigDecimal 로 잡는다 */
   balance?: number;
+  /**
+   * 투자 계좌의 예수금(자산 통화). 보유가 있어도 이 값이 예수금의 기준값이 된다.
+   * `balance`(예수금 + 보유 총액 뜻)와 같이 보내지 않는다 — 두 번 세지 않게.
+   */
+  cashBalance?: number;
   /**
    * 통화. **고르는 칸이 있는 화면만 싣는다** — 안 실으면 생성은 서버가 `"KRW"` 로
    * 채우고(`AssetServiceImpl.createAsset`) 수정은 지금 통화를 지킨다(`currency().orKeep`).
@@ -246,8 +263,13 @@ export interface AssetFormValues {
 export interface AssetUpdateFormValues {
   assetName: string;
   assetType: AssetType;
-  /** 미전달 = 기존 잔액 유지(투자+holdings 는 서버 산정) */
+  /** 미전달 = 기존 잔액 유지. 투자는 보내지 않는다 — 예수금은 `cashBalance` */
   balance?: number;
+  /**
+   * 투자 계좌의 예수금(자산 통화). 보유가 있어도 이 값으로 예수금을 다시 찍는다. 안 보내면 유지.
+   * `balance` 와 같이 보내지 않는다 — 두 번 세지 않게.
+   */
+  cashBalance?: number;
   /**
    * 통화. **고르는 칸이 있는 화면만 싣는다** — 안 실으면 생성은 서버가 `"KRW"` 로
    * 채우고(`AssetServiceImpl.createAsset`) 수정은 지금 통화를 지킨다(`currency().orKeep`).

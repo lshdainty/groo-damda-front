@@ -39,9 +39,6 @@ vi.mock("@/features/asset", () => ({
   useAssets: () => ({ data: { assets: [] } }),
   useTradePreview: () => ({ data: undefined }),
 }));
-vi.mock("@/features/stock/model/useStockMaster", () => ({
-  useStockSymbolName: () => ({ data: undefined }),
-}));
 
 const { AssetTradeDialog } = await import("./AssetTradeDialog");
 

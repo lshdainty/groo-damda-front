@@ -61,7 +61,8 @@ export function StockAddButton({ f }: { f: AssetForm }) {
                     marketCode: s.marketCode,
                     tossSymbol: s.symbol,
                     quantity: "1",
-                    displayName: s.nameKr,
+                    nameKr: s.nameKr,
+                    nameEn: s.nameEn ?? undefined,
                   }
                 : {
                     key: nextHoldingKey(),
@@ -104,6 +105,7 @@ function StockSearchList({
     symbol: string;
     marketCode: string;
     nameKr: string;
+    nameEn: string | null;
   }) => void;
   onAddManual: (name: string) => void;
 }) {

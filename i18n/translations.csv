@@ -337,8 +337,9 @@ asset,editDialog.namePlaceholderInvest,"예: 연금저축, 금 보유분","e.g. 
 asset,editDialog.namePlaceholderCard,예: 생활 카드,e.g. Everyday card
 asset,editDialog.namePlaceholderAccount,예: 생활비 통장,e.g. Living expenses account
 asset,editDialog.balanceLabelCard,이전 미결제 사용액,Unpaid balance
-asset,editDialog.balanceLabelInvest,평가액,Valuation
+asset,editDialog.holdingsTotalLabel,평가금액 합계,Total holdings value
 asset,editDialog.balanceLabelInvestCash,예수금,Cash
+asset,editDialog.investCashHelp,종목을 사고 남은 현금이에요. 보유 종목 평가금액과 따로 더해져요.,Cash left after buying holdings. It is added separately from the holdings value.
 asset,editDialog.balanceLabelAccount,잔액,Balance
 asset,editDialog.balanceLabelLoan,남은 대출 금액,Remaining loan amount
 asset,editDialog.balanceLabelOverdraft,사용 중인 금액,Amount used

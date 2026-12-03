@@ -99,9 +99,6 @@ vi.mock("@/features/stock/model/useLivePrices", () => ({
     currencyOf: () => undefined,
   }),
 }));
-vi.mock("@/features/stock/model/useStockMaster", () => ({
-  useStockSymbolName: () => ({ data: undefined }),
-}));
 vi.mock("@/entities/expense", () => ({
   ExpenseRow: () => null,
   isScheduledTx: () => false,

@@ -84,6 +84,7 @@ export function AssetEditDialog({
     needsUnlock,
     unlockedRef,
     balanceStr,
+    balanceChanged,
     paymentDayConfirmedRef,
     paymentDayConfirm,
     setPaymentDayConfirm,
@@ -353,14 +354,15 @@ export function AssetEditDialog({
         totalCost: h.totalCost ?? null,
         sortOrder: i,
       }));
-      // 보유가 있으면 balance 를 아예 보내지 않는다 — 서버가 시세×수량을 BigDecimal 로 산정한다.
-      // 화면 합계(holdingsTotal)는 미리보기일 뿐 DB 에 남는 금액이 아니다.
-      const investBalance =
-        filledHoldings.length > 0 ? undefined : parsedBalance;
+      // 투자는 balance(예수금 + 보유 총액 뜻)를 보내지 않고 예수금만 cashBalance 로 싣는다 — 둘을 같이 보내면 두 번 센다.
+      // 보유 평가는 서버가 시세 × 수량을 BigDecimal 로 산정한다. 화면 합계(holdingsTotal)는 미리보기일 뿐 DB 에 남는 금액이 아니다.
+      // 수정은 칸을 바꿨을 때만 싣는다(키 없음 = 유지) — 칸은 절댓값만 받아, 음수 예수금을 그대로 저장하면 부호가 뒤집힌다.
+      const cashField =
+        isNew || balanceChanged ? { cashBalance: parsedBalance } : {};
       const common = {
         assetName: resolvedName,
         assetType: "INVESTMENT" as AssetType,
-        balance: investBalance,
+        ...cashField,
         // 기관이 없는 자산을 고칠 땐 키를 안 싣는다(그대로 유지) — 빈 글을 실으면 서버에 빈 기관이 남는다
         institution: brand.trim() ? brand : undefined,
         color: brandColor?.bg,
