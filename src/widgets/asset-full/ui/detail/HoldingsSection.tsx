@@ -162,7 +162,7 @@ export function HoldingRow({
 }
 
 /**
- * 거래 기록(I-17 50) — 있을 때만. 목록 제목 "거래 기록 · {n}" + List 줄: 제목 "{매수 | 매도} · {종목} {수량}" · 설명 날짜(+ 매도 실현손익) · 뒤 금액.
+ * 거래 기록(I-17 50) — 있을 때만. 목록 제목 "거래 기록 · {n}" + List 줄: 제목 "{매수 | 매도} · {종목} {수량}" · 설명 (종목 코드 ·) 날짜(+ 매도 실현손익) · 뒤 금액.
  * 줄 끝 ⋮ 는 두지 않는다(10-25 줄 끝 ⋮ 원칙) — 줄을 누르면 거래 기록 상세, 거기 바닥 왼쪽 [거래 취소] → 확인창. 취소하면 예수금 · 보유 수량 · 원가가 거래 전으로 돌아간다.
  */
 export function TradeHistory({ asset }: { asset: Asset }) {
@@ -235,12 +235,16 @@ function TradeRow({
 }) {
   const { t } = useTranslation("asset");
   const label = useTradeLabel(tr);
+  // 날짜 규칙(올해 줄임 · 다른 해면 연도) — 앱 거래 줄과 같다("AAPL · Dec 3")
+  const date = formatDateSmart(tr.tradeDate.slice(0, 10));
   return (
     <ListButtonItem
       title={`${tr.tradeType === "SELL" ? t("trade.sell") : t("trade.buy")} · ${label.name} ${label.qty}`}
       detail={
         <>
-          {tr.tradeDate.slice(0, 10)}
+          {/* 이름과 다른 종목 코드는 설명 맨 앞(1-A) — 보유 줄 · 매매 시트와 같은 자리 */}
+          {label.code && `${label.code} · `}
+          {date}
           {tr.realizedPl != null && tr.realizedPl !== 0 && (
             <>
               {" · "}
@@ -271,10 +275,7 @@ function TradeRow({
           </span>
         )
       }
-      aria-label={t("trade.openRow", {
-        name: label.name,
-        date: tr.tradeDate.slice(0, 10),
-      })}
+      aria-label={t("trade.openRow", { name: label.name, date })}
       onClick={onOpen}
     />
   );

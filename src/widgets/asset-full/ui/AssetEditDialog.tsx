@@ -27,6 +27,7 @@ import {
   type AssetUpdateFormValues,
 } from "@/entities/asset";
 import { useAssetForm } from "./asset-form/use-asset-form";
+import { holdingAliasPayload } from "./asset-form/form-lib";
 import { KindStep } from "./asset-form/KindStep";
 import { FormStep } from "./asset-form/FormStep";
 import { UnlockStep } from "./asset-form/UnlockStep";
@@ -86,6 +87,7 @@ export function AssetEditDialog({
     needsUnlock,
     unlockedRef,
     balanceStr,
+    balanceNegative,
     balanceChanged,
     paymentDayConfirmedRef,
     paymentDayConfirm,
@@ -342,12 +344,23 @@ export function AssetEditDialog({
       );
       // 미연동도 수량을 함께 보낸다 — 시세가 없어도 몇 주·몇 g 인지는 남긴다(선택 입력).
       // 수량은 숫자로 바꾸지 않고 문자열 그대로 — 서버가 BigDecimal 로 받아 자릿수를 잃지 않는다.
+      //
+      // 종목코드 · 별칭(2026-12-03 결정 D) — 수동 줄의 코드 · 별칭은 Patch 다(키 없음 = 유지 · "" = 해제 · 값 = 설정).
+      // 종목 검색으로 고른 수동 줄(STOCK)은 코드를 싣고, 코드 없는 수동 줄(직접 입력 · 금 · 코인)은 키째 뺀다 — null 을 실어도
+      // 유지지만, 금 · 코인에 값이 실리면 400 이라 아예 싣지 않는다. 별칭은 고쳤을 때만(holdingAliasPayload).
       const holdingsPayload: AssetHolding[] = filledHoldings.map((h, i) => ({
         rowId: h.rowId,
         holdingType: h.holdingType,
         linked: h.linked,
-        marketCode: h.linked ? (h.marketCode ?? null) : null,
-        tossSymbol: h.linked ? (h.tossSymbol ?? null) : null,
+        ...(h.linked
+          ? {
+              marketCode: h.marketCode ?? null,
+              tossSymbol: h.tossSymbol ?? null,
+            }
+          : h.holdingType === "STOCK" && h.tossSymbol
+            ? { marketCode: h.marketCode ?? null, tossSymbol: h.tossSymbol }
+            : {}),
+        ...holdingAliasPayload(h),
         quantity: h.linked
           ? (normalizeQty(h.quantity) ?? "0")
           : normalizeQty(h.quantity),
@@ -359,9 +372,12 @@ export function AssetEditDialog({
       }));
       // 투자는 balance(예수금 + 보유 총액 뜻)를 보내지 않고 예수금만 cashBalance 로 싣는다 — 둘을 같이 보내면 두 번 센다.
       // 보유 평가는 서버가 시세 × 수량을 BigDecimal 로 산정한다. 화면 합계(holdingsTotal)는 미리보기일 뿐 DB 에 남는 금액이 아니다.
-      // 수정은 칸을 바꿨을 때만 싣는다(키 없음 = 유지) — 칸은 절댓값만 받아, 음수 예수금을 그대로 저장하면 부호가 뒤집힌다.
+      // 수정은 칸을 바꿨을 때만 싣는다(키 없음 = 유지) — 폼을 연 뒤 매수 · 매도로 움직인 예수금을 연 때의 값으로 되돌리지 않게.
+      // 음수 예수금(미수)은 칸이 부호를 들고 있다(balanceNegative, QA B) — 숫자를 고쳐도 부호가 뒤집혀 저장되지 않는다.
       const cashField =
-        isNew || balanceChanged ? { cashBalance: parsedBalance } : {};
+        isNew || balanceChanged
+          ? { cashBalance: balanceNegative ? -parsedBalance : parsedBalance }
+          : {};
       // 외화 예수금(2-C) — 이 화면이 이 칸의 주인이라 늘 싣는다(키 없음 = 그대로라, 지운 줄이 남지 않게 `[]` 도 싣는다).
       // 금액 · 환율은 문자열로 — 숫자로 바꾸면 자릿수가 흔들린다. 칸 검사(use-asset-form issues.fxCash)를 지난 값이라 정규화가 늘 된다.
       // 원화 예수금(cashBalance)과는 다른 칸이다: 외화 줄을 지워도 원화 예수금으로 옮겨 가지 않는다(서버도 같다).

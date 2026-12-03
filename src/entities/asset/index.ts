@@ -18,6 +18,9 @@ export {
   formatFxRate,
   fxAmountInputText,
   fxRateInputText,
+  groupDecimalInput,
+  decimalCaretCount,
+  decimalCaretIndex,
   type FxCashCurrency,
 } from "./model/holding-format";
 export type {

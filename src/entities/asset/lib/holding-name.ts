@@ -1,14 +1,16 @@
 import type { AssetHolding } from "../model/types";
 
-/** 종목 이름을 고를 재료 — 보유 응답(`nameKr` · `nameEn` · `holdingName` · 심볼)이나 종목 마스터 한 건. */
+/** 종목 이름을 고를 재료 — 보유 · 매매 응답(별칭 · `nameKr` · `nameEn` · `holdingName` · 심볼)이나 종목 마스터 한 건. */
 export interface HoldingNameSource {
+  /** 사용자가 붙인 별칭 — 있으면 무엇보다 먼저다(2026-12-03 결정 D) */
+  holdingAlias?: string | null;
   /** 종목 마스터 한글 이름 */
   nameKr?: string | null;
   /** 종목 마스터 영문 이름 */
   nameEn?: string | null;
   /** 사용자가 적은 이름(미연동) */
   holdingName?: string | null;
-  /** 종목 코드(연동 종목의 토스 심볼) */
+  /** 종목 코드 — 연동이든 수동이든 종목 검색으로 고른 줄이면 있다 */
   symbol?: string | null;
 }
 
@@ -27,8 +29,8 @@ const clean = (v: string | null | undefined): string | null => {
 /**
  * 종목 이름 고르기 — 화면의 언어를 따른다.
  *
- * ko: nameKr → nameEn → holdingName → 심볼 · 그 밖(en): nameEn → nameKr → holdingName → 심볼.
- * 서버가 보유 응답에 마스터 이름을 실어 주므로 종목마다 /stocks?q= 를 따로 부르지 않는다.
+ * 별칭 → (ko: nameKr → nameEn · 그 밖(en): nameEn → nameKr) → holdingName → 심볼(2026-12-03 사용자 결정 D).
+ * 서버가 보유 · 매매 응답에 마스터 이름을 실어 주므로 종목마다 /stocks?q= 를 따로 부르지 않는다.
  */
 export function pickHoldingName(
   src: HoldingNameSource,
@@ -39,24 +41,32 @@ export function pickHoldingName(
   const en = clean(src.nameEn);
   const symbol = clean(src.symbol);
   const name =
-    (ko ? (kr ?? en) : (en ?? kr)) ?? clean(src.holdingName) ?? symbol ?? "";
+    clean(src.holdingAlias) ??
+    (ko ? (kr ?? en) : (en ?? kr)) ??
+    clean(src.holdingName) ??
+    symbol ??
+    "";
   return { name, code: symbol != null && symbol !== name ? symbol : null };
 }
 
-/** 보유 한 줄의 이름 — 심볼은 연동 종목만 코드로 본다(미연동의 tossSymbol 은 없다). */
+/**
+ * 보유 한 줄의 이름 — 코드가 있으면 코드로 본다. 연동 여부(`linked` = 실시간 시세로 평가하나)와 상관없다:
+ * 종목 검색으로 고른 수동 줄도 코드를 가진다(2026-12-03 결정 D).
+ */
 export function holdingNameOf(
   h: Pick<
     AssetHolding,
-    "nameKr" | "nameEn" | "holdingName" | "tossSymbol" | "linked"
+    "holdingAlias" | "nameKr" | "nameEn" | "holdingName" | "tossSymbol"
   >,
   language: string,
 ): HoldingNameLabel {
   return pickHoldingName(
     {
+      holdingAlias: h.holdingAlias,
       nameKr: h.nameKr,
       nameEn: h.nameEn,
       holdingName: h.holdingName,
-      symbol: h.linked ? h.tossSymbol : null,
+      symbol: h.tossSymbol,
     },
     language,
   );

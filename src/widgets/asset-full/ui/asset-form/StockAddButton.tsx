@@ -23,9 +23,16 @@ const MANUAL = "__manual__";
  * 종목 추가(I-17 20) — Button "종목 추가" → 종목 검색 시트(1280 이상 팝오버). 서버 검색은 마지막 입력 뒤 300ms 에 한 번.
  * 줄은 "고르면 그 종목을 더한다"(이미 담은 연동 종목은 목록에서 뺀다), 검색어가 있으면 맨 아래 "직접 추가 — 평가액 입력".
  * 시세 게이트가 꺼져 있으면(비구독 · 토스 미연결) 연동해도 평가액을 못 구하므로 검색 결과도 직접 입력 줄로 더한다(사용자 결정).
+ * 그 수동 줄도 고른 종목의 코드(`marketCode` · `tossSymbol`)와 마스터 이름을 들고 간다(2026-12-03 결정 D) — 유형은 늘 STOCK 이다
+ * (금만 든 자산에서 골라도 금이 아니다, QA D8). 구독 뒤 같은 종목을 고르면 그 옆에 연동 줄이 서고, 저장하면 서버가 한 줄로 합친다(승격).
  */
 export function StockAddButton({ f }: { f: AssetForm }) {
   const { t, i18n, holdings, setHoldings, liveEnabled, manualHoldingType } = f;
+  // 이미 담은 종목은 목록에서 뺀다 — 연동 줄은 늘, 코드 든 수동 줄은 같은 수동 줄이 또 생길 때(시세 게이트 밖)만.
+  // 게이트 안에서는 수동 줄의 종목을 골라 연동 줄을 세울 수 있어야 한다(승격)
+  const heldSymbols = holdings
+    .filter((h) => !!h.tossSymbol && (h.linked || !liveEnabled))
+    .map((h) => h.tossSymbol as string);
   return (
     <PickerSurface
       surfaceTitle={t("holdings.addStockTitle")}
@@ -47,9 +54,7 @@ export function StockAddButton({ f }: { f: AssetForm }) {
         <StockSearchList
           t={t}
           language={i18n.language}
-          linkedSymbols={holdings
-            .filter((h) => h.linked && h.tossSymbol)
-            .map((h) => h.tossSymbol as string)}
+          linkedSymbols={heldSymbols}
           onAddFound={(s) => {
             setHoldings((prev) => [
               ...prev,
@@ -67,10 +72,15 @@ export function StockAddButton({ f }: { f: AssetForm }) {
                   }
                 : {
                     key: nextHoldingKey(),
-                    holdingType: manualHoldingType,
+                    // 검색으로 고른 줄은 주식이다 — 기관 · 이미 든 보유로 정하는 유형(manualHoldingType)을 따르지 않는다(QA D8)
+                    holdingType: "STOCK" as HoldingType,
                     linked: false,
-                    // 직접 입력 줄로 더할 때도 보이던 이름(화면 언어로 고른 이름)을 그대로 담는다
+                    marketCode: s.marketCode,
+                    tossSymbol: s.symbol,
+                    // 항목명(매매 짝 키)은 보이던 이름(화면 언어로 고른 이름) 그대로 — 표시는 마스터 이름을 언어에 맞춰 고른다
                     holdingName: pickHoldingName(s, i18n.language).name,
+                    nameKr: s.nameKr,
+                    nameEn: s.nameEn ?? undefined,
                     holdingValue: 0,
                   },
             ]);
@@ -105,6 +115,7 @@ function StockSearchList({
   t: AssetForm["t"];
   /** 종목 이름을 고를 화면 언어 */
   language: string;
+  /** 목록에서 뺄 종목 코드 — 이미 담은 종목 */
   linkedSymbols: string[];
   onAddFound: (s: {
     symbol: string;

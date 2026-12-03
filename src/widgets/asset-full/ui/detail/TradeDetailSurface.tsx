@@ -58,7 +58,8 @@ export function TradeDetailSurface({
         label={t("trade.kind")}
         value={sell ? t("trade.sell") : t("trade.buy")}
       />
-      <KvRow label={t("trade.holding")} value={label.name} />
+      {/* 이름과 다른 종목 코드는 값 아래 작게(1-A) — 앱 거래 상세와 같은 자리 */}
+      <KvRow label={t("trade.holding")} value={label.name} sub={label.code} />
       <KvRow label={t("trade.quantity")} value={label.qty} />
       <KvRow
         label={t("trade.unitPrice")}

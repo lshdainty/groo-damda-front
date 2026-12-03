@@ -2436,6 +2436,7 @@ asset,holdings.unitGram,g,g
 asset,holdings.unitCount,개,units
 asset,holdings.namePlaceholder,항목 이름,Item name
 asset,holdings.nameLabel,항목 이름,Item name
+asset,holdings.aliasLabel,종목 별칭,Holding nickname
 asset,holdings.removeOf,{{name}} 지우기,Remove {{name}}
 asset,holdings.quantity,수량,Quantity
 asset,holdings.value,평가액,Value

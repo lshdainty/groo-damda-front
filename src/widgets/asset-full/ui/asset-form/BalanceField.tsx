@@ -32,6 +32,7 @@ export function BalanceField({ f }: { f: AssetForm }) {
     newCardBillWindow,
     isOverdraft,
     holdings,
+    balanceNegative,
   } = f;
   if (kind === "체크카드") return null;
 
@@ -114,6 +115,8 @@ export function BalanceField({ f }: { f: AssetForm }) {
         value={balanceStr}
         onValueChange={setBalanceStr}
         unit={unit}
+        // 투자 예수금만 부호가 선다 — 음수(미수)가 정상이다(QA B). 다른 종류는 종류가 부호를 정해 칸은 절댓값이다
+        negative={editingGroup === "invest" && balanceNegative}
       />
     </Field>
   );

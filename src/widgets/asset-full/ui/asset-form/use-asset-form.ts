@@ -65,6 +65,7 @@ function valuesKey(v: {
   isIncludedInTotal: string;
   isAmountHidden: string;
   balanceStr: string;
+  balanceNegative: boolean;
   dueStr: string;
   currencyPick: string | null;
   exchangeRate: string;
@@ -83,6 +84,7 @@ function valuesKey(v: {
     v.isIncludedInTotal,
     v.isAmountHidden,
     v.balanceStr,
+    v.balanceNegative,
     v.dueStr,
     v.currencyPick,
     v.exchangeRate,
@@ -113,6 +115,8 @@ function initialOf(item: Asset | null, kindArg: AssetKind | null) {
         tossSymbol: h.tossSymbol ?? undefined,
         quantity: h.quantity ?? undefined,
         holdingName: h.holdingName ?? undefined,
+        holdingAlias: h.holdingAlias ?? undefined,
+        holdingAliasInit: h.holdingAlias ?? undefined,
         nameKr: h.nameKr ?? undefined,
         nameEn: h.nameEn ?? undefined,
         holdingValue: h.holdingValue ?? undefined,
@@ -157,6 +161,7 @@ function initialOf(item: Asset | null, kindArg: AssetKind | null) {
     // 투자는 이 칸이 **예수금**이다(보유가 있어도 칸을 보인다, 2026-12-03). 총액(balance = 예수금 + 보유 평가)으로
     // 채우면 보유 평가가 예수금으로 한 번 더 잡힌다 — 서버가 따로 주는 cashBalance 로 연다.
     // 값은 쉼표 없는 숫자 문자열이다 — 금액 칸(AmountInput)이 쓰는 동안 쉼표를 찍는다.
+    // 투자 예수금만은 음수(미수)가 정상이라 부호를 따로 든다(`balanceNegative`) — 다른 종류의 부호는 종류가 정한다.
     balanceStr: item
       ? String(
           Math.abs(
@@ -168,6 +173,11 @@ function initialOf(item: Asset | null, kindArg: AssetKind | null) {
           ),
         )
       : "",
+    // 투자 예수금의 부호(QA B) — 절댓값 칸이 −50,000 을 "50,000" 으로 보였고, 고쳐 저장하면 부호가 뒤집혔다.
+    // 칸이 "-50,000" 으로 보이고(앱과 같다) 숫자를 고쳐도 부호가 남는다. 칸을 다 비우면 뗀다(setBalanceStr).
+    balanceNegative:
+      item?.assetType === "INVESTMENT" &&
+      (item.cashBalance ?? item.balance ?? 0) < 0,
     // 신용카드의 결제 대기 청구분 칸(2026-09-22) — 기존 카드는 서버가 준 값으로 연다.
     dueStr:
       item?.assetType === "CREDIT_CARD" && item.dueCarryover
@@ -232,7 +242,13 @@ export function useAssetForm({ item, kind: kindArg = null }: UseAssetFormArgs) {
   // state 가 아니라 ref 다 — 확인창의 `onVerified` 에서 곧바로 `handleSubmit()` 을
   // 다시 부르는데, setState 로 두면 그 호출이 아직 `false` 인 값을 읽는다.
   const unlockedRef = useRef(false);
-  const [balanceStr, setBalanceStr] = useState<string>(init.balanceStr);
+  const [balanceStr, setBalanceDigits] = useState<string>(init.balanceStr);
+  const [balanceNegative, setBalanceNegative] = useState(init.balanceNegative);
+  /** 금액 칸의 숫자 — 다 비우면 부호도 뗀다(부호 키는 막혀 있어 비우고 다시 치는 것이 양수로 돌리는 길이다) */
+  const setBalanceStr = (digits: string) => {
+    setBalanceDigits(digits);
+    if (digits === "") setBalanceNegative(false);
+  };
   const [dueStr, setDueStr] = useState<string>(init.dueStr);
   /**
    * 결제일을 바꿀 때 한 번 받는 확인(D5). state 가 아니라 ref 다 — 확인창의
@@ -399,6 +415,9 @@ export function useAssetForm({ item, kind: kindArg = null }: UseAssetFormArgs) {
    * 기관을 안 골랐으면 <b>이미 들고 있는 보유</b>를 본다 — 금만 있는 자산에서 항목을
    * 추가했는데 주식으로 저장되면 단위가 "주" 로 나오고 유형 분리가 무의미해진다.
    * 둘 다 단서가 없을 때만 주식이다.
+   *
+   * <p>종목 검색에서 <b>고른</b> 종목은 이 값을 따르지 않고 늘 주식이다(QA D8) — 금만 든 자산에서 골라도 그 종목은 주식이고,
+   * 코드는 STOCK 만 가질 수 있다(서버 400). 이 값은 검색 시트의 "직접 추가"(이름만 친 줄)에만 쓴다.
    */
   const manualHoldingType = useMemo<HoldingType>(() => {
     if (brandHoldingType !== null) return brandHoldingType;
@@ -519,7 +538,8 @@ export function useAssetForm({ item, kind: kindArg = null }: UseAssetFormArgs) {
   // 잠긴 칸(이월 회차 닫힘)은 저장에 실리지 않고 고칠 수도 없어 세지 않는다
   const balanceShown = kind !== "체크카드" && !carryoverLocked;
   /** 금액 칸을 처음 값에서 바꿨다 — 투자 수정은 바꿨을 때만 예수금을 싣는다(AssetEditDialog) */
-  const balanceChanged = balanceStr !== init.balanceStr;
+  const balanceChanged =
+    balanceStr !== init.balanceStr || balanceNegative !== init.balanceNegative;
   const limitShown = isOverdraft || isCreditCardEdit;
   const dueShown = dueField != null && !dueField.locked;
 
@@ -574,6 +594,7 @@ export function useAssetForm({ item, kind: kindArg = null }: UseAssetFormArgs) {
       isIncludedInTotal,
       isAmountHidden,
       balanceStr,
+      balanceNegative,
       dueStr,
       currencyPick,
       exchangeRate,
@@ -598,7 +619,8 @@ export function useAssetForm({ item, kind: kindArg = null }: UseAssetFormArgs) {
     setIsIncludedInTotal(init.isIncludedInTotal);
     setIsAmountHidden(init.isAmountHidden);
     setShowErrors(false);
-    setBalanceStr(init.balanceStr);
+    setBalanceDigits(init.balanceStr);
+    setBalanceNegative(init.balanceNegative);
     setDueStr(init.dueStr);
     setCurrency(null);
     setExchangeRate(init.exchangeRate);
@@ -641,6 +663,7 @@ export function useAssetForm({ item, kind: kindArg = null }: UseAssetFormArgs) {
     unlockedRef,
     balanceStr,
     setBalanceStr,
+    balanceNegative,
     balanceChanged,
     dueStr,
     setDueStr,
