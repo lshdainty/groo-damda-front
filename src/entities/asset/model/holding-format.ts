@@ -256,7 +256,7 @@ export function formatFxRate(rate?: string | number | null): string {
 
 /**
  * 입력 칸에 채울 외화 금액 — 쉼표 없이 통화 자릿수만큼(`1234.56000000` → `1234.56`, `50` → `50.00`).
- * 칸이 쉼표를 받지 않으므로 표시용 {@link formatFxAmount} 와 따로 둔다.
+ * 칸의 상태는 쉼표 없는 글이라(쉼표는 보일 때 {@link groupDecimalInput} 이 찍는다) 표시용 {@link formatFxAmount} 와 따로 둔다.
  */
 export function fxAmountInputText(
   amount: string | number | null | undefined,
@@ -266,6 +266,36 @@ export function fxAmountInputText(
   return formatFxAmount(amount, code, { symbol: "" })
     .replace(/,/g, "")
     .replace("−", "-");
+}
+
+/*
+ * 숫자 칸의 쓰는 동안 쉼표(groo-design input.md 「숫자 · 금액」 "쓰는 동안 천 단위 쉼표를 넣습니다") — 보유 수량 · 외화 금액 · 환율.
+ * 상태(저장 본문)는 쉼표 없는 글 그대로 들고(`sanitizeQty` · `sanitizeAmountText` 가 쉼표를 지운다), 칸에 보일 때만 정수 부분에 쉼표를 찍는다.
+ * 쉼표가 끼면 글자 위치가 밀리므로 캐럿을 "캐럿 앞의 뜻 있는 글자(숫자 · 점 · 부호) 개수" 로 되돌린다 — 금액 칸(AmountInput)과 같은 방식.
+ */
+
+/** 칸에 보일 글 — 정수 부분에만 쉼표. 쓰는 중 상태('-' · '12.' · '.5')와 소수 부분은 그대로(`-1234.5` → `-1,234.5`). */
+export function groupDecimalInput(text: string): string {
+  const m = /^(-?)(\d*)(\.?\d*)$/.exec(text);
+  if (!m) return text;
+  const [, sign = "", int = "", rest = ""] = m;
+  return `${sign}${groupInt(int)}${rest}`;
+}
+
+/** 캐럿 앞의 뜻 있는 글자 수 — 쉼표 · 그 밖 글자는 세지 않는다. 칸의 onChange 에서 친 글과 캐럿 자리로 잰다 */
+export function decimalCaretCount(raw: string, caret: number): number {
+  return raw.slice(0, caret).replace(/[^\d.\-−]/g, "").length;
+}
+
+/** 보일 글에서 뜻 있는 글자 `count` 개를 지난 자리 — 쉼표를 찍은 뒤 캐럿을 되돌릴 곳 */
+export function decimalCaretIndex(shown: string, count: number): number {
+  let seen = 0;
+  let pos = 0;
+  while (pos < shown.length && seen < count) {
+    if (/[\d.-]/.test(shown[pos]!)) seen += 1;
+    pos += 1;
+  }
+  return pos;
 }
 
 /** 입력 칸에 채울 환율 — 끝 0 을 뗀 글(`1385.500000` → `1385.5`). */

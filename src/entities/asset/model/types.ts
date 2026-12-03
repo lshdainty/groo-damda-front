@@ -20,6 +20,9 @@ export interface AssetCardCatalogBrief {
  * 투자 자산 보유 항목 — 증권사(자산) 단위 아래 다건.
  * linked=true → tossSymbol+quantity(토스 현재가 × 수량으로 평가) /
  * linked=false → holdingName+holdingValue(직접 입력 평가액).
+ *
+ * `linked` 는 "실시간 시세로 평가하나" 만 뜻한다(2026-12-03 결정 D) — 수동 줄도 STOCK 이면 종목 검색으로 고른
+ * 종목코드(`marketCode` · `tossSymbol`)를 가질 수 있다.
  */
 /** 보유 유형 — 수량 단위가 다르다(주식 주 / 금 g / 코인 개). 토스 시세 연동은 STOCK 만 가능. */
 export type HoldingType = "STOCK" | "GOLD" | "CRYPTO";
@@ -37,6 +40,10 @@ export interface AssetHolding {
    * 여러 시장에 걸리면 비워 둔다.
    */
   marketCode?: string | null;
+  /**
+   * 종목코드 — 연동 줄은 필수, 수동 줄은 종목 검색으로 고른 STOCK 만(GOLD · CRYPTO 에 값을 보내면 400).
+   * 수동 줄 저장은 Patch 다: 키 없음 · null = 유지, `""` = 해제(시장코드도 함께 뗀다), 값 = 설정.
+   */
   tossSymbol?: string | null;
   /**
    * 코인 0.05·금 3.75g 등 소수 허용. 미연동도 기록 가능(선택).
@@ -44,7 +51,13 @@ export interface AssetHolding {
    * 왕복 정밀도를 지키려 문자열로 주고받는다(Jackson 이 문자열→BigDecimal 로 받는다).
    */
   quantity?: string | null;
+  /** 수동 줄의 이름 — 매매 짝 키(`AssetTrade.holdingKey`)라, 사용자가 붙인 이름은 여기가 아니라 `holdingAlias` 에 싣는다 */
   holdingName?: string | null;
+  /**
+   * 사용자 별칭(100자까지) — 표시 이름의 맨 앞(별칭 → 언어별 마스터 이름 → holdingName → 코드).
+   * 저장은 Patch 다: 키 없음 · null = 유지, `""` = 해제, 값 = 설정. 옛 서버면 없다.
+   */
+  holdingAlias?: string | null;
   /**
    * 종목 마스터 한글 · 영문 이름(연동 · 미연동 모두, 서버가 실어 준다 — 읽기 전용).
    * 화면은 `holdingNameOf` 로 언어에 맞춰 고른다. 저장 본문에는 싣지 않는다. 옛 서버면 없다.
@@ -100,11 +113,17 @@ export interface AssetTrade {
   /** 종목 식별자 — 연동은 토스 종목코드, 미연동은 항목명. */
   holdingKey: string;
   /**
-   * 종목 마스터 한글 · 영문 이름(연동 거래만 — 다 판 종목도 서버가 찾아 준다). 미연동 · 옛 서버면 없다.
-   * 화면은 `pickHoldingName` 으로 언어에 맞춰 고른다.
+   * 종목 마스터 한글 · 영문 이름(종목코드가 있는 거래 — 연동 · 종목 검색으로 고른 수동 줄, 다 판 종목 포함).
+   * 코드가 없거나 옛 서버면 없다. 화면은 `pickHoldingName` 으로 언어에 맞춰 고른다.
    */
   nameKr?: string | null;
   nameEn?: string | null;
+  /** 시장코드 — 보유의 `marketCode` 와 같은 뜻. 모르면 null · 옛 서버면 없다 */
+  marketCode?: string | null;
+  /** 종목코드 — 보유의 `tossSymbol` 과 같은 뜻(연동이면 holdingKey 와 같다). 수동 매매도 보유가 코드를 가졌으면 실린다 */
+  tossSymbol?: string | null;
+  /** 이 매매가 가리키는 보유의 별칭(지워진 보유 포함) — 없으면 null · 옛 서버면 없다 */
+  holdingAlias?: string | null;
   linked: boolean;
   /** 소수 허용이라 문자열로 주고받는다(AssetHolding.quantity 와 같은 이유). */
   quantity: string;

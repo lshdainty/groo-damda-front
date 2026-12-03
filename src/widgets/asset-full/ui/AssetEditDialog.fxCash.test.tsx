@@ -173,10 +173,10 @@ describe("외화 예수금 — 추가 단추", () => {
 });
 
 describe("외화 예수금 — 칸 · 미리보기 · 합계", () => {
-  it("응답 숫자로 연다 — 금액은 센트까지, 환율은 끝 0 뗀 글, 아래 '약 …원'", () => {
+  it("응답 숫자로 연다 — 금액은 센트까지, 환율은 끝 0 뗀 글(정수 부분 쉼표), 아래 '약 …원'", () => {
     draw(base);
-    expect(fxAmount()!.value).toBe("1234.56");
-    expect(fxRate()!.value).toBe("1385.5");
+    expect(fxAmount()!.value).toBe("1,234.56");
+    expect(fxRate()!.value).toBe("1,385.5");
     expect(bodyText()).toMatch(/fx\.approxKrw:1,710,483/);
     expect(bodyText()).toContain("fxCash.lineUSD");
   });

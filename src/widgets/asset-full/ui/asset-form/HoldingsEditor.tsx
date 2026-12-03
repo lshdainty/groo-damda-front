@@ -15,19 +15,28 @@ import {
   HOLDING_UNIT_KEY,
   HOLDING_TYPES,
   fxDecimalsOf,
+  groupDecimalInput,
   holdingNameOf,
   sanitizeAmountText,
   sanitizeQty,
   qtyNumber,
   type FxCashCurrency,
 } from "@/entities/asset";
-import { type EditFxCash, type EditHolding, nextHoldingKey } from "./form-lib";
+import {
+  HOLDING_ALIAS_MAX,
+  type EditFxCash,
+  type EditHolding,
+  aliasEditable,
+  nextHoldingKey,
+} from "./form-lib";
 import { StockAddButton } from "./StockAddButton";
+import { keepDecimalCaret } from "./decimal-caret";
 import type { AssetForm } from "./use-asset-form";
 
 /**
  * 투자의 "보유 종목" 칸(I-17 16) — 머리(칸 이름 + 오른쪽 요약), 종목 추가 줄, 유형 묶음(주식 · 금 · 코인)별 보유 줄.
- * 보유 줄은 이름(연동 = 글 + "연동" Badge · 직접 = Input) · 수량 · 평가액(연동 = 읽기 전용 · 직접 = 금액 칸) · 매수원가 · 지우기.
+ * 보유 줄은 이름(연동 = 글 + "연동" Badge · 종목 검색으로 고른 직접 줄 = 별칭 Input(자리 글 = 종목 이름, 뒤 글 = 코드) ·
+ * 그 밖 직접 = 이름 Input) · 수량 · 평가액(연동 = 읽기 전용 · 직접 = 금액 칸) · 매수원가 · 지우기.
  * 저장 본문의 보유 목록 계약(전체 교체 · sortOrder · 연동 · 직접 키)은 껍데기 handleSubmit 이 그대로 쥔다.
  *
  * 외화 예수금(2-C)도 이 칸 안에 금 · 코인과 같은 꼴로 선다 — 추가 단추는 금 · 코인 옆, 묶음 머리 "외화 예수금" 아래 통화마다 한 줄
@@ -167,6 +176,12 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
                     const nameOf = h.linked ? undefined : (h.holdingName ?? "");
                     // 연동 이름은 저장된 보유(서버 응답) · 검색 추가분(검색 결과) 모두 마스터 이름에서 언어에 맞춰 고른다
                     const label = holdingNameOf(h, i18n.language);
+                    // 별칭 칸 — 종목 검색으로 고른 수동 줄(코드 있음) · 별칭이 붙은 줄. 비우면 별칭을 떼고 아래 이름(자리 글)으로 돌아간다
+                    const alias = aliasEditable(h);
+                    const plainName = holdingNameOf(
+                      { ...h, holdingAlias: null },
+                      i18n.language,
+                    );
                     return (
                       <div
                         key={h.key}
@@ -191,6 +206,18 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
                                     : t("holdings.editLinkedSub")}
                                 </div>
                               </>
+                            ) : alias ? (
+                              // 이름은 별칭으로 고친다 — holdingName 은 매매 짝 키라 바꾸면 그 이름으로 남은 매매와 갈라진다
+                              <Input
+                                aria-label={t("holdings.aliasLabel")}
+                                value={h.holdingAlias ?? ""}
+                                placeholder={plainName.name}
+                                maxLength={HOLDING_ALIAS_MAX}
+                                suffix={plainName.code ?? undefined}
+                                onChange={(e) =>
+                                  patch(h.key, { holdingAlias: e.target.value })
+                                }
+                              />
                             ) : (
                               // 미연동은 이름도 고칠 수 있어야 한다 — 금·코인은 검색으로 이름을 받지 못한다.
                               <Input
@@ -210,9 +237,10 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
                             layout="iconOnly"
                             size="small"
                             aria-label={t("holdings.removeOf", {
-                              name: h.linked
-                                ? label.name
-                                : (h.holdingName ?? ""),
+                              name:
+                                h.linked || alias
+                                  ? label.name
+                                  : (h.holdingName ?? ""),
                             })}
                             onClick={() =>
                               setHoldings((prev) =>
@@ -228,13 +256,14 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
                           <Field label={t("holdings.quantity")}>
                             <Input
                               inputMode="decimal"
-                              value={h.quantity ?? ""}
+                              // 쓰는 동안 쉼표(input.md 「숫자 · 금액」) — 상태 · 저장은 쉼표 없는 글
+                              value={groupDecimalInput(h.quantity ?? "")}
                               suffix={t(HOLDING_UNIT_KEY[h.holdingType])}
-                              onChange={(e) =>
-                                patch(h.key, {
-                                  quantity: sanitizeQty(e.target.value),
-                                })
-                              }
+                              onChange={(e) => {
+                                const quantity = sanitizeQty(e.target.value);
+                                keepDecimalCaret(e.target, quantity);
+                                patch(h.key, { quantity });
+                              }}
                             />
                           </Field>
                           {/* 평가액 — 연동은 시세로 계산(읽기 전용), 미연동은 직접 입력 */}
@@ -367,18 +396,18 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
                       <Input
                         inputMode="decimal"
                         autoComplete="off"
-                        value={l.amount}
+                        value={groupDecimalInput(l.amount)}
                         placeholder="0"
                         suffix={currencyUnit(l.currency)}
-                        onChange={(e) =>
-                          patchFx(l.key, {
-                            amount: sanitizeAmountText(
-                              e.target.value,
-                              fxDecimalsOf(l.currency),
-                              true,
-                            ),
-                          })
-                        }
+                        onChange={(e) => {
+                          const amount = sanitizeAmountText(
+                            e.target.value,
+                            fxDecimalsOf(l.currency),
+                            true,
+                          );
+                          keepDecimalCaret(e.target, amount);
+                          patchFx(l.key, { amount });
+                        }}
                       />
                     </Field>
                     {/* 환율 — 통화 1단위당 원화. 기본은 수동 입력, 구독자는 서버가 16시에 갱신한다 */}
@@ -390,18 +419,18 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
                       <Input
                         inputMode="decimal"
                         autoComplete="off"
-                        value={l.exchangeRate}
+                        value={groupDecimalInput(l.exchangeRate)}
                         placeholder={t("form.exchangeRatePlaceholder", {
                           code: l.currency,
                         })}
-                        onChange={(e) =>
-                          patchFx(l.key, {
-                            exchangeRate: sanitizeAmountText(
-                              e.target.value,
-                              FX_RATE_DECIMALS,
-                            ),
-                          })
-                        }
+                        onChange={(e) => {
+                          const exchangeRate = sanitizeAmountText(
+                            e.target.value,
+                            FX_RATE_DECIMALS,
+                          );
+                          keepDecimalCaret(e.target, exchangeRate);
+                          patchFx(l.key, { exchangeRate });
+                        }}
                       />
                     </Field>
                   </div>

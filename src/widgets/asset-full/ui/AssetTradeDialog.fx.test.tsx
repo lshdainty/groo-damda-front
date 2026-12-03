@@ -192,7 +192,8 @@ describe("매수 — 결제를 달러 예수금으로", () => {
     expect(labels()).not.toContain("trade.fee");
     expect(fieldControl("trade.amountFx")).not.toBeNull();
     expect(fieldControl("trade.feeFx")).not.toBeNull();
-    expect(fieldControl("form.exchangeRate")!.value).toBe("1385.5");
+    // 칸은 쓰는 동안 쉼표(input.md 「숫자 · 금액」) — 본문은 쉼표 없는 글(아래 시험)
+    expect(fieldControl("form.exchangeRate")!.value).toBe("1,385.5");
   });
 
   it("본문은 외화 칸만(문자열) — amount · fee · 결제 계좌 없음, 미리보기와 같은 몸통", async () => {
@@ -200,7 +201,7 @@ describe("매수 — 결제를 달러 예수금으로", () => {
     chooseSelect("trade.settlement", "fxCash.lineUSD");
     type(fieldControl("trade.quantity"), "10");
     type(fieldControl("trade.amountFx"), "1234.567");
-    expect(fieldControl("trade.amountFx")!.value).toBe("1234.56");
+    expect(fieldControl("trade.amountFx")!.value).toBe("1,234.56");
     type(fieldControl("trade.feeFx"), "1.23");
     await settle();
     click(button("trade.actionBuy"));

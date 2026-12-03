@@ -169,4 +169,41 @@ describe("TradeDetailSurface", () => {
     )!;
     expect(btn.className.split(/\s+/)).toContain(height);
   });
+
+  it("종목 값 아래 작게 코드 — 이름과 다를 때만(QA A, 앱 거래 상세와 같은 자리)", () => {
+    const coded = {
+      ...sell,
+      linked: false,
+      holdingKey: "애플",
+      tossSymbol: "AAPL",
+      nameKr: "애플",
+      nameEn: "Apple",
+      holdingAlias: "내 애플",
+    } as unknown as AssetTrade;
+    act(() =>
+      root.render(
+        <TradeDetailSurface
+          trade={coded}
+          mask={mask}
+          onClose={() => {}}
+          onCancelTrade={() => {}}
+        />,
+      ),
+    );
+    const t = text();
+    expect(t).toContain("내 애플");
+    expect(t).toContain("AAPL");
+    // 코드 없는 수동 거래는 보조 줄이 없다
+    act(() =>
+      root.render(
+        <TradeDetailSurface
+          trade={sell}
+          mask={mask}
+          onClose={() => {}}
+          onCancelTrade={() => {}}
+        />,
+      ),
+    );
+    expect(text()).not.toContain("AAPL");
+  });
 });

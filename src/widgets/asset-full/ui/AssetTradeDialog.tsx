@@ -25,6 +25,7 @@ import { AmountInput } from "@/shared/ui/groo/amount-input";
 import { PickerRow } from "@/shared/ui/groo/picker-row";
 import { i18n } from "@/shared/i18n/config";
 import { useCreateTrade, useAssets, useTradePreview } from "@/features/asset";
+import { keepDecimalCaret } from "./asset-form/decimal-caret";
 import {
   sanitizeQty,
   qtyNumber,
@@ -39,6 +40,7 @@ import {
   formatFxAmount,
   fxDecimalsOf,
   fxRateInputText,
+  groupDecimalInput,
   normalizeSignedAmount,
   sanitizeAmountText,
   type FxCashCurrency,
@@ -468,8 +470,13 @@ export function AssetTradeDialog({
               errorMessage={qtyError}
             >
               <Input
-                value={quantity}
-                onChange={(e) => setQuantity(sanitizeQty(e.target.value))}
+                // 쓰는 동안 쉼표(input.md 「숫자 · 금액」) — 상태 · 저장은 쉼표 없는 글
+                value={groupDecimalInput(quantity)}
+                onChange={(e) => {
+                  const next = sanitizeQty(e.target.value);
+                  keepDecimalCaret(e.target, next);
+                  setQuantity(next);
+                }}
                 inputMode="decimal"
                 placeholder="0"
               />
@@ -489,12 +496,14 @@ export function AssetTradeDialog({
                   <Input
                     inputMode="decimal"
                     autoComplete="off"
-                    value={fxAmount}
+                    value={groupDecimalInput(fxAmount)}
                     placeholder="0"
                     suffix={currencyUnit(fxCurrency)}
-                    onChange={(e) =>
-                      setFxAmount(sanitizeAmountText(e.target.value, fxDigits))
-                    }
+                    onChange={(e) => {
+                      const next = sanitizeAmountText(e.target.value, fxDigits);
+                      keepDecimalCaret(e.target, next);
+                      setFxAmount(next);
+                    }}
                   />
                 </Field>
                 <Field
@@ -506,12 +515,14 @@ export function AssetTradeDialog({
                   <Input
                     inputMode="decimal"
                     autoComplete="off"
-                    value={fxFee}
+                    value={groupDecimalInput(fxFee)}
                     placeholder="0"
                     suffix={currencyUnit(fxCurrency)}
-                    onChange={(e) =>
-                      setFxFee(sanitizeAmountText(e.target.value, fxDigits))
-                    }
+                    onChange={(e) => {
+                      const next = sanitizeAmountText(e.target.value, fxDigits);
+                      keepDecimalCaret(e.target, next);
+                      setFxFee(next);
+                    }}
                   />
                 </Field>
                 <Field
@@ -527,15 +538,18 @@ export function AssetTradeDialog({
                   <Input
                     inputMode="decimal"
                     autoComplete="off"
-                    value={fxRate}
+                    value={groupDecimalInput(fxRate)}
                     placeholder={t("form.exchangeRatePlaceholder", {
                       code: fxCurrency,
                     })}
-                    onChange={(e) =>
-                      setFxRate(
-                        sanitizeAmountText(e.target.value, FX_RATE_DECIMALS),
-                      )
-                    }
+                    onChange={(e) => {
+                      const next = sanitizeAmountText(
+                        e.target.value,
+                        FX_RATE_DECIMALS,
+                      );
+                      keepDecimalCaret(e.target, next);
+                      setFxRate(next);
+                    }}
                   />
                 </Field>
               </>

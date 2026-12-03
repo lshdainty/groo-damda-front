@@ -80,9 +80,13 @@ const manual: AssetHolding = {
 const trade = (
   rowId: number,
   holdingKey: string,
-  names: Pick<AssetTrade, "nameKr" | "nameEn">,
+  names: Partial<
+    Pick<
+      AssetTrade,
+      "nameKr" | "nameEn" | "holdingAlias" | "tossSymbol" | "linked"
+    >
+  >,
 ): AssetTrade => ({
-  ...names,
   rowId,
   assetRowId: 9,
   tradeType: "BUY",
@@ -93,6 +97,7 @@ const trade = (
   amount: 1_000,
   fee: 0,
   tradeDate: "2026-12-01T10:00:00",
+  ...names,
 });
 
 let container: HTMLDivElement;
@@ -154,5 +159,80 @@ describe("거래 기록 — 서버가 실어 준 이름을 언어에 맞춰", ()
     st.trades = [trade(3, "NVDA", {})];
     act(() => root.render(<TradeHistory asset={asset} />));
     expect(container.textContent).toContain("NVDA");
+  });
+});
+
+describe("코드 · 별칭(결정 D) — 보유 줄 · 거래 기록", () => {
+  // 종목 검색으로 고른 수동 줄 — 코드 있음 · 별칭 있음
+  const codedManual: AssetHolding = {
+    rowId: 3,
+    holdingType: "STOCK",
+    linked: false,
+    marketCode: "NAS",
+    tossSymbol: "AAPL",
+    holdingName: "애플",
+    holdingAlias: "내 애플",
+    holdingValue: 100_000,
+    nameKr: "애플",
+    nameEn: "Apple Inc.",
+  };
+  const detailOf = (title: string) =>
+    rowDetails()[rowTitles().indexOf(title)] ?? "";
+
+  it.each(["ko", "en"])(
+    "%s: 수동 줄도 별칭이 제목, 설명 맨 앞에 코드",
+    (lang) => {
+      st.lang = lang;
+      st.holdings = [codedManual, manual];
+      act(() => root.render(<HoldingsSection asset={asset} />));
+      expect(rowTitles()).toEqual(["내 애플", "금 현물"]);
+      expect(detailOf("내 애플")).toMatch(/^AAPL · holdings\.manualSub/);
+    },
+  );
+
+  it("별칭이 없으면 언어별 마스터 이름 — ko 애플 · en Apple Inc.", () => {
+    st.holdings = [{ ...codedManual, holdingAlias: null }];
+    act(() => root.render(<HoldingsSection asset={asset} />));
+    expect(rowTitles()).toEqual(["애플"]);
+    st.lang = "en";
+    act(() => root.render(<HoldingsSection asset={asset} />));
+    expect(rowTitles()).toEqual(["Apple Inc."]);
+  });
+
+  it('거래 줄 — 이름과 다른 코드가 설명 맨 앞(QA A, 앱 "AAPL · Dec 3")', () => {
+    st.lang = "en";
+    st.trades = [
+      // 연동
+      trade(1, "AAPL", { nameKr: "애플", nameEn: "Apple" }),
+      // 수동 · 코드 · 별칭
+      trade(2, "애플", {
+        linked: false,
+        tossSymbol: "TSLA",
+        nameKr: "테슬라",
+        nameEn: "Tesla",
+        holdingAlias: "내 테슬라",
+      }),
+      // 수동 · 코드 없음
+      trade(3, "비상장", { linked: false }),
+      // 연동 · 이름 없음(옛 서버) — 이름이 곧 코드라 보조 없음
+      trade(4, "NVDA", {}),
+    ];
+    act(() => root.render(<TradeHistory asset={asset} />));
+    const titles = rowTitles();
+    const details = rowDetails();
+    expect(titles[0]).toContain("Apple");
+    expect(details[0]).toMatch(/^AAPL · /);
+    expect(titles[1]).toContain("내 테슬라");
+    expect(details[1]).toMatch(/^TSLA · /);
+    expect(titles[2]).toContain("비상장");
+    expect(details[2]).not.toContain(" · ");
+    expect(titles[3]).toContain("NVDA");
+    expect(details[3]).not.toContain("NVDA");
+  });
+
+  it("거래 줄 날짜는 날짜 규칙 — 서버 키(yyyy-MM-dd)를 그대로 보이지 않는다", () => {
+    st.trades = [trade(1, "AAPL", { nameKr: "애플" })];
+    act(() => root.render(<TradeHistory asset={asset} />));
+    expect(rowDetails()[0]).not.toContain("2026-12-01");
   });
 });

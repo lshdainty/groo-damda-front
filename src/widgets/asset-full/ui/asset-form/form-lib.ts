@@ -34,10 +34,16 @@ export type EditHolding = {
   linked: boolean;
   /** 종목 검색이 준 시장코드 — 저장 때 그대로 돌려보낸다(같은 티커가 여러 시장에 걸린다) */
   marketCode?: string;
+  /** 종목코드 — 연동 줄, 그리고 종목 검색으로 고른 수동 줄(STOCK, 2026-12-03 결정 D) */
   tossSymbol?: string;
   /** 소수 허용(코인 0.05·금 3.75g). 입력 중 상태를 보존하려 문자열로 다룬다 */
   quantity?: string;
+  /** 수동 줄의 이름 — 매매 짝 키다. 별칭 칸이 서는 줄(`aliasEditable`)은 고치지 않는다 */
   holdingName?: string;
+  /** 사용자 별칭 — 칸에 친 글 그대로. 저장 때 다듬고, 처음 값(`holdingAliasInit`)과 같으면 키째 뺀다(Patch 유지) */
+  holdingAlias?: string;
+  /** 서버가 준 별칭(열 때 값) — 바뀌었는지 · 별칭 칸을 세울지 본다. 새 줄은 없다 */
+  holdingAliasInit?: string;
   holdingValue?: number;
   /** 총 매수원가 — 실현손익의 기준. 안 적으면 서버가 기존 값을 잇는다. */
   totalCost?: number;
@@ -59,6 +65,30 @@ export type EditFxCash = {
   /** 통화 1단위당 원화 */
   exchangeRate: string;
 };
+
+/** 별칭 상한 — 서버 컬럼 100자(넘으면 400) */
+export const HOLDING_ALIAS_MAX = 100;
+
+/**
+ * 수동 줄의 이름 칸이 별칭을 고치나(2026-12-03 결정 D) — 종목 검색으로 고른 줄(코드 있음)이거나 이미 별칭이 붙은 줄.
+ * 그 밖(코드 없는 직접 입력 · 금 · 코인)은 지금처럼 holdingName 을 고친다 — 별칭 칸을 두면 두 이름이 생긴다.
+ */
+export const aliasEditable = (h: EditHolding): boolean =>
+  !h.linked && (!!h.tossSymbol || !!h.holdingAliasInit);
+
+/**
+ * 저장 본문의 별칭 키 — Patch(키 없음 = 유지 · `""` = 해제 · 값 = 설정). 별칭 칸이 선 줄에서 처음 값과 달라졌을 때만 싣는다
+ * — 안 고친 줄 · 연동 줄은 키째 빼서 서버(또는 앱)가 붙인 별칭을 지우지 않는다.
+ */
+export function holdingAliasPayload(
+  h: EditHolding,
+): { holdingAlias: string } | Record<string, never> {
+  if (!aliasEditable(h)) return {};
+  const next = (h.holdingAlias ?? "").trim();
+  return next === (h.holdingAliasInit ?? "").trim()
+    ? {}
+    : { holdingAlias: next };
+}
 
 let editHoldingSeq = 0;
 export const nextHoldingKey = () => `eh-${++editHoldingSeq}`;

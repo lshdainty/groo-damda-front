@@ -85,11 +85,10 @@ describe("종목 이름 고르기 — 화면 언어를 따른다", () => {
     });
   });
 
-  it("보유 한 줄 — 연동만 심볼을 코드로 본다", () => {
+  it("보유 한 줄 — 연동이 아니어도 코드가 있으면 코드로 본다(결정 D)", () => {
     expect(
       holdingNameOf(
         {
-          linked: true,
           tossSymbol: "AAPL",
           nameKr: "애플",
           nameEn: "Apple",
@@ -101,8 +100,18 @@ describe("종목 이름 고르기 — 화면 언어를 따른다", () => {
     expect(
       holdingNameOf(
         {
-          linked: false,
           tossSymbol: "AAPL",
+          nameKr: "애플",
+          nameEn: "Apple",
+          holdingName: "APPLE INC",
+        },
+        "ko",
+      ),
+    ).toEqual({ name: "애플", code: "AAPL" });
+    expect(
+      holdingNameOf(
+        {
+          tossSymbol: null,
           nameKr: null,
           nameEn: null,
           holdingName: "직접 적은 금",
@@ -110,5 +119,68 @@ describe("종목 이름 고르기 — 화면 언어를 따른다", () => {
         "ko",
       ),
     ).toEqual({ name: "직접 적은 금", code: null });
+  });
+});
+
+describe("별칭 → 언어별 마스터 이름 → holdingName → 코드(2026-12-03 결정 D)", () => {
+  // 별칭 · 코드 있는 수동 줄(종목 검색으로 고름)
+  const aliased = {
+    holdingAlias: "내 애플",
+    tossSymbol: "AAPL",
+    nameKr: "애플",
+    nameEn: "Apple Inc.",
+    holdingName: "애플",
+  };
+  // 코드 있는 수동 줄(별칭 없음)
+  const coded = { ...aliased, holdingAlias: null };
+  // 코드 없는 수동 줄(직접 입력)
+  const plain = {
+    holdingAlias: null,
+    tossSymbol: null,
+    nameKr: null,
+    nameEn: null,
+    holdingName: "비상장 주식",
+  };
+
+  it.each(["ko", "en"])("%s: 별칭이 맨 앞 — 코드는 보조로 남는다", (lang) => {
+    expect(holdingNameOf(aliased, lang)).toEqual({
+      name: "내 애플",
+      code: "AAPL",
+    });
+  });
+
+  it("코드 있는 수동 줄 — ko 는 nameKr, en 은 nameEn(없으면 nameKr)", () => {
+    expect(holdingNameOf(coded, "ko")).toEqual({ name: "애플", code: "AAPL" });
+    expect(holdingNameOf(coded, "en")).toEqual({
+      name: "Apple Inc.",
+      code: "AAPL",
+    });
+    expect(holdingNameOf({ ...coded, nameEn: null }, "en").name).toBe("애플");
+  });
+
+  it.each(["ko", "en"])(
+    "%s: 코드 없는 수동 줄 — 적은 이름, 코드 없음",
+    (lang) => {
+      expect(holdingNameOf(plain, lang)).toEqual({
+        name: "비상장 주식",
+        code: null,
+      });
+      // 코드 없는 줄에 앱이 붙인 별칭도 앞선다
+      expect(holdingNameOf({ ...plain, holdingAlias: "장외" }, lang).name).toBe(
+        "장외",
+      );
+    },
+  );
+
+  it("공백뿐인 별칭은 없는 것 — 마스터 이름으로", () => {
+    expect(holdingNameOf({ ...aliased, holdingAlias: "  " }, "ko").name).toBe(
+      "애플",
+    );
+  });
+
+  it("마스터 이름도 항목명도 없으면 코드 — 이름이 곧 코드라 보조 줄은 없다", () => {
+    expect(
+      pickHoldingName({ symbol: "NVDA", holdingAlias: null }, "en"),
+    ).toEqual({ name: "NVDA", code: null });
   });
 });
