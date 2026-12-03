@@ -29,9 +29,7 @@ describe("groupDecimalInput — 정수 부분에만 쉼표", () => {
 
   it("쉼표 찍힌 글을 다시 정리하면 쉼표 없는 글 — 저장 본문에 쉼표가 실리지 않는다", () => {
     expect(sanitizeQty(groupDecimalInput("1234.5"))).toBe("1234.5");
-    expect(sanitizeAmountText(groupDecimalInput("-1234.56"), 2, true)).toBe(
-      "-1234.56",
-    );
+    expect(sanitizeAmountText(groupDecimalInput("1234.56"), 2)).toBe("1234.56");
     expect(sanitizeAmountText(groupDecimalInput("1385.5"), 6)).toBe("1385.5");
     expect(normalizeSignedAmount("-1,234.56")).toBe("-1234.56");
   });

@@ -18,6 +18,10 @@ import { AmountLimitError } from "./amount-limit-error";
  *
  * 쉼표가 끼면 글자 위치가 밀리므로 캐럿을 "캐럿 앞의 숫자 개수" 로 되돌린다 — 중간에 지우거나 끼워도 커서가 끝으로 튀지 않는다.
  * 저장된 옛 값이 상한을 넘어도 열 때는 그대로 보인다(QA #48 — 몰래 고쳐 넣지 않는다). 깎지 않고 오류로 알린다.
+ *
+ * 음수가 정상인 금액 칸(잔액 · 예수금)은 `signToggle` 로 앞 붙이개 자리에 부호 단추를 둔다(ds Input, groo-design input.md
+ * 「음수를 받는 금액」) — 값(`value`)은 그대로 숫자만이고 부호는 호출처가 `negative` · `onNegativeChange` 로 든다.
+ * 그 칸에서만 '-' · '−' · '+' 키를 막지 않는다 — 칸이 부호로 옮기고 칸에는 숫자만 남긴다.
  */
 
 const comma = (digits: string) =>
@@ -40,11 +44,6 @@ export interface AmountInputProps extends Omit<
    * 같은 오류 모양(critical)으로 보인다
    */
   onLimitMessage?: (message: string | null) => void;
-  /**
-   * 값 앞에 빼기 부호를 보인다 — 값(`value`)은 그대로 숫자만이고 부호는 호출처가 든다. 투자 예수금처럼 음수(미수)가 정상인 칸만 쓴다.
-   * 부호 키는 여전히 막는다(앱 금액 칸과 같다) — 숫자를 고쳐도 부호는 남고, 칸을 다 비우면 호출처가 부호를 뗀다.
-   */
-  negative?: boolean;
 }
 
 export const AmountInput = React.forwardRef<HTMLInputElement, AmountInputProps>(
@@ -55,7 +54,6 @@ export const AmountInput = React.forwardRef<HTMLInputElement, AmountInputProps>(
       max = MAX_AMOUNT,
       unit,
       onLimitMessage,
-      negative = false,
       onKeyDown,
       placeholder = "0",
       ...props
@@ -69,9 +67,7 @@ export const AmountInput = React.forwardRef<HTMLInputElement, AmountInputProps>(
     const errorId = React.useId();
     const own = React.useRef<HTMLInputElement>(null);
     const caret = React.useRef<number | null>(null);
-    // 부호는 숫자가 있을 때만 — 빈 칸에 "-" 하나만 남지 않게
-    const sign = negative && value !== "" ? "-" : "";
-    const shown = sign + comma(value);
+    const shown = comma(value);
 
     React.useLayoutEffect(() => {
       const el = own.current;
@@ -79,9 +75,9 @@ export const AmountInput = React.forwardRef<HTMLInputElement, AmountInputProps>(
       if (!el || digitsBefore == null) return;
       caret.current = null;
       if (el.ownerDocument.activeElement !== el) return;
-      // 숫자 digitsBefore 개를 지난 자리 — 부호 앞으로는 가지 않는다
+      // 숫자 digitsBefore 개를 지난 자리
       let seen = 0;
-      let pos = sign.length;
+      let pos = 0;
       while (pos < shown.length && seen < digitsBefore) {
         if (/\d/.test(shown[pos]!)) seen += 1;
         pos += 1;
@@ -122,7 +118,10 @@ export const AmountInput = React.forwardRef<HTMLInputElement, AmountInputProps>(
         value={shown}
         onKeyDown={(e) => {
           onKeyDown?.(e);
-          if (!e.defaultPrevented) blockNonDigitKey(e);
+          if (e.defaultPrevented) return;
+          // 부호 단추가 있는 칸은 부호 키를 받는다 — 칸(ds Input)이 단추로 옮긴다
+          if (props.signToggle && /^[-−+]$/.test(e.key)) return;
+          blockNonDigitKey(e);
         }}
         onChange={(e) => {
           const raw = e.target.value;

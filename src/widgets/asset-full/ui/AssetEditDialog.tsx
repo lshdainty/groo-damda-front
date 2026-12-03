@@ -227,7 +227,7 @@ export function AssetEditDialog({
       );
       return;
     }
-    // 칸에는 절대값만 들어온다(부호 키를 막았다) — 부호는 아래에서 종류가 붙인다.
+    // 칸에는 절대값만 들어온다 — 부호는 아래에서 붙인다(빚 종류는 종류가, 그 밖은 칸 앞 부호 단추 balanceNegative 가 정한다).
     const parsedBalance = parseAmount(balanceStr);
     // 통화·환율은 세 묶음이 똑같이 싣는다. 환율은 외화일 때만 값이 있고,
     // 원화로 되돌리면 `null` 로 나가 서버에 남은 옛 환율을 지운다.
@@ -373,10 +373,15 @@ export function AssetEditDialog({
       // 투자는 balance(예수금 + 보유 총액 뜻)를 보내지 않고 예수금만 cashBalance 로 싣는다 — 둘을 같이 보내면 두 번 센다.
       // 보유 평가는 서버가 시세 × 수량을 BigDecimal 로 산정한다. 화면 합계(holdingsTotal)는 미리보기일 뿐 DB 에 남는 금액이 아니다.
       // 수정은 칸을 바꿨을 때만 싣는다(키 없음 = 유지) — 폼을 연 뒤 매수 · 매도로 움직인 예수금을 연 때의 값으로 되돌리지 않게.
-      // 음수 예수금(미수)은 칸이 부호를 들고 있다(balanceNegative, QA B) — 숫자를 고쳐도 부호가 뒤집혀 저장되지 않는다.
+      // 음수 예수금(미수)은 칸 앞 부호 단추가 든다(balanceNegative, QA B) — 숫자를 고쳐도 부호가 뒤집혀 저장되지 않는다. 0 은 부호 없이.
       const cashField =
         isNew || balanceChanged
-          ? { cashBalance: balanceNegative ? -parsedBalance : parsedBalance }
+          ? {
+              cashBalance:
+                balanceNegative && parsedBalance !== 0
+                  ? -parsedBalance
+                  : parsedBalance,
+            }
           : {};
       // 외화 예수금(2-C) — 이 화면이 이 칸의 주인이라 늘 싣는다(키 없음 = 그대로라, 지운 줄이 남지 않게 `[]` 도 싣는다).
       // 금액 · 환율은 문자열로 — 숫자로 바꾸면 자릿수가 흔들린다. 칸 검사(use-asset-form issues.fxCash)를 지난 값이라 정규화가 늘 된다.
@@ -410,9 +415,13 @@ export function AssetEditDialog({
     // account
     const assetType = subToAssetType(accountSub);
     const resolvedName = name.trim();
-    // 부호는 종류가 정한다 — 대출·마이너스통장은 빚이라 음수로 저장한다(QA #19).
-    // 사용자가 절대값으로 넣은 값을 여기서 뒤집으므로 서버가 옛 버전이어도 값이 맞는다.
-    const accountBalance = signedBalanceOf(accountSub, parsedBalance);
+    // 대출·마이너스통장은 빚이라 종류가 음수로 정한다(QA #19). 그 밖(입출금 · 예금 · 적금 · 현금)은 칸 앞 부호 단추대로 —
+    // 마이너스 잔액도 정상이다(기록용 앱). 서버는 isOverdraft 를 안 보내면 보낸 부호를 그대로 둔다(AssetSignPolicy).
+    const accountBalance = signedBalanceOf(
+      accountSub,
+      parsedBalance,
+      balanceNegative,
+    );
     // 약정 한도는 선택 입력. 신용카드 한도와 같은 컬럼을 쓴다(둘 다 '빌릴 수 있는 최대').
     const overdraftLimit = isOverdraft
       ? parseAmount(creditLimit) || null

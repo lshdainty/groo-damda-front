@@ -15,12 +15,21 @@
 //   root.breakpoint — responsive 의 1280 은 미디어 쿼리(lg:)다, 계산된 스타일 값이 아니다. 견본은 크기를 large · medium 으로
 //     정해 둔다(카탈로그는 1440 폭) — 반응형 클래스는 input.test.tsx 가 본다.
 //   placeholder.* — ::placeholder 가상 요소(같은 까닭). 색 클래스는 input.test.tsx 가 본다.
+//   signToggle.width · touchTarget — 문장으로 된 값(넓은 글자 폭 · 보이는 글 둘레 44 는 ::before)이다. 두 글자 겹침(grid) ·
+//     44 영역 클래스는 input.test.tsx 가 본다.
+//   signToggle.cursor — 읽기 전용은 레시피대로 막힌 단추(cursor default)라 enabled 의 pointer 를 물려받은 스펙 값과 갈린다
+//     (읽기 전용 상태에 signToggle.cursor 가 따로 없다). 커서 클래스는 input.test.tsx 가 본다.
+//
+// 부호 단추의 포커스 링(signToggleFocusRing)은 키보드 포커스가 단추에 있을 때만 잰다 — 선택자에 :focus-visible 을 붙여 두면
+// 그 밖의 견본에서는 요소가 없어 재지 않는다. focused 견본은 검사기가 상자에 준 초점을 단추로 넘긴다(input.demo.tsx 의 passFocusToSign).
 const VALUE = "[data-slot=text-input-value]";
 const PREFIX_ICON = "[data-slot=text-input-prefix-icon] > svg";
 const PREFIX = "[data-slot=text-input-prefix]";
 const SUFFIX = "[data-slot=text-input-suffix]";
 const SUFFIX_ICON = "[data-slot=text-input-suffix-icon] > svg";
 const CLEAR = "[data-slot=text-input-clear]";
+const SIGN = "[data-slot=text-input-sign]";
+const SIGN_RING = `${SIGN}:focus-visible`;
 
 export default {
   "root.background": ["root", "color", "background-color"],
@@ -46,4 +55,10 @@ export default {
   "clearButton.color": [CLEAR, "color", "color"],
   "clearButton.radius": [CLEAR, "px", "border-top-left-radius"],
   "clearButton.size": [CLEAR, "px", "width"],
+  "signToggle.foreground": [SIGN, "color", "color"],
+  "signToggle.fontWeight": [SIGN, "exact", "font-weight"],
+  "signToggle.typography": [SIGN, "typography"],
+  "signToggleFocusRing.width": [SIGN_RING, "px", "outline-width"],
+  "signToggleFocusRing.offset": [SIGN_RING, "px", "outline-offset"],
+  "signToggleFocusRing.color": [SIGN_RING, "color", "outline-color"],
 };

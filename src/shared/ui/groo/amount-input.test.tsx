@@ -236,3 +236,73 @@ describe("AmountInput onLimitMessage — 호출처가 오류를 그린다", () =
     expect(seen.length).toBeLessThan(8);
   });
 });
+
+// 음수를 받는 금액(input.md 「음수를 받는 금액」) — 부호 단추가 있는 칸만 부호 키를 받아 단추로 옮긴다
+describe("AmountInput 부호 단추(signToggle)", () => {
+  let signs: boolean[] = [];
+  beforeEach(() => {
+    signs = [];
+  });
+  function Signed({ initial = "" }: { initial?: string }) {
+    const [v, setV] = useState(initial);
+    const [negative, setNegative] = useState(false);
+    return (
+      <AmountInput
+        aria-label="잔액"
+        value={v}
+        onValueChange={(d) => {
+          last.push(d);
+          setV(d);
+        }}
+        signToggle
+        negative={negative}
+        onNegativeChange={(n) => {
+          signs.push(n);
+          setNegative(n);
+        }}
+      />
+    );
+  }
+  const keyDown = (key: string) => {
+    const e = new KeyboardEvent("keydown", {
+      key,
+      bubbles: true,
+      cancelable: true,
+    });
+    act(() => {
+      field().dispatchEvent(e);
+    });
+    return e.defaultPrevented;
+  };
+  const sign = () =>
+    container.querySelector<HTMLButtonElement>("[data-slot=text-input-sign]")!;
+
+  it("부호 키('-' · '−' · '+')를 막지 않는다 — 다른 글자는 그대로 막는다", () => {
+    mount(<Signed />);
+    expect(keyDown("-")).toBe(false);
+    expect(keyDown("\u2212")).toBe(false);
+    expect(keyDown("+")).toBe(false);
+    expect(keyDown("a")).toBe(true);
+    expect(keyDown(".")).toBe(true);
+  });
+
+  it("부호 단추가 없는 칸은 부호 키를 그대로 막는다", () => {
+    mount(<Host />);
+    expect(keyDown("-")).toBe(true);
+    expect(keyDown("+")).toBe(true);
+  });
+
+  it('"−1,234" 를 붙여 넣으면 값은 숫자만("1234"), 칸은 쉼표, 부호는 −', () => {
+    mount(<Signed />);
+    type("\u22121,234");
+    expect(last[last.length - 1]).toBe("1234");
+    expect(field().value).toBe("1,234");
+    expect(signs).toEqual([true]);
+    expect(sign().getAttribute("aria-pressed")).toBe("true");
+    // 칸 글 앞에 "−" 를 또 쓰지 않는다 — 부호는 단추만 말한다
+    expect(field().value.startsWith("-")).toBe(false);
+    type("1,234+");
+    expect(signs).toEqual([true, false]);
+    expect(field().value).toBe("1,234");
+  });
+});

@@ -33,6 +33,12 @@ import { StockAddButton } from "./StockAddButton";
 import { keepDecimalCaret } from "./decimal-caret";
 import type { AssetForm } from "./use-asset-form";
 
+/** 부호 붙은 외화 금액 글의 숫자 부분 — 칸에는 절댓값만 보인다 */
+const unsigned = (amount: string) => amount.replace(/^-/, "");
+/** 숫자 글에 부호를 붙인다 — 빈 값 · 0 이어도 부호는 그대로 든다(저장할 때 normalizeSignedAmount 가 0 의 부호를 뗀다) */
+const withSign = (negative: boolean, digits: string) =>
+  negative ? `-${digits}` : digits;
+
 /**
  * 투자의 "보유 종목" 칸(I-17 16) — 머리(칸 이름 + 오른쪽 요약), 종목 추가 줄, 유형 묶음(주식 · 금 · 코인)별 보유 줄.
  * 보유 줄은 이름(연동 = 글 + "연동" Badge · 종목 검색으로 고른 직접 줄 = 별칭 Input(자리 글 = 종목 이름, 뒤 글 = 코드) ·
@@ -77,6 +83,11 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
     );
   const patchFx = (key: string, p: Partial<EditFxCash>) =>
     setFxCash((prev) => prev.map((x) => (x.key === key ? { ...x, ...p } : x)));
+  // 외화 금액은 지금 상태에서 다음 값을 낸다 — 부호 단추와 숫자가 한 입력에서 함께 바뀌어도 서로를 덮지 않게
+  const patchFxAmount = (key: string, next: (prev: string) => string) =>
+    setFxCash((prev) =>
+      prev.map((x) => (x.key === key ? { ...x, amount: next(x.amount) } : x)),
+    );
   const fxLabel = (code: string) =>
     t(FX_CASH_LABEL_KEY[code as FxCashCurrency] ?? "fxCash.sectionTitle");
   return (
@@ -382,7 +393,8 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
                     </Button>
                   </div>
                   <div className="grid grid-cols-2 gap-x-x4 gap-y-x3">
-                    {/* 금액 — 통화 단위(USD 센트까지). 마이너스도 정상이다(잔액 부족으로 막지 않는다) */}
+                    {/* 금액 — 통화 단위(USD 센트까지). 마이너스도 정상이다(잔액 부족으로 막지 않는다) — 칸에는 절댓값, 부호는 칸 앞 부호 단추가 든다
+                      (groo-design input.md 「음수를 받는 금액」). 상태(l.amount)는 부호 붙은 글 그대로라 저장 본문 · 미리보기가 같은 값을 본다 */}
                     <Field
                       label={t("fxCash.amount")}
                       description={
@@ -396,17 +408,26 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
                       <Input
                         inputMode="decimal"
                         autoComplete="off"
-                        value={groupDecimalInput(l.amount)}
+                        value={groupDecimalInput(unsigned(l.amount))}
                         placeholder="0"
                         suffix={currencyUnit(l.currency)}
+                        signToggle
+                        negative={l.amount.startsWith("-")}
+                        onNegativeChange={(negative) =>
+                          patchFxAmount(l.key, (prev) =>
+                            withSign(negative, unsigned(prev)),
+                          )
+                        }
                         onChange={(e) => {
-                          const amount = sanitizeAmountText(
+                          const digits = sanitizeAmountText(
                             e.target.value,
                             fxDecimalsOf(l.currency),
-                            true,
                           );
-                          keepDecimalCaret(e.target, amount);
-                          patchFx(l.key, { amount });
+                          keepDecimalCaret(e.target, digits);
+                          // 부호는 지금 상태의 것을 잇는다 — 같은 입력에서 칸이 부호를 바꿨으면(붙여 넣은 '-') 그 갱신이 먼저 들어 있다
+                          patchFxAmount(l.key, (prev) =>
+                            withSign(prev.startsWith("-"), digits),
+                          );
                         }}
                       />
                     </Field>

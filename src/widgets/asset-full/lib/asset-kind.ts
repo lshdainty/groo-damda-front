@@ -10,7 +10,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Asset } from "@/entities/asset";
-import { assetTypeToSub, type AccountSub } from "./account-sub";
+import { assetTypeToSub, isDebtSub, type AccountSub } from "./account-sub";
 
 /**
  * 추가 · 수정 폼의 "종류" 아홉(I-17 6) — 계좌 여섯(AccountSub) · 카드 둘 · 투자.
@@ -75,6 +75,13 @@ export const groupOfKind = (kind: AssetKind): AssetGroup =>
 
 export const isAccountKind = (kind: AssetKind): kind is AccountSub =>
   groupOfKind(kind) === "account";
+
+/**
+ * 금액 칸에 부호 단추(+/−)를 두는 종류 — 음수가 정상인 칸(groo-design input.md 「음수를 받는 금액」).
+ * 투자 예수금(미수)과 빚이 아닌 계좌(입출금 · 예금 · 적금 · 현금)다. 카드 · 대출 · 마이너스통장은 종류가 부호를 정해 두지 않는다.
+ */
+export const kindTakesSign = (kind: AssetKind | null): boolean =>
+  kind === "투자" || (kind != null && isAccountKind(kind) && !isDebtSub(kind));
 
 /** 같은 묶음의 종류 — 수정 폼의 "종류" 칸이 고를 수 있는 것 */
 export const kindsOfSameGroup = (kind: AssetKind): AssetKind[] =>

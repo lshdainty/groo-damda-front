@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { CreditCard, Search } from "lucide-react";
 
 import { DemoBlock, DemoRow, Specimen } from "@/shared/ds/catalog/DemoKit";
@@ -60,6 +61,55 @@ const Sample = ({
     <span className="px-x0_5 text-t2 text-fg-neutral-subtle">{caption}</span>
   </div>
 );
+
+// 부호 단추 견본의 키보드 포커스 — 검사기가 상자에 주는 초점을 부호 단추로 넘긴다(링은 키보드로 옮길 때만 그린다)
+function passFocusToSign(input: HTMLInputElement | null) {
+  const box = input?.parentElement;
+  const sign = box?.querySelector<HTMLButtonElement>(
+    "[data-slot=text-input-sign]",
+  );
+  if (!box || !sign) return;
+  box.tabIndex = -1;
+  box.onfocus = () => sign.focus({ preventScroll: true });
+}
+
+/** 음수를 받는 금액 견본 — 부호 · 값을 직접 들어 눌러 볼 수 있다. focused 는 부호 단추에 키보드 초점 */
+function SignSample({
+  variant,
+  size,
+  state = "enabled",
+  caption,
+  initialNegative = false,
+}: Combo & {
+  state?: "enabled" | "focused" | "disabled" | "readonly";
+  caption: string;
+  initialNegative?: boolean;
+}) {
+  const [value, setValue] = useState("1,234");
+  const [negative, setNegative] = useState(initialNegative);
+  return (
+    <div className="flex w-[200px] flex-col gap-x1">
+      <Specimen spec="input" combo={{ variant, size }} state={state}>
+        <Input
+          ref={state === "focused" ? passFocusToSign : undefined}
+          variant={variant}
+          size={size}
+          aria-label={`예수금 ${caption}`}
+          inputMode="numeric"
+          suffix="원"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          signToggle
+          negative={negative}
+          onNegativeChange={setNegative}
+          disabled={state === "disabled"}
+          readOnly={state === "readonly"}
+        />
+      </Specimen>
+      <span className="px-x0_5 text-t2 text-fg-neutral-subtle">{caption}</span>
+    </div>
+  );
+}
 
 const comboLabel = ({ variant, size }: Combo) => `${variant} · ${size}`;
 
@@ -206,6 +256,33 @@ export const InputDemo = () => (
             aria-label="내용 읽기 전용"
             defaultValue="점심 식사"
             clearable
+          />
+        </DemoRow>
+      ))}
+    </DemoBlock>
+
+    <DemoBlock title="음수를 받는 금액 — 앞 붙이개 자리의 부호 단추(+ · −). 칸에는 절댓값만, 누르면 초점은 칸에 남고 부호만 바뀐다. '-' 를 치거나 붙여 넣어도 − — 직접 눌러 본다">
+      {COMBOS.map((combo) => (
+        <DemoRow key={comboLabel(combo)} label={comboLabel(combo)}>
+          <SignSample {...combo} caption="+ (기본)" />
+          <SignSample {...combo} caption="−" initialNegative />
+          <SignSample
+            {...combo}
+            state="focused"
+            caption="키보드 포커스 — 단추 링"
+            initialNegative
+          />
+          <SignSample
+            {...combo}
+            state="disabled"
+            caption="disabled — 부호만"
+            initialNegative
+          />
+          <SignSample
+            {...combo}
+            state="readonly"
+            caption="readonly — 부호만"
+            initialNegative
           />
         </DemoRow>
       ))}

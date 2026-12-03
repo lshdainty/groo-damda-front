@@ -3,7 +3,7 @@
   "source": "specs/components/category-icons.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "b6489742f605"
+    "sha256": "79719955a8bc"
   },
   "data": {
     "name": "CategoryIcons",

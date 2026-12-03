@@ -16,6 +16,7 @@ import {
   groupOfKind,
   isAccountKind,
   kindOfAsset,
+  kindTakesSign,
   type AssetGroup,
   type AssetKind,
 } from "../../lib/asset-kind";
@@ -153,7 +154,7 @@ function initialOf(item: Asset | null, kindArg: AssetKind | null) {
     isIncludedInTotal: (item?.isIncludedInTotal ?? "Y") as YNType,
     // 새 자산은 가리지 않는다 — 만들자마자 금액이 안 보이면 잘못 만든 줄 안다.
     isAmountHidden: (item?.isAmountHidden ?? "N") as YNType,
-    // 절대값으로 보여 준다 — 부호는 종류가 정하므로 칸에 `-` 가 남아 있을 이유가 없다(QA #19).
+    // 칸에는 절대값만 보인다 — 부호는 칸 앞 부호 단추(`balanceNegative`)가 들거나, 빚 종류면 종류가 정한다(QA #19).
     //
     // 신용카드는 이 칸이 **이월 금액**(카드를 등록할 때 적은 이전 미결제 사용액)이다(D7).
     // 지금 잔액(이월 + 그 뒤 사용)으로 채우면 이름만 고쳐 저장해도 서버가 그 값을 이월로
@@ -161,7 +162,6 @@ function initialOf(item: Asset | null, kindArg: AssetKind | null) {
     // 투자는 이 칸이 **예수금**이다(보유가 있어도 칸을 보인다, 2026-12-03). 총액(balance = 예수금 + 보유 평가)으로
     // 채우면 보유 평가가 예수금으로 한 번 더 잡힌다 — 서버가 따로 주는 cashBalance 로 연다.
     // 값은 쉼표 없는 숫자 문자열이다 — 금액 칸(AmountInput)이 쓰는 동안 쉼표를 찍는다.
-    // 투자 예수금만은 음수(미수)가 정상이라 부호를 따로 든다(`balanceNegative`) — 다른 종류의 부호는 종류가 정한다.
     balanceStr: item
       ? String(
           Math.abs(
@@ -173,11 +173,15 @@ function initialOf(item: Asset | null, kindArg: AssetKind | null) {
           ),
         )
       : "",
-    // 투자 예수금의 부호(QA B) — 절댓값 칸이 −50,000 을 "50,000" 으로 보였고, 고쳐 저장하면 부호가 뒤집혔다.
-    // 칸이 "-50,000" 으로 보이고(앱과 같다) 숫자를 고쳐도 부호가 남는다. 칸을 다 비우면 뗀다(setBalanceStr).
+    // 부호 단추(groo-design input.md 「음수를 받는 금액」) — 투자 예수금(미수)과 빚 아닌 계좌(입출금 · 예금 · 적금 · 현금)는
+    // 마이너스가 정상이다. 저장된 음수를 −로 열어 숫자를 고쳐도 부호가 뒤집혀 저장되지 않는다(QA B).
+    // 빚 종류(대출 · 마이너스통장)와 카드는 종류가 부호를 정해 단추가 없다 — 음수 입출금은 마이너스통장으로 열린다(account-sub).
     balanceNegative:
-      item?.assetType === "INVESTMENT" &&
-      (item.cashBalance ?? item.balance ?? 0) < 0,
+      !!item &&
+      kindTakesSign(kind) &&
+      ((item.assetType === "INVESTMENT"
+        ? (item.cashBalance ?? item.balance)
+        : item.balance) ?? 0) < 0,
     // 신용카드의 결제 대기 청구분 칸(2026-09-22) — 기존 카드는 서버가 준 값으로 연다.
     dueStr:
       item?.assetType === "CREDIT_CARD" && item.dueCarryover
@@ -242,13 +246,10 @@ export function useAssetForm({ item, kind: kindArg = null }: UseAssetFormArgs) {
   // state 가 아니라 ref 다 — 확인창의 `onVerified` 에서 곧바로 `handleSubmit()` 을
   // 다시 부르는데, setState 로 두면 그 호출이 아직 `false` 인 값을 읽는다.
   const unlockedRef = useRef(false);
-  const [balanceStr, setBalanceDigits] = useState<string>(init.balanceStr);
+  /** 금액 칸의 숫자(절댓값) — 부호는 따로 든다. 비우거나 0 이어도 부호는 그대로다(저장할 때 0 은 부호 없이) */
+  const [balanceStr, setBalanceStr] = useState<string>(init.balanceStr);
+  /** 금액 칸 앞 부호 단추(−) — 부호를 사용자가 정하는 종류(`kindTakesSign`)에서만 저장에 쓰인다 */
   const [balanceNegative, setBalanceNegative] = useState(init.balanceNegative);
-  /** 금액 칸의 숫자 — 다 비우면 부호도 뗀다(부호 키는 막혀 있어 비우고 다시 치는 것이 양수로 돌리는 길이다) */
-  const setBalanceStr = (digits: string) => {
-    setBalanceDigits(digits);
-    if (digits === "") setBalanceNegative(false);
-  };
   const [dueStr, setDueStr] = useState<string>(init.dueStr);
   /**
    * 결제일을 바꿀 때 한 번 받는 확인(D5). state 가 아니라 ref 다 — 확인창의
@@ -619,7 +620,7 @@ export function useAssetForm({ item, kind: kindArg = null }: UseAssetFormArgs) {
     setIsIncludedInTotal(init.isIncludedInTotal);
     setIsAmountHidden(init.isAmountHidden);
     setShowErrors(false);
-    setBalanceDigits(init.balanceStr);
+    setBalanceStr(init.balanceStr);
     setBalanceNegative(init.balanceNegative);
     setDueStr(init.dueStr);
     setCurrency(null);
@@ -664,6 +665,8 @@ export function useAssetForm({ item, kind: kindArg = null }: UseAssetFormArgs) {
     balanceStr,
     setBalanceStr,
     balanceNegative,
+    setBalanceNegative,
+    balanceSigned: kindTakesSign(kind),
     balanceChanged,
     dueStr,
     setDueStr,

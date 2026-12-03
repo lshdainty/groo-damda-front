@@ -116,23 +116,16 @@ export function fxDecimalsOf(code: string | null | undefined): number {
 }
 
 /**
- * 소수 입력 정리 — 숫자 · 소수점 하나(+ `signed` 면 맨 앞 `-`)만 남기고 소수는 `maxDecimals` 자리에서 자른다.
- * 쓰는 중 상태('-' · '12.' · '.5')는 그대로 둔다 — 서버로 보낼 때 {@link normalizeSignedAmount} 가 다듬는다.
+ * 소수 입력 정리 — 숫자 · 소수점 하나만 남기고 소수는 `maxDecimals` 자리에서 자른다. 부호는 받지 않는다 —
+ * 음수가 정상인 외화 금액은 칸 앞 부호 단추가 부호를 든다(groo-design input.md 「음수를 받는 금액」).
+ * 쓰는 중 상태('12.' · '.5')는 그대로 둔다 — 서버로 보낼 때 {@link normalizeSignedAmount} 가 다듬는다.
  */
-export function sanitizeAmountText(
-  raw: string,
-  maxDecimals: number,
-  signed = false,
-): string {
-  const trimmed = raw.trim();
-  const neg = signed && /^[-−]/.test(trimmed);
-  const cleaned = trimmed.replace(/[^\d.]/g, "");
+export function sanitizeAmountText(raw: string, maxDecimals: number): string {
+  const cleaned = raw.trim().replace(/[^\d.]/g, "");
   const [head = "", ...rest] = cleaned.split(".");
-  const body =
-    rest.length > 0 && maxDecimals > 0
-      ? `${head}.${rest.join("").slice(0, maxDecimals)}`
-      : head;
-  return `${neg ? "-" : ""}${body}`;
+  return rest.length > 0 && maxDecimals > 0
+    ? `${head}.${rest.join("").slice(0, maxDecimals)}`
+    : head;
 }
 
 /** 금액류 값을 글로 — 서버가 숫자로 준 값도 받는다. 지수 표기(1e-7)는 십진 글로 편다. */

@@ -185,8 +185,15 @@ describe("외화 예수금 — 칸 · 미리보기 · 합계", () => {
     draw(base);
     expect(bodyText()).toContain("holdings.editSummary:1,810,483");
     // 마이너스도 정상이다 — 칸을 고치면 미리보기 · 합계가 따라간다(100,000 − 13,650)
+    // 칸에 친 '-' 는 칸 앞 부호 단추로 간다(input.md 「음수를 받는 금액」) — 칸에는 절댓값만
     setInput(fxAmount()!, "-10.5");
-    expect(fxAmount()!.value).toBe("-10.5");
+    expect(fxAmount()!.value).toBe("10.5");
+    expect(
+      fxAmount()!
+        .closest("[data-slot=text-input]")!
+        .querySelector("[data-slot=text-input-sign]")!
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
     setInput(fxRate()!, "1300");
     expect(bodyText()).toMatch(/fx\.approxKrw:\u2212?13,650/);
     expect(bodyText()).toContain("holdings.editSummary:86,350");

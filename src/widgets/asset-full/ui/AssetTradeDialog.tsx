@@ -583,7 +583,7 @@ export function AssetTradeDialog({
                     ? t("trade.receiveFxHelp", {
                         name: fxLabel(fxCurrency ?? "USD"),
                       })
-                    : t("trade.receiveKrwHelp")
+                    : t("trade.receiveCashHelp")
                 }
               >
                 <Select
@@ -591,9 +591,10 @@ export function AssetTradeDialog({
                   onValueChange={chooseSettle}
                 >
                   <SelectGroup>
+                    {/* 매수 시트의 결제 칸과 같은 대상(이 계좌의 원화 예수금)이라 같은 이름이다(앱과 같다) */}
                     <SelectItem
                       value="__cash__"
-                      label={t("trade.receiveKrw")}
+                      label={t("trade.settlementCash")}
                     />
                     {FX_CASH_CURRENCIES.map((c) => (
                       <SelectItem
