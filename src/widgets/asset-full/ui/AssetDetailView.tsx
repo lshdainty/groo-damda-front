@@ -11,6 +11,7 @@ import { CardOverlays } from "./detail/CardOverlays";
 import { CardPerfBadge } from "./detail/CardPerfBadge";
 import { CardUsage } from "./detail/CardUsage";
 import { HoldingsSection, TradeHistory } from "./detail/HoldingsSection";
+import { FxCashSection } from "./detail/FxCashSection";
 import { RecentSection } from "./detail/RecentSection";
 import { TrendSection } from "./detail/TrendSection";
 import { useCardDetail } from "./detail/use-card-detail";
@@ -163,7 +164,13 @@ function OtherBody({
   onTransfer: (t: import("@/entities/asset").AssetTransfer) => void;
 }) {
   const amount = <AssetAmount asset={asset} model={model} />;
-  const holdings = model.isInv ? <HoldingsSection asset={asset} /> : null;
+  // 외화 예수금(2-C)은 보유 종목 바로 아래 — 줄이 없으면 그리지 않는다
+  const holdings = model.isInv ? (
+    <>
+      <HoldingsSection asset={asset} />
+      <FxCashSection asset={asset} />
+    </>
+  ) : null;
   const trades = model.isInv ? <TradeHistory asset={asset} /> : null;
   const perf =
     model.isCard && !model.isCredit ? (

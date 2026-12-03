@@ -2378,6 +2378,31 @@ asset,trade.entryBuy,매수,Buy
 asset,trade.entrySell,매도,Sell
 asset,trade.deleteTitle,거래 취소,Cancel trade
 asset,trade.deleteAction,거래 취소,Cancel trade
+asset,holdings.addFxCash,{{name}} 추가,Add {{name}}
+asset,fxCash.sectionTitle,외화 예수금,Foreign cash
+asset,fxCash.lineUSD,달러 예수금,USD cash
+asset,fxCash.amount,금액,Amount
+asset,fxCash.amountRequired,금액을 센트까지 넣어주세요.,Enter the amount (up to cents).
+asset,fxCash.rateSub,환율 {{rate}},Rate {{rate}} per {{code}}
+asset,fxCash.foreignAsset,외화 예수금은 원화 계좌에만 둘 수 있어요. 통화를 원화로 두거나 외화 예수금을 지워주세요.,Foreign cash is only for KRW accounts. Keep the currency as KRW or remove the foreign cash.
+asset,editDialog.saveFxCash,외화 예수금을 저장하지 못했어요. 금액과 환율을 확인해주세요.,Couldn't save the foreign cash. Check the amount and rate.
+asset,trade.receiveTo,받을 곳,Receive to
+asset,trade.receiveKrw,원화 예수금,KRW cash
+asset,trade.receiveKrwHelp,매도 대금이 원화 예수금으로 들어가요.,Sale proceeds go to KRW cash.
+asset,trade.receiveFxHelp,매도 대금이 {{name}}으로 들어가요. 원화 예수금은 그대로예요.,Sale proceeds go to {{name}}. KRW cash stays the same.
+asset,trade.settlementFxHelp,{{name}}에서 결제해요. 원화 금액은 적용 환율로 계산되고 원화 예수금은 그대로예요.,Paid from {{name}}. The KRW amount uses the applied rate and KRW cash stays the same.
+asset,trade.amountFx,거래대금 ({{unit}}),Trade amount ({{unit}})
+asset,trade.feeFx,수수료 · 세금 ({{unit}}),Fees & tax ({{unit}})
+asset,trade.feeInvalid,"수수료는 0 이상, 센트까지 넣어주세요.",Enter a fee of 0 or more (up to cents).
+asset,trade.fxRateHelp,{{code}} 1당 원화예요. 처음 값은 달러 예수금의 환율이에요.,KRW per 1 {{code}}. Starts from the USD cash rate.
+asset,trade.fxRateHelpNoLine,{{code}} 1당 원화예요. 이 거래에 적용한 환율을 넣어주세요.,KRW per 1 {{code}}. Enter the rate applied to this trade.
+asset,trade.fxAfter,거래 후 {{name}},{{name}} after trade
+asset,trade.krwConverted,원화 환산,In KRW
+asset,trade.feeKrwInline,수수료 {{amount}},Fee {{amount}}
+asset,trade.fxLineCreated,저장하면 {{name}} 줄이 새로 생겨요.,Saving creates a new {{name}} line.
+asset,trade.insufficientFx,{{name}}이 마이너스가 돼요. 그대로 기록돼요.,{{name}} will go negative. It is recorded as is.
+asset,trade.saveFxFailed,달러 결제를 처리하지 못했어요. 금액과 환율을 확인해주세요.,Couldn't process the USD payment. Check the amount and rate.
+asset,trade.settledWith,결제,Paid with
 asset,holdings.totalCost,매수원가,Cost basis
 asset,holdings.avgPriceInline,평단가 {{avg}}원,avg {{avg}}
 asset,holdings.holdingBalance,평가금액,Holdings

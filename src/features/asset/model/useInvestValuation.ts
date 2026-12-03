@@ -45,7 +45,7 @@ export function linkedSymbolsOf(assets: Asset[]): string[] {
  * 투자 자산들의 라이브 평가 맵 (assetRowId → {value, changeAmt, changePct}).
  *
  * - 평가액 = Σ 보유: 연동(linked) = 현재가 × 수량(외화는 환율 환산),
- *   수동 = holdingValue 그대로.
+ *   수동 = holdingValue 그대로. + 외화 예수금 원화 평가(`fxCashBalance`, 서버 holdingBalance 와 같은 범위).
  * - 시세·환율·전일종가 조달은 전부 {@link useLivePrices} 에 있다. 자산 목록·상세·편집이
  *   같은 훅을 써야 한 화면에서 총액과 종목별 금액이 어긋나지 않는다(실제로 어긋난 적이 있다).
  * - 프로(SECURITIES)+증권사 연결이 아니거나, 연동 종목 시세가 하나라도 미확보면
@@ -116,6 +116,9 @@ export function useInvestValuationState(investAssets: Asset[]): {
         }
       }
       if (!complete) continue;
+      // 외화 예수금(2-C)의 원화 평가는 서버 holdingBalance 안에 든다 — 라이브 평가가 그 자리를 대신하므로 함께 더한다.
+      // 빼먹으면 시세가 켜진 순간 달러 예수금이 계좌 총액에서 사라진다. 시세와 무관한 값이라 등락에는 안 든다.
+      value += a.fxCashBalance ?? 0;
       const base = value - changeAmt;
       const changePct =
         hasChangeBase && base !== 0

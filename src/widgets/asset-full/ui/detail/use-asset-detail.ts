@@ -151,6 +151,10 @@ export function useAssetDetailModel(asset: Asset) {
   const investCashKrw = isInv ? cashInKrw(asset) : 0;
   const investHolding =
     investVal != null ? investVal.value : (asset.holdingBalance ?? 0);
+  // 외화 예수금(2-C)의 원화 평가는 보유 평가(holdingBalance · 라이브 평가) 안에 든다 — 금액 블록이 둘로 나눠 보인다.
+  // 종목(주식 · 금 · 코인) 평가 = 보유 평가 − 외화 몫.
+  const investFx = isInv ? (asset.fxCashBalance ?? 0) : 0;
+  const investStock = investHolding - investFx;
   const heroBalance = isCard ? Math.abs(asset.balance) : assetKrw(asset);
   const heroAmount =
     investVal != null
@@ -173,6 +177,8 @@ export function useAssetDetailModel(asset: Asset) {
     investCash,
     investCashKrw,
     investHolding,
+    investFx,
+    investStock,
     heroAmount,
     ...ledger,
   };

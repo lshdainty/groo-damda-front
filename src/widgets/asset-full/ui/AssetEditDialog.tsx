@@ -20,7 +20,9 @@ import {
   type Asset,
   type AssetFormValues,
   type AssetHolding,
+  type FxCashLineInput,
   normalizeQty,
+  normalizeSignedAmount,
   type AssetType,
   type AssetUpdateFormValues,
 } from "@/entities/asset";
@@ -93,6 +95,7 @@ export function AssetEditDialog({
     isForeign,
     accountSub,
     holdings,
+    fxCash,
     cardType,
     selectedCard,
     creditLimit,
@@ -359,6 +362,16 @@ export function AssetEditDialog({
       // 수정은 칸을 바꿨을 때만 싣는다(키 없음 = 유지) — 칸은 절댓값만 받아, 음수 예수금을 그대로 저장하면 부호가 뒤집힌다.
       const cashField =
         isNew || balanceChanged ? { cashBalance: parsedBalance } : {};
+      // 외화 예수금(2-C) — 이 화면이 이 칸의 주인이라 늘 싣는다(키 없음 = 그대로라, 지운 줄이 남지 않게 `[]` 도 싣는다).
+      // 금액 · 환율은 문자열로 — 숫자로 바꾸면 자릿수가 흔들린다. 칸 검사(use-asset-form issues.fxCash)를 지난 값이라 정규화가 늘 된다.
+      // 원화 예수금(cashBalance)과는 다른 칸이다: 외화 줄을 지워도 원화 예수금으로 옮겨 가지 않는다(서버도 같다).
+      const fxCashPayload: FxCashLineInput[] = fxCash.map((l, i) => ({
+        rowId: l.rowId,
+        currency: l.currency,
+        amount: normalizeSignedAmount(l.amount) ?? "0",
+        exchangeRate: normalizeSignedAmount(l.exchangeRate) ?? "",
+        sortOrder: i,
+      }));
       const common = {
         assetName: resolvedName,
         assetType: "INVESTMENT" as AssetType,
@@ -371,6 +384,7 @@ export function AssetEditDialog({
         isIncludedInTotal,
         isAmountHidden,
         holdings: holdingsPayload,
+        fxCash: fxCashPayload,
       };
       if (isNew) onCreate(common);
       else onUpdate(common);

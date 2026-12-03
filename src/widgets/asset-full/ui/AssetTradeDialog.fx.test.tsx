@@ -1,0 +1,317 @@
+// 매매 시트의 달러 결제(2-C) — 원화 투자 자산은 결제(매수) · 받을 곳(매도)에 "달러 예수금" 을 고른다. 고르면 금액 · 수수료가 달러 칸(센트),
+// 적용 환율 칸(기본 = 줄의 환율)이 서고, 본문은 settlementCurrency · fxAmount · fxFee · fxRate(문자열)만 — 원화 amount · fee · 결제 계좌는 안 싣는다.
+// 미리보기는 달러 예수금 거래 전 → 후 · 서버가 정한 원화 · 줄이 새로 생기는지.
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type {
+  Asset,
+  AssetHolding,
+  AssetTradeFormValues,
+  AssetTradePreview,
+} from "@/entities/asset";
+import { chooseSelect, fieldControl } from "./asset-form/test-helpers";
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean;
+}
+
+const st = vi.hoisted(() => ({
+  mutate: null as unknown as ReturnType<typeof vi.fn>,
+  previewArgs: [] as unknown[],
+  preview: undefined as unknown,
+}));
+
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({
+    t: (k: string, o?: Record<string, unknown>) =>
+      o && "amount" in o ? `${k}:${String(o.amount)}` : k,
+    i18n: { language: "ko" },
+  }),
+  initReactI18next: { type: "3rdParty", init: () => {} },
+}));
+vi.mock("@/features/asset", () => ({
+  useCreateTrade: () => ({
+    mutate: st.mutate,
+    reset: () => {},
+    isPending: false,
+    isError: false,
+    error: null,
+  }),
+  useAssets: () => ({
+    data: {
+      assets: [
+        {
+          rowId: 7,
+          assetName: "통장",
+          assetType: "BANK_ACCOUNT",
+          institution: null,
+          currency: "KRW",
+        },
+      ],
+    },
+  }),
+  useTradePreview: (data: unknown) => {
+    st.previewArgs.push(data);
+    return { data: data ? st.preview : undefined };
+  },
+}));
+
+const { AssetTradeDialog } = await import("./AssetTradeDialog");
+
+const krwInvest = {
+  rowId: 11,
+  assetName: "증권 계좌",
+  assetType: "INVESTMENT",
+  currency: "KRW",
+  exchangeRate: 1,
+  cashBalance: 5_000,
+  fxCash: [
+    {
+      rowId: 50,
+      currency: "USD",
+      amount: 50,
+      exchangeRate: 1385.5,
+      krwValue: 69_275,
+    },
+  ],
+} as unknown as Asset;
+const holding = {
+  rowId: 1,
+  linked: true,
+  tossSymbol: "AAPL",
+  holdingType: "STOCK",
+  quantity: "20",
+  avgPrice: "200000",
+  nameKr: "애플",
+} as unknown as AssetHolding;
+const fxPreview: AssetTradePreview = {
+  soldCost: null,
+  realizedPl: null,
+  cashDelta: 0,
+  cashAfter: 5_000,
+  fundingAmount: 0,
+  cashCurrency: "KRW",
+  fxCurrency: "USD",
+  fxBefore: 50.0,
+  fxDelta: -1235.79,
+  fxAfter: -1185.79,
+  amountKrw: 1_710_483,
+  feeKrw: 1_704,
+  fxLineCreated: false,
+};
+
+let container: HTMLDivElement;
+let root: Root;
+beforeEach(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as never;
+  window.matchMedia = ((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  })) as unknown as typeof window.matchMedia;
+  const proto = window.HTMLElement.prototype as unknown as Record<
+    string,
+    unknown
+  >;
+  proto.hasPointerCapture = () => false;
+  proto.setPointerCapture = () => {};
+  proto.releasePointerCapture = () => {};
+  proto.scrollIntoView = () => {};
+  st.mutate = vi.fn();
+  st.previewArgs = [];
+  st.preview = fxPreview;
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+afterEach(async () => {
+  act(() => root.unmount());
+  container.remove();
+  document.body.removeAttribute("style");
+  await new Promise((r) => setTimeout(r, 50));
+});
+
+const mount = (asset: Asset, type: "BUY" | "SELL" = "BUY") =>
+  act(() =>
+    root.render(
+      <AssetTradeDialog
+        asset={asset}
+        holding={holding}
+        defaultType={type}
+        onClose={vi.fn()}
+      />,
+    ),
+  );
+const type = (el: HTMLInputElement | null, v: string) => {
+  if (!el) throw new Error("칸이 없다");
+  act(() => {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )!.set!.call(el, v);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+};
+const button = (text: string) =>
+  Array.from(document.querySelectorAll<HTMLElement>("button")).find(
+    (b) => b.textContent === text,
+  )!;
+const click = (el: HTMLElement) =>
+  act(() =>
+    el.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }),
+    ),
+  );
+const text = () => document.body.textContent ?? "";
+const labels = () =>
+  [...document.body.querySelectorAll("label")].map((l) =>
+    (l.textContent ?? "").trim(),
+  );
+/** 미리보기는 손을 멈춘 뒤 한 번 간다(350ms) */
+const settle = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 400));
+  });
+const lastPreviewArg = () =>
+  st.previewArgs.filter(Boolean).slice(-1)[0] as
+    AssetTradeFormValues | undefined;
+
+describe("매수 — 결제를 달러 예수금으로", () => {
+  it("고르면 달러 칸 · 적용 환율(기본 = 줄의 환율)이 서고 원화 칸이 걷힌다", () => {
+    mount(krwInvest);
+    expect(labels()).toContain("trade.amount");
+    chooseSelect("trade.settlement", "fxCash.lineUSD");
+    expect(labels()).not.toContain("trade.amount");
+    expect(labels()).not.toContain("trade.fee");
+    expect(fieldControl("trade.amountFx")).not.toBeNull();
+    expect(fieldControl("trade.feeFx")).not.toBeNull();
+    expect(fieldControl("form.exchangeRate")!.value).toBe("1385.5");
+  });
+
+  it("본문은 외화 칸만(문자열) — amount · fee · 결제 계좌 없음, 미리보기와 같은 몸통", async () => {
+    mount(krwInvest);
+    chooseSelect("trade.settlement", "fxCash.lineUSD");
+    type(fieldControl("trade.quantity"), "10");
+    type(fieldControl("trade.amountFx"), "1234.567");
+    expect(fieldControl("trade.amountFx")!.value).toBe("1234.56");
+    type(fieldControl("trade.feeFx"), "1.23");
+    await settle();
+    click(button("trade.actionBuy"));
+    expect(st.mutate).toHaveBeenCalledTimes(1);
+    const body = st.mutate.mock.calls[0]![0] as AssetTradeFormValues;
+    expect(body).toMatchObject({
+      assetRowId: 11,
+      tradeType: "BUY",
+      settlementCurrency: "USD",
+      fxAmount: "1234.56",
+      fxFee: "1.23",
+      fxRate: "1385.5",
+    });
+    expect("amount" in body).toBe(false);
+    expect("fee" in body).toBe(false);
+    expect("settlementAssetRowId" in body).toBe(false);
+    expect(lastPreviewArg()).toEqual(body);
+  });
+
+  it("미리보기 — 달러 예수금 전 → 후, 원화 환산 · 수수료, 마이너스는 critical 안내(막지 않는다)", async () => {
+    mount(krwInvest);
+    chooseSelect("trade.settlement", "fxCash.lineUSD");
+    type(fieldControl("trade.quantity"), "10");
+    type(fieldControl("trade.amountFx"), "1234.56");
+    await settle();
+    expect(text()).toContain("$50.00 → −$1,185.79");
+    expect(text()).toContain("1,710,483");
+    expect(text()).toContain("trade.feeKrwInline:");
+    expect(text()).toContain("trade.insufficientFx");
+    expect(text()).not.toContain("trade.fxLineCreated");
+    // 원화 예수금 줄 대신 달러 예수금 줄
+    expect(text()).not.toContain("trade.cashAfter");
+  });
+
+  it("줄이 없으면 환율을 비워 두고(직접 입력) 미리보기가 '줄이 새로 생겨요' 를 말한다", async () => {
+    st.preview = { ...fxPreview, fxBefore: 0, fxLineCreated: true };
+    mount({ ...krwInvest, fxCash: [] } as unknown as Asset);
+    chooseSelect("trade.settlement", "fxCash.lineUSD");
+    expect(fieldControl("form.exchangeRate")!.value).toBe("");
+    type(fieldControl("trade.quantity"), "1");
+    type(fieldControl("trade.amountFx"), "100");
+    click(button("trade.actionBuy"));
+    // 환율이 비면 저장하지 않는다 — 칸 오류
+    expect(st.mutate).not.toHaveBeenCalled();
+    expect(text()).toContain("form.exchangeRateRequired");
+    type(fieldControl("form.exchangeRate"), "1390");
+    await settle();
+    expect(text()).toContain("trade.fxLineCreated");
+    click(button("trade.actionBuy"));
+    expect((st.mutate.mock.calls[0]![0] as AssetTradeFormValues).fxRate).toBe(
+      "1390",
+    );
+  });
+
+  it("결제 계좌를 고르면 원화 모드로 돌아가 settlementAssetRowId 만 싣는다", () => {
+    mount(krwInvest);
+    chooseSelect("trade.settlement", "fxCash.lineUSD");
+    chooseSelect("trade.settlement", "통장");
+    type(fieldControl("trade.quantity"), "1");
+    type(fieldControl("trade.amount"), "30000");
+    click(button("trade.actionBuy"));
+    const body = st.mutate.mock.calls[0]![0] as AssetTradeFormValues;
+    expect(body.settlementAssetRowId).toBe(7);
+    expect(body.amount).toBe(30_000);
+    expect("settlementCurrency" in body).toBe(false);
+  });
+});
+
+describe("매도 — 받을 곳", () => {
+  it("원화 예수금 / 달러 예수금을 고르고, 달러면 외화 칸으로 판다", () => {
+    st.preview = { ...fxPreview, fxDelta: 1233.33, fxAfter: 1283.33 };
+    mount(krwInvest, "SELL");
+    expect(fieldControl("trade.receiveTo")).not.toBeNull();
+    chooseSelect("trade.receiveTo", "fxCash.lineUSD");
+    type(fieldControl("trade.quantity"), "5");
+    type(fieldControl("trade.amountFx"), "1234.56");
+    click(button("trade.actionSell"));
+    expect(st.mutate.mock.calls[0]![0]).toMatchObject({
+      tradeType: "SELL",
+      settlementCurrency: "USD",
+      fxAmount: "1234.56",
+      fxRate: "1385.5",
+    });
+  });
+
+  it("매수에서 결제 계좌를 골라 두고 매도로 바꿔도 결제 계좌 id 를 싣지 않는다(AST_044 예방)", () => {
+    mount(krwInvest);
+    chooseSelect("trade.settlement", "통장");
+    const sellChip = [
+      ...document.querySelectorAll<HTMLElement>("[role=radio]"),
+    ].find((b) => b.textContent === "trade.sell")!;
+    click(sellChip);
+    type(fieldControl("trade.quantity"), "1");
+    type(fieldControl("trade.amount"), "30000");
+    click(button("trade.actionSell"));
+    const body = st.mutate.mock.calls[0]![0] as AssetTradeFormValues;
+    expect(body.tradeType).toBe("SELL");
+    expect("settlementAssetRowId" in body).toBe(false);
+    expect("settlementCurrency" in body).toBe(false);
+  });
+
+  it("외화(USD) 투자 자산은 받을 곳 · 달러 결제가 없다", () => {
+    mount(
+      {
+        ...krwInvest,
+        currency: "USD",
+        exchangeRate: 1380,
+        fxCash: [],
+      } as unknown as Asset,
+      "SELL",
+    );
+    expect(fieldControl("trade.receiveTo")).toBeNull();
+  });
+});

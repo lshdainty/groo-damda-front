@@ -13,6 +13,7 @@ import { won } from "@/shared/lib/groo/money-text";
 import { formatDateSmart } from "@/shared/lib/date";
 import {
   HOLDING_UNIT_KEY,
+  formatFxAmount,
   formatQty,
   holdingNameOf,
   qtyNumber,
@@ -252,9 +253,23 @@ function TradeRow({
         </>
       }
       suffix={
-        <span className="text-end text-t5 font-bold tabular-nums text-fg-neutral">
-          {withCommaBreaks(m(money(tr.amount)))}
-        </span>
+        tr.settlementCurrency ? (
+          // 달러 결제(2-C) — 달러 금액이 먼저, 그 아래 작게 서버가 정한 원화 거래대금
+          <span className="flex min-w-0 flex-col items-end gap-x0_5">
+            <span className="text-end text-t5 font-bold tabular-nums text-fg-neutral">
+              {withCommaBreaks(
+                m(formatFxAmount(tr.fxAmount, tr.settlementCurrency)),
+              )}
+            </span>
+            <span className="text-end text-t3 font-medium tabular-nums text-fg-neutral-subtle">
+              {withCommaBreaks(m(money(tr.amount)))}
+            </span>
+          </span>
+        ) : (
+          <span className="text-end text-t5 font-bold tabular-nums text-fg-neutral">
+            {withCommaBreaks(m(money(tr.amount)))}
+          </span>
+        )
       }
       aria-label={t("trade.openRow", {
         name: label.name,
