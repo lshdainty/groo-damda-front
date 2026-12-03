@@ -151,11 +151,16 @@ function SearchBody({ onPick }: { onPick: (item: StockMasterItem) => void }) {
   const search = useServerSearch();
   const q = useStockSearch(search.keyword, 20);
   const asked = search.query.trim().length > 0;
-  // 받는 동안(치는 300ms · 한글 조합 · 질의)은 이전 결과를 두고, 처음 받는 중이면 스켈레톤(0 ~ 1초는 빈 자리) — "결과 없음" 은
-  // 실제로 0건일 때만(검수 M2 · use-server-search.ts)
-  const { items: results, status } = useServerSearchResults(search, {
+  // 받는 동안(치는 300ms · 검색어가 바뀌어 질의)은 이전 결과를 1초까지 두고, 그 뒤와 처음은 줄 스켈레톤(처음 0 ~ 1초 빈 자리) —
+  // "결과 없음" 은 실제로 0건일 때만(검수 M2 · use-server-search.ts)
+  const {
+    items: results,
+    status,
+    phase,
+  } = useServerSearchResults(search, {
     data: q.data,
     fetching: q.isFetching,
+    previous: q.isPlaceholderData,
     failed: loadFailed(q),
   });
   return (
@@ -168,10 +173,7 @@ function SearchBody({ onPick }: { onPick: (item: StockMasterItem) => void }) {
       }}
       className="flex min-h-0 flex-1 flex-col"
     >
-      <SearchableListInput
-        placeholder={t("search.placeholder")}
-        {...search.inputProps}
-      />
+      <SearchableListInput placeholder={t("search.placeholder")} />
       {!asked ? (
         <p className="m-0 px-x6 pt-x4 text-t4 text-fg-neutral-subtle">
           {t("search.hint")}
@@ -185,7 +187,7 @@ function SearchBody({ onPick }: { onPick: (item: StockMasterItem) => void }) {
               onRetry={() => void q.refetch()}
             />
           ) : status === "loading" ? (
-            <SearchableListSkeleton />
+            <SearchableListSkeleton phase={phase} />
           ) : status === "empty" ? (
             <SearchableListEmpty />
           ) : (

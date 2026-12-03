@@ -128,12 +128,14 @@ function StockSearchList({
 }) {
   const search = useServerSearch();
   const searchQ = useStockSearch(search.keyword);
-  // 받는 동안은 이전 결과를 두고, 처음 받는 중이면 스켈레톤(0 ~ 1초는 빈 자리) — 0건 안내는 실제로 0건일 때만(use-server-search.ts)
-  const { items, status } = useServerSearchResults(
+  // 받는 동안은 이전 결과를 1초까지 두고, 그 뒤와 처음은 줄 스켈레톤(처음 0 ~ 1초 빈 자리) — 0건 안내는 실제로 0건일 때만
+  // (use-server-search.ts)
+  const { items, status, phase } = useServerSearchResults(
     search,
     {
       data: searchQ.data,
       fetching: searchQ.isFetching,
+      previous: searchQ.isPlaceholderData,
       // 처음 받기 실패만 — 받아 둔 결과가 있으면 그대로 둔다
       failed: loadFailed(searchQ),
     },
@@ -153,10 +155,7 @@ function StockSearchList({
       {...search.listProps}
       className={PICK_LIST}
     >
-      <SearchableListInput
-        placeholder={t("holdings.searchPlaceholder")}
-        {...search.inputProps}
-      />
+      <SearchableListInput placeholder={t("holdings.searchPlaceholder")} />
       {query === "" ? null : (
         <PickResults>
           {status === "error" ? (
@@ -166,7 +165,7 @@ function StockSearchList({
               onRetry={() => void searchQ.refetch()}
             />
           ) : status === "loading" ? (
-            <SearchableListSkeleton />
+            <SearchableListSkeleton phase={phase} />
           ) : (
             status === "empty" && <SearchableListEmpty />
           )}

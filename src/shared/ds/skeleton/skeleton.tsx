@@ -44,6 +44,7 @@ import { dsText } from "@/shared/ds/i18n";
  *   fallback  기다리는 동안의 모습 — 스켈레톤(틀은 그리고 데이터 자리만), 또는 "circle"(영역 가운데 Progress Circle 40)
  *   failure   실패 때 — Result Section failure + "다시 시도"
  *   children  내용
+ *   phase     기다린 시간을 밖에서 센다(주지 않으면 영역이 센다) — 기다림의 처음부터 붙어 있지 않은 영역(서버 검색 — 이전 결과를 1초 둔 뒤)
  *   시간표 — 0 ~ 1초는 fallback 을 보이지 않게 그려(visibility) 높이만 지킨다 — 1초 안에 오면 아무것도 깜빡이지 않는다.
  *   1초부터 fallback, 5초부터 오래 걸림 글 "평소보다 오래 걸리고 있어요." 한 줄(t4 · 400 · fg-neutral-muted · 단어 단위 줄바꿈) —
  *   스켈레톤이면 첫 스켈레톤 위에 왼쪽 맞춤으로 16 띄워, 원이면 원 아래에 가운데 맞춤으로 16 띄워 둔다. 스켈레톤 · 원은 그대로다.
@@ -371,6 +372,11 @@ export interface LoadingRegionProps extends Omit<
   children?: React.ReactNode;
   /** 오래 걸림 글의 덧입힘 — 채움(순자산 카드) 위에서는 흰 글자 */
   noteClassName?: string;
+  /**
+   * 기다린 시간을 밖에서 센다 — 영역이 기다림의 처음부터 붙어 있지 않을 때(서버 검색은 이전 결과를 1초 둔 뒤에 영역을 그린다).
+   * 주지 않으면 영역이 pending 이 된 때부터 스스로 센다(useWaitPhase)
+   */
+  phase?: WaitPhase;
 }
 
 const LoadingRegion = React.forwardRef<HTMLDivElement, LoadingRegionProps>(
@@ -382,13 +388,15 @@ const LoadingRegion = React.forwardRef<HTMLDivElement, LoadingRegionProps>(
       failure,
       className,
       noteClassName,
+      phase: phaseProp,
       children,
       ...props
     },
     ref,
   ) => {
     const waiting = pending && !failed;
-    const phase = useWaitPhase(waiting);
+    const ownPhase = useWaitPhase(waiting);
+    const phase = phaseProp ?? ownPhase;
     const id = React.useId();
     const announcer = React.useContext(LoadingAnnouncerContext);
     const circle = fallback === "circle";

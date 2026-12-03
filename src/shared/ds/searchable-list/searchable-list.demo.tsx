@@ -424,8 +424,8 @@ type Result =
   | { status: "error" };
 
 /**
- * 서버 검색 · 단계 안(inline) — 마지막 입력 뒤 300ms 에 한 번 보낸다. 받는 동안(치는 300ms · 한글 조합 · 요청)은 옛 결과를 남기고,
- * 처음에는 줄 스켈레톤(0 ~ 1초 빈 자리). 0건 안내는 실제로 0건일 때만, 실패는 0건과 따로(use-server-search.ts)
+ * 서버 검색 · 단계 안(inline) — 마지막 입력 뒤 300ms 에 한 번 보낸다. 받는 동안(치는 300ms · 요청)은 옛 결과를 1초까지 남기고,
+ * 그 뒤와 처음은 줄 스켈레톤(처음 0 ~ 1초 빈 자리). 0건 안내는 실제로 0건일 때만, 실패는 0건과 따로(use-server-search.ts)
  */
 function ServerSearch() {
   const search = useServerSearch();
@@ -457,9 +457,15 @@ function ServerSearch() {
     }, 700);
   };
 
-  const { items: rows, status } = useServerSearchResults(search, {
+  const {
+    items: rows,
+    status,
+    phase,
+  } = useServerSearchResults(search, {
     data: result.status === "error" ? undefined : result.data,
     fetching: result.status === "pending",
+    // 받는 동안 든 결과는 이전 검색어의 것이다
+    previous: result.status === "pending",
     failed: result.status === "error",
   });
   return (
@@ -494,12 +500,9 @@ function ServerSearch() {
             request(q);
           }}
         >
-          <SearchableListInput
-            placeholder="카드 이름 검색"
-            {...search.inputProps}
-          />
+          <SearchableListInput placeholder="카드 이름 검색" />
           {status === "loading" ? (
-            <SearchableListSkeleton prefix="cardArt" />
+            <SearchableListSkeleton prefix="cardArt" phase={phase} />
           ) : status === "error" ? (
             <SearchableListError
               retrying={retrying}

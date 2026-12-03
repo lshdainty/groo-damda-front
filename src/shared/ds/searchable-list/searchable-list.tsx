@@ -16,7 +16,7 @@ import {
   radiomarkVariants,
 } from "@/shared/ds/radio-group";
 import { ResultSection } from "@/shared/ds/result-section";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton, type WaitPhase } from "@/shared/ds/skeleton";
 
 import {
   SearchableListContext,
@@ -72,7 +72,9 @@ import { useDsText } from "@/shared/ds/i18n";
  *                           오른쪽 라디오(24)는 스스로 그린다(보는 표시 — 보조 기술에 숨긴다)
  *   SearchableListEmpty     0건 — Result Section medium "'{검색어}'에 대한 검색 결과가 없어요"(제목은 검색어로 만든다 · role="status" 로 알린다) · description
  *   SearchableListError     실패 — Result Section failure "검색 결과를 불러오지 못했어요" + "다시 시도"(onRetry) · 0건과 따로
- *   SearchableListSkeleton  불러오는 줄 — rows(기본 5) · prefix "logo" · "cardArt" · "avatar" · "none"(기본). 줄 높이 그대로
+ *   SearchableListSkeleton  불러오는 줄 — rows(기본 5) · prefix "logo" · "cardArt" · "avatar" · "none"(기본). 줄 높이 그대로.
+ *                           phase(서버 검색 — useServerSearchResults 의 phase)를 주면 기다리는 영역(LoadingRegion)으로 감싸 그 시계로
+ *                           그린다 — 0 ~ 1초 빈 자리 · 1초 줄 · 5초 오래 걸림 글(줄과 같은 좌우 24)
  *
  * 거르는 것은 쓰는 쪽이다 — 묶음은 목록을 들지 않는다. 들고 있는 목록은 onQueryChange 로 받은 검색어로 쓰는 쪽이 바로 거르고(분류 · 줄을 다시
  * 그린다), 서버 목록은 onSearch(300ms)로 받아 그린다. 묶음이 하는 일은 검색어 · 강조 · 고름 · 키보드 · 알림이다.
@@ -94,8 +96,9 @@ import { useDsText } from "@/shared/ds/i18n";
  *   이 자리만 강조가 비지 않는다 — 열면 첫 줄을 짚고 칠 때마다 첫 줄로 돌아가, Enter 는 늘 짚은 줄(기본 첫 줄)을 실행한다. 마우스로 짚었다가
  *   포인터가 목록을 떠나면 지우지 않고 키보드로 짚었던 줄(없으면 첫 줄)로 돌아간다. 줄은 라디오 없음(selectionMark "off") · 분류 머리 없음.
  * 서버 검색은 마지막 입력 뒤 300ms 에 한 번 — 글자마다 보내지 않는다. 들고 있는 목록은 onQueryChange 로 바로 거른다.
- *   받는 중(치는 300ms · 한글 조합 · 질의)의 모습은 use-server-search.ts(useServerSearch · useServerSearchResults)가 정한다 — 이전 결과는
- *   그대로, 처음이면 줄 스켈레톤(0 ~ 1초 빈 자리), 0건 안내는 실제로 0건일 때만. 서버 검색 화면은 모두 이 훅을 쓴다.
+ *   받는 중(치는 300ms · 조건이 바뀌어 질의 — 한글 조합 중은 아니다)의 모습은 use-server-search.ts(useServerSearch ·
+ *   useServerSearchResults)가 정한다 — 이전 결과는 1초까지, 그 뒤와 처음은 줄 스켈레톤(처음 0 ~ 1초 빈 자리 · 5초 오래 걸림 글),
+ *   0건 안내는 실제로 0건일 때만. 서버 검색 화면은 모두 이 훅을 쓴다.
  * 결과 개수는 알리지 않는다(SEED 문서 검색과 같다) — 0건 · 실패만 Result Section 의 role="status" 가 한 번 알린다.
  *
  *   focusSearchableList · matchesSearch  searchable-list-dom.ts — 시트 · 팝오버의 onOpenAutoFocus 에 거는 첫 초점(검색칸 + 지금 값을 가운데로,
@@ -713,48 +716,65 @@ export interface SearchableListSkeletonProps extends React.HTMLAttributes<HTMLDi
   rows?: number;
   /** 앞 자리 — "logo"(Logo Tile 40 · 모서리 12) · "cardArt"(카드 그림 56 · 모서리 8) · "avatar"(42 원) · "none"(기본) */
   prefix?: SearchableListSkeletonPrefix;
+  /**
+   * 서버 검색이 받는 중인 시간(useServerSearchResults 의 phase) — 주면 기다리는 영역으로 감싸 그 시간표를 따른다(이전 결과를 1초 둔 뒤
+   * 그려도 바로 보인다 · 5초 오래 걸림 글). 주지 않으면 줄 스켈레톤이 붙은 때부터 스스로 센다
+   */
+  phase?: WaitPhase;
 }
 
 // 줄 높이 그대로 — 위아래 12 · 좌우 24, 제목 t5(22) 40% + 설명 t3(18) 60%. 보조 기술에는 숨긴다
 const SearchableListSkeleton = React.forwardRef<
   HTMLDivElement,
   SearchableListSkeletonProps
->(({ rows = 5, prefix = "none", className, ...props }, ref) => (
-  <div
-    ref={ref}
-    aria-hidden="true"
-    data-slot="searchable-list-skeleton"
-    className={cn("flex flex-col", className)}
-    {...props}
-  >
-    {Array.from({ length: rows }, (_, i) => (
-      <div
-        key={i}
-        data-slot="searchable-list-skeleton-row"
-        className="flex w-full items-center px-global-gutter py-x3"
-      >
-        {prefix !== "none" && (
-          <span className="flex shrink-0 items-center pr-x3">
-            {prefix === "logo" && (
-              <Skeleton radius="12" className="size-[40px]" />
-            )}
-            {/* 카드 그림 56 — 카드 비율 1.586, 폭 56 의 Image Frame 모서리 8 */}
-            {prefix === "cardArt" && (
-              <Skeleton radius="8" className="aspect-[1.586] w-[56px]" />
-            )}
-            {prefix === "avatar" && (
-              <Skeleton radius="full" className="size-[42px]" />
-            )}
+>(({ rows = 5, prefix = "none", phase, className, ...props }, ref) => {
+  const lines = (
+    <div
+      ref={ref}
+      aria-hidden="true"
+      data-slot="searchable-list-skeleton"
+      className={cn("flex flex-col", className)}
+      {...props}
+    >
+      {Array.from({ length: rows }, (_, i) => (
+        <div
+          key={i}
+          data-slot="searchable-list-skeleton-row"
+          className="flex w-full items-center px-global-gutter py-x3"
+        >
+          {prefix !== "none" && (
+            <span className="flex shrink-0 items-center pr-x3">
+              {prefix === "logo" && (
+                <Skeleton radius="12" className="size-[40px]" />
+              )}
+              {/* 카드 그림 56 — 카드 비율 1.586, 폭 56 의 Image Frame 모서리 8 */}
+              {prefix === "cardArt" && (
+                <Skeleton radius="8" className="aspect-[1.586] w-[56px]" />
+              )}
+              {prefix === "avatar" && (
+                <Skeleton radius="full" className="size-[42px]" />
+              )}
+            </span>
+          )}
+          <span className="flex min-w-0 flex-1 flex-col gap-x0_5">
+            <Skeleton text="t5" className="w-[40%]" />
+            <Skeleton text="t3" className="w-[60%]" />
           </span>
-        )}
-        <span className="flex min-w-0 flex-1 flex-col gap-x0_5">
-          <Skeleton text="t5" className="w-[40%]" />
-          <Skeleton text="t3" className="w-[60%]" />
-        </span>
-      </div>
-    ))}
-  </div>
-));
+        </div>
+      ))}
+    </div>
+  );
+  if (phase === undefined) return lines;
+  // 오래 걸림 글은 첫 줄 위에 줄과 같은 좌우 24 로(skeleton.md — 첫 스켈레톤 위 왼쪽 맞춤)
+  return (
+    <LoadingRegion
+      pending
+      phase={phase}
+      fallback={lines}
+      noteClassName="px-global-gutter"
+    />
+  );
+});
 SearchableListSkeleton.displayName = "SearchableListSkeleton";
 
 export {

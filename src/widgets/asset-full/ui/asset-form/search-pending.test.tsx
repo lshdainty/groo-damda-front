@@ -176,6 +176,11 @@ const compose = (type: "compositionstart" | "compositionend") =>
       new CompositionEvent(type, { bubbles: true, data: "" }),
     );
   });
+/** 오래 걸림 글 — 5초부터 첫 스켈레톤 위에 */
+const slowNote = () =>
+  [...document.body.querySelectorAll("[data-slot=loading-region] > p")].find(
+    (p) => p.textContent?.includes("평소보다 오래 걸리고 있어요"),
+  );
 
 describe("종목 추가 — 받는 동안 0건 안내가 비치지 않는다", () => {
   const open = () => {
@@ -214,7 +219,7 @@ describe("종목 추가 — 받는 동안 0건 안내가 비치지 않는다", (
     expect(titles()).toEqual(["삼성전자", "holdings.addManual|삼성"]);
   });
 
-  it("다시 받는 동안은 이전 결과를 그대로 둔다 — 스켈레톤 · 0건 안내 없이", async () => {
+  it("검색어를 바꿔 다시 받는 동안 이전 결과는 1초까지 — 1초가 넘으면 줄 스켈레톤(바로 보인다) · 0건 안내 없이", async () => {
     open();
     setInput(input(), "삼성");
     await wait(350);
@@ -226,11 +231,15 @@ describe("종목 추가 — 받는 동안 0건 안내가 비치지 않는다", (
     // 치는 300ms
     setInput(input(), "삼성전");
     expect(titles().slice(0, 2)).toEqual(["삼성전자", "삼성SDI"]);
-    // 질의가 도는 동안 — 1초가 넘어도
-    await wait(1400);
+    // 질의가 도는 동안 — 1초까지는 이전 결과
+    await wait(500);
     expect(latest(api.stock)?.keyword).toBe("삼성전");
     expect(titles().slice(0, 2)).toEqual(["삼성전자", "삼성SDI"]);
     expect(skeleton()).toBeNull();
+    // 1초가 넘으면 이전 결과 대신 줄 스켈레톤 — 이전 결과를 1초 둔 뒤라 빈 자리 없이 바로 보인다
+    await wait(700);
+    expect(options()).toHaveLength(0);
+    expect(skeletonPhase()).toBe("waiting");
     expect(empty()).toBeNull();
     await answer(api.stock, stockPage([stock("005930", "삼성전자")]));
     expect(titles()).toEqual(["삼성전자", "holdings.addManual|삼성전"]);
@@ -262,17 +271,35 @@ describe("종목 추가 — 받는 동안 0건 안내가 비치지 않는다", (
     expect(empty()).not.toBeNull();
   });
 
-  it("한글을 조합하는 동안은 받는 중 — 조합이 끝나야 0건 안내", async () => {
+  it("한글을 조합한 채 멈추면 300ms 뒤 조합 중인 글자 그대로 보내고 0건이면 0건 안내 — 조합 중은 받는 중이 아니다", async () => {
     open();
     compose("compositionstart");
-    setInput(input(), "삼ㅅ");
-    await wait(350);
-    await answer(api.stock, stockPage([]));
-    // 조합 중 글자("삼ㅅ")의 0건은 아직 답이 아니다
+    setInput(input(), "ㅋ");
+    setInput(input(), "ㅋㅋ");
+    setInput(input(), "ㅋㅋㅋ");
+    // 300ms 전 — 아직 보내지 않았다
+    await wait(150);
+    expect(api.stock).toHaveLength(0);
     expect(empty()).toBeNull();
-    compose("compositionend");
+    await wait(250);
+    expect(api.stock.map((r) => r.keyword)).toEqual(["ㅋㅋㅋ"]);
+    await answer(api.stock, stockPage([]));
+    // 조합은 아직 끝나지 않았다 — 그래도 받은 0건을 보인다
     expect(empty()).not.toBeNull();
+    expect(skeleton()).toBeNull();
   });
+
+  it("처음 받는 중이 5초가 넘으면 오래 걸림 글 한 줄 — 줄 스켈레톤은 그대로", async () => {
+    open();
+    setInput(input(), "삼성");
+    await wait(4000);
+    expect(slowNote()).toBeUndefined();
+    await wait(1300);
+    expect(slowNote()).toBeDefined();
+    expect(skeletonPhase()).toBe("slow");
+    await answer(api.stock, stockPage([stock("005930", "삼성전자")]));
+    expect(slowNote()).toBeUndefined();
+  }, 10_000);
 
   it("실패하면 0건 안내가 아니라 실패 한 벌", async () => {
     open();
@@ -319,7 +346,7 @@ describe("카드 상품 고르기 — 받는 동안 0건 안내가 비치지 않
     expect(empty()).not.toBeNull();
   });
 
-  it("검색어를 바꿔 받는 동안 이전 결과를 그대로 둔다", async () => {
+  it("검색어를 바꿔 받는 동안 1초까지는 이전 결과를 그대로 둔다", async () => {
     await open();
     setInput(input(), "현대");
     await wait(350);

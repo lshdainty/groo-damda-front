@@ -53,6 +53,8 @@ vi.mock("../../model/useStockMaster", () => ({
           : undefined,
       isError: mocks.search === "error" && keyword.trim() !== "",
       isFetching: mocks.fetching,
+      // 받는 중이면 든 결과는 이전 검색어의 것이다(keepPreviousData)
+      isPlaceholderData: mocks.fetching,
       refetch: () => {},
     };
   },
@@ -393,7 +395,7 @@ describe("찾기 — 받는 동안 '결과 없음' 이 비치지 않는다(검�
       document.querySelector("[data-slot=searchable-list-skeleton]"),
     ).toBeNull();
   });
-  it("받는 중이 1초를 넘어도 옛 결과를 그대로 둔다 — 스켈레톤은 처음 받을 때만", async () => {
+  it("받는 중이 1초를 넘으면 옛 결과 대신 Skeleton", async () => {
     mocks.results = [
       {
         rowId: 1,
@@ -415,11 +417,8 @@ describe("찾기 — 받는 동안 '결과 없음' 이 비치지 않는다(검�
     });
     expect(
       document.querySelector("[data-slot=searchable-list-skeleton]"),
-    ).toBeNull();
-    expect(
-      document.querySelector("[data-slot=searchable-list-empty]"),
-    ).toBeNull();
-    expect(document.querySelectorAll('[role="option"]').length).toBe(1);
+    ).not.toBeNull();
+    expect(document.querySelectorAll('[role="option"]').length).toBe(0);
   });
   it("실패하면 실패 한 벌(받는 중이 아닐 때)", async () => {
     mocks.search = "error";
