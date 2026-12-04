@@ -4,21 +4,13 @@ import { ChevronDown, MessageCircle, Search } from "lucide-react";
 import { Avatar } from "@/shared/ds/avatar";
 import { Badge } from "@/shared/ds/badge";
 import { Button } from "@/shared/ds/button";
-import {
-  BottomSheet,
-  BottomSheetBody,
-  BottomSheetContent,
-} from "@/shared/ds/bottom-sheet";
+import { BottomSheet, BottomSheetContent } from "@/shared/ds/bottom-sheet";
 import { DemoBlock, DemoRow, Specimen } from "@/shared/ds/catalog/DemoKit";
 import { Field } from "@/shared/ds/field";
 import { Input } from "@/shared/ds/input";
 import { InputButton, useInputButtonSurface } from "@/shared/ds/input-button";
-import {
-  Popover,
-  PopoverBody,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/shared/ds/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ds/popover";
+import { ScrollFog } from "@/shared/ds/scroll-fog";
 
 import {
   SearchableList,
@@ -342,17 +334,23 @@ function BankPicker() {
       }}
       query={query}
       onQueryChange={setQuery}
+      className="flex min-h-0 flex-1 flex-col"
     >
       <SearchableListInput placeholder="은행 이름 검색" />
-      {groups.length === 0 ? (
-        <SearchableListEmpty />
-      ) : (
-        <SearchableListResults aria-label="은행">
-          {BANK_GROUPS.map((g) => (
-            <SearchableListGroup key={g.label} label={g.label}>
-              {g.banks
-                .filter((b) => matchesBank(b, query))
-                .map((b) => (
+      {/* 검색칸은 흐림 밖 위에 붙고 결과 자리만 스크롤한다. 끝 흐림은 결과가 있을 때만 — 0건 안내는 같은 자리에서 흐림 없이
+          스크롤만(searchable-list.md "끝 흐림은 결과에만") */}
+      <ScrollFog
+        use="overlayBody"
+        fog={groups.length > 0}
+        className="min-h-0 flex-1"
+      >
+        {groups.length === 0 ? (
+          <SearchableListEmpty />
+        ) : (
+          <SearchableListResults aria-label="은행">
+            {groups.map((g) => (
+              <SearchableListGroup key={g.label} label={g.label}>
+                {g.banks.map((b) => (
                   <SearchableListItem
                     key={b.id}
                     value={b.id}
@@ -360,10 +358,11 @@ function BankPicker() {
                     prefix={<Logo name={b.name} />}
                   />
                 ))}
-            </SearchableListGroup>
-          ))}
-        </SearchableListResults>
-      )}
+              </SearchableListGroup>
+            ))}
+          </SearchableListResults>
+        )}
+      </ScrollFog>
     </SearchableList>
   );
   return (
@@ -378,8 +377,8 @@ function BankPicker() {
               fixedHeight
               onOpenAutoFocus={focusSearchableList}
             >
-              {/* 본문 좌우 여백을 뺀다 — 검색칸 · 줄이 제 24 를 가진다 */}
-              <BottomSheetBody className="px-0">{list}</BottomSheetBody>
+              {/* 본문 틀 없이 바로 — 검색칸은 위에 붙고(스크롤 밖), 끝 흐림은 결과 자리만. 검색칸 · 줄이 제 24 를 가진다 */}
+              <div className="flex min-h-0 flex-1 flex-col">{list}</div>
             </BottomSheetContent>
           </BottomSheet>
         ) : (
@@ -393,7 +392,7 @@ function BankPicker() {
                 fixedHeight
                 onOpenAutoFocus={focusSearchableList}
               >
-                <PopoverBody className="px-0">{list}</PopoverBody>
+                <div className="flex min-h-0 flex-1 flex-col">{list}</div>
               </PopoverContent>
             )}
           </Popover>

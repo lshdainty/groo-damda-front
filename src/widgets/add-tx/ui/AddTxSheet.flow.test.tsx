@@ -657,11 +657,15 @@ describe("프리셋 모두 보기 — 검색칸으로 거른다(앱 PresetPickBo
     expect(empty!.textContent).toContain(
       "'없는이름'에 대한 검색 결과가 없어요",
     );
+    // 0건 안내는 끝 흐림 없이 같은 자리에서 스크롤만(searchable-list.md "끝 흐림은 결과에만")
+    expect(results().getAttribute("data-use")).toBe("overlayBody");
+    expect(results().getAttribute("data-fog")).toBe("off");
     // 검색칸은 그대로 남아 고칠 수 있다
     expect(search().value).toBe("없는이름");
-    // 지우면 다시 모두
+    // 지우면 다시 모두 — 결과에는 흐림을 다시 건다
     setValue(search(), "");
     expect(names()).toHaveLength(9);
+    expect(results().getAttribute("data-fog")).toBeNull();
   });
 
   it("검색칸은 결과 스크롤(끝 흐림) 밖 위에 있고, 결과만 overlayBody 흐림으로 스크롤한다", async () => {
