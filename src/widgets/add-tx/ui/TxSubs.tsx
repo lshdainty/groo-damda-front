@@ -247,8 +247,10 @@ export function PresetAllSub({ f }: { f: TxForm }) {
           onChange={(e) => setQuery(e.target.value)}
         />
       </div>
+      {/* 흐림은 결과에만 — 0건 안내는 같은 자리에서 흐림 없이 스크롤만(searchable-list.md "끝 흐림은 결과에만") */}
       <ScrollFog
         use="overlayBody"
+        fog={shown.length > 0}
         data-testid="preset-all-results"
         className="min-h-0 flex-1"
       >

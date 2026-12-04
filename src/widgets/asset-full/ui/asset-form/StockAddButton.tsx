@@ -157,7 +157,8 @@ function StockSearchList({
     >
       <SearchableListInput placeholder={t("holdings.searchPlaceholder")} />
       {query === "" ? null : (
-        <PickResults>
+        // 흐림은 결과(이전 결과 · 줄 스켈레톤 포함)에만 — 0건 · 실패의 안내와 직접 추가 줄은 흐리지 않는다
+        <PickResults fog={status === "results" || status === "loading"}>
           {status === "error" ? (
             // 실패는 0건과 따로 — "결과가 없어요" 로 보이지 않는다(searchable-list.md)
             <SearchableListError

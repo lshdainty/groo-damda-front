@@ -355,6 +355,14 @@ describe("종목 찾기 입구", () => {
   });
 });
 
+/** 결과 자리(Scroll Fog overlayBody)의 끝 흐림 — 켜짐 "on" · 꺼짐 "off"(data-fog="off") */
+const resultsFog = () => {
+  const box = document.querySelector<HTMLElement>(
+    '[data-slot=scroll-fog][data-use="overlayBody"]',
+  )!;
+  return box.dataset.fog === "off" ? "off" : "on";
+};
+
 describe("찾기 — 받는 동안 '결과 없음' 이 비치지 않는다(검수 M2)", () => {
   const open = async () => {
     render(<StockSearchEntry onPick={() => {}} />);
@@ -402,6 +410,8 @@ describe("찾기 — 받는 동안 '결과 없음' 이 비치지 않는다(검�
     expect(
       document.querySelector("[data-slot=searchable-list-skeleton]"),
     ).toBeNull();
+    // 0건 안내는 흐림 없이 같은 자리에서 스크롤만(searchable-list.md "끝 흐림은 결과에만")
+    expect(resultsFog()).toBe("off");
   });
   it("검색어를 바꾸면 새 결과가 올 때까지 옛 결과를 둔다(1초 안에는 Skeleton 으로 바꾸지 않는다)", async () => {
     mocks.results = [
@@ -419,12 +429,16 @@ describe("찾기 — 받는 동안 '결과 없음' 이 비치지 않는다(검�
       await new Promise((r) => setTimeout(r, 350));
     });
     expect(document.querySelectorAll('[role="option"]').length).toBe(1);
+    // 결과에는 끝 흐림을 건다
+    expect(resultsFog()).toBe("on");
     // 글자를 더 치면 받는 중 — 옛 결과가 그대로 서 있다
     await type(input, "삼성");
     expect(document.querySelectorAll('[role="option"]').length).toBe(1);
     expect(
       document.querySelector("[data-slot=searchable-list-skeleton]"),
     ).toBeNull();
+    // 받는 동안 남긴 이전 결과에도 흐림은 그대로
+    expect(resultsFog()).toBe("on");
   });
   it("받는 중이 보낸 뒤 1초를 넘으면 옛 결과 대신 Skeleton", async () => {
     mocks.results = [
@@ -455,6 +469,8 @@ describe("찾기 — 받는 동안 '결과 없음' 이 비치지 않는다(검�
       document.querySelector("[data-slot=searchable-list-skeleton]"),
     ).not.toBeNull();
     expect(document.querySelectorAll('[role="option"]').length).toBe(0);
+    // 줄 스켈레톤도 결과 자리에 줄이 있는 것 — 흐림을 건다
+    expect(resultsFog()).toBe("on");
   });
   it("실패하면 실패 한 벌(받는 중이 아닐 때)", async () => {
     mocks.search = "error";
@@ -466,6 +482,8 @@ describe("찾기 — 받는 동안 '결과 없음' 이 비치지 않는다(검�
     expect(
       document.querySelector("[data-slot=searchable-list-error]"),
     ).not.toBeNull();
+    // 실패 안내도 흐림 없이
+    expect(resultsFog()).toBe("off");
   });
 });
 

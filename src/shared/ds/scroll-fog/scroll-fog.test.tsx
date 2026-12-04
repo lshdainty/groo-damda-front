@@ -103,6 +103,42 @@ describe("ScrollFog", () => {
     }
   });
 
+  it("fog={false} — 같은 상자 · 안쪽 여백 · 스크롤 여유로 스크롤만 하고 흐림은 걸지 않는다, 켜면 그 상자에 건다", () => {
+    // 검색 결과 자리는 결과가 있을 때만 흐린다 — 0건 · 실패 안내는 같은 자리에서 흐림 없이(searchable-list.md "끝 흐림은 결과에만")
+    const el = render(
+      <ScrollFog use="overlayBody" fog={false}>
+        안내
+      </ScrollFog>,
+    );
+    expect(el.dataset.use).toBe("overlayBody");
+    expect(el.dataset.fog).toBe("off");
+    expect(el.dataset.fogAxis).toBeUndefined();
+    for (const p of ["mask-image", "-webkit-mask-image", "mask-composite"])
+      expect(mask(el, p)).toBe("");
+    expect(el.className).toContain("overflow-y-auto");
+    expect(el.className).toContain("scroll-pt-[20px]");
+    expect(el.className).toContain("scroll-pb-[80px]");
+    expect(content(el).className).toContain("pt-[20px]");
+    expect(content(el).className).toContain("pb-[80px]");
+
+    // 켜면 같은 상자(바꿔 끼우지 않는다)에 흐림이 걸리고, 다시 끄면 걷힌다
+    const on = render(
+      <ScrollFog use="overlayBody" fog>
+        결과
+      </ScrollFog>,
+    );
+    expect(on).toBe(el);
+    expect(on.dataset.fog).toBeUndefined();
+    expect(mask(on, "mask-image")).toContain("#000000ff calc(80px * 1)");
+    render(
+      <ScrollFog use="overlayBody" fog={false}>
+        안내
+      </ScrollFog>,
+    );
+    expect(mask(el, "mask-image")).toBe("");
+    expect(mask(el, "-webkit-mask-image")).toBe("");
+  });
+
   it("row — 좌우 흐림, 여백 · 스크롤 여유는 화면 여백 24, 스크롤바는 숨긴다", () => {
     const el = render(<ScrollFog use="row">칩</ScrollFog>);
     expect(el.dataset.fogAxis).toBe("x");

@@ -97,7 +97,8 @@ function InstitutionList({
             : t("editDialog.bankSearchPlaceholder")
         }
       />
-      <PickResults>
+      {/* 흐림은 결과에만 — 0건 안내는 흐리지 않는다 */}
+      <PickResults fog={groups.length > 0}>
         {groups.length === 0 ? (
           <SearchableListEmpty />
         ) : (

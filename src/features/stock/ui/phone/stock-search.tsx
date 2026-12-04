@@ -183,7 +183,13 @@ function SearchBody({ onPick }: { onPick: (item: StockMasterItem) => void }) {
           {t("search.hint")}
         </p>
       ) : (
-        <ScrollFog use="overlayBody" className="min-h-0 flex-1">
+        // 흐림은 결과(이전 결과 · 줄 스켈레톤 포함)에만 — 0건 · 실패 안내는 같은 자리에서 흐림 없이 스크롤만
+        // (searchable-list.md "끝 흐림은 결과에만")
+        <ScrollFog
+          use="overlayBody"
+          fog={status === "results" || status === "loading"}
+          className="min-h-0 flex-1"
+        >
           {status === "error" ? (
             <SearchableListError
               title={t("search.failTitle")}

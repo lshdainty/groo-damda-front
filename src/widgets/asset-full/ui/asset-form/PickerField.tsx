@@ -10,10 +10,21 @@ import { focusSearchableList } from "@/shared/ds/searchable-list";
 /** Searchable List 에 주는 틀 — 검색칸은 위에 붙고 그 아래 결과 영역(`PickResults`)만 스크롤한다 */
 export const PICK_LIST = "flex min-h-0 flex-1 flex-col";
 
-/** 결과 영역 — 넘치면 이 안에서 스크롤하고 끝을 흐린다(검색칸 위로 줄이 비치지 않게 검색칸은 밖에 둔다) */
-export function PickResults({ children }: { children: ReactNode }) {
+/**
+ * 결과 영역 — 넘치면 이 안에서 스크롤하고 끝을 흐린다(검색칸 위로 줄이 비치지 않게 검색칸은 밖에 둔다).
+ * 흐림은 결과가 있을 때만(`fog` — 받는 동안 남긴 이전 결과 · 줄 스켈레톤 포함). 0건 · 실패(안내와 그 아래 "직접 추가" 줄)는
+ * 같은 자리에서 흐림 없이 스크롤만 한다 — 키보드로 결과 자리가 짧아지면 "직접 추가" 줄이 아래 흐림(80)에 덮였다
+ * (searchable-list.md "끝 흐림은 결과에만")
+ */
+export function PickResults({
+  fog,
+  children,
+}: {
+  fog: boolean;
+  children: ReactNode;
+}) {
   return (
-    <ScrollFog use="overlayBody" className="min-h-0 flex-1">
+    <ScrollFog use="overlayBody" fog={fog} className="min-h-0 flex-1">
       {children}
     </ScrollFog>
   );

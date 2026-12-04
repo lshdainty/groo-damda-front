@@ -100,7 +100,8 @@ function CardProductList({
           onCheckedChange={setIncludeDiscontinued}
         />
       </List>
-      <PickResults>
+      {/* 흐림은 결과(이전 결과 · 줄 스켈레톤 포함)에만 — 0건 · 실패 안내는 흐리지 않는다 */}
+      <PickResults fog={status === "results" || status === "loading"}>
         {status === "error" ? (
           <SearchableListError
             retrying={q.isFetching}
