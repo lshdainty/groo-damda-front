@@ -224,6 +224,24 @@ describe("Input", () => {
     );
   });
 
+  it("상자형 medium 의 글은 1280(lg) 미만 t5 16 · 이상 t4 14 — 높이 40 · 여백 · 아이콘은 그대로다", () => {
+    // iOS Safari 는 16 미만 입력에 초점이 가면 화면을 확대한다(input.md "Size") — 상단 바 검색칸이 폰에서도 medium 이다
+    render(<Input aria-label="거래 검색" size="medium" />);
+    const list = classes(box());
+    expect(list).toEqual(
+      expect.arrayContaining([
+        "text-t5",
+        "lg:text-t4",
+        "min-h-[40px]",
+        "[--text-input-px:var(--spacing-x3_5)]",
+        "[--text-input-icon:16px]",
+        "[--text-input-clear:18px]",
+      ]),
+    );
+    expect(list).not.toContain("text-t4");
+    expect(list).not.toContain("lg:min-h-[40px]");
+  });
+
   it("Field 안이면 id · 설명 · 오류 · 필수 · 막힘을 받는다", () => {
     render(
       <Field

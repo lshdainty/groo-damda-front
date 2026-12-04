@@ -11,6 +11,9 @@ import { cva } from "class-variance-authority";
  * 왼쪽 밖으로 4 나간다. 위아래 여백 8 · 6 이 링 4 보다 커 위아래로는 잘리지 않는다).
  * 크기마다 --text-input-px(좌우 여백 — 맨 앞 · 맨 뒤 요소가 가진다) · --text-input-icon(앞 · 뒤 아이콘) ·
  * --text-input-clear(지우기)를 정한다.
+ * 1280 미만 웹의 입력 글은 16 이상 — iOS Safari 가 16 미만 입력에 초점이 가면 화면을 확대하기 때문이다(막는 viewport 값은
+ * 쓰지 않는다). 그래서 outline medium(상단 바 검색칸)은 1280 미만에서 글만 t5 16, 1280(lg) 이상에서 t4 14 — 높이 40 · 여백 ·
+ * 아이콘은 그대로다. placeholder · 붙이개 글 · 부호 단추는 상자의 글을 물려받는다([font:inherit]).
  */
 export const textInputVariants = cva(
   [
@@ -47,7 +50,7 @@ export const textInputVariants = cva(
         variant: "outline",
         size: "medium",
         className:
-          "min-h-[40px] gap-x2 rounded-r2 text-t4 [--text-input-px:var(--spacing-x3_5)] [--text-input-icon:16px] [--text-input-clear:18px]",
+          "min-h-[40px] gap-x2 rounded-r2 text-t5 lg:text-t4 [--text-input-px:var(--spacing-x3_5)] [--text-input-icon:16px] [--text-input-clear:18px]",
       },
       {
         variant: "outline",

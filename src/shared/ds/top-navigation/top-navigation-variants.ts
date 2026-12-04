@@ -51,12 +51,15 @@ export const TITLE_TYPE: Record<
 
 // ── 검색칸 ───────────────────────────────────────────────────
 // 높이 40(바 56 의 가운데 — 위아래 8)은 Input medium 이 정한다. standard — ← 다음 6 부터 남은 폭 · desktop — 머리 왼쪽 폭 360.
-// 칸 글자(Input outline medium t4 14 / 19)는 제목과 같이 글자 크기 설정을 1.2배까지만 따른다(top-navigation.md "검색칸" · "글자 크기
-// 설정") — 1.2배여도 6 + 22.8 + 6 = 34.8 이라 칸 40 · 바 56 이 그대로다. 넘친 값은 칸 안에서 가로로 스크롤한다(Input)
+// 칸 글자는 1280 미만 t5 16 / 22 · 이상(lg) t4 14 / 19 — iOS Safari 가 16 미만 입력에 초점이 가면 화면을 확대하기 때문이다
+// (Input medium 과 같다, 768 ~ 1279 데스크톱 머리도 16). 제목과 같이 글자 크기 설정을 1.2배까지만 따른다(top-navigation.md "검색칸" ·
+// "글자 크기 설정") — 1.2배면 16 은 19 / 26 이라 칸 40 · 바 56 이 그대로다. 넘친 값은 칸 안에서 가로로 스크롤한다(Input)
 export const SEARCH = [
   "min-w-0",
-  "[&_[data-slot=text-input]]:text-[length:clamp(var(--text-t4-static),var(--text-t4),calc(var(--text-t4-static)*1.2))]",
-  "[&_[data-slot=text-input]]:leading-[clamp(var(--text-t4-static--line-height),var(--text-t4--line-height),calc(var(--text-t4-static--line-height)*1.2))]",
+  "[&_[data-slot=text-input]]:text-[length:clamp(var(--text-t5-static),var(--text-t5),calc(var(--text-t5-static)*1.2))]",
+  "[&_[data-slot=text-input]]:leading-[clamp(var(--text-t5-static--line-height),var(--text-t5--line-height),calc(var(--text-t5-static--line-height)*1.2))]",
+  "lg:[&_[data-slot=text-input]]:text-[length:clamp(var(--text-t4-static),var(--text-t4),calc(var(--text-t4-static)*1.2))]",
+  "lg:[&_[data-slot=text-input]]:leading-[clamp(var(--text-t4-static--line-height),var(--text-t4--line-height),calc(var(--text-t4-static--line-height)*1.2))]",
 ].join(" ");
 export const SEARCH_TYPE: Record<TopNavigationType, string> = {
   root: "ml-x2_5 flex-1",

@@ -3,7 +3,7 @@
   "source": "specs/components/top-navigation.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "79719955a8bc"
+    "sha256": "734cc1e7dab6"
   },
   "slots": {
     "root": "바 — 화면 폭 · 높이 56(위 안전 영역은 더한다). 맨 위에 붙어 스크롤해도 그 자리에 있습니다",
@@ -538,7 +538,7 @@
       "state": "enabled",
       "slot": "searchField",
       "prop": "textField",
-      "note": "Text Field(input.yaml) 상자형 medium 40 · 앞 돋보기 16 · 지우기 18 — 바 56 안이라 폰에서도 medium 입니다(Text Field 의 '1280 이상' 규칙의 예외). 칸 글자는 글자 크기 설정 1.0 ~ 1.2배를 따릅니다(제목과 같은 상한)"
+      "note": "Text Field(input.yaml) 상자형 medium 40 · 앞 돋보기 16 · 지우기 18 — 바 56 안이라 폰에서도 medium 입니다(Text Field 의 '1280 이상' 규칙의 예외). 칸 글은 1280 미만 웹에서 t5 16 / 22 입니다 — iOS Safari 가 16 미만 입력에 초점이 가면 화면을 확대하기 때문입니다. 1280 이상 데스크톱 머리 · 앱은 medium 의 t4 14 / 19 그대로입니다. 칸 글자는 글자 크기 설정 1.0 ~ 1.2배를 따릅니다(제목과 같은 상한) — 1.2배면 16 은 19 / 26, 14 는 17 / 23 이라 칸 40 · 바 56 안에 듭니다"
     },
     {
       "rule": 0,
