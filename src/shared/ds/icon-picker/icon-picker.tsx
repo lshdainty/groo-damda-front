@@ -23,6 +23,8 @@ import { CATEGORY_ICON_GLYPHS } from "./category-icon-glyphs";
 import {
   CATEGORY_ICON_SECTIONS,
   DEFAULT_CATEGORY_ICON,
+  categoryIconGroupName,
+  categoryIconName,
   findCategoryIcon,
   searchCategoryIcons,
   type CategoryIcon,
@@ -49,7 +51,7 @@ import { useDsText } from "@/shared/ds/i18n";
  *                스스로 한다) · size(트리거 — "responsive" 기본 · "large" · "medium") · disabled · id, 나머지는 Input Button 의 속성.
  *                Field 안이면 라벨이 이름이 되고 오류 · 막힘을 받는다(Input Button)
  *
- * 트리거: Input Button — 앞 붙이개에 지금 아이콘, 값에 그 한국어 이름("커피"), 뒤 chevron-down. 이름은 "아이콘 커피"(Field 라벨 + 값).
+ * 트리거: Input Button — 앞 붙이개에 지금 아이콘, 값에 그 이름(지금 화면 언어 — "커피" · "Coffee"), 뒤 chevron-down. 이름은 "아이콘 커피"(Field 라벨 + 값).
  *   아이콘이 없는 항목(null · "")은 태그 + "태그", 세트 밖에 저장된 아이콘은 그 아이콘(lucide-react/dynamic) + "지금 아이콘" — 지우지도
  *   바꾸지도 않는다(격자에 고른 칸이 없고, 고르지 않고 닫으면 그대로). 서버 시드의 home 은 세트의 house(집)로 본다(lucideAliases).
  * 여는 자리: 1280 미만 Bottom Sheet(제목 "아이콘" · 닫기), 이상 Popover(머리 없이 · 이름 "아이콘" · 폭 408 = 칸 48 × 7 + 사이 4 × 6 +
@@ -61,14 +63,14 @@ import { useDsText } from "@/shared/ds/i18n";
  *   밖에 선다. 찾기 칸은 스크롤 상자 밖이라 흐리지 않는다. 흐림은 격자가 있을 때만 — 찾기 0건(Result Section)이면 같은 상자에서
  *   fog={false} 로 흐림만 끈다(여백 · 스크롤 여유 그대로 — searchable-list.md "끝 흐림은 결과에만", groo-design#290).
  * 찾기: 위에 붙은 Input 밑줄형(시트 large 40 · 팝오버 medium 34 · 앞 돋보기 · 지우기 · "아이콘 이름 검색" · 이름 "아이콘 검색") — 목록과
- *   따로 두어 스크롤해도 그 자리다. 치는 대로 세트를 거른다(이름 · 찾는 말 · id — 소문자 · 공백 없이 부분 일치). 결과는 세트 차례 그대로
+ *   따로 두어 스크롤해도 그 자리다. 치는 대로 세트를 거른다(지금 화면 언어의 이름 · 찾는 말 · id — 소문자 · 공백 없이 부분 일치). 결과는 세트 차례 그대로
  *   묶음 머리 없이, 개수는 화면 밖(aria-live polite)에서 치기를 멈추면 한 번 "검색 결과 2개". 0건이면 격자 자리에 Result Section medium
  *   "'{검색어}'에 대한 아이콘이 없어요"(role=status 가 알린다).
  * 격자: role="listbox"(이름 "아이콘") — 묶음은 role="group" + 머리(14 · 500 · fg-neutral-subtle, 위 12 · 아래 8)가 이름. 칸 48 · 모서리 12 ·
  *   아이콘 24(fg-neutral · 선 2)을 시트 6열 · 팝오버 7열로 두고(사이 최소 4 — 남는 폭은 칸 사이에 고르게, 시트 본문이 308 보다 좁은 폰은
  *   들어가는 만큼) 줄 사이 4. 스크롤 상자 맨 위(흐림 여백 20 아래)가 첫 묶음 머리(위 12)이고, 찾는 동안은 머리 대신 격자 위
  *   12(searchGap) — 어느 쪽이든 찾기 칸에서 머리 글 · 격자까지 32 다(흐림 여백은 본문 안에 더한다 — bottom-sheet.yaml).
- *   칸 이름은 한국어 이름(role="option" · aria-selected), 마우스는 같은 글의 툴팁(Tooltip — 네이티브 title 은 쓰지 않는다).
+ *   칸 이름은 지금 화면 언어의 이름(role="option" · aria-selected), 마우스는 같은 글의 툴팁(Tooltip — 네이티브 title 은 쓰지 않는다).
  *   고른 칸은 안쪽 2px stroke-neutral-contrast(::after — 아이콘이 밀리지 않는다, Select Box v113) + 선 2.5, 바탕은 칠하지 않는다.
  *   호버 · 누름 바탕 bg-layer-floating-pressed, 누르면 칸 2px 거리 축소(48 → 0.958, 모션 줄이기면 하지 않는다), 키보드 포커스에만 바깥 링 2px · 띄움 2px.
  * 키보드: 격자에 Tab 하나(고른 칸, 없으면 첫 칸 — roving tabindex). ← → 는 차례대로(줄 끝에서 다음 줄 · 다음 묶음으로, 끝에서 멈춘다 — RTL 은
@@ -145,7 +147,7 @@ export interface IconPickerCellProps {
   onSelect: (id: string) => void;
 }
 
-/** 칸 하나 — 48 · 아이콘 24, 이름은 한국어 이름(role=option), 마우스는 같은 글의 툴팁. 격자(IconPickerPanel)가 늘어놓는다 */
+/** 칸 하나 — 48 · 아이콘 24, 이름은 지금 화면 언어의 이름(role=option), 마우스는 같은 글의 툴팁. 격자(IconPickerPanel)가 늘어놓는다 */
 function IconPickerCell({
   icon,
   selected,
@@ -154,6 +156,8 @@ function IconPickerCell({
   onSelect,
 }: IconPickerCellProps) {
   const Glyph = CATEGORY_ICON_GLYPHS[icon.id];
+  // 칸 이름 — 지금 화면 언어의 이름(번역 문구)
+  const name = categoryIconName(icon);
   // 칸 툴팁은 마우스를 올렸을 때만 연다 — 키보드 초점(열면 고른 칸에 초점이 간다)으로 열지 않는다. 칸 이름은 낭독이 읽고,
   // 초점으로 뜬 툴팁이 첫 Esc 를 먹어 두 번 눌러야 닫히던 문제를 막는다(icon-picker.md "마우스는 같은 글의 툴팁", 03B-012)
   const [tipOpen, setTipOpen] = React.useState(false);
@@ -170,7 +174,7 @@ function IconPickerCell({
         <div
           role="option"
           aria-selected={selected}
-          aria-label={icon.name}
+          aria-label={name}
           tabIndex={tabIndex}
           data-slot="icon-picker-cell"
           data-icon={icon.id}
@@ -187,7 +191,7 @@ function IconPickerCell({
           {Glyph && <Glyph aria-hidden />}
         </div>
       </TooltipTrigger>
-      <TooltipContent>{icon.name}</TooltipContent>
+      <TooltipContent>{name}</TooltipContent>
     </Tooltip>
   );
 }
@@ -415,7 +419,7 @@ function IconPickerPanel({
                   data-slot="icon-picker-group-header"
                   className={GROUP_HEADER}
                 >
-                  {group}
+                  {categoryIconGroupName(group)}
                 </div>
                 <div role="none" className={cn(GRID, GRID_COLUMNS[surface])}>
                   {icons.map(cell)}
@@ -498,11 +502,13 @@ const IconPicker = React.forwardRef<HTMLButtonElement, IconPickerProps>(
     const empty = stored === "";
     // 트리거 — 세트 안은 그 아이콘 + 이름, 빈 값은 태그 + "태그", 세트 밖은 그 아이콘 + "지금 아이콘"
     const shownId = entry ? entry.id : empty ? DEFAULT_CATEGORY_ICON : stored;
+    const defaultEntry = findCategoryIcon(DEFAULT_CATEGORY_ICON);
     const shownName = entry
-      ? entry.name
+      ? categoryIconName(entry)
       : empty
-        ? (findCategoryIcon(DEFAULT_CATEGORY_ICON)?.name ??
-          dsT("iconPicker.tag"))
+        ? defaultEntry
+          ? categoryIconName(defaultEntry)
+          : dsT("iconPicker.tag")
         : dsT("iconPicker.current");
     const selectedId = entry ? entry.id : empty ? DEFAULT_CATEGORY_ICON : null;
 

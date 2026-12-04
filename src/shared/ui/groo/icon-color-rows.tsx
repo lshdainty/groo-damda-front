@@ -8,6 +8,7 @@ import {
   CATEGORY_ICON_GLYPHS,
   DEFAULT_CATEGORY_ICON,
   IconPickerPanel,
+  categoryIconName,
   findCategoryIcon,
 } from "@/shared/ds/icon-picker";
 import {
@@ -59,7 +60,7 @@ export function IconPickerRow({
   const stored = value.trim();
   const entry = findCategoryIcon(stored);
   const shownId = entry ? entry.id : stored || DEFAULT_CATEGORY_ICON;
-  const name = entry ? entry.name : dsT("iconPicker.current");
+  const name = entry ? categoryIconName(entry) : dsT("iconPicker.current");
   const selectedId = entry ? entry.id : null;
 
   const onOpenAutoFocus = (e: Event) => {
