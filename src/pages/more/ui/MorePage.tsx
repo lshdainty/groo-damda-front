@@ -2,7 +2,7 @@ import { useState } from "react";
 import { PageHead } from "@/shared/ui/groo/page-head";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Input } from "@/shared/ui/input";
+import { Input } from "@/shared/ds/input";
 import { Search, SearchX } from "lucide-react";
 import { useMoreGroups } from "../model/use-more-groups";
 import { MoreMobile } from "./MoreMobile";
@@ -40,28 +40,17 @@ const MoreDesktop = () => {
           paddingBottom: "var(--spacing-x2)",
         }}
       >
-        {/* 아이콘 세로 중앙 기준은 input 높이 — sticky wrapper의 paddingBottom에 안 끌리도록 분리 */}
-        <div className="relative">
-          <Search
-            size={16}
-            style={{
-              position: "absolute",
-              left: 12,
-              top: "50%",
-              transform: "translateY(-50%)",
-              color: "var(--fg-tertiary)",
-              pointerEvents: "none",
-            }}
-          />
-          <Input
-            search
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("search")}
-            className="w-full pl-9"
-          />
-        </div>
+        {/* 스펙 Input outline medium — 앞 돋보기 · 지우기. 글은 1280 미만 16 · 이상 14 */}
+        <Input
+          size="medium"
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t("search")}
+          aria-label={t("search")}
+          prefixIcon={<Search />}
+          clearable
+        />
       </div>
 
       {filtered.length === 0 ? (
