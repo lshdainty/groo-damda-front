@@ -2861,6 +2861,315 @@ ds,attachment.dropHere,파일을 여기로 끌어다 놓으세요,Drag files her
 ds,attachment.pick,파일 선택,Choose files
 ds,topNavigation.searchTitle,검색,Search
 ds,iconPicker.emptyTitle,'{{query}}'에 대한 아이콘이 없어요,No icons for '{{query}}'
+ds,categoryIcons.group.food,식비,Food
+ds,categoryIcons.group.cafe,카페,Cafe
+ds,categoryIcons.group.transport,교통,Transport
+ds,categoryIcons.group.housing,주거,Housing
+ds,categoryIcons.group.living,생활,Living
+ds,categoryIcons.group.shopping,쇼핑,Shopping
+ds,categoryIcons.group.health,건강,Health
+ds,categoryIcons.group.finance,금융,Finance
+ds,categoryIcons.group.leisure,여가,Leisure
+ds,categoryIcons.group.travel,여행,Travel
+ds,categoryIcons.group.education,교육,Education
+ds,categoryIcons.group.occasions,경조사,Occasions
+ds,categoryIcons.group.misc,기타,Other
+ds,categoryIcons.name.utensils,식사,Meal
+ds,categoryIcons.name.utensils-crossed,외식,Eating out
+ds,categoryIcons.name.chef-hat,요리,Cooking
+ds,categoryIcons.name.soup,국 · 찌개,Soup & stew
+ds,categoryIcons.name.salad,샐러드,Salad
+ds,categoryIcons.name.sandwich,샌드위치,Sandwich
+ds,categoryIcons.name.pizza,피자,Pizza
+ds,categoryIcons.name.hamburger,햄버거,Burger
+ds,categoryIcons.name.drumstick,치킨,Chicken
+ds,categoryIcons.name.beef,고기,Meat
+ds,categoryIcons.name.fish,생선,Fish
+ds,categoryIcons.name.egg-fried,달걀,Eggs
+ds,categoryIcons.name.croissant,빵,Bread
+ds,categoryIcons.name.cake-slice,케이크,Cake
+ds,categoryIcons.name.ice-cream-cone,아이스크림,Ice cream
+ds,categoryIcons.name.cookie,과자,Snacks
+ds,categoryIcons.name.candy,사탕,Candy
+ds,categoryIcons.name.apple,과일,Fruit
+ds,categoryIcons.name.carrot,채소,Vegetables
+ds,categoryIcons.name.popcorn,팝콘,Popcorn
+ds,categoryIcons.name.milk,우유,Milk
+ds,categoryIcons.name.wheat,쌀 · 곡물,Rice & grains
+ds,categoryIcons.name.shopping-basket,장보기,Groceries
+ds,categoryIcons.name.coffee,커피,Coffee
+ds,categoryIcons.name.cup-soda,음료,Drinks
+ds,categoryIcons.name.glass-water,물,Water
+ds,categoryIcons.name.beer,맥주,Beer
+ds,categoryIcons.name.wine,와인,Wine
+ds,categoryIcons.name.martini,칵테일,Cocktails
+ds,categoryIcons.name.bean,원두,Coffee beans
+ds,categoryIcons.name.bus,버스,Bus
+ds,categoryIcons.name.train-front,지하철,Subway
+ds,categoryIcons.name.tram-front,트램,Tram
+ds,categoryIcons.name.car,자동차,Car
+ds,categoryIcons.name.car-taxi-front,택시,Taxi
+ds,categoryIcons.name.fuel,주유,Fuel
+ds,categoryIcons.name.circle-parking,주차,Parking
+ds,categoryIcons.name.plane,비행기,Flights
+ds,categoryIcons.name.ship,배,Ferry
+ds,categoryIcons.name.bike,자전거,Bicycle
+ds,categoryIcons.name.ticket,승차권,Tickets
+ds,categoryIcons.name.route,길 · 이동,Route
+ds,categoryIcons.name.house,집,Home
+ds,categoryIcons.name.building,아파트,Apartment
+ds,categoryIcons.name.key-round,열쇠,Keys
+ds,categoryIcons.name.zap,전기,Electricity
+ds,categoryIcons.name.droplet,수도,Tap water
+ds,categoryIcons.name.flame,가스,Gas
+ds,categoryIcons.name.wifi,인터넷,Internet
+ds,categoryIcons.name.smartphone,휴대폰,Phone
+ds,categoryIcons.name.tv,TV,TV
+ds,categoryIcons.name.sofa,가구,Furniture
+ds,categoryIcons.name.bed,침대,Bed
+ds,categoryIcons.name.lamp,조명,Lighting
+ds,categoryIcons.name.wrench,수리,Repairs
+ds,categoryIcons.name.paint-roller,인테리어,Interior
+ds,categoryIcons.name.shopping-cart,생활용품,Household goods
+ds,categoryIcons.name.spray-can,세제,Detergent
+ds,categoryIcons.name.washing-machine,세탁,Laundry
+ds,categoryIcons.name.scissors,미용,Beauty
+ds,categoryIcons.name.sparkles,청소,Cleaning
+ds,categoryIcons.name.trash-2,쓰레기,Trash
+ds,categoryIcons.name.package,택배,Parcels
+ds,categoryIcons.name.mail,우편,Mail
+ds,categoryIcons.name.umbrella,우산,Umbrella
+ds,categoryIcons.name.baby,육아,Childcare
+ds,categoryIcons.name.dog,강아지,Dog
+ds,categoryIcons.name.cat,고양이,Cat
+ds,categoryIcons.name.paw-print,반려동물,Pets
+ds,categoryIcons.name.flower,꽃,Flowers
+ds,categoryIcons.name.sprout,식물,Plants
+ds,categoryIcons.name.shopping-bag,쇼핑,Shopping
+ds,categoryIcons.name.shirt,옷,Clothes
+ds,categoryIcons.name.glasses,안경,Glasses
+ds,categoryIcons.name.watch,시계,Watch
+ds,categoryIcons.name.gem,보석,Jewelry
+ds,categoryIcons.name.gift,선물,Gifts
+ds,categoryIcons.name.store,가게,Store
+ds,categoryIcons.name.laptop,전자기기,Electronics
+ds,categoryIcons.name.headphones,이어폰,Earphones
+ds,categoryIcons.name.camera,카메라,Camera
+ds,categoryIcons.name.book,책,Books
+ds,categoryIcons.name.backpack,가방,Bags
+ds,categoryIcons.name.heart-pulse,병원,Clinic
+ds,categoryIcons.name.hospital,종합병원,Hospital
+ds,categoryIcons.name.pill,약,Medicine
+ds,categoryIcons.name.stethoscope,진료,Checkup
+ds,categoryIcons.name.syringe,주사,Injection
+ds,categoryIcons.name.dumbbell,운동,Fitness
+ds,categoryIcons.name.activity,활동,Activity
+ds,categoryIcons.name.heart,건강,Health
+ds,categoryIcons.name.smile,치과,Dentist
+ds,categoryIcons.name.eye,안과,Eye care
+ds,categoryIcons.name.wallet,지갑,Wallet
+ds,categoryIcons.name.banknote,현금,Cash
+ds,categoryIcons.name.coins,동전,Coins
+ds,categoryIcons.name.piggy-bank,저금,Savings
+ds,categoryIcons.name.credit-card,카드,Card
+ds,categoryIcons.name.landmark,은행,Bank
+ds,categoryIcons.name.receipt,영수증,Receipt
+ds,categoryIcons.name.percent,이자,Interest
+ds,categoryIcons.name.trending-up,투자,Investment
+ds,categoryIcons.name.chart-line,주식,Stocks
+ds,categoryIcons.name.hand-coins,대출,Loan
+ds,categoryIcons.name.shield-check,보험,Insurance
+ds,categoryIcons.name.calculator,세금,Tax
+ds,categoryIcons.name.briefcase,회사,Work
+ds,categoryIcons.name.arrow-left-right,이체,Transfer
+ds,categoryIcons.name.repeat,구독,Subscription
+ds,categoryIcons.name.film,영화,Movies
+ds,categoryIcons.name.clapperboard,영상,Video
+ds,categoryIcons.name.music,음악,Music
+ds,categoryIcons.name.gamepad-2,게임,Games
+ds,categoryIcons.name.drama,공연,Shows
+ds,categoryIcons.name.palette,미술,Art
+ds,categoryIcons.name.book-open,독서,Reading
+ds,categoryIcons.name.tent,캠핑,Camping
+ds,categoryIcons.name.mountain,등산,Hiking
+ds,categoryIcons.name.waves-horizontal,수영,Swimming
+ds,categoryIcons.name.trophy,스포츠,Sports
+ds,categoryIcons.name.guitar,악기,Instruments
+ds,categoryIcons.name.party-popper,파티,Party
+ds,categoryIcons.name.dice-5,보드게임,Board games
+ds,categoryIcons.name.puzzle,취미,Hobbies
+ds,categoryIcons.name.luggage,여행,Travel
+ds,categoryIcons.name.hotel,숙소,Lodging
+ds,categoryIcons.name.map,관광,Sightseeing
+ds,categoryIcons.name.map-pin,장소,Places
+ds,categoryIcons.name.globe,해외,Overseas
+ds,categoryIcons.name.tree-palm,휴양,Resort
+ds,categoryIcons.name.graduation-cap,교육,Education
+ds,categoryIcons.name.school,학교,School
+ds,categoryIcons.name.pencil,문구,Stationery
+ds,categoryIcons.name.notebook-pen,공부,Study
+ds,categoryIcons.name.library,도서관,Library
+ds,categoryIcons.name.languages,어학,Languages
+ds,categoryIcons.name.cake,생일,Birthday
+ds,categoryIcons.name.heart-handshake,경조사,Family events
+ds,categoryIcons.name.hand-heart,기부,Donation
+ds,categoryIcons.name.users,모임,Meetups
+ds,categoryIcons.name.church,종교,Religion
+ds,categoryIcons.name.mail-open,청첩장,Invitation
+ds,categoryIcons.name.tag,태그,Tag
+ds,categoryIcons.name.star,별,Star
+ds,categoryIcons.name.bookmark,책갈피,Bookmark
+ds,categoryIcons.name.box,상자,Box
+ds,categoryIcons.name.folder,폴더,Folder
+ds,categoryIcons.name.ellipsis,그 밖,Others
+ds,categoryIcons.aliases.utensils,"밥, 식비, 식당, 외식, 점심, 저녁, 끼니","food, dining, restaurant, lunch, dinner, eat"
+ds,categoryIcons.aliases.utensils-crossed,"식당, 레스토랑, 맛집","restaurant, dine out, eatery"
+ds,categoryIcons.aliases.chef-hat,"집밥, 셰프, 주방","home cooking, chef, kitchen"
+ds,categoryIcons.aliases.soup,"한식, 탕, 국밥, 찌개","stew, korean food, broth"
+ds,categoryIcons.aliases.salad,"채소, 다이어트, 건강식","vegetables, diet, healthy food"
+ds,categoryIcons.aliases.sandwich,"빵, 간편식, 브런치","bread, quick meal, brunch"
+ds,categoryIcons.aliases.pizza,"배달, 야식","delivery, late-night snack"
+ds,categoryIcons.aliases.hamburger,"버거, 패스트푸드","hamburger, fast food"
+ds,categoryIcons.aliases.drumstick,"닭, 통닭, 야식, 배달","fried chicken, poultry, late-night snack, delivery"
+ds,categoryIcons.aliases.beef,"정육, 소고기, 돼지고기, 고깃집","butcher, beef, pork, bbq"
+ds,categoryIcons.aliases.fish,"수산, 회, 해산물","seafood, sashimi, sushi"
+ds,categoryIcons.aliases.egg-fried,"계란, 아침","egg, breakfast"
+ds,categoryIcons.aliases.croissant,"베이커리, 제과, 빵집","bakery, pastry, croissant"
+ds,categoryIcons.aliases.cake-slice,"디저트, 생일","dessert, birthday"
+ds,categoryIcons.aliases.ice-cream-cone,"디저트, 빙과","dessert, frozen treat"
+ds,categoryIcons.aliases.cookie,"간식, 쿠키","snack, cookie, biscuit"
+ds,categoryIcons.aliases.candy,"간식, 젤리, 초콜릿","snack, sweets, jelly, chocolate"
+ds,categoryIcons.aliases.apple,"사과, 청과","apple, produce"
+ds,categoryIcons.aliases.carrot,"당근, 야채, 농산물","carrot, veggies, produce"
+ds,categoryIcons.aliases.popcorn,"간식, 영화관","snack, cinema"
+ds,categoryIcons.aliases.milk,유제품,dairy
+ds,categoryIcons.aliases.wheat,"쌀, 밀, 잡곡","rice, wheat, grain"
+ds,categoryIcons.aliases.shopping-basket,"마트, 시장, 식료품","supermarket, market, grocery"
+ds,categoryIcons.aliases.coffee,"카페, 아메리카노, 라떼, 음료, 스타벅스","cafe, americano, latte, drink, starbucks"
+ds,categoryIcons.aliases.cup-soda,"탄산, 주스, 콜라, 사이다","soda, juice, cola, beverage"
+ds,categoryIcons.aliases.glass-water,"생수, 정수기","bottled water, water purifier"
+ds,categoryIcons.aliases.beer,"술, 호프, 주류","alcohol, pub, liquor"
+ds,categoryIcons.aliases.wine,"술, 주류","alcohol, liquor"
+ds,categoryIcons.aliases.martini,"술, 바, 주류","alcohol, bar, liquor"
+ds,categoryIcons.aliases.bean,"커피콩, 콩","beans, roastery"
+ds,categoryIcons.aliases.bus,"대중교통, 교통, 교통비, 시내버스","public transport, transit, fare, city bus"
+ds,categoryIcons.aliases.train-front,"전철, 기차, 대중교통, 교통비","metro, train, public transport, fare"
+ds,categoryIcons.aliases.tram-front,"경전철, 노면전차","light rail, streetcar"
+ds,categoryIcons.aliases.car,"차, 자가용, 운전","vehicle, driving"
+ds,categoryIcons.aliases.car-taxi-front,"카카오택시, 콜택시","cab, ride"
+ds,categoryIcons.aliases.fuel,"기름, 주유소, 휘발유, 경유, 연료","gas, gas station, gasoline, diesel, petrol"
+ds,categoryIcons.aliases.circle-parking,"주차장, 주차비","parking lot, parking fee"
+ds,categoryIcons.aliases.plane,"항공, 항공권, 여행","airplane, airline, plane ticket, travel"
+ds,categoryIcons.aliases.ship,"선박, 여객선, 페리","ship, boat, cruise"
+ds,categoryIcons.aliases.bike,"따릉이, 라이딩","bike, cycling"
+ds,categoryIcons.aliases.ticket,"표, 티켓, 기차표","ticket, train ticket, pass"
+ds,categoryIcons.aliases.route,"경로, 출퇴근","commute, directions, getting around"
+ds,categoryIcons.aliases.house,"주거, 월세, 관리비, 홈, home, 전세","house, housing, rent, maintenance fee, lease"
+ds,categoryIcons.aliases.building,"건물, 오피스텔, 빌라","building, condo, studio"
+ds,categoryIcons.aliases.key-round,"보증금, 전세, 계약","deposit, lease, contract"
+ds,categoryIcons.aliases.zap,"전기요금, 전기세, 번개","electric bill, power, lightning"
+ds,categoryIcons.aliases.droplet,"물, 수도요금, 수도세","water, water bill, utilities"
+ds,categoryIcons.aliases.flame,"난방, 가스요금, 도시가스","heating, gas bill, city gas"
+ds,categoryIcons.aliases.wifi,"와이파이, 통신, 인터넷요금","wi-fi, wifi, telecom, internet bill"
+ds,categoryIcons.aliases.smartphone,"통신비, 핸드폰, 폰, 요금제","phone bill, mobile, cell phone, plan"
+ds,categoryIcons.aliases.tv,"티비, 방송, 케이블, IPTV","television, broadcast, cable, iptv"
+ds,categoryIcons.aliases.sofa,"인테리어, 소파","interior, sofa, couch"
+ds,categoryIcons.aliases.bed,"가구, 침구","furniture, bedding"
+ds,categoryIcons.aliases.lamp,"전등, 스탠드","lamp, light"
+ds,categoryIcons.aliases.wrench,"공구, 수선, AS","tools, fix, maintenance"
+ds,categoryIcons.aliases.paint-roller,"도배, 페인트, 리모델링","wallpaper, paint, remodeling, decor"
+ds,categoryIcons.aliases.shopping-cart,"마트, 장보기, 생필품","supermarket, groceries, essentials"
+ds,categoryIcons.aliases.spray-can,"청소, 세정제, 생활용품","cleaning, cleaner, household goods"
+ds,categoryIcons.aliases.washing-machine,"빨래, 세탁소, 코인빨래","washing, dry cleaning, laundromat"
+ds,categoryIcons.aliases.scissors,"미용실, 헤어, 이발, 커트","hair salon, hair, barber, haircut"
+ds,categoryIcons.aliases.sparkles,"깨끗, 정리, 클리닝","clean, tidy, organizing"
+ds,categoryIcons.aliases.trash-2,"종량제, 분리수거","garbage, recycling, waste"
+ds,categoryIcons.aliases.package,"배송, 소포, 우체국","delivery, shipping, package, post office"
+ds,categoryIcons.aliases.mail,"편지, 등기","letter, registered mail, post"
+ds,categoryIcons.aliases.umbrella,"비, 장마","rain, rainy season"
+ds,categoryIcons.aliases.baby,"아기, 기저귀, 분유, 아이","baby, diapers, formula, kids"
+ds,categoryIcons.aliases.dog,"반려견, 반려동물, 펫, 애견","puppy, pet, pets"
+ds,categoryIcons.aliases.cat,"반려묘, 반려동물, 펫, 냥이","kitten, pet, pets"
+ds,categoryIcons.aliases.paw-print,"펫, 동물병원, 사료","pet, vet, pet food"
+ds,categoryIcons.aliases.flower,"꽃집, 화원, 꽃다발","florist, flower shop, bouquet"
+ds,categoryIcons.aliases.sprout,"화분, 가드닝, 텃밭","plant, flowerpot, gardening, garden"
+ds,categoryIcons.aliases.shopping-bag,"구매, 쇼핑백, 온라인쇼핑","purchase, shopping bag, online shopping"
+ds,categoryIcons.aliases.shirt,"의류, 패션, 옷값","clothing, fashion, apparel"
+ds,categoryIcons.aliases.glasses,"렌즈, 안경점","lenses, optician, eyewear"
+ds,categoryIcons.aliases.watch,손목시계,wristwatch
+ds,categoryIcons.aliases.gem,"액세서리, 주얼리, 귀걸이, 반지","accessories, earrings, ring"
+ds,categoryIcons.aliases.gift,"기념일, 생일선물, 선물하기","gift, present, anniversary, birthday gift"
+ds,categoryIcons.aliases.store,"상점, 매장, 편의점","shop, convenience store"
+ds,categoryIcons.aliases.laptop,"노트북, 컴퓨터, 가전","laptop, computer, appliances"
+ds,categoryIcons.aliases.headphones,"헤드폰, 음향","headphones, earbuds, audio"
+ds,categoryIcons.aliases.camera,"사진, 촬영","photo, photography"
+ds,categoryIcons.aliases.book,"도서, 서점","book, bookstore"
+ds,categoryIcons.aliases.backpack,"백팩, 잡화","bag, backpack"
+ds,categoryIcons.aliases.heart-pulse,"의료, 진료, 의원, 건강","medical, doctor, health"
+ds,categoryIcons.aliases.hospital,"응급, 입원","emergency, inpatient"
+ds,categoryIcons.aliases.pill,"약국, 영양제, 처방","pharmacy, supplements, prescription"
+ds,categoryIcons.aliases.stethoscope,"검진, 건강검진, 의원","medical exam, health check, doctor"
+ds,categoryIcons.aliases.syringe,"예방접종, 백신","shot, vaccine, vaccination"
+ds,categoryIcons.aliases.dumbbell,"헬스, 피트니스, PT, 체육관","gym, workout, exercise, pt"
+ds,categoryIcons.aliases.activity,"운동, 기록, 심박, 건강","exercise, tracking, heart rate, health"
+ds,categoryIcons.aliases.heart,"하트, 좋아요, 마음, 사랑","heart, like, love, wellbeing"
+ds,categoryIcons.aliases.smile,"치아, 스케일링, 미소","teeth, dental, scaling, smile"
+ds,categoryIcons.aliases.eye,"시력, 눈","eye doctor, vision, eyes"
+ds,categoryIcons.aliases.wallet,"급여, 월급, 용돈, 현금, 돈","salary, pay, allowance, cash, money"
+ds,categoryIcons.aliases.banknote,"돈, 지폐, 현금인출","money, bills, withdrawal"
+ds,categoryIcons.aliases.coins,"잔돈, 용돈, 포인트","change, allowance, points"
+ds,categoryIcons.aliases.piggy-bank,"저축, 적금, 예금, 돼지저금통, 목표","saving, deposit, savings account, piggy bank, goal"
+ds,categoryIcons.aliases.credit-card,"신용카드, 체크카드, 카드값","credit card, debit card, card bill"
+ds,categoryIcons.aliases.landmark,"금융, 계좌, 송금","finance, account, remittance"
+ds,categoryIcons.aliases.receipt,"세금, 공과금, 고지서","tax, utility bill, invoice"
+ds,categoryIcons.aliases.percent,"할인, 금리, 수수료","discount, interest rate, fee"
+ds,categoryIcons.aliases.trending-up,"주식, 수익, 부수입, 재테크","investing, stocks, returns, side income"
+ds,categoryIcons.aliases.chart-line,"증권, 투자, 차트","securities, investment, chart, shares"
+ds,categoryIcons.aliases.hand-coins,"빚, 갚기, 할부, 상환","debt, repayment, installment"
+ds,categoryIcons.aliases.shield-check,"보장, 보험료, 실비","coverage, premium"
+ds,categoryIcons.aliases.calculator,"정산, 연말정산, 계산","tax return, settlement, calculate"
+ds,categoryIcons.aliases.briefcase,"업무, 사업, 출장, 일, 직장, 월급","business, office, business trip, job, salary"
+ds,categoryIcons.aliases.arrow-left-right,"송금, 계좌이체","remittance, bank transfer, send money"
+ds,categoryIcons.aliases.repeat,"정기결제, 정기, 멤버십, 자동결제","recurring payment, membership, autopay"
+ds,categoryIcons.aliases.film,"극장, 문화, 영화관","cinema, movie theater, film"
+ds,categoryIcons.aliases.clapperboard,"OTT, 넷플릭스, 동영상","ott, netflix, streaming, videos"
+ds,categoryIcons.aliases.music,"스트리밍, 멜론, 공연, 노래","streaming, concert, songs"
+ds,categoryIcons.aliases.gamepad-2,"게임기, 콘솔, PC방","gaming, console, pc cafe, video games"
+ds,categoryIcons.aliases.drama,"연극, 뮤지컬, 문화","theater, musical, play, culture"
+ds,categoryIcons.aliases.palette,"전시, 그림, 취미","exhibition, painting, hobby"
+ds,categoryIcons.aliases.book-open,"책, 도서, 전자책","book, books, e-book"
+ds,categoryIcons.aliases.tent,"야외, 글램핑","outdoors, glamping"
+ds,categoryIcons.aliases.mountain,"산, 하이킹","mountain, trekking"
+ds,categoryIcons.aliases.waves-horizontal,"바다, 물놀이","sea, beach, pool, water play"
+ds,categoryIcons.aliases.trophy,"경기, 대회, 관람","game, match, tournament"
+ds,categoryIcons.aliases.guitar,"기타, 음악, 레슨","guitar, music, lessons"
+ds,categoryIcons.aliases.party-popper,"모임, 축하","gathering, celebration"
+ds,categoryIcons.aliases.dice-5,"주사위, 놀이","dice, tabletop, play"
+ds,categoryIcons.aliases.puzzle,"퍼즐, 놀이","hobby, puzzle, play"
+ds,categoryIcons.aliases.luggage,"짐, 캐리어, 휴가","luggage, suitcase, vacation, trip"
+ds,categoryIcons.aliases.hotel,"호텔, 숙박, 펜션, 에어비앤비","hotel, accommodation, stay, airbnb"
+ds,categoryIcons.aliases.map,"지도, 투어","map, tour"
+ds,categoryIcons.aliases.map-pin,"위치, 핀","location, pin, place"
+ds,categoryIcons.aliases.globe,"외국, 해외여행, 환전","abroad, international travel, currency exchange"
+ds,categoryIcons.aliases.tree-palm,"바다, 리조트, 휴가","beach, vacation, holiday"
+ds,categoryIcons.aliases.graduation-cap,"학비, 학원, 대학, 등록금","tuition, academy, university, college"
+ds,categoryIcons.aliases.school,등록금,tuition
+ds,categoryIcons.aliases.pencil,"필기, 학용품","writing, school supplies"
+ds,categoryIcons.aliases.notebook-pen,"강의, 수업, 인강","lecture, class, online course"
+ds,categoryIcons.aliases.library,"열람실, 독서실","reading room, study room"
+ds,categoryIcons.aliases.languages,"외국어, 영어, 학원","foreign language, english, language school"
+ds,categoryIcons.aliases.cake,"기념일, 파티","anniversary, party"
+ds,categoryIcons.aliases.heart-handshake,"축의금, 부의금, 조의금, 결혼식, 장례식","wedding gift, condolence money, wedding, funeral"
+ds,categoryIcons.aliases.hand-heart,"후원, 헌금, 기부금","charity, sponsorship, offering"
+ds,categoryIcons.aliases.users,"회비, 친구, 동호회, 계모임","dues, friends, club, group"
+ds,categoryIcons.aliases.church,"헌금, 교회, 성당, 절","offering, church, cathedral, temple"
+ds,categoryIcons.aliases.mail-open,"초대, 결혼","wedding invitation, invite, wedding"
+ds,categoryIcons.aliases.tag,"기타, 분류, 꼬리표","other, category, label"
+ds,categoryIcons.aliases.star,"즐겨찾기, 중요","favorite, important"
+ds,categoryIcons.aliases.bookmark,"표시, 저장","mark, saved"
+ds,categoryIcons.aliases.box,"물건, 기타","item, stuff, other"
+ds,categoryIcons.aliases.folder,"묶음, 기타","group, other"
+ds,categoryIcons.aliases.ellipsis,"기타, 그외, 더보기","other, etc, more, misc"
 ds,searchableList.emptyFor,'{{query}}'에 대한 검색 결과가 없어요,No results for '{{query}}'
 common,searchField,거래 검색,Search transactions
 common,searchTypeGroup,거래 종류,Transaction type
