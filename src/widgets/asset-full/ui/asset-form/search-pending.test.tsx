@@ -3,6 +3,8 @@
 //   · 이전 결과가 있으면 그대로 둔다 · 처음 받는 것이면 0 ~ 1초 빈 자리(스켈레톤이 보이지 않게 높이만) → 1초부터 줄 스켈레톤
 //   · 0건 안내는 응답이 실제로 0건일 때만
 // react-query 는 진짜를 쓰고 API 만 바꾼다 — 응답은 시험이 손으로 놓아 준다(지연)
+// 시계는 가짜다(vi.useFakeTimers) — 진짜 시계로 재면 바쁜 CI 에서 "250ms 마다 한 글자" 가 300ms 를 넘어 요청이 먼저 나갔다
+//   (PR #706 CI). 300ms · 1초 · 5초의 경계를 재는 시험이라 실제 시간에 기대면 안 된다
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -86,6 +88,7 @@ const cardPage = (content: unknown[]) => ({
 let container: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
+  vi.useFakeTimers();
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   installDomStubs();
   api.stock = [];
@@ -94,11 +97,12 @@ beforeEach(() => {
   document.body.appendChild(container);
   root = createRoot(container);
 });
-afterEach(async () => {
+afterEach(() => {
   act(() => root.unmount());
   container.remove();
   document.body.removeAttribute("style");
-  await new Promise((r) => setTimeout(r, 30));
+  // 남은 타이머(질의 gc · 기다림 시계)는 가짜 시계와 함께 버린다 — 다음 시험으로 넘어가지 않는다
+  vi.useRealTimers();
 });
 
 const t = ((k: string, o?: { name?: string }) =>
@@ -140,10 +144,23 @@ function draw(which: "stock" | "card") {
   );
 }
 
-const wait = (ms: number) =>
-  act(async () => {
-    await new Promise((r) => setTimeout(r, ms));
-  });
+/**
+ * 가짜 시계를 ms 만큼 돌린다 — 1ms 씩 act 하나로. act(async) 는 안에서 생긴 갱신을 끝날 때 한 번에 그리므로 한 번에 크게 돌리면
+ * 300ms 에 보낸 검색어가 다 돈 뒤에야 그려져(그때서야 질의 · 기다림 시계가 선다) 시계가 밀린다. 1ms 씩이면 타이머가 부른 갱신을
+ * 그 시각에 그린다
+ */
+const wait = async (ms: number) => {
+  for (let i = 0; i < ms; i++) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+  }
+  if (ms === 0) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+  }
+};
 const answer = async (list: Pending[], body: unknown) => {
   const last = latest(list);
   if (!last) throw new Error("나간 요청이 없다");
@@ -344,7 +361,7 @@ describe("종목 추가 — 받는 동안 0건 안내가 비치지 않는다", (
     expect(skeletonPhase()).toBe("slow");
     await answer(api.stock, stockPage([stock("005930", "삼성전자")]));
     expect(slowNote()).toBeUndefined();
-  }, 10_000);
+  });
 
   it("실패하면 0건 안내가 아니라 실패 한 벌", async () => {
     open();
