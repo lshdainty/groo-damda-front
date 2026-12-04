@@ -635,7 +635,7 @@ describe("프리셋 모두 보기 — 검색칸으로 거른다(앱 PresetPickBo
     expect(empty).not.toBeNull();
     expect(empty!.getAttribute("role")).toBe("status");
     expect(empty!.textContent).toContain(
-      '"없는이름"에 대한 검색 결과가 없어요',
+      "'없는이름'에 대한 검색 결과가 없어요",
     );
     // 검색칸은 그대로 남아 고칠 수 있다
     expect(search().value).toBe("없는이름");

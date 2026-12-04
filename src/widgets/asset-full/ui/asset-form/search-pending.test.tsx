@@ -199,14 +199,19 @@ describe("종목 추가 — 받는 동안 0건 안내가 비치지 않는다", (
     expect(options()).toHaveLength(0);
   });
 
-  it("처음 받는 동안 — 1초까지 빈 자리, 1초가 넘으면 줄 스켈레톤 다섯 · 0건 안내는 없다", async () => {
+  it("처음 받는 동안 — 보낸 뒤 1초까지 빈 자리, 1초가 넘으면 줄 스켈레톤 다섯 · 0건 안내는 없다", async () => {
     open();
     setInput(input(), "삼성");
-    await wait(400);
+    // 마지막 입력 뒤 300ms 에 보낸다 — 시계는 여기서부터(searchable-list.md 158행)
+    await wait(320);
     expect(api.stock.map((r) => r.keyword)).toEqual(["삼성"]);
     expect(empty()).toBeNull();
     expect(skeletonPhase()).toBe("quiet");
-    await wait(750);
+    // 보낸 뒤 0.9초(입력 뒤 1.2초) — 아직 빈 자리. 입력 때부터 재면 여기서 스켈레톤이 나왔다
+    await wait(880);
+    expect(skeletonPhase()).toBe("quiet");
+    // 보낸 뒤 1.1초
+    await wait(200);
     expect(empty()).toBeNull();
     expect(skeletonPhase()).toBe("waiting");
     expect(
@@ -231,18 +236,55 @@ describe("종목 추가 — 받는 동안 0건 안내가 비치지 않는다", (
     // 치는 300ms
     setInput(input(), "삼성전");
     expect(titles().slice(0, 2)).toEqual(["삼성전자", "삼성SDI"]);
-    // 질의가 도는 동안 — 1초까지는 이전 결과
-    await wait(500);
+    await wait(320);
     expect(latest(api.stock)?.keyword).toBe("삼성전");
+    // 질의가 도는 동안 — 보낸 뒤 1초까지는 이전 결과(보낸 뒤 0.9초 · 입력 뒤 1.2초)
+    await wait(880);
     expect(titles().slice(0, 2)).toEqual(["삼성전자", "삼성SDI"]);
     expect(skeleton()).toBeNull();
-    // 1초가 넘으면 이전 결과 대신 줄 스켈레톤 — 이전 결과를 1초 둔 뒤라 빈 자리 없이 바로 보인다
-    await wait(700);
+    // 보낸 뒤 1초가 넘으면 이전 결과 대신 줄 스켈레톤 — 이전 결과를 1초 둔 뒤라 빈 자리 없이 바로 보인다
+    await wait(200);
     expect(options()).toHaveLength(0);
     expect(skeletonPhase()).toBe("waiting");
     expect(empty()).toBeNull();
     await answer(api.stock, stockPage([stock("005930", "삼성전자")]));
     expect(titles()).toEqual(["삼성전자", "holdings.addManual|삼성전"]);
+  });
+
+  it("치는 동안(아직 보내지 않았다)은 시계를 세지 않는다 — 1초 넘게 쳐도 빈 자리, 보낸 때부터 1초", async () => {
+    open();
+    // 250ms 마다 한 글자 — 1.25초 동안 한 번도 보내지 않는다
+    for (const text of ["현", "현대", "현대자", "현대자동", "현대자동차"]) {
+      setInput(input(), text);
+      await wait(250);
+    }
+    expect(api.stock).toHaveLength(0);
+    expect(skeletonPhase()).toBe("quiet");
+    await wait(70);
+    expect(api.stock.map((r) => r.keyword)).toEqual(["현대자동차"]);
+    await wait(900);
+    expect(skeletonPhase()).toBe("quiet");
+    await wait(200);
+    expect(skeletonPhase()).toBe("waiting");
+  });
+
+  it("보낸 질의가 도는 중에 더 쳐도 시계를 이어 간다 — 새 검색어를 보내면 처음부터", async () => {
+    open();
+    setInput(input(), "삼성");
+    await wait(320);
+    await wait(1100);
+    expect(skeletonPhase()).toBe("waiting");
+    // 받기 전에 더 친다 — 스켈레톤이 빈 자리로 돌아가지 않는다
+    setInput(input(), "삼성전");
+    expect(skeletonPhase()).toBe("waiting");
+    await wait(320);
+    expect(latest(api.stock)?.keyword).toBe("삼성전");
+    // 새 요청 — 보낸 때부터 다시 1초
+    expect(skeletonPhase()).toBe("quiet");
+    await wait(900);
+    expect(skeletonPhase()).toBe("quiet");
+    await wait(200);
+    expect(skeletonPhase()).toBe("waiting");
   });
 
   it("응답이 실제로 0건이면 그때 0건 안내", async () => {
@@ -289,12 +331,15 @@ describe("종목 추가 — 받는 동안 0건 안내가 비치지 않는다", (
     expect(skeleton()).toBeNull();
   });
 
-  it("처음 받는 중이 5초가 넘으면 오래 걸림 글 한 줄 — 줄 스켈레톤은 그대로", async () => {
+  it("처음 받는 중이 보낸 뒤 5초가 넘으면 오래 걸림 글 한 줄 — 줄 스켈레톤은 그대로", async () => {
     open();
     setInput(input(), "삼성");
-    await wait(4000);
+    await wait(320);
+    expect(api.stock).toHaveLength(1);
+    // 보낸 뒤 4.85초(입력 뒤 5.15초) — 아직 없다. 입력 때부터 재면 여기서 글이 나왔다
+    await wait(4830);
     expect(slowNote()).toBeUndefined();
-    await wait(1300);
+    await wait(300);
     expect(slowNote()).toBeDefined();
     expect(skeletonPhase()).toBe("slow");
     await answer(api.stock, stockPage([stock("005930", "삼성전자")]));

@@ -55,6 +55,20 @@ describe("ResultSection", () => {
     expect(title.textContent).toBe("이번 달 거래가 없어요");
   });
 
+  it("띄어 쓰지 않은 긴 제목도 자리 안에서 줄을 바꾼다 — overflow-wrap:anywhere(break-word 는 가운데 정렬 묶음에서 좌우로 넘친다)", () => {
+    // jsdom 은 줄을 나누지 않는다 — 넘치지 않는 것은 크로미움 캡처로 본다(QA web1204c · 64자 · 폭 411)
+    render(
+      <ResultSection
+        size="medium"
+        icon={<Receipt />}
+        title={`'${"a".repeat(64)}'`}
+      />,
+    );
+    const title = slot("result-section-title")!;
+    expect(title.className).toContain("[overflow-wrap:anywhere]");
+    expect(title.className).not.toContain("[overflow-wrap:break-word]");
+  });
+
   it("처음 한 프레임은 내용을 감췄다가 보인다 — status 에 나중에 들어온 내용이어야 읽힌다", () => {
     const box = render(
       <ResultSection icon={<Receipt />} title="이번 달 거래가 없어요" />,

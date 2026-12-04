@@ -7,13 +7,14 @@ import { LOADING_TIMING } from "./skeleton-variants";
 export type WaitPhase = "quiet" | "waiting" | "slow";
 
 // pending 이 이어진 시간 — 0 ~ 1초 quiet · 1초 ~ waiting · 5초 ~ slow. pending 이 아니면 quiet, 다시 pending 이 되면 처음부터 센다.
+// restart 가 바뀌어도 처음부터 센다 — pending 이 끊기지 않은 채 기다리는 대상이 바뀌는 때(서버 검색이 새 검색어를 보낸 때)
 // 영역을 직접 짤 때 쓴다(LoadingRegion 도 이것으로 센다)
-export function useWaitPhase(pending: boolean): WaitPhase {
+export function useWaitPhase(pending: boolean, restart?: unknown): WaitPhase {
   const [phase, setPhase] = React.useState<WaitPhase>("quiet");
-  const [counting, setCounting] = React.useState(pending);
-  // pending 이 바뀐 그 렌더에서 바로 처음으로 — 지난 기다림의 slow 가 한 번이라도 보이지 않게
-  if (counting !== pending) {
-    setCounting(pending);
+  const [counting, setCounting] = React.useState({ pending, restart });
+  // pending · restart 가 바뀐 그 렌더에서 바로 처음으로 — 지난 기다림의 slow 가 한 번이라도 보이지 않게
+  if (counting.pending !== pending || !Object.is(counting.restart, restart)) {
+    setCounting({ pending, restart });
     setPhase("quiet");
   }
   React.useEffect(() => {
@@ -30,6 +31,6 @@ export function useWaitPhase(pending: boolean): WaitPhase {
       window.clearTimeout(show);
       window.clearTimeout(slow);
     };
-  }, [pending]);
+  }, [pending, restart]);
   return pending ? phase : "quiet";
 }

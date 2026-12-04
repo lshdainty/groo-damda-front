@@ -307,6 +307,24 @@ describe("useWaitPhase", () => {
   });
 });
 
+describe("useWaitPhase — restart", () => {
+  const Probe = ({ pending, on }: { pending: boolean; on: string }) => (
+    <span>{useWaitPhase(pending, on)}</span>
+  );
+
+  it("pending 이 이어져도 restart 가 바뀌면 처음부터 센다 — 서버 검색이 새 검색어를 보낸 때", () => {
+    const el = render(<Probe pending on="삼성" />);
+    advance(LOADING_TIMING.showAfter);
+    expect(el.textContent).toBe("waiting");
+    render(<Probe pending on="삼성전" />);
+    expect(el.textContent).toBe("quiet");
+    advance(LOADING_TIMING.showAfter - 1);
+    expect(el.textContent).toBe("quiet");
+    advance(1);
+    expect(el.textContent).toBe("waiting");
+  });
+});
+
 describe("LoadingRegion", () => {
   const rows = <Skeleton text="t5" className="w-[128px]" />;
 

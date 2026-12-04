@@ -23,6 +23,7 @@ import {
   type SearchableListProps,
 } from "./searchable-list";
 import { focusSearchableList, matchesSearch } from "./searchable-list-dom";
+import enDs from "@/locales/en/ds.json";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -664,10 +665,18 @@ describe("0건 · 실패 · 불러오는 줄", () => {
     type("나루로리롱");
     const status = container.querySelector("[role=status]")!;
     expect(status.getAttribute("data-slot")).toBe("searchable-list-empty");
+    // 검색어는 작은따옴표로 감싼다(result-section.md 96행 · 앱과 같다)
     expect(status.textContent).toContain(
-      '"나루로리롱"에 대한 검색 결과가 없어요',
+      "'나루로리롱'에 대한 검색 결과가 없어요",
     );
+    expect(status.textContent).not.toContain('"');
     expect(listbox()).toBeNull();
+  });
+
+  it("0건 제목의 영어 글도 작은따옴표 — No results for '{검색어}'", () => {
+    expect((enDs as Record<string, string>)["searchableList.emptyFor"]).toBe(
+      "No results for '{{query}}'",
+    );
   });
 
   it("0건 — 공백만이면 검색어를 넣지 않고, 제목 · 설명을 바꿀 수 있다", () => {
@@ -698,7 +707,7 @@ describe("0건 · 실패 · 불러오는 줄", () => {
       </SearchableList>,
     );
     expect(container.textContent).toContain(
-      `"${long}"에 대한 검색 결과가 없어요`,
+      `'${long}'에 대한 검색 결과가 없어요`,
     );
   });
 
