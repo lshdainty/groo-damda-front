@@ -53,7 +53,10 @@ import { useDsText } from "@/shared/ds/i18n";
  *   아이콘이 없는 항목(null · "")은 태그 + "태그", 세트 밖에 저장된 아이콘은 그 아이콘(lucide-react/dynamic) + "지금 아이콘" — 지우지도
  *   바꾸지도 않는다(격자에 고른 칸이 없고, 고르지 않고 닫으면 그대로). 서버 시드의 home 은 세트의 house(집)로 본다(lucideAliases).
  * 여는 자리: 1280 미만 Bottom Sheet(제목 "아이콘" · 닫기), 이상 Popover(머리 없이 · 이름 "아이콘" · 폭 408 = 칸 48 × 7 + 사이 4 × 6 +
- *   좌우 24 × 2). 고르면 바로 닫힌다("완료" 없음) — 초점은 트리거로. 묶음 머리 · 격자가 든 스크롤 상자는 끝 흐림(Scroll Fog overlayBody —
+ *   좌우 24 × 2). 높이는 처음부터 고정한다(fixedHeight — 검색 시트와 같다, groo-design#287) — 시트는 화면 높이의 90%(손잡이 없음),
+ *   팝오버는 최대 높이(600 과 남은 공간 중 작은 쪽). 찾지 않음 · 결과 · 0건을 오가도 표면 높이가 그대로라 찾기 칸이 제자리이고,
+ *   찾기 칸 아래 남는 높이는 격자 스크롤 상자(GridScroll — flex-1 · min-h-0)가 채운다. 결과가 적으면 아래가 빈다.
+ *   고르면 바로 닫힌다("완료" 없음) — 초점은 트리거로. 묶음 머리 · 격자가 든 스크롤 상자는 끝 흐림(Scroll Fog overlayBody —
  *   위 20 · 아래 80 늘 켜짐 + 본문 안 여백 그만큼, 2026-10-03 규칙)을 건다 — 맨 위에서 첫 묶음 머리, 끝까지 내리면 마지막 줄이 흐림
  *   밖에 선다. 찾기 칸은 스크롤 상자 밖이라 흐리지 않는다. 흐림은 격자가 있을 때만 — 찾기 0건(Result Section)이면 같은 상자에서
  *   fog={false} 로 흐림만 끈다(여백 · 스크롤 여유 그대로 — searchable-list.md "끝 흐림은 결과에만", groo-design#290).
@@ -105,6 +108,7 @@ function CategoryGlyph({ id, ...props }: { id: string } & LucideProps) {
 }
 
 // 본문 — 시트 · 팝오버 본문과 같은 자리 · 같은 끝 흐림(Scroll Fog overlayBody — 위 20 · 아래 80 + 본문 안 여백 · 스크롤 여유 그만큼).
+// 높이를 고정한 표면(fixedHeight)에서 찾기 칸 아래 남는 높이를 이 상자가 채운다(GRID_SCROLL.base — flex-1 · min-h-0).
 // BottomSheetBody · PopoverBody 를 쓰지 않는다 — 흐림을 끄면(scrollFog 끔) 여백까지 바뀌고, PopoverBody 는 넘치면 스스로 Tab 이
 // 서는데(tabIndex 0) 격자는 칸이 초점을 받아 화살표로 스크롤되므로 Tab 하나 규칙을 지키려 그 칸을 두지 않는다.
 // fog — 격자가 있을 때만 흐린다. 0건(Result Section)이면 같은 상자에서 흐림만 걷는다 — 여백은 그대로라 결과 ↔ 0건에 안내 자리가 움직이지 않는다
@@ -565,6 +569,8 @@ const IconPicker = React.forwardRef<HTMLButtonElement, IconPickerProps>(
           <BottomSheetContent
             title={dsT("iconPicker.label")}
             data-icon-picker="sheet"
+            // 처음부터 화면 높이의 90% — 찾는 동안 결과 수가 바뀌어도 찾기 칸이 제자리(검색 시트와 같다)
+            fixedHeight
             onOpenAutoFocus={onOpenAutoFocus}
             onEscapeKeyDown={onEscapeKeyDown}
           >
@@ -581,6 +587,8 @@ const IconPicker = React.forwardRef<HTMLButtonElement, IconPickerProps>(
           align="start"
           data-icon-picker="popover"
           className="w-[408px]"
+          // 처음부터 최대 높이(600 과 남은 공간 중 작은 쪽) — 위로 뜬 팝오버도 찾는 동안 찾기 칸이 제자리
+          fixedHeight
           onOpenAutoFocus={onOpenAutoFocus}
           onEscapeKeyDown={onEscapeKeyDown}
         >

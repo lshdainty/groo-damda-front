@@ -65,6 +65,11 @@ export interface PickerRowProps {
   popoverClassName?: string;
   /** 본문 스크롤 대신 안쪽이 스스로 스크롤하는 고르기(아이콘 격자) */
   bodyless?: boolean;
+  /**
+   * 표면 높이를 처음부터 고정한다 — 시트는 화면 높이의 90%(BottomSheetContent fixedHeight), 팝오버는 최대 높이
+   * (PopoverContent fixedHeight). 찾기 칸이 든 고르기(아이콘 격자)가 찾는 동안 결과 수에 따라 찾기 칸을 움직이지 않게
+   */
+  fixedHeight?: boolean;
   /** 끝 흐림 — 길이가 사용자 값에 달린 목록형 고르기에만(카테고리 · 계좌 …). 달력 · 고정 선택지는 걸지 않는다 */
   scrollFog?: boolean;
   onOpenAutoFocus?: (e: Event) => void;
@@ -96,6 +101,7 @@ export const PickerRow = React.forwardRef<HTMLButtonElement, PickerRowProps>(
       sheetInsetClassName,
       popoverClassName,
       bodyless,
+      fixedHeight,
       scrollFog,
       onOpenAutoFocus,
     },
@@ -228,6 +234,7 @@ export const PickerRow = React.forwardRef<HTMLButtonElement, PickerRowProps>(
                 <BottomSheetContent
                   title={surfaceTitle}
                   className={sheetClassName}
+                  fixedHeight={fixedHeight}
                   onOpenAutoFocus={onOpenAutoFocus}
                 >
                   {bodyless ? (
@@ -254,6 +261,7 @@ export const PickerRow = React.forwardRef<HTMLButtonElement, PickerRowProps>(
                 aria-label={surfaceTitle}
                 align="start"
                 className={popoverClassName}
+                fixedHeight={fixedHeight}
                 onOpenAutoFocus={onOpenAutoFocus}
               >
                 {bodyless ? (

@@ -3,7 +3,7 @@
   "source": "specs/components/popover.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "79719955a8bc"
+    "sha256": "734cc1e7dab6"
   },
   "slots": {
     "root": "표면 — 트리거 아래(모자라면 위)",
@@ -172,7 +172,7 @@
       "state": "enabled",
       "slot": "root",
       "prop": "maxHeight",
-      "note": "가용 높이까지 — 넘치면 본문만 스크롤. Searchable List 를 담은 팝오버는 처음부터 이 높이로 고정한다(fixedHeight — searchable-list.md)"
+      "note": "가용 높이까지 — 넘치면 본문만 스크롤. Searchable List 를 담은 팝오버 · Icon Picker 의 아이콘 팝오버는 처음부터 이 높이로 고정한다(fixedHeight — searchable-list.md · icon-picker.md)"
     },
     {
       "rule": 0,

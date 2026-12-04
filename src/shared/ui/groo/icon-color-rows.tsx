@@ -32,7 +32,10 @@ function Glyph({ id, fallback }: { id: string; fallback: React.ReactNode }) {
   return <>{fallback}</>;
 }
 
-/** 아이콘 줄 → Icon Picker 패널(시트 6열 · 팝오버 408). 세트 밖 저장 아이콘은 "지금 아이콘" 으로 보이고 고르지 않으면 바뀌지 않는다 */
+/**
+ * 아이콘 줄 → Icon Picker 패널(시트 6열 · 팝오버 408). 세트 밖 저장 아이콘은 "지금 아이콘" 으로 보이고 고르지 않으면 바뀌지 않는다.
+ * 표면 높이는 IconPicker 와 같이 처음부터 고정한다(fixedHeight — 시트 90% · 팝오버 최대 높이) — 찾는 동안 찾기 칸이 제자리
+ */
 export function IconPickerRow({
   title,
   prefix,
@@ -77,6 +80,7 @@ export function IconPickerRow({
       glyph={<Glyph id={shownId} fallback={fallbackGlyph} />}
       surfaceTitle={dsT("iconPicker.label")}
       bodyless
+      fixedHeight
       popoverClassName="w-[408px]"
       onOpenAutoFocus={onOpenAutoFocus}
       onOpen={() => setQuery("")}
