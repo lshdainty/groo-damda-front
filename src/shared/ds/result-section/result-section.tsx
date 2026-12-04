@@ -99,7 +99,9 @@ const SIZES: Record<
   large: { title: "text-t8", description: "mt-x3 text-t5", actions: "mt-x7" },
   medium: { title: "text-t5", description: "mt-x2 text-t4", actions: "mt-x6" },
 };
-const TITLE = "font-bold text-fg-neutral break-keep [overflow-wrap:break-word]";
+// 제목은 띄어 쓰지 않은 긴 낱말(0건 안내에 든 검색어)도 자리 안에서 줄을 바꾼다 — break-word 는 최소 폭을 줄이지 않아 가운데 정렬된
+// 묶음(flex 열) 안에서 제목 상자가 낱말 폭만큼 넓어져 좌우로 넘쳤다(QA web1204c — 64자 · 폭 411). anywhere 는 최소 폭에도 든다
+const TITLE = "font-bold text-fg-neutral break-keep [overflow-wrap:anywhere]";
 const DESCRIPTION =
   "font-normal text-fg-neutral-muted break-keep [overflow-wrap:break-word]";
 // 버튼 묶음 — 위아래로, 사이 20. 둘째 버튼이 위아래 −8 블리드해 상자 사이는 12 다(SEED 와 같다)

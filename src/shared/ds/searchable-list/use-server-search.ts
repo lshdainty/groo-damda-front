@@ -21,9 +21,10 @@ import type { SearchableListProps } from "./searchable-list";
  *     (판정 2026-12-04). 같은 조건을 다시 받는 것(새로 고침)은 받는 중이 아니다 — 결과를 그대로 둔다.
  *     이전 결과는 질의가 든다 — 질의에 `placeholderData: keepPreviousData` 를 건다. 여기서 따로 들면 그릴 때마다 새 배열을 주는
  *     질의에서 끝없이 다시 그린다
- *   - 처음 받는 것이면 0 ~ 1초 빈 자리(높이만) · 1초부터 줄 스켈레톤 · 5초 오래 걸림 글 — skeleton.md 시간표. 받는 중이 이어진 시간은
- *     여기서 센다(phase) — `<SearchableListSkeleton phase={phase} />` 가 그 시간표로 그린다(이전 결과를 1초 둔 뒤에도 바로 보이게).
- *     10초가 지나면 요청 예산(shared/api request-budget)이 끊어 실패로 온다
+ *   - 처음 받는 것이면 0 ~ 1초 빈 자리(높이만) · 1초부터 줄 스켈레톤 · 5초 오래 걸림 글 — skeleton.md 시간표. 시간은 요청을 보낸 때
+ *     (마지막 입력 뒤 300ms)부터 여기서 센다(phase) — 치는 300ms 는 빈 자리 · 이전 결과로 두되 시계에 넣지 않는다(searchable-list.md
+ *     158행 · groo-design#286). `<SearchableListSkeleton phase={phase} />` 가 그 시간표로 그린다(이전 결과를 1초 둔 뒤에도 바로 보이게).
+ *     10초가 지나면 요청 예산(shared/api request-budget)이 끊어 실패로 온다 — 그 시계도 요청이 나간 때부터다
  *   - 0건 안내("empty")는 받는 중이 아니고 실제로 0건일 때만
  *   - 실패("error")는 친 글을 다 보냈을 때만 — 실패를 "결과가 없어요" 로 보이지 않는다. 다시 시도하는 동안에도 실패 한 벌(버튼 로딩)
  */
@@ -72,7 +73,7 @@ export interface ServerSearchResults<T> {
   status: ServerSearchStatus;
   /** 받는 중(치는 중 · 조건이 바뀌어 질의가 도는 중) */
   pending: boolean;
-  /** 받는 중이 이어진 시간 — "quiet"(0 ~ 1초) · "waiting"(1초 ~) · "slow"(5초 ~). SearchableListSkeleton 에 넘긴다 */
+  /** 요청을 보낸 뒤 기다린 시간 — "quiet"(0 ~ 1초) · "waiting"(1초 ~) · "slow"(5초 ~). SearchableListSkeleton 에 넘긴다 */
   phase: WaitPhase;
 }
 
@@ -86,9 +87,14 @@ export function useServerSearchResults<T>(
 ): ServerSearchResults<T> {
   // 친 글을 다 보냈다 — 이때의 결과 · 실패만 그 글의 것이다
   const settled = search.query.trim() === search.keyword;
-  // 받는 중 — 치는 중이거나, 조건이 바뀌어(처음 · 이전 조건의 결과를 든 채) 질의가 도는 중. 같은 조건을 다시 받는 것은 아니다
-  const pending = !settled || (fetching && (data === undefined || previous));
-  const phase = useWaitPhase(pending);
+  // 조건이 바뀌어(처음 · 이전 조건의 결과를 든 채) 질의가 도는 중. 같은 조건을 다시 받는 것은 아니다
+  const awaiting = fetching && (data === undefined || previous);
+  // 받는 중 — 치는 중이거나 위의 질의가 도는 중
+  const pending = !settled || awaiting;
+  // 기다린 시간은 요청을 보낸 때(마지막 입력 뒤 300ms)부터 잰다 — searchable-list.md 158행. 치는 300ms 는 세지 않고, 새 검색어를
+  // 보내면 처음부터 센다(10초 실패를 끊는 요청 예산도 요청이 나간 때부터 잰다). 보낸 질의가 도는 중에 더 치면 그 시계는 이어 간다
+  // — 새 검색어를 보낼 때까지 스켈레톤이 이전 결과로 돌아가지 않게
+  const phase = useWaitPhase(awaiting, search.keyword);
   const source = data ?? [];
   const items = options.filter ? source.filter(options.filter) : source.slice();
   const status: ServerSearchStatus =

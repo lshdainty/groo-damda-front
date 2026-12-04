@@ -395,7 +395,7 @@ describe("찾기 — 받는 동안 '결과 없음' 이 비치지 않는다(검�
       document.querySelector("[data-slot=searchable-list-skeleton]"),
     ).toBeNull();
   });
-  it("받는 중이 1초를 넘으면 옛 결과 대신 Skeleton", async () => {
+  it("받는 중이 보낸 뒤 1초를 넘으면 옛 결과 대신 Skeleton", async () => {
     mocks.results = [
       {
         rowId: 1,
@@ -412,6 +412,11 @@ describe("찾기 — 받는 동안 '결과 없음' 이 비치지 않는다(검�
     });
     mocks.fetching = true;
     await type(input, "삼성");
+    // 시계는 보낸 때(마지막 입력 뒤 300ms)부터 — searchable-list.md 158행. 보낸 것을 먼저 그린 뒤 1초를 잰다
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 350));
+    });
+    expect(mocks.seen[mocks.seen.length - 1]).toBe("삼성");
     await act(async () => {
       await new Promise((r) => setTimeout(r, 1100));
     });
