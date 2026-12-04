@@ -30,9 +30,10 @@ const Input = React.forwardRef<
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focus-ring",
         "aria-invalid:border-stroke-critical-solid",
         "disabled:cursor-not-allowed disabled:bg-bg-disabled disabled:text-fg-disabled disabled:border-stroke-neutral-weak",
-        // search variant — 헤더(top__search) 정합: compact·radius-md·테두리 없음·filled·label-sm
+        // search variant — 헤더(top__search) 정합: compact·radius-md·테두리 없음·filled·label-sm.
+        // 글은 1280(lg) 이상에서만 t3 — 미만은 위의 t5 16 그대로 둔다(iOS Safari 는 16 미만 입력에 초점이 가면 화면을 확대한다, input.md "Size")
         search &&
-          "min-h-[36px] rounded-[var(--radius-r2)] border-transparent bg-[var(--bg-muted)] text-t3 focus-visible:bg-[var(--bg-surface)] focus-visible:ring-0",
+          "min-h-[36px] rounded-[var(--radius-r2)] border-transparent bg-[var(--bg-muted)] lg:text-t3 focus-visible:bg-[var(--bg-surface)] focus-visible:ring-0",
         className,
       )}
       {...props}

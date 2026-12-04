@@ -496,12 +496,20 @@ describe("화면을 옮길 때", () => {
     const box = slot("top-navigation-search") as HTMLElement;
     expect(box.getAttribute("role")).toBe("search");
     expect(box.className).toContain("flex-1");
-    // 칸 글자(Input medium t4)는 제목과 같이 1.2배까지 — 칸 40 · 바 56 이 그대로(top-navigation.md "글자 크기 설정", #263)
-    expect(box.className).toContain(
-      "[&_[data-slot=text-input]]:text-[length:clamp(var(--text-t4-static),var(--text-t4),calc(var(--text-t4-static)*1.2))]",
+    // 칸 글자는 1280(lg) 미만 t5 16 · 이상 t4 14 — iOS Safari 는 16 미만 입력에 초점이 가면 화면을 확대한다(#289).
+    // 제목과 같이 1.2배까지 — 칸 40 · 바 56 이 그대로(top-navigation.md "검색칸" · "글자 크기 설정", #263)
+    const tokens = box.className.split(/\s+/);
+    expect(tokens).toEqual(
+      expect.arrayContaining([
+        "[&_[data-slot=text-input]]:text-[length:clamp(var(--text-t5-static),var(--text-t5),calc(var(--text-t5-static)*1.2))]",
+        "[&_[data-slot=text-input]]:leading-[clamp(var(--text-t5-static--line-height),var(--text-t5--line-height),calc(var(--text-t5-static--line-height)*1.2))]",
+        "lg:[&_[data-slot=text-input]]:text-[length:clamp(var(--text-t4-static),var(--text-t4),calc(var(--text-t4-static)*1.2))]",
+        "lg:[&_[data-slot=text-input]]:leading-[clamp(var(--text-t4-static--line-height),var(--text-t4--line-height),calc(var(--text-t4-static--line-height)*1.2))]",
+      ]),
     );
-    expect(box.className).toContain(
-      "[&_[data-slot=text-input]]:leading-[clamp(var(--text-t4-static--line-height),var(--text-t4--line-height),calc(var(--text-t4-static--line-height)*1.2))]",
+    // 1280 미만에 t4 14 를 두지 않는다
+    expect(tokens).not.toContain(
+      "[&_[data-slot=text-input]]:text-[length:clamp(var(--text-t4-static),var(--text-t4),calc(var(--text-t4-static)*1.2))]",
     );
 
     render(
@@ -513,5 +521,9 @@ describe("화면을 옮길 때", () => {
     );
     expect(container.querySelector("h1")).toBeNull();
     expect(slot("top-navigation-search")!.className).toContain("w-[360px]");
+    // 768 ~ 1279 데스크톱 머리도 1280 미만이라 16 이다
+    expect(slot("top-navigation-search")!.className.split(/\s+/)).toContain(
+      "[&_[data-slot=text-input]]:text-[length:clamp(var(--text-t5-static),var(--text-t5),calc(var(--text-t5-static)*1.2))]",
+    );
   });
 });
