@@ -11,7 +11,10 @@ import { Input } from "@/shared/ds/input";
 import { List, ListButtonItem, ListItem, ListTile } from "@/shared/ds/list";
 import { ResultSection } from "@/shared/ds/result-section";
 import { ScrollFog } from "@/shared/ds/scroll-fog";
-import { matchesSearch } from "@/shared/ds/searchable-list";
+import {
+  SEARCHABLE_LIST_STATUS_TOP,
+  matchesSearch,
+} from "@/shared/ds/searchable-list";
 import { useDsText } from "@/shared/ds/i18n";
 import { Textarea } from "@/shared/ds/textarea";
 import { Icon } from "@/shared/ui/groo/primitives";
@@ -254,6 +257,8 @@ export function PresetAllSub({ f }: { f: TxForm }) {
             kind="empty"
             size="medium"
             icon={<SearchX />}
+            // SearchableListEmpty 와 같이 결과 자리 위(검색칸 바로 아래)에 붙인다 — 세로 가운데로 내리지 않는다
+            className={SEARCHABLE_LIST_STATUS_TOP}
             title={
               typed
                 ? dsT("searchableList.emptyFor", { query: typed })

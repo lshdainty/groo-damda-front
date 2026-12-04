@@ -7,6 +7,7 @@
 // 맞지 않는 견본에서는 요소를 못 찾아 재지 않는다.
 // 재지 않는 것 —
 //   root.maxHeight · root.paddingBottom   "화면 높이의 90%" · "안전 영역" 은 문장이다(bottom-sheet.test.tsx 가 클래스를 본다)
+//   root.height(fixedHeight — 검색 시트)  "화면 높이의 90%" 는 문장이다(bottom-sheet.test.tsx 가 h-[90dvh] 클래스를 본다)
 //   closeButton.touchTarget · handle.touchTarget   누르는 영역 44 는 ::before 라 검사기가 읽지 못한다
 //   closeButton.transition*              속성마다 시간이 달라(색 150ms · 축소 100ms) 한 값으로 비교되지 않는다
 //   closeButton.scale · fog.mask · fog.size   문장 · 그라디언트라 재는 법(색 하나 · 숫자)으로 맞출 수 없다

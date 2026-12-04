@@ -23,6 +23,10 @@ export const OPTION_CONTENT = [
 
 // 검색칸 자리 — 위에 붙는다(목록만 스크롤). 좌우 24 안에 두어 돋보기와 줄의 앞 붙이개가 한 줄에 선다. 바탕은 놓인 자리의 면
 export const FIELD_STICKY = "sticky top-0 z-1 px-global-gutter";
+// 0건 · 실패는 결과 자리 위(검색칸 바로 아래)에 붙인다 — Result Section 의 남는 높이 채우기(grow · 세로 가운데)를 끈다.
+// 높이를 고정한 시트 · 팝오버에서도 세로 가운데로 내리지 않는다(폰 키보드에 가리지 않고, 치는 손 바로 위에 뜬다). 위아래 16 · 가로 가운데는
+// 그대로(searchable-list.yaml status.align)
+export const STATUS_TOP = "grow-0";
 export const FIELD_SURFACE = {
   sheet: "bg-bg-layer-floating",
   inline: "bg-bg-layer-default",

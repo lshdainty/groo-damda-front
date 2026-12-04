@@ -82,6 +82,9 @@ function AddTxSheetBody(props: TxFormProps) {
               .join(" ") || undefined
           }
           onBack={sub || twoOfTwo ? () => void back() : undefined}
+          // 프리셋 "모두 보기" 는 검색 시트다 — 그 단계 동안 시트를 화면 높이의 90% 로 고정해 거르는 대로 줄고 늘지 않게
+          // (searchable-list.md "높이는 처음부터 가장 높게" · bottom-sheet.md "검색 시트는 90% 로 고정합니다")
+          fixedHeight={pickBody}
           onOpenAutoFocus={(e) => {
             // 금액 칸이 열자마자 초점(숫자 키보드) — 표면 기본 초점을 막고 직접 준다
             if (f.main === "1" && !sub && isNew) {

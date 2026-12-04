@@ -591,6 +591,26 @@ describe("프리셋 모두 보기 — 검색칸으로 거른다(앱 PresetPickBo
     ]);
   });
 
+  it("모두 보기 단계 동안 시트는 화면 높이의 90% 로 고정 — 0건으로 걸러도 그대로", async () => {
+    const sheetEl = () =>
+      document.body.querySelector<HTMLElement>(
+        "[data-slot=bottom-sheet-content]",
+      )!;
+    await open();
+    expect(sheetEl().className.split(" ")).not.toContain("h-[90dvh]");
+    await press("addTx.showAll");
+    expect(sheetEl().className.split(" ")).toContain("h-[90dvh]");
+    setValue(search(), "없는프리셋");
+    expect(names()).toEqual([]);
+    expect(sheetEl().className.split(" ")).toContain("h-[90dvh]");
+    // 0건 안내는 결과 자리 위(검색칸 바로 아래) — 남는 높이를 채워 세로 가운데로 내리지 않는다
+    expect(
+      results()
+        .querySelector("[data-slot=result-section]")!
+        .className.split(" "),
+    ).toContain("grow-0");
+  });
+
   it("한글 이름 — 공백을 무시하고 포함으로 거른다", async () => {
     await openAll();
     setValue(search(), "저녁");

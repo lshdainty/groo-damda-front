@@ -24,13 +24,15 @@
     "handle": ["hidden", "shown"],
     "back": ["hidden", "shown"],
     "headerAction": ["hidden", "shown"],
-    "scrollFog": ["off", "on"]
+    "scrollFog": ["off", "on"],
+    "fixedHeight": ["off", "on"]
   },
   "defaults": {
     "handle": "hidden",
     "back": "hidden",
     "headerAction": "hidden",
-    "scrollFog": "off"
+    "scrollFog": "off",
+    "fixedHeight": "off"
   },
   "states": ["enabled", "pressed", "focused"],
   "rules": [
@@ -234,6 +236,16 @@
           "scrollPadding": "위 20px · 아래 80px"
         }
       }
+    },
+    {
+      "when": {
+        "fixedHeight": "on"
+      },
+      "enabled": {
+        "root": {
+          "height": "화면 높이의 90%"
+        }
+      }
     }
   ],
   "motion": {
@@ -292,7 +304,7 @@
       "state": "enabled",
       "slot": "root",
       "prop": "maxHeight",
-      "note": "처음부터 넘게 짠 내용은 시트가 아니라 페이지로 둔다 — 90% 로 늘려 버티지 않는다. 작은 화면 · 큰 글자 · 키보드로 넘친 것은 본문만 스크롤 + 끝 흐림"
+      "note": "처음부터 넘게 짠 내용은 시트가 아니라 페이지로 둔다 — 90% 로 늘려 버티지 않는다. 작은 화면 · 큰 글자 · 키보드로 넘친 것은 본문만 스크롤 + 끝 흐림. 검색 시트는 이 높이로 고정한다(축 fixedHeight)"
     },
     {
       "rule": 0,
@@ -594,6 +606,13 @@
       "slot": "body",
       "prop": "scrollPadding",
       "note": "키보드로 옮긴 칸이 흐림 아래 멈추지 않게"
+    },
+    {
+      "rule": 5,
+      "state": "enabled",
+      "slot": "root",
+      "prop": "height",
+      "note": "처음부터 가장 높은 높이로 열고 거르기 · 받는 중 · 0건 · 실패 동안 바꾸지 않는다 — 결과 수가 바뀌어도 검색칸이 제자리에 있고, 폰 웹에서 키보드에 가리지 않는다. 결과가 적으면 아래가 빈다. 손잡이는 달지 않는다"
     }
   ]
 }

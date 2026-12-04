@@ -2421,7 +2421,7 @@ asset,holdings.editSummaryUnknown_other,{{count}}종목 · —,{{count}} holding
 asset,holdings.searchPlaceholder,종목 이름이나 코드,Name or symbol
 asset,holdings.addStock,종목 추가,Add stock
 asset,holdings.addStockTitle,종목 추가,Add stock
-asset,holdings.addManual,"""{{name}}"" 직접 추가 — 평가액 입력","Add ""{{name}}"" manually — enter value"
+asset,holdings.addManual,'{{name}}' 직접 추가 — 평가액 입력,Add '{{name}}' manually — enter value
 asset,holdings.editEmptyHelp,검색으로 보유 종목을 더할 수 있어요. 연동 종목은 현재가 × 수량으로 평가액이 자동 계산돼요.,Add holdings via search. Linked items are valued automatically at live price × quantity.
 asset,holdings.editEmptyHelpManual,위 버튼으로 보유분을 더할 수 있어요. 시세 연동이 없어 평가액은 직접 입력해요.,Add your holdings with the button above. No live price — enter the value yourself.
 asset,holdings.linkedBadge,연동,Linked

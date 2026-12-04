@@ -15,6 +15,7 @@ import {
   POPOVER_BODY,
   POPOVER_BODY_FOG,
   POPOVER_CLOSE,
+  POPOVER_FIXED_HEIGHT,
   POPOVER_POSITION,
 } from "./popover-variants";
 
@@ -181,6 +182,40 @@ describe("Popover — 스펙 값", () => {
     expect(POPOVER_BODY_FOG).toContain("pt-[20px]");
     expect(POPOVER_BODY_FOG).toContain("pb-[80px]");
     expect(POPOVER_BODY).toContain("overscroll-contain");
+  });
+});
+
+describe("Popover — 높이 고정(fixedHeight — 검색 팝오버)", () => {
+  it("고정 높이는 최대 높이와 같은 값 — 600 과 남은 공간 중 작은 쪽", () => {
+    expect(POPOVER_FIXED_HEIGHT).toBe(
+      `h-[min(${BASE.root?.maxHeight}px,var(--radix-popover-content-available-height,${BASE.root?.maxHeight}px))]`,
+    );
+    // 상한과 같은 식이라 고정 높이가 상한을 넘지 않는다
+    expect(POPOVER).toContain(POPOVER_FIXED_HEIGHT.replace(/^h-/, "max-h-"));
+  });
+
+  it("fixedHeight 면 처음부터 그 높이로 연다 — 없으면 내용만큼", () => {
+    render(
+      <Popover defaultOpen>
+        <PopoverTrigger>열기</PopoverTrigger>
+        <PopoverContent aria-label="은행 선택" fixedHeight>
+          <PopoverBody>짧은 내용</PopoverBody>
+        </PopoverContent>
+      </Popover>,
+    );
+    expect(surface()!.className.split(" ")).toContain(POPOVER_FIXED_HEIGHT);
+    expect(surface()!.hasAttribute("fixedheight")).toBe(false);
+    act(() => root.unmount());
+    root = createRoot(container);
+    render(
+      <Popover defaultOpen>
+        <PopoverTrigger>열기</PopoverTrigger>
+        <PopoverContent aria-label="은행 선택">
+          <PopoverBody>짧은 내용</PopoverBody>
+        </PopoverContent>
+      </Popover>,
+    );
+    expect(surface()!.className.split(" ")).not.toContain(POPOVER_FIXED_HEIGHT);
   });
 });
 

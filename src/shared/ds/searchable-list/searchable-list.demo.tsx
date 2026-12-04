@@ -372,8 +372,10 @@ function BankPicker() {
         {surface === "sheet" ? (
           <BottomSheet open={open} onOpenChange={setOpen} container={place}>
             {trigger}
+            {/* 첫 초점은 시트 대신 검색칸 — 높이는 처음부터 90% 로 고정(거르는 동안 검색칸이 제자리) */}
             <BottomSheetContent
               title="은행 선택"
+              fixedHeight
               onOpenAutoFocus={focusSearchableList}
             >
               {/* 본문 좌우 여백을 뺀다 — 검색칸 · 줄이 제 24 를 가진다 */}
@@ -388,6 +390,7 @@ function BankPicker() {
                 container={place}
                 aria-label="은행 선택"
                 align="start"
+                fixedHeight
                 onOpenAutoFocus={focusSearchableList}
               >
                 <PopoverBody className="px-0">{list}</PopoverBody>

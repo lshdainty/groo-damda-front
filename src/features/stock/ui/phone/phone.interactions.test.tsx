@@ -170,6 +170,37 @@ describe("종목 찾기 입구", () => {
     expect(dlg()?.getAttribute("data-slot")).toMatch(/bottom-sheet/);
     expect(document.querySelector("[data-slot=popover-content]")).toBeNull();
   });
+  it("검색 시트는 처음부터 화면 높이의 90%, 팝오버는 최대 높이로 고정(fixedHeight)", async () => {
+    wide = false;
+    render(<StockSearchEntry onPick={() => {}} />);
+    await act(async () => {
+      container
+        .querySelector<HTMLButtonElement>("[data-slot=stock-search-entry]")!
+        .click();
+    });
+    expect(
+      document
+        .querySelector("[data-slot=bottom-sheet-content]")!
+        .className.split(" "),
+    ).toContain("h-[90dvh]");
+    act(() => root.unmount());
+    root = createRoot(container);
+    wide = true;
+    render(<StockSearchEntry onPick={() => {}} />);
+    await act(async () => {
+      container
+        .querySelector<HTMLButtonElement>("[data-slot=stock-search-entry]")!
+        .click();
+    });
+    expect(
+      document
+        .querySelector("[data-slot=popover-content]")!
+        .className.split(" "),
+    ).toContain(
+      "h-[min(600px,var(--radix-popover-content-available-height,600px))]",
+    );
+    wide = false;
+  });
   it("1280 이상은 팝오버로 열린다", async () => {
     wide = true;
     render(<StockSearchEntry onPick={() => {}} />);

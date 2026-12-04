@@ -26,6 +26,8 @@ export type {
   SearchableListSize,
 } from "./searchable-list-context";
 export { focusSearchableList, matchesSearch } from "./searchable-list-dom";
+// 0건 · 실패를 결과 자리 위에 붙이는 틀 — Searchable List 와 같은 구조로 짠 검색 단계(프리셋 모두 보기)가 Result Section 에 건다
+export { STATUS_TOP as SEARCHABLE_LIST_STATUS_TOP } from "./searchable-list-variants";
 export {
   useSearchableListField,
   type SearchableListFieldProps,

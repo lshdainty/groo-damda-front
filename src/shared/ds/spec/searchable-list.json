@@ -100,7 +100,8 @@
           "size": 24
         },
         "status": {
-          "size": "Result Section medium"
+          "size": "Result Section medium",
+          "align": "위 · 가로 가운데"
         },
         "skeleton": {
           "size": "줄 다섯"
@@ -145,6 +146,9 @@
         "placement": "sheet"
       },
       "enabled": {
+        "root": {
+          "height": "표면의 가장 높은 높이"
+        },
         "option": {
           "press": "고르고 닫는다"
         }
@@ -339,7 +343,7 @@
       "state": "enabled",
       "slot": "results",
       "prop": "maxHeight",
-      "note": "시트는 시트 높이를 채우고, 팝오버는 Popover 최대 높이(600) 안에서 스크롤합니다. 강조한 줄은 늘 보이게 스크롤합니다"
+      "note": "시트 · 팝오버는 표면을 가장 높은 높이로 고정하고(placement sheet) 결과가 남은 자리를 채워 스크롤합니다 — 결과가 적으면 아래가 빕니다. 화면 · 단계 안은 화면이 스크롤합니다. 강조한 줄은 늘 보이게 스크롤합니다"
     },
     {
       "rule": 0,
@@ -395,7 +399,14 @@
       "state": "enabled",
       "slot": "status",
       "prop": "size",
-      "note": "결과 자리 가운데 — 0건 \"'{검색어}'에 대한 검색 결과가 없어요\" · 실패 \"검색 결과를 불러오지 못했어요\" + 다시 시도. 바뀌면 role=\"status\" 로 한 번 알립니다"
+      "note": "결과 자리 위(검색칸 바로 아래)에 가로 가운데 — 0건 \"'{검색어}'에 대한 검색 결과가 없어요\" · 실패 \"검색 결과를 불러오지 못했어요\" + 다시 시도. 바뀌면 role=\"status\" 로 한 번 알립니다"
+    },
+    {
+      "rule": 0,
+      "state": "enabled",
+      "slot": "status",
+      "prop": "align",
+      "note": "Result Section 의 위아래 16 은 그대로 두고 결과 자리 위에 붙인다 — 높이를 고정한 시트 · 팝오버에서도 남은 자리의 세로 가운데로 내리지 않는다. 폰에서 키보드가 올라와도 보이고, 치는 손 바로 위에 뜬다"
     },
     {
       "rule": 0,
@@ -438,6 +449,13 @@
       "slot": "field",
       "prop": "minHeight",
       "note": "medium · 최소 높이(large 비고) — 위아래 6 · 글 16 / 22(t5) · 앞 아이콘 20 · 지우기 18 · 사이 8"
+    },
+    {
+      "rule": 2,
+      "state": "enabled",
+      "slot": "root",
+      "prop": "height",
+      "note": "검색 시트는 화면 높이의 90%(bottom-sheet.yaml 축 fixedHeight), 팝오버는 Popover 최대 높이(600 과 남은 공간 중 작은 쪽 — popover.yaml)로 처음부터 고정합니다. 거르기 · 받는 중 · 0건 · 실패 동안 바꾸지 않습니다 — 결과 수가 바뀌어도 검색칸이 제자리입니다(위로 뜬 팝오버도). 결과가 적으면 아래가 빕니다. 앱은 PBottomSheet.show(fixedHeight: true)"
     },
     {
       "rule": 2,

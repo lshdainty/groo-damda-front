@@ -741,6 +741,31 @@ describe("0건 · 실패 · 불러오는 줄", () => {
     expect(retry.getAttribute("aria-busy") ?? retry.disabled).toBeTruthy();
   });
 
+  it("0건 · 실패는 결과 자리 위(검색칸 바로 아래)에 붙는다 — 남는 높이를 채워 세로 가운데로 내리지 않는다", () => {
+    render(
+      <SearchableList placement="inline" defaultQuery="신한">
+        <SearchableListEmpty className="extra" />
+        <SearchableListError onRetry={() => {}} />
+      </SearchableList>,
+    );
+    for (const slot of ["searchable-list-empty", "searchable-list-error"]) {
+      const cls = container
+        .querySelector(`[data-slot=${slot}]`)!
+        .className.split(" ");
+      // Result Section 의 grow 를 끈다 — 가로 가운데 · 위아래 16 은 그대로
+      expect(cls).toContain("grow-0");
+      expect(cls).not.toContain("grow");
+      expect(cls).toContain("items-center");
+      expect(cls).toContain("py-x4");
+    }
+    // 부르는 쪽 className 도 함께 받는다
+    expect(
+      container
+        .querySelector("[data-slot=searchable-list-empty]")!
+        .className.split(" "),
+    ).toContain("extra");
+  });
+
   it("결과가 있을 때는 개수를 알리지 않는다 — 알림 자리가 없다", () => {
     render(<Banks />);
     expect(container.querySelector("[role=status]")).toBeNull();

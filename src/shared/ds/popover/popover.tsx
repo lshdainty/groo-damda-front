@@ -12,6 +12,7 @@ import {
   POPOVER_BODY_PLAIN,
   POPOVER_CLOSE,
   POPOVER_DESCRIPTION,
+  POPOVER_FIXED_HEIGHT,
   POPOVER_FOOTER,
   POPOVER_HEADER,
   POPOVER_POSITION,
@@ -28,7 +29,8 @@ import { useDsText } from "@/shared/ds/i18n";
  *   PopoverTrigger    여는 버튼 — aria-haspopup="dialog" · aria-expanded, 열린 동안 aria-controls
  *   PopoverAnchor     트리거와 다른 요소에 붙일 때의 기준(Radix 그대로)
  *   PopoverContent    표면 — title(있으면 머리 + 오른쪽 위 닫기) · description · container(띄울 자리). 머리 없는 고르는 패널은
- *                     aria-label 로 이름을 단다. 안은 자유롭게 받는다(달력 · 시각 · 목록 · 안내 글)
+ *                     aria-label 로 이름을 단다. 안은 자유롭게 받는다(달력 · 시각 · 목록 · 안내 글).
+ *                     fixedHeight 면 처음부터 최대 높이(600 과 남은 공간 중 작은 쪽)로 고정한다 — Searchable List 를 담은 검색 팝오버
  *   PopoverBody       본문 — 이 안에서만 스크롤, 위로 스크롤되면 머리 아래 1px 선. scrollFog 면 끝 흐림(Scroll Fog overlayBody —
  *                     늘 켜진 위 20 · 아래 80 + 본문 안 여백 위 20 · 아래 80) — 넘칠 수 있는 본문에만 준다
  *   PopoverFooter     바닥 — 오른쪽 정렬, 사이 8. Button small 36 을 크기를 주지 않은 바로 아래 자식에 넣는다
@@ -257,6 +259,11 @@ export interface PopoverContentProps extends Omit<
   container?: React.ComponentPropsWithoutRef<
     typeof PopoverPrimitive.Portal
   >["container"];
+  /**
+   * 처음부터 최대 높이(600 과 남은 공간 중 작은 쪽)로 고정한다 — Searchable List 를 담은 검색 팝오버(searchable-list.md
+   * "높이는 처음부터 가장 높게"). 위로 뜬 팝오버도 거르는 동안 높이가 그대로라 검색칸이 움직이지 않는다
+   */
+  fixedHeight?: boolean;
 }
 
 const PopoverContent = React.forwardRef<
@@ -268,6 +275,7 @@ const PopoverContent = React.forwardRef<
       title,
       description,
       container,
+      fixedHeight = false,
       className,
       children,
       side = POPOVER_POSITION.side,
@@ -304,7 +312,11 @@ const PopoverContent = React.forwardRef<
           aria-describedby={
             description != null && hasHeader ? descriptionId : undefined
           }
-          className={cn(POPOVER, className)}
+          className={cn(
+            POPOVER,
+            fixedHeight && POPOVER_FIXED_HEIGHT,
+            className,
+          )}
           // 열면 초점은 내용의 첫 칸(머리 닫기 버튼이 아니라), 칸이 없으면 표면
           onOpenAutoFocus={(e) => {
             // 이름이 없으면 개발 중에 알린다(열릴 때)

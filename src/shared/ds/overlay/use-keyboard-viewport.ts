@@ -49,10 +49,47 @@ export function layoutViewportHeight() {
 /** 키보드가 떠 있을 때 쓸 수 있는 영역 — 레이아웃 뷰포트 기준 위치(top)와 높이(= 보이는 영역). */
 export type KeyboardViewport = { top: number; height: number };
 
+/** 안드로이드인가 — 아래 안전 영역 보정(readKeyboardViewport)을 거는 브라우저. 크롬 · 삼성 인터넷 · 웹뷰 모두 UA 에 Android 가 있다 */
+function isAndroid(
+  ua: string = typeof navigator === "undefined" ? "" : navigator.userAgent,
+) {
+  return /Android/i.test(ua);
+}
+
+/** 아래 안전 영역(env(safe-area-inset-bottom))을 읽는 숨은 요소 — 처음 읽을 때 한 번 만들어 둔다 */
+let safeAreaProbe: HTMLElement | null = null;
+
+/**
+ * 지금의 아래 안전 영역 높이(px) — `env(safe-area-inset-bottom)` 은 JS 로 바로 읽을 수 없어 숨은 요소의 padding-bottom 으로 잰다.
+ * viewport-fit=cover(index.html)일 때만 0 이 아니다.
+ */
+function readSafeAreaBottom() {
+  if (typeof document === "undefined" || !document.body) return 0;
+  if (!safeAreaProbe?.isConnected) {
+    safeAreaProbe = document.createElement("div");
+    safeAreaProbe.setAttribute("aria-hidden", "true");
+    safeAreaProbe.setAttribute("data-slot", "safe-area-probe");
+    safeAreaProbe.style.cssText =
+      "position:fixed;left:0;bottom:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-bottom:env(safe-area-inset-bottom,0px)";
+    document.body.appendChild(safeAreaProbe);
+  }
+  return parseFloat(getComputedStyle(safeAreaProbe).paddingBottom) || 0;
+}
+
+/** 키보드가 없을 때 잰 아래 안전 영역 — 안드로이드에서 키보드가 뜨면 이 값과 지금 값을 견준다(readKeyboardViewport) */
+let restingSafeAreaBottom = 0;
+
+/** 테스트 전용 — 기억해 둔 아래 안전 영역과 숨은 요소를 걷는다(파일마다 · 테스트마다 처음부터) */
+export function __resetSafeAreaForTest() {
+  restingSafeAreaBottom = 0;
+  safeAreaProbe?.remove();
+  safeAreaProbe = null;
+}
+
 /**
  * 지금 키보드가 화면을 가리고 있으면 쓸 수 있는 영역(보이는 영역 그대로)을, 아니면 null 을 준다.
  *
- * 보이는 영역(visualViewport) 그대로다 — 여기서는 아무것도 더 빼지 않는다. iPhone Safari 26 은 키보드 위에 떠 있는 주소
+ * 보이는 영역(visualViewport) 그대로다 — 여기서는 도구줄 몫 같은 것을 더 빼지 않는다(안드로이드 edge-to-edge 의 측정 보정 하나만 — 아래). iPhone Safari 26 은 키보드 위에 떠 있는 주소
  * 알약 · 입력 도구줄(∧ · ∨ · 완료)을 뺀 때와 안 뺀 때(도구줄이 보이는 영역 안에 뜬다)가 번갈아 나오는데, 바닥 고정 버튼만
  * 그 몫을 늘 띄운다(keyboardToolbarReserve — 시트 · 대화상자의 useKeyboardViewport 가 건다).
  *
@@ -60,6 +97,15 @@ export type KeyboardViewport = { top: number; height: number };
  * 높이가 배율만큼 줄 뿐 가린 것은 없으므로 배율을 되돌려 잰다. 레이아웃 뷰포트까지 함께 줄어드는
  * 브라우저(삼성 인터넷)는 두 값이 같이 줄어 0 이 된다 — 그때는 dvh 가 이미 줄어 손댈 일이 없다.
  * `layoutHeight` 는 레이아웃 뷰포트 높이(기본 layoutViewportHeight — documentElement.clientHeight).
+ *
+ * **브라우저별 측정 보정 — 안드로이드 크롬 edge-to-edge(2026-12-04 실측, 에뮬레이터 Pixel · 크롬).** 스펙 값이 아니라 bottom-sheet.md
+ * "시트가 키보드 위로 올라간다" 를 지키려고 브라우저가 잘못 주는 값을 바로잡는 것이다(스펙 본문에는 넣지 않는다).
+ *   - viewport-fit=cover 면 레이아웃 뷰포트가 아래 탐색 막대 밑까지 내려가고(806) 아래 안전 영역이 막대 높이(24)가 된다.
+ *   - 키보드가 뜨면 아래 안전 영역은 0 이 되는데, visualViewport 는 키보드 높이에서 그 24 를 뺀 만큼만 줄어(494) 실제
+ *     키보드 윗변(470)보다 24 아래까지를 "보인다" 고 준다 — 그대로 쓰면 시트 아래 24 가 키보드에 깔린다(바닥 버튼이 잘린다).
+ *   - 그래서 키보드가 없을 때의 아래 안전 영역을 기억해 두고(restingSafeAreaBottom), 안드로이드에서 키보드가 떠 그 값이
+ *     줄었으면 준 만큼을 보이는 높이에서 뺀다. 안전 영역이 그대로면(edge-to-edge 가 아님 · 브라우저가 고침) 빼지 않는다.
+ *   - iOS · 데스크톱은 재지도 빼지도 않는다(iOS 는 키보드가 떠도 홈 막대 안전 영역이 그대로라 다른 일이다 — 위 도구줄 몫 참고).
  */
 export function readKeyboardViewport(
   layoutHeight: number = layoutViewportHeight(),
@@ -68,10 +114,18 @@ export function readKeyboardViewport(
   if (!vv) return null;
   const scale = vv.scale || 1;
   const covered = layoutHeight - vv.height * scale;
-  if (covered <= KEYBOARD_MIN_PX) return null;
+  const android = isAndroid();
+  const safeBottom = android ? readSafeAreaBottom() : 0;
+  if (covered <= KEYBOARD_MIN_PX) {
+    // 키보드가 없을 때의 아래 안전 영역을 기억한다(돌리면 · 막대 방식을 바꾸면 다음 번에 새로 잰다)
+    if (android) restingSafeAreaBottom = safeBottom;
+    return null;
+  }
+  // 안드로이드 크롬 edge-to-edge — 키보드가 떠 줄어든 아래 안전 영역만큼 보이는 영역이 키보드 밑으로 내려가 있다
+  const lost = android ? Math.max(restingSafeAreaBottom - safeBottom, 0) : 0;
   return {
     top: vv.offsetTop || 0,
-    height: vv.height,
+    height: Math.max(vv.height - lost / scale, 0),
   };
 }
 

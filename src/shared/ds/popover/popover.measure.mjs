@@ -12,7 +12,7 @@
 //   - pressed(닫기 버튼 누름 색 · 2px 축소) — 검사기가 견본의 첫 요소(표면을 띄운 빈 자리)를 눌러 닫기 버튼을 누를 수 없다.
 //     누름 색 · 축소는 클래스(POPOVER_CLOSE)를 테스트가 맞춘다.
 //   - root.maxHeight — Radix 가 트리거 아래 남은 공간(--radix-popover-content-available-height)과 작은 쪽을 고르므로 견본 자리에 따라 값이 바뀐다.
-//     600 상한은 테스트가 맞춘다.
+//     600 상한은 테스트가 맞춘다. 높이 고정(fixedHeight — 검색 팝오버)도 같은 식이라 popover.test.tsx 가 클래스로 본다.
 const POP = "[data-slot=popover-content]";
 const CLOSE = "[data-slot=popover-close]";
 const HEADER = "[data-slot=popover-header]";

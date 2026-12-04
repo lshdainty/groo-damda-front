@@ -40,8 +40,10 @@ export function PickerSurface({
   return surface === "sheet" ? (
     <BottomSheet open={open} onOpenChange={setOpen}>
       {node}
+      {/* 검색 시트 — 처음부터 화면 높이의 90% 로 고정(fixedHeight), 거르기 · 받는 중 · 0건 · 실패 동안 검색칸이 제자리 */}
       <BottomSheetContent
         title={surfaceTitle}
+        fixedHeight
         onOpenAutoFocus={focusSearchableList}
       >
         {/* 본문 틀 없이 바로 — 검색칸은 위에 붙고(스크롤 밖), 끝 흐림은 결과 목록만(`PickResults`). 줄 · 검색칸이 제 24 를 가진다 */}
@@ -51,9 +53,11 @@ export function PickerSurface({
   ) : (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{node}</PopoverTrigger>
+      {/* 검색 팝오버 — 처음부터 최대 높이(600 과 남은 공간 중 작은 쪽)로 고정(fixedHeight) */}
       <PopoverContent
         aria-label={surfaceTitle}
         align="start"
+        fixedHeight
         onOpenAutoFocus={focusSearchableList}
       >
         <div className="flex min-h-0 flex-1 flex-col">{body}</div>
