@@ -429,7 +429,7 @@ asset,manage,관리,Manage
 asset,manageGoalsPrompt,설정에서 저축 목표를 추가해보세요.,Add saving goals in Settings.
 asset,savingGoal.noDeadline,기한 없음,No deadline
 asset,savingGoal.name,목표 이름,Goal name
-asset,savingGoal.namePlaceholder,예: 유럽 여행,e.g. Europe trip
+asset,savingGoal.namePlaceholder,예: 유럽 여행,e.g. Trip to Europe
 asset,savingGoal.targetAmount,목표 금액,Target amount
 asset,savingGoal.currentAmount,현재 모은 금액,Amount saved
 asset,savingGoal.deadline,목표일,Target date
@@ -2822,7 +2822,7 @@ ds,skeleton.waiting,불러오는 중…,Loading…
 ds,skeleton.slow,평소보다 오래 걸리고 있어요.,This is taking longer than usual.
 ds,iconPicker.results_one,검색 결과 {{count}}개,{{count}} result
 ds,iconPicker.results_other,검색 결과 {{count}}개,{{count}} results
-ds,iconPicker.searchPlaceholder,아이콘 이름 검색,Search icon name
+ds,iconPicker.searchPlaceholder,아이콘 이름 검색,Search icon names
 ds,iconPicker.searchLabel,아이콘 검색,Search icons
 ds,iconPicker.emptyDescription,다른 말로 찾거나 묶음에서 골라주세요.,Try other words or browse the groups.
 ds,iconPicker.label,아이콘,Icon
