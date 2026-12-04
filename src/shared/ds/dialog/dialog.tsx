@@ -557,12 +557,17 @@ export interface ResponsiveDialogContentProps extends Omit<
   onOpenAutoFocus?: (event: Event) => void;
   /** 시트의 오른쪽 위 닫기 원(기본 켬) — 한 단계 들어간 동안 그 자리를 "완료" 가 쓸 때만 끈다. 입력 폼 대화상자는 원래 닫기 단추가 없다 */
   showCloseButton?: boolean;
+  /**
+   * 시트를 화면 높이의 90% 로 고정한다(BottomSheetContent fixedHeight) — 시트 안 단계가 Searchable List 로 고르는 동안(프리셋
+   * "모두 보기"). 대화상자(1280 이상)에는 걸지 않는다
+   */
+  fixedHeight?: boolean;
 }
 
 const ResponsiveDialogContent = React.forwardRef<
   HTMLDivElement,
   ResponsiveDialogContentProps
->(({ size, showCloseButton, ...props }, ref) => {
+>(({ size, showCloseButton, fixedHeight, ...props }, ref) => {
   const { wide } = useResponsive("ResponsiveDialogContent");
   return wide ? (
     <DialogContent ref={ref} size={size} {...props} />
@@ -570,6 +575,7 @@ const ResponsiveDialogContent = React.forwardRef<
     <BottomSheetContent
       ref={ref}
       showCloseButton={showCloseButton}
+      fixedHeight={fixedHeight}
       {...props}
     />
   );

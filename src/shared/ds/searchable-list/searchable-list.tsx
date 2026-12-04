@@ -39,6 +39,7 @@ import {
   FIELD_SURFACE,
   OPTION,
   OPTION_CONTENT,
+  STATUS_TOP,
   measurePress,
 } from "./searchable-list-variants";
 import { useDsText } from "@/shared/ds/i18n";
@@ -72,6 +73,7 @@ import { useDsText } from "@/shared/ds/i18n";
  *                           오른쪽 라디오(24)는 스스로 그린다(보는 표시 — 보조 기술에 숨긴다)
  *   SearchableListEmpty     0건 — Result Section medium "'{검색어}'에 대한 검색 결과가 없어요"(제목은 검색어로 만든다 · role="status" 로 알린다) · description
  *   SearchableListError     실패 — Result Section failure "검색 결과를 불러오지 못했어요" + "다시 시도"(onRetry) · 0건과 따로
+ *                           둘 다 결과 자리 위(검색칸 바로 아래)에 붙는다 — 남는 높이를 채워 세로 가운데로 내리지 않는다(높이를 고정한 시트 · 팝오버도)
  *   SearchableListSkeleton  불러오는 줄 — rows(기본 5) · prefix "logo" · "cardArt" · "avatar" · "none"(기본). 줄 높이 그대로.
  *                           phase(서버 검색 — useServerSearchResults 의 phase)를 주면 기다리는 영역(LoadingRegion)으로 감싸 그 시계로
  *                           그린다 — 0 ~ 1초 빈 자리 · 1초 줄 · 5초 오래 걸림 글(줄과 같은 좌우 24)
@@ -103,6 +105,8 @@ import { useDsText } from "@/shared/ds/i18n";
  *
  *   focusSearchableList · matchesSearch  searchable-list-dom.ts — 시트 · 팝오버의 onOpenAutoFocus 에 거는 첫 초점(검색칸 + 지금 값을 가운데로,
  *                           열린 뒤 다시 옮기지 않는다 — Q-007-3) · 거르는 규칙(NFC · 대소문자 · 공백 무시 · 이름 + 별칭, 초성 없음 — Q-007-1 C)
+ *                           검색 시트 · 팝오버 표면(BottomSheetContent · PopoverContent)에는 fixedHeight 도 함께 준다 — 처음부터 가장 높은
+ *                           높이(시트 화면 높이의 90% · 팝오버 600 과 남은 공간 중 작은 쪽)로 열고 거르는 동안 바꾸지 않는다(searchable-list.md)
  *
  * 레시피와 다른 자리
  *   - 손 메모이제이션 · eslint-disable 을 걷었다(React Compiler). 줄이 빠질 때 강조를 지우는 일은 줄의 정리 함수(release — 정체가 바뀌면 거짓으로
@@ -647,7 +651,7 @@ export interface SearchableListEmptyProps extends Omit<
 const SearchableListEmpty = React.forwardRef<
   HTMLDivElement,
   SearchableListEmptyProps
->(({ title, description, ...props }, ref) => {
+>(({ title, description, className, ...props }, ref) => {
   const dsT = useDsText();
   const ctx = useSearchableList("SearchableListEmpty");
   const query = ctx.query.trim();
@@ -658,6 +662,7 @@ const SearchableListEmpty = React.forwardRef<
       size="medium"
       icon={<SearchX />}
       data-slot="searchable-list-empty"
+      className={cn(STATUS_TOP, className)}
       title={
         title ??
         (query
@@ -687,7 +692,7 @@ export interface SearchableListErrorProps extends Omit<
 const SearchableListError = React.forwardRef<
   HTMLDivElement,
   SearchableListErrorProps
->(({ onRetry, retrying, title, description, ...props }, ref) => {
+>(({ onRetry, retrying, title, description, className, ...props }, ref) => {
   const dsT = useDsText();
   return (
     <ResultSection
@@ -695,6 +700,7 @@ const SearchableListError = React.forwardRef<
       kind="failure"
       size="medium"
       data-slot="searchable-list-error"
+      className={cn(STATUS_TOP, className)}
       title={title ?? dsT("searchableList.error")}
       description={description}
       primaryAction={{

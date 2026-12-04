@@ -14,6 +14,9 @@
 //   prefix.size · prefix.width — 앞 붙이개는 쓰는 쪽이 넣는 Logo Tile · 카드 그림 · Avatar 이고 그 크기는 각자의 스펙이 잰다.
 //     줄은 앞 붙이개와 글 사이 12 만 갖는다. 견본의 자리표시는 스펙 크기로 그려 눈으로 줄 높이(64 · 76 · 66)를 본다.
 //   status.size · skeleton.size — Result Section · 스켈레톤 줄(문장 · 개수). 줄 높이 · 개수는 테스트가 본다.
+//   status.align — "위 · 가로 가운데"(문장). grow-0 · items-center · py-x4 는 searchable-list.test.tsx 가 클래스로 본다.
+//   root.height(placement sheet) — "표면의 가장 높은 높이"(문장). 표면(시트 · 팝오버)의 fixedHeight 를 bottom-sheet · popover 테스트와
+//     쓰는 자리 테스트(AssetEditDialog.pickers · phone.interactions · AddTxSheet.flow)가 본다.
 //   root.position 은 "sticky" 인 검색칸(field.position)에서 잰다.
 // 바깥 칸(anchored) — 견본의 첫 요소는 칸과 표면을 담은 무대다(묶음은 display: contents). 표면은 무대 안에 띄운다(container).
 //   root.gap 은 묶음이 자리를 차지하지 않아 재지 않는다(surface 가 있는 조합에서 건너뛴다).

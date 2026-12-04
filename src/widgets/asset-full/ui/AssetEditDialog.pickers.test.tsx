@@ -308,6 +308,54 @@ describe("종목 추가", () => {
   });
 });
 
+describe("검색 시트 · 팝오버의 높이 고정(fixedHeight)", () => {
+  /** 가장 위에 뜬 시트(폼 시트 위 고르기 시트) */
+  const pickSheet = () =>
+    [...document.querySelectorAll("[data-slot=bottom-sheet-content]")].pop()!;
+  const classes = (el: Element) => el.className.split(" ");
+
+  it("기관 · 카드 상품 · 종목 추가 고르기 시트는 처음부터 화면 높이의 90% — 손잡이는 없다", () => {
+    open(null, "입출금");
+    click(fieldControl("editDialog.institutionBrand"));
+    expect(classes(pickSheet())).toContain("h-[90dvh]");
+    expect(
+      pickSheet().querySelector("[data-slot=bottom-sheet-handle]"),
+    ).toBeNull();
+    act(() => root.unmount());
+    root = createRoot(container);
+
+    open(null, "신용카드");
+    click(fieldControl("editDialog.cardProduct"));
+    expect(classes(pickSheet())).toContain("h-[90dvh]");
+    act(() => root.unmount());
+    root = createRoot(container);
+
+    open(invest);
+    click(
+      [...document.body.querySelectorAll("button")].find(
+        (b) => b.textContent?.trim() === "holdings.addStock",
+      ),
+    );
+    expect(topTitle()).toBe("holdings.addStockTitle");
+    expect(classes(pickSheet())).toContain("h-[90dvh]");
+  });
+
+  it("아래에 깔린 폼 시트(자산 수정)는 내용만큼 — 고정하지 않는다", () => {
+    open(null, "입출금");
+    const form = document.querySelector("[data-slot=bottom-sheet-content]")!;
+    expect(classes(form)).not.toContain("h-[90dvh]");
+  });
+
+  it("1280 이상 고르기 팝오버는 최대 높이(600 과 남은 공간 중 작은 쪽)로 고정", () => {
+    open(null, "입출금", true);
+    click(fieldControl("editDialog.institutionBrand"));
+    const pop = document.querySelector("[data-slot=popover-content]")!;
+    expect(classes(pop)).toContain(
+      "h-[min(600px,var(--radix-popover-content-available-height,600px))]",
+    );
+  });
+});
+
 describe("고르기 시트의 찾기 · 스위치 · 0건", () => {
   const searchInput = () =>
     document.querySelector<HTMLInputElement>(

@@ -48,6 +48,7 @@ import {
   SHEET_BACK,
   SHEET_HEADER_ACTION,
   SHEET_MAX_HEIGHT_RATIO,
+  SHEET_FIXED_HEIGHT,
 } from "./bottom-sheet-variants";
 import { useDsText } from "@/shared/ds/i18n";
 
@@ -63,7 +64,9 @@ import { useDsText } from "@/shared/ds/i18n";
  *   BottomSheetFooter    바닥 — 버튼 하나면 폭 전체, 둘이면 반씩(사이 8). Button large 48 을 크기를 주지 않은 바로 아래 자식에 넣는다.
  *                        스낵바는 이 바닥 버튼의 윗변 위 8 에 뜬다(버튼마다 SnackbarAvoidOverlap 으로 감싸 있다)
  *   BottomSheetSurface   바탕 — 딤 · 시트 · 손잡이와 닫는 길(Esc · 바깥 · 끌기 · 초점)만. 머리가 다른 시트(Menu Sheet)가 이 위에 짠다.
- *                        BottomSheetContent 도 이것 위에 머리 · 닫기 버튼을 얹은 것이다. handle="always" 면 스냅 높이가 없어도 손잡이를 단다
+ *                        BottomSheetContent 도 이것 위에 머리 · 닫기 버튼을 얹은 것이다. handle="always" 면 스냅 높이가 없어도 손잡이를 단다.
+ *                        fixedHeight 면 처음부터 화면 높이의 90% 로 고정한다 — 검색 시트(Searchable List, bottom-sheet.yaml 축 fixedHeight).
+ *                        손잡이는 달지 않는다
  *
  * 폼 · 상세는 1280 에서 Dialog 와 바뀌는 ResponsiveDialog(dialog 폴더)로 짠다 — 늘 시트인 자리(Input Button 의 고르기)만 바로 쓴다.
  *
@@ -80,7 +83,8 @@ import { useDsText } from "@/shared/ds/i18n";
  * 뒤 화면은 보조 기술에서 숨기고 스크롤을 잠근다(Radix Dialog). role="dialog" + aria-modal, 제목 aria-labelledby · 설명 aria-describedby.
  *
  * 모양은 bottom-sheet-variants.ts — 최대 480 으로 가운데, 위 두 모서리 r6 24, 그림자 없이 딤(overlay-dim)과 표면 색으로 뜬다.
- * 높이는 내용만큼이고 화면 높이의 90% 를 넘지 않는다(넘을 내용은 페이지로). 바닥 버튼 아래에 안전 영역을 더한다.
+ * 높이는 내용만큼이고 화면 높이의 90% 를 넘지 않는다(넘을 내용은 페이지로). 검색 시트(fixedHeight)는 처음부터 90% 로 고정한다 —
+ * 거르기 · 받는 중 · 0건 · 실패 동안 높이가 그대로라 검색칸이 움직이지 않는다. 바닥 버튼 아래에 안전 영역을 더한다.
  * 키보드(폰)가 뜨면 "화면" 은 보이는 영역이다(Layout › Safe Area "화면 키보드") — 시트 아래 변을 보이는 영역 아래 변(키보드 ·
  * 그 위에 떠 있는 주소 알약 · 입력 도구줄 가운데 가장 위)에 붙이고(iPhone 사파리는 도구줄 높이 56 만큼 늘 더 띄운다) 높이 상한을 보이는 높이의 90% 로 줄여 넘치는 만큼 본문만 스크롤하며(머리 · 바닥은 그대로), 초점 칸 전체가
  * 바닥 위에 보이게 본문을 스크롤한다. overlay/use-keyboard-viewport.ts.
@@ -371,6 +375,12 @@ export interface BottomSheetSurfaceProps extends React.ComponentPropsWithoutRef<
 > {
   /** 손잡이 — snap(스냅 높이가 있을 때만, 기본) · always(늘 — Menu Sheet. 스냅 높이가 없으면 누를 때 닫는다) */
   handle?: "snap" | "always";
+  /**
+   * 처음부터 화면 높이의 90% 로 고정한다(내용만큼 줄지 않는다) — 검색 시트(Searchable List, bottom-sheet.md "검색 시트는 90% 로
+   * 고정합니다"). 거르기 · 받는 중 · 0건 · 실패 동안 높이가 그대로라 검색칸이 움직이지 않는다. 결과가 적으면 아래가 빈다.
+   * 손잡이는 달지 않는다(스냅 높이가 아니다)
+   */
+  fixedHeight?: boolean;
 }
 
 // 바탕 — 딤 · 시트(최대 480 · 위 모서리 · 모션 · 안전 영역) · 손잡이와 닫는 길. 머리 · 본문은 쓰는 쪽이 children 으로 넣는다
@@ -381,6 +391,7 @@ const BottomSheetSurface = React.forwardRef<
   (
     {
       handle = "snap",
+      fixedHeight = false,
       className,
       children,
       onOpenAutoFocus,
@@ -437,7 +448,8 @@ const BottomSheetSurface = React.forwardRef<
           className={cn(
             SHEET_CONTENT,
             nested && SHEET_NESTED_CONTENT,
-            snapPoints?.length && "h-[90dvh]",
+            // 스냅 높이가 있거나 높이를 고정한 시트(검색 시트)는 90% — 그 밖은 내용만큼(최대 90%)
+            (snapPoints?.length || fixedHeight) && SHEET_FIXED_HEIGHT,
             className,
           )}
           // 처음 초점은 시트(본문 위) — vaul 은 기본으로 아무 데도 두지 않는다
@@ -503,6 +515,11 @@ export interface BottomSheetContentProps extends Omit<
   headerAction?: React.ReactNode;
   /** 머리 왼쪽 뒤로 가기 — 같은 시트 안에서 한 단계 되돌아갈 때(← 아이콘 단추 "뒤로", 보이는 40 · 누르는 44). 제목은 그 오른쪽 사이 4 에서 시작한다 */
   onBack?: () => void;
+  /**
+   * 처음부터 화면 높이의 90% 로 고정한다 — 검색 시트(Searchable List)에 준다(bottom-sheet.md "검색 시트는 90% 로 고정합니다").
+   * 거르기 · 받는 중 · 0건 · 실패 동안 높이가 그대로라 검색칸이 움직이지 않는다. 결과가 적으면 아래가 빈다. 손잡이는 달지 않는다
+   */
+  fixedHeight?: boolean;
 }
 
 const BottomSheetContent = React.forwardRef<

@@ -181,7 +181,7 @@
       "state": "enabled",
       "slot": "root",
       "prop": "alignItems",
-      "note": "놓인 자리의 가로 · 세로 가운데 — 남는 높이를 채운다"
+      "note": "놓인 자리의 가로 · 세로 가운데 — 남는 높이를 채운다. 높이를 고정한 검색 시트 · 팝오버의 결과 자리에서는 위에 붙인다(searchable-list.md)"
     },
     {
       "rule": 0,

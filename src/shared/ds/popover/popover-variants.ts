@@ -17,6 +17,11 @@ export const POPOVER = [
   "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:[--tw-animation-duration:var(--motion-duration-d2)] data-[state=closed]:ease-[var(--motion-ease-exit)] motion-safe:data-[state=closed]:zoom-out-95",
 ].join(" ");
 
+// 높이 고정(fixedHeight) — 최대 높이 그대로(600 과 남은 공간 중 작은 쪽, 가용 높이는 Radix 가 잰 뒤에 들어온다).
+// Searchable List 를 담은 검색 팝오버 — 위로 뜬 팝오버도 거르는 동안 높이가 줄고 늘지 않아 검색칸이 제자리다
+export const POPOVER_FIXED_HEIGHT =
+  "h-[min(600px,var(--radix-popover-content-available-height,600px))]";
+
 // 머리 — 위 24 · 좌우 24 · 아래 16 · 사이 6, 오른쪽 52(닫기 — pr-x13). 본문이 위로 스크롤되면 안쪽 아래 1px stroke-neutral-subtle(150ms) —
 // 본문이 흐림 마스크를 걸어도 선이 흐려지지 않게 머리에 그린다.
 // 머리 바로 아래(닫기 버튼 건너)가 끝 흐림 없는 본문이면 아래 12 — 본문 위 안쪽 4 와 합쳐 16(popover.yaml header.paddingBottom ·

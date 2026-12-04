@@ -42,6 +42,10 @@ export const SHEET_CONTENT = [
   CLOSING_INERT,
 ].join(" ");
 
+// 높이 고정 — 화면 높이의 90%(위 max-h 와 같은 값). 스냅 높이가 있는 시트와 검색 시트(fixedHeight — Searchable List)에 건다.
+// 키보드가 떠 있는 동안은 useKeyboardViewport 가 보이는 높이의 90% 로 max-height 를 박아 그 안에서 고정된다
+export const SHEET_FIXED_HEIGHT = "h-[90dvh]";
+
 // 높이 상한 비율 — 위 max-h-[90dvh] 와 같은 값. 키보드가 떠 있는 동안은 보이는 영역 높이에 이 비율을 건다(useKeyboardViewport)
 export const SHEET_MAX_HEIGHT_RATIO = 0.9;
 

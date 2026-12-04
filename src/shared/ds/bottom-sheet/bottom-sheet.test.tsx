@@ -109,6 +109,7 @@ function Sheet({
   snapPoints,
   onOpenChange,
   scrollFog,
+  fixedHeight,
 }: {
   form?: boolean;
   dirty?: boolean;
@@ -118,6 +119,7 @@ function Sheet({
   snapPoints?: string[];
   onOpenChange?: (open: boolean) => void;
   scrollFog?: boolean;
+  fixedHeight?: boolean;
 }) {
   return (
     <>
@@ -133,6 +135,7 @@ function Sheet({
           title="기간"
           description={description}
           showCloseButton={showCloseButton}
+          fixedHeight={fixedHeight}
         >
           <BottomSheetBody scrollFog={scrollFog}>
             <input aria-label="메모" />
@@ -515,6 +518,29 @@ describe("본문 · 바닥 · 손잡이", () => {
     expect(
       document.querySelector("[data-slot=bottom-sheet-handle]"),
     ).toBeNull();
+  });
+});
+
+describe("높이 고정(fixedHeight — 검색 시트)", () => {
+  it("fixedHeight 면 처음부터 화면 높이의 90% 로 고정하고 손잡이는 달지 않는다", async () => {
+    render(<Sheet fixedHeight />);
+    open();
+    await tick();
+    expect(sheet()!.className.split(" ")).toContain("h-[90dvh]");
+    // 내용만큼 줄지 않을 뿐 상한은 그대로(키보드가 뜨면 useKeyboardViewport 가 보이는 높이의 90% 로 박는다)
+    expect(sheet()!.className.split(" ")).toContain("max-h-[90dvh]");
+    expect(
+      document.querySelector("[data-slot=bottom-sheet-handle]"),
+    ).toBeNull();
+    // DOM 속성으로 새지 않는다
+    expect(sheet()!.hasAttribute("fixedheight")).toBe(false);
+  });
+
+  it("기본(fixedHeight 없음)은 내용만큼 — 높이를 박지 않는다", async () => {
+    render(<Sheet />);
+    open();
+    await tick();
+    expect(sheet()!.className.split(" ")).not.toContain("h-[90dvh]");
   });
 });
 

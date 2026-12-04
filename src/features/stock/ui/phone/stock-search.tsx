@@ -114,8 +114,10 @@ export function StockSearchEntry({
           onClick={() => setOpen(true)}
         />
       </div>
+      {/* 검색 시트 — 처음부터 화면 높이의 90% 로 고정(fixedHeight), 거르는 동안 검색칸이 제자리 */}
       <BottomSheetContent
         title={t("search.label")}
+        fixedHeight
         onOpenAutoFocus={focusSearchableList}
         // 닫으면 초점은 입구로(B3 3A) — 시트에는 트리거가 없어 Radix 가 돌려줄 곳을 모른다
         onCloseAutoFocus={(event) => {
@@ -138,6 +140,8 @@ export function StockSearchEntry({
         align={compact ? "end" : "start"}
         // 찾기 Popover 는 최대 폭 480(I-13 24 · popover.yaml 최대) — ds 폭 prop 은 없어 className 으로 준다(최대 480 이 상한이다)
         className="w-[480px]"
+        // 검색 팝오버 — 처음부터 최대 높이(600 과 남은 공간 중 작은 쪽)로 고정
+        fixedHeight
         onOpenAutoFocus={focusSearchableList}
       >
         <div className="flex min-h-0 flex-1 flex-col">{body}</div>
