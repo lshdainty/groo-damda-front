@@ -152,6 +152,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  vi.useRealTimers();
 });
 
 function open(
@@ -367,15 +368,21 @@ describe("고르기 시트의 찾기 · 스위치 · 0건", () => {
     });
 
   it("카드 상품 서버 요청은 마지막 입력 뒤 300ms 에 한 번 — 글자마다 안 나간다", async () => {
+    // 가짜 시계 — "100ms 에는 아직" 을 진짜 시계로 재면 바쁜 CI 에서 입력 뒤 그리기가 길어져 300ms 가 먼저 찰 수 있다
+    vi.useFakeTimers();
+    const fakeTick = (ms: number) =>
+      act(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+      });
     open(null, "신용카드");
     click(fieldControl("editDialog.cardProduct"));
     const keywords = () =>
       new Set(state.catalogCalls.map((c) => c.keyword ?? ""));
     setInput(searchInput(), "숲");
     setInput(searchInput(), "숲길");
-    await tick(100);
+    await fakeTick(299);
     expect(keywords().has("숲길")).toBe(false);
-    await tick(350);
+    await fakeTick(1);
     expect(keywords().has("숲길")).toBe(true);
     // 중간 글자("숲")로는 요청이 안 나갔다
     expect(keywords().has("숲")).toBe(false);
