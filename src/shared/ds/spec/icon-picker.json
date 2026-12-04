@@ -7,7 +7,7 @@
   },
   "slots": {
     "trigger": "트리거 — Input Button. 라벨 \"아이콘\"(Field) · 앞 지금 아이콘 · 값 = 아이콘 이름 · 뒤 chevron-down",
-    "surface": "여는 자리 — 1280 미만 Bottom Sheet(\"아이콘\") · 이상 Popover(머리 없이 · 이름 \"아이콘\")",
+    "surface": "여는 자리 — 1280 미만 Bottom Sheet(\"아이콘\") · 이상 Popover(머리 없이 · 이름 \"아이콘\"). 처음부터 가장 높은 높이로 고정한다",
     "search": "찾기 칸 — Input 밑줄형 · 앞 돋보기 · 지우기. 위에 붙는다",
     "scroll": "스크롤 상자 — 묶음 머리 · 격자가 넘치면 이 안에서 스크롤한다(끝 흐림 — 격자가 있을 때만, 찾기 0건이면 흐림만 끈다). 찾기 칸은 그 밖이라 늘 위에 있다",
     "groupHeader": "묶음 머리 — \"식비\" · \"카페\" … 찾는 동안은 없다",
@@ -139,6 +139,7 @@
       "enabled": {
         "surface": {
           "component": "Bottom Sheet",
+          "height": "화면 높이의 90%",
           "paddingX": 24
         },
         "grid": {
@@ -159,6 +160,7 @@
       "enabled": {
         "surface": {
           "component": "Popover",
+          "height": "최대 높이",
           "width": 408,
           "paddingX": 24
         },
@@ -312,7 +314,7 @@
       "state": "enabled",
       "slot": "empty",
       "prop": "size",
-      "note": "격자 자리 가운데 — 제목 \"'{검색어}'에 대한 아이콘이 없어요\" · 설명 \"다른 말로 찾거나 묶음에서 골라주세요.\" · role=\"status\""
+      "note": "격자 자리 위(찾기 칸 바로 아래)에 가로 가운데 — 높이를 고정한 시트 · 팝오버에서도 세로 가운데로 내리지 않는다(searchable-list.md 결과 없음). 제목 \"'{검색어}'에 대한 아이콘이 없어요\" · 설명 \"다른 말로 찾거나 묶음에서 골라주세요.\" · role=\"status\""
     },
     {
       "rule": 0,
@@ -367,6 +369,13 @@
       "rule": 2,
       "state": "enabled",
       "slot": "surface",
+      "prop": "height",
+      "note": "처음부터 고정한다(bottom-sheet.yaml 축 fixedHeight — 손잡이 없음, 앱 PBottomSheet.show(fixedHeight: true)). 찾는 동안 결과 수가 바뀌어도 시트 높이 · 찾기 칸 자리가 그대로다(searchable-list.md 높이는 처음부터 가장 높게). 찾지 않으면 격자가 넘쳐 원래 이 높이이고, 찾는 결과가 적으면 아래가 빈다"
+    },
+    {
+      "rule": 2,
+      "state": "enabled",
+      "slot": "surface",
       "prop": "paddingX",
       "note": "본문 좌우 24(Bottom Sheet)"
     },
@@ -397,6 +406,13 @@
       "slot": "surface",
       "prop": "component",
       "note": "popover.yaml — 머리 없이(고르는 패널) · 이름 aria-label \"아이콘\" · 트리거 아래 8 · 최대 높이 600"
+    },
+    {
+      "rule": 3,
+      "state": "enabled",
+      "slot": "surface",
+      "prop": "height",
+      "note": "600 과 남은 공간 중 작은 쪽으로 처음부터 고정한다(popover.yaml maxHeight — fixedHeight). 위로 뜬 팝오버도 찾는 동안 찾기 칸 자리가 그대로다. 찾는 결과가 적으면 아래가 빈다"
     },
     {
       "rule": 3,

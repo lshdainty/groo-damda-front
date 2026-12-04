@@ -19,6 +19,8 @@ import {
 } from "./category-icons";
 import { IconPicker, IconPickerPanel } from "./icon-picker";
 import { ANNOUNCE_DELAY } from "./icon-picker-variants";
+import { SHEET_FIXED_HEIGHT } from "@/shared/ds/bottom-sheet/bottom-sheet-variants";
+import { POPOVER_FIXED_HEIGHT } from "@/shared/ds/popover/popover-variants";
 import spec from "@/shared/ds/spec/category-icons.json";
 
 declare global {
@@ -671,4 +673,91 @@ describe("IconPicker — 트리거 · 여는 자리", () => {
     expect(document.querySelector("[data-icon-picker=sheet]")).toBeNull();
     expect(sheetOpen()).toBe(false);
   });
+});
+
+describe("IconPicker — 높이 고정(fixedHeight — 검색 시트와 같다, groo-design#287)", () => {
+  const trigger = () =>
+    container.querySelector<HTMLButtonElement>("[data-icon-picker]")!;
+  const surface = (kind: "sheet" | "popover") =>
+    document.querySelector<HTMLElement>(`[data-icon-picker=${kind}]`)!;
+  const search = () =>
+    document.querySelector<HTMLElement>("[data-slot=icon-picker-search]")!;
+  const searchInput = () => search().querySelector<HTMLInputElement>("input")!;
+  const body = () =>
+    document.querySelector<HTMLElement>("[data-slot=icon-picker-body]")!;
+  // 찾기 칸 앞에 놓인 형제들 — 이 차례가 같으면 찾기 칸은 표면 위에서 같은 자리다(표면 높이가 고정이므로)
+  const before = (el: HTMLElement) => {
+    const slots: (string | null)[] = [];
+    for (let p = el.previousElementSibling; p; p = p.previousElementSibling)
+      slots.push(p.getAttribute("data-slot"));
+    return slots;
+  };
+  const type = (value: string) => {
+    const input = searchInput();
+    const set = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )!.set!;
+    act(() => {
+      set.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  };
+
+  const cases = [
+    { kind: "sheet", wideScreen: false, fixed: SHEET_FIXED_HEIGHT },
+    { kind: "popover", wideScreen: true, fixed: POPOVER_FIXED_HEIGHT },
+  ] as const;
+
+  for (const { kind, wideScreen, fixed } of cases) {
+    it(`${kind} — 열자마자 높이를 고정한다(${fixed})${kind === "sheet" ? " · 손잡이 없음" : ""}`, () => {
+      wide = wideScreen;
+      render(<IconPicker value="coffee" />);
+      act(() => trigger().click());
+      expect(surface(kind).className.split(" ")).toContain(fixed);
+      if (kind === "sheet") {
+        expect(
+          document.querySelector("[data-slot=bottom-sheet-handle]"),
+        ).toBeNull();
+      }
+    });
+
+    it(`${kind} — 찾지 않음 · "커피" · "유니콘"(0건)을 오가도 표면 높이 · 찾기 칸 자리가 그대로, 남는 높이는 격자 상자가 채운다`, () => {
+      wide = wideScreen;
+      render(<IconPicker value="coffee" />);
+      act(() => trigger().click());
+      const box = search();
+      const order = before(box);
+      const grid = body();
+      // 찾기 칸은 줄지 않고, 격자 상자가 남는 높이를 채운다(넘치면 그 안에서만 스크롤)
+      expect(box.className.split(" ")).toContain("shrink-0");
+      expect(grid.className.split(" ")).toEqual(
+        expect.arrayContaining(["flex-1", "min-h-0"]),
+      );
+      expect(grid.previousElementSibling).toBe(box);
+
+      const states = [
+        { query: "", count: 148 },
+        { query: "커피", count: 2 },
+        { query: "유니콘", count: 0 },
+        { query: "", count: 148 },
+      ];
+      for (const { query, count } of states) {
+        type(query);
+        expect(cells()).toHaveLength(count);
+        expect(surface(kind).className.split(" ")).toContain(fixed);
+        expect(search()).toBe(box);
+        expect(before(search())).toEqual(order);
+        expect(body()).toBe(grid);
+        expect(grid.previousElementSibling).toBe(box);
+      }
+      // 0건 안내는 찾기 칸 바로 아래 — 격자 상자 안쪽 첫 자식
+      type("유니콘");
+      expect(
+        grid
+          .querySelector("[data-slot=scroll-fog-content]")!
+          .firstElementChild!.getAttribute("data-icon-picker"),
+      ).toBe("empty");
+    });
+  }
 });
