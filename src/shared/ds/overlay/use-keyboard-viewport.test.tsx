@@ -33,7 +33,9 @@ import {
 
 import {
   IPHONE_SAFARI_TOOLBAR_RESERVE_PX,
+  __resetSafeAreaForTest,
   keyboardToolbarReserve,
+  readKeyboardViewport,
 } from "./use-keyboard-viewport";
 
 declare global {
@@ -106,6 +108,7 @@ beforeEach(() => {
     configurable: true,
   });
   setViewport({ visual: 844 });
+  __resetSafeAreaForTest();
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -739,6 +742,113 @@ describe("iPhone 사파리 — 바닥 고정 버튼을 보이는 영역 아래 �
     expect(
       parseFloat(box.style.top) + parseFloat(box.style.maxHeight) / 2,
     ).toBeLessThanOrEqual(484 - 56);
+  });
+});
+
+describe("안드로이드 크롬 edge-to-edge — 키보드가 뜨며 사라진 아래 안전 영역만큼 보이는 영역에서 뺀다", () => {
+  // 2026-12-04 에뮬레이터(Pixel · 크롬) 실측 — viewport-fit=cover 면 레이아웃 뷰포트가 탐색 막대 밑까지(806), 아래 안전 영역 24.
+  // 키보드가 뜨면 안전 영역은 0 이 되는데 visualViewport 는 494(키보드 윗변 470 보다 24 아래)까지를 준다 — 시트 아래 24 가 키보드에 깔렸다.
+  const ANDROID_CHROME =
+    "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36";
+  const IOS26 =
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1";
+  /** 지금의 env(safe-area-inset-bottom) — 숨은 요소(safe-area-probe)의 padding-bottom 으로 읽힌다. jsdom 은 env() 를 풀지 못해 심는다 */
+  let safe = 0;
+  const probe = () => document.querySelector("[data-slot=safe-area-probe]");
+  beforeEach(() => {
+    safe = 0;
+    const real = window.getComputedStyle.bind(window);
+    vi.spyOn(window, "getComputedStyle").mockImplementation((el, pseudo) =>
+      el instanceof Element &&
+      el.getAttribute("data-slot") === "safe-area-probe"
+        ? ({ paddingBottom: `${safe}px` } as CSSStyleDeclaration)
+        : real(el, pseudo),
+    );
+  });
+
+  it("안전 영역 24 → 0 — 시트 아래 변을 실제 키보드 윗변(470)에, 높이 상한은 470 의 90%", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(ANDROID_CHROME);
+    safe = 24;
+    setViewport({ layout: 806, visual: 806 });
+    render(<Sheet />);
+    await fire(vv, "resize");
+    expect(sheet().style.bottom).toBe("");
+    // 키보드가 뜬다 — 안전 영역 0, 보이는 영역은 494 라고 준다(실제 키보드 윗변 470)
+    safe = 0;
+    setViewport({ layout: 806, visual: 494 });
+    await fire(vv, "resize");
+    const el = sheet();
+    expect(el.style.bottom).toBe(`${806 - 470}px`);
+    expect(el.style.maxHeight).toBe(`${Math.floor(470 * 0.9)}px`);
+    expect(sheetEdges(el).bottom).toBe(470);
+    // 키보드를 내리면 다 걷는다
+    safe = 24;
+    setViewport({ layout: 806, visual: 806 });
+    await fire(vv, "resize");
+    expect(el.style.bottom).toBe("");
+    expect(el.style.maxHeight).toBe("");
+  });
+
+  it("다시 올려도 같다 — 내린 때 잰 24 를 다시 기억한다", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(ANDROID_CHROME);
+    safe = 24;
+    setViewport({ layout: 806, visual: 806 });
+    render(<Sheet />);
+    await fire(vv, "resize");
+    for (let i = 0; i < 2; i++) {
+      safe = 0;
+      setViewport({ layout: 806, visual: 494 });
+      await fire(vv, "resize");
+      expect(sheet().style.bottom).toBe("336px");
+      safe = 24;
+      setViewport({ layout: 806, visual: 806 });
+      await fire(vv, "resize");
+    }
+  });
+
+  it("안전 영역이 키보드가 떠도 그대로면(edge-to-edge 아님 · 브라우저가 고침) 빼지 않는다", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(ANDROID_CHROME);
+    for (const s of [0, 24]) {
+      __resetSafeAreaForTest();
+      safe = s;
+      setViewport({ layout: 714, visual: 714 });
+      expect(readKeyboardViewport()).toBeNull();
+      setViewport({ layout: 714, visual: 484 });
+      expect(readKeyboardViewport()).toEqual({ top: 0, height: 484 });
+    }
+  });
+
+  it("키보드가 뜬 채 처음 재면(키보드 없을 때를 모른다) 빼지 않는다", () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(ANDROID_CHROME);
+    safe = 0;
+    setViewport({ layout: 806, visual: 494 });
+    expect(readKeyboardViewport()).toEqual({ top: 0, height: 494 });
+  });
+
+  it("iOS 사파리 — 안전 영역을 재지도 빼지도 않는다(도구줄 56 만 그대로)", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(IOS26);
+    safe = 34;
+    setViewport({ layout: 714, visual: 714 });
+    render(<Sheet />);
+    await fire(vv, "resize");
+    safe = 0;
+    setViewport({ layout: 714, visual: 484, top: 0 });
+    await fire(vv, "resize");
+    expect(sheet().style.bottom).toBe(`${714 - 484 + 56}px`);
+    expect(sheet().style.maxHeight).toBe(`${Math.floor((484 - 56) * 0.9)}px`);
+    expect(probe()).toBeNull();
+  });
+
+  it("데스크톱(jsdom UA) — 안전 영역을 재지 않고 값이 그대로", async () => {
+    safe = 24;
+    setViewport({ layout: 806, visual: 806 });
+    render(<Sheet />);
+    await fire(vv, "resize");
+    safe = 0;
+    setViewport({ layout: 806, visual: 494 });
+    await fire(vv, "resize");
+    expect(sheet().style.bottom).toBe(`${806 - 494}px`);
+    expect(probe()).toBeNull();
   });
 });
 
