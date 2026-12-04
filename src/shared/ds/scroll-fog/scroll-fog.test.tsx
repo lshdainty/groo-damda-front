@@ -112,7 +112,8 @@ describe("ScrollFog", () => {
     );
     expect(el.dataset.use).toBe("overlayBody");
     expect(el.dataset.fog).toBe("off");
-    expect(el.dataset.fogAxis).toBeUndefined();
+    // 흐림만 걷는다 — 축은 남긴다(여백 · 스크롤 여유가 축을 따른다)
+    expect(el.dataset.fogAxis).toBe("y");
     for (const p of ["mask-image", "-webkit-mask-image", "mask-composite"])
       expect(mask(el, p)).toBe("");
     expect(el.className).toContain("overflow-y-auto");
@@ -137,6 +138,38 @@ describe("ScrollFog", () => {
     );
     expect(mask(el, "mask-image")).toBe("");
     expect(mask(el, "-webkit-mask-image")).toBe("");
+    expect(el.dataset.fogAxis).toBe("y");
+  });
+
+  it("fog={false} — 가로 box 는 끄고 켜도 축(x)이 그대로라 좌우 여백 · 스크롤 여유가 세로로 바뀌지 않는다", () => {
+    // jsdom 은 클래스의 CSS 를 모른다 — 같은 넘침을 style 로도 준다
+    const sideways = (fog: boolean) => (
+      <ScrollFog
+        fog={fog}
+        className="overflow-x-auto overflow-y-hidden"
+        style={{ overflowX: "auto", overflowY: "hidden" }}
+      >
+        카드
+      </ScrollFog>
+    );
+    const el = render(sideways(false));
+    expect(el.dataset.fog).toBe("off");
+    expect(el.dataset.fogAxis).toBe("x");
+    expect(mask(el, "mask-image")).toBe("");
+    // 좌우 여백 · 스크롤 여유는 축(data-fog-axis=x)을 따른다
+    expect(el.className).toContain("data-[fog-axis=x]:scroll-px-[20px]");
+    expect(content(el).className).toContain(
+      "group-data-[fog-axis=x]/scroll-fog:px-[20px]",
+    );
+
+    // 켜면 같은 상자에 좌우 흐림, 다시 꺼도 축은 x 그대로
+    expect(render(sideways(true))).toBe(el);
+    expect(el.dataset.fogAxis).toBe("x");
+    expect(mask(el, "mask-image")).toContain("to right");
+    render(sideways(false));
+    expect(el.dataset.fogAxis).toBe("x");
+    expect(mask(el, "mask-image")).toBe("");
+    expect(mask(el, "mask-composite")).toBe("");
   });
 
   it("row — 좌우 흐림, 여백 · 스크롤 여유는 화면 여백 24, 스크롤바는 숨긴다", () => {
@@ -213,9 +246,9 @@ describe("ScrollFog", () => {
     ).toBe("region");
   });
 
-  it("토큰이 없으면 흐리지 않는다", () => {
+  it("토큰이 없으면 흐리지 않는다 — 축은 남겨 여백 · 스크롤 여유는 그대로", () => {
     const el = render(<ScrollFog>내용</ScrollFog>, null);
-    expect(el.hasAttribute("data-fog-axis")).toBe(false);
+    expect(el.dataset.fogAxis).toBe("y");
     expect(mask(el, "mask-image")).toBe("");
   });
 
@@ -238,9 +271,9 @@ describe("ScrollFog", () => {
 });
 
 describe("useScrollFog", () => {
-  const Body = ({ use }: { use: ScrollFogUse | null }) => {
+  const Body = ({ use, fog }: { use: ScrollFogUse | null; fog?: boolean }) => {
     const ref = useRef<HTMLDivElement>(null);
-    useScrollFog(ref, use);
+    useScrollFog(ref, use, { fog });
     return <div ref={ref} />;
   };
 
@@ -258,5 +291,21 @@ describe("useScrollFog", () => {
     // 합성 방식도 함께 걷는다
     expect(mask(el, "mask-composite")).toBe("");
     expect(mask(el, "-webkit-mask-composite")).toBe("");
+  });
+
+  it("{ fog: false } — 흐림 자리이되 지금은 걸지 않는다: 마스크만 걷고 축은 남긴다, 켜면 같은 상자에 다시 건다", () => {
+    const el = render(<Body use="overlayBody" fog={false} />);
+    expect(el.dataset.fogAxis).toBe("y");
+    expect(mask(el, "mask-image")).toBe("");
+    expect(mask(el, "mask-composite")).toBe("");
+
+    render(<Body use="overlayBody" fog />);
+    expect(el.dataset.fogAxis).toBe("y");
+    expect(mask(el, "mask-image")).toContain("calc(80px * 1)");
+
+    render(<Body use="overlayBody" fog={false} />);
+    expect(el.dataset.fogAxis).toBe("y");
+    expect(mask(el, "mask-image")).toBe("");
+    expect(mask(el, "-webkit-mask-image")).toBe("");
   });
 });

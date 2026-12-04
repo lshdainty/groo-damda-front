@@ -5,7 +5,6 @@ import { DynamicIcon, iconNames, type IconName } from "lucide-react/dynamic";
 import { cn } from "@/shared/lib/cn";
 import {
   BottomSheet,
-  BottomSheetBody,
   BottomSheetContent,
   BottomSheetTrigger,
 } from "@/shared/ds/bottom-sheet";
@@ -17,7 +16,7 @@ import {
 } from "@/shared/ds/input-button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ds/popover";
 import { ResultSection } from "@/shared/ds/result-section";
-import { useScrollFog } from "@/shared/ds/scroll-fog";
+import { ScrollFog } from "@/shared/ds/scroll-fog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ds/tooltip";
 
 import { CATEGORY_ICON_GLYPHS } from "./category-icon-glyphs";
@@ -35,8 +34,8 @@ import {
   centerInScroller,
   GRID,
   GRID_COLUMNS,
+  GRID_SCROLL,
   GROUP_HEADER,
-  POPOVER_SCROLL,
 } from "./icon-picker-variants";
 import { useDsText } from "@/shared/ds/i18n";
 
@@ -56,7 +55,8 @@ import { useDsText } from "@/shared/ds/i18n";
  * 여는 자리: 1280 미만 Bottom Sheet(제목 "아이콘" · 닫기), 이상 Popover(머리 없이 · 이름 "아이콘" · 폭 408 = 칸 48 × 7 + 사이 4 × 6 +
  *   좌우 24 × 2). 고르면 바로 닫힌다("완료" 없음) — 초점은 트리거로. 묶음 머리 · 격자가 든 스크롤 상자는 끝 흐림(Scroll Fog overlayBody —
  *   위 20 · 아래 80 늘 켜짐 + 본문 안 여백 그만큼, 2026-10-03 규칙)을 건다 — 맨 위에서 첫 묶음 머리, 끝까지 내리면 마지막 줄이 흐림
- *   밖에 선다. 찾기 칸은 스크롤 상자 밖이라 흐리지 않는다.
+ *   밖에 선다. 찾기 칸은 스크롤 상자 밖이라 흐리지 않는다. 흐림은 격자가 있을 때만 — 찾기 0건(Result Section)이면 같은 상자에서
+ *   fog={false} 로 흐림만 끈다(여백 · 스크롤 여유 그대로 — searchable-list.md "끝 흐림은 결과에만", groo-design#290).
  * 찾기: 위에 붙은 Input 밑줄형(시트 large 40 · 팝오버 medium 34 · 앞 돋보기 · 지우기 · "아이콘 이름 검색" · 이름 "아이콘 검색") — 목록과
  *   따로 두어 스크롤해도 그 자리다. 치는 대로 세트를 거른다(이름 · 찾는 말 · id — 소문자 · 공백 없이 부분 일치). 결과는 세트 차례 그대로
  *   묶음 머리 없이, 개수는 화면 밖(aria-live polite)에서 치기를 멈추면 한 번 "검색 결과 2개". 0건이면 격자 자리에 Result Section medium
@@ -104,20 +104,28 @@ function CategoryGlyph({ id, ...props }: { id: string } & LucideProps) {
   return Tag ? <Tag aria-hidden {...props} /> : null;
 }
 
-// 팝오버 본문 — 팝오버가 열릴 때 마운트되므로 흐림도 이 부품이 걸고(useScrollFog) 닫히면 걷는다.
-// PopoverBody 는 넘치면 스스로 Tab 이 서는데(tabIndex 0), 격자는 칸이 초점을 받아 화살표로 스크롤되므로 Tab 하나 규칙을 지키려 그 칸을 두지 않는다
-function PopoverScroll({ children }: { children: React.ReactNode }) {
-  const own = React.useRef<HTMLDivElement>(null);
-  useScrollFog(own, "overlayBody");
+// 본문 — 시트 · 팝오버 본문과 같은 자리 · 같은 끝 흐림(Scroll Fog overlayBody — 위 20 · 아래 80 + 본문 안 여백 · 스크롤 여유 그만큼).
+// BottomSheetBody · PopoverBody 를 쓰지 않는다 — 흐림을 끄면(scrollFog 끔) 여백까지 바뀌고, PopoverBody 는 넘치면 스스로 Tab 이
+// 서는데(tabIndex 0) 격자는 칸이 초점을 받아 화살표로 스크롤되므로 Tab 하나 규칙을 지키려 그 칸을 두지 않는다.
+// fog — 격자가 있을 때만 흐린다. 0건(Result Section)이면 같은 상자에서 흐림만 걷는다 — 여백은 그대로라 결과 ↔ 0건에 안내 자리가 움직이지 않는다
+function GridScroll({
+  surface,
+  fog,
+  children,
+}: {
+  surface: "sheet" | "popover";
+  fog: boolean;
+  children: React.ReactNode;
+}) {
   return (
-    <div
-      ref={own}
+    <ScrollFog
+      use="overlayBody"
+      fog={fog}
       data-slot="icon-picker-body"
-      data-scroll-fog="overlayBody"
-      className={POPOVER_SCROLL}
+      className={cn(GRID_SCROLL.base, GRID_SCROLL[surface])}
     >
       {children}
-    </div>
+    </ScrollFog>
   );
 }
 
@@ -360,9 +368,11 @@ function IconPickerPanel({
     />
   );
 
+  // 찾기 0건 — 격자 자리에 Result Section, 끝 흐림은 걸지 않는다
+  const noResults = searching && results.length === 0;
   const grid = (
     <>
-      {searching && results.length === 0 ? (
+      {noResults ? (
         <ResultSection
           kind="empty"
           size="medium"
@@ -431,10 +441,10 @@ function IconPickerPanel({
         >
           {search}
         </div>
-        {/* 끝 흐림 — 위 20 · 아래 80(본문 안 여백 그만큼). 열 수는 본문 폭(@container)으로 가른다 */}
-        <BottomSheetBody scrollFog className="@container">
+        {/* 끝 흐림 — 위 20 · 아래 80(본문 안 여백 그만큼), 0건이면 흐림만 끈다. 열 수는 본문 폭(@container)으로 가른다 */}
+        <GridScroll surface="sheet" fog={!noResults}>
           {grid}
-        </BottomSheetBody>
+        </GridScroll>
       </>
     );
   }
@@ -443,7 +453,9 @@ function IconPickerPanel({
       <div data-slot="icon-picker-search" className="shrink-0 px-x6 pt-x6">
         {search}
       </div>
-      <PopoverScroll>{grid}</PopoverScroll>
+      <GridScroll surface="popover" fog={!noResults}>
+        {grid}
+      </GridScroll>
     </>
   );
 }

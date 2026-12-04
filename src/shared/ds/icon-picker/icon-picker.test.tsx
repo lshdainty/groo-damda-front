@@ -1,6 +1,6 @@
 // Icon Picker 의 동작 — 모양 · 색은 scripts/check-ds-spec.mjs 가 크로미움에서 스펙 값과 맞춘다.
 // jsdom 은 길이를 재지 못해 격자 칸의 자리를 6열로 속인다(↑ ↓ 가 같은 열로 가는지 본다).
-import { act, useState, type ReactNode } from "react";
+import { act, useState, type CSSProperties, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { icons as lucideIcons } from "lucide-react";
@@ -426,6 +426,68 @@ describe("IconPickerPanel — 찾기", () => {
     expect(cls).toContain("@min-[308px]:grid-cols-[repeat(6,48px)]");
     expect(cls).toContain("grid-cols-[repeat(auto-fill,48px)]");
   });
+});
+
+describe("IconPickerPanel — 끝 흐림은 격자에만(groo-design#290)", () => {
+  // jsdom 은 토큰 CSS 를 읽지 않으므로 감싸개에 토큰(--gradient-fade-mask)을 둔다 — 화면에서는 groo-tokens.css 가 준다
+  const TOKEN = "linear-gradient(#00000000 0%, #000000ff 100%)";
+  const panel = (surface: "sheet" | "popover", query: string) => (
+    <div style={{ "--gradient-fade-mask": TOKEN } as CSSProperties}>
+      <IconPickerPanel
+        surface={surface}
+        selectedId={null}
+        query={query}
+        onQueryChange={() => undefined}
+        onSelect={() => undefined}
+      />
+    </div>
+  );
+  const body = () =>
+    document.querySelector<HTMLElement>("[data-slot=icon-picker-body]")!;
+  const inner = () =>
+    body().querySelector<HTMLElement>("[data-slot=scroll-fog-content]")!;
+  const fogged = () => body().style.getPropertyValue("mask-image") !== "";
+
+  for (const surface of ["sheet", "popover"] as const) {
+    it(`${surface} — 격자(묶음 · 찾기 결과)에는 흐림, 찾기 0건에는 같은 상자에서 흐림만 끈다 — 상자 · 여백 · 축이 그대로라 줄이 튀지 않는다`, () => {
+      render(panel(surface, ""));
+      const box = body();
+      expect(box.dataset.use).toBe("overlayBody");
+      expect(fogged()).toBe(true);
+      const boxClass = box.className;
+      const innerClass = inner().className;
+      expect(innerClass).toContain("pt-[20px]");
+      expect(innerClass).toContain("pb-[80px]");
+      expect(boxClass).toContain("scroll-pt-[20px]");
+      expect(boxClass).toContain("scroll-pb-[80px]");
+
+      render(panel(surface, "커피"));
+      expect(cells()).toHaveLength(2);
+      expect(body()).toBe(box);
+      expect(fogged()).toBe(true);
+
+      // 0건 — 안내만 남고 흐림은 걷힌다. 상자를 갈아 끼우지 않고 여백 · 스크롤 여유 · 축은 그대로
+      render(panel(surface, "유니콘"));
+      expect(document.querySelector("[data-icon-picker=empty]")).not.toBeNull();
+      expect(body()).toBe(box);
+      expect(fogged()).toBe(false);
+      expect(box.style.getPropertyValue("-webkit-mask-image")).toBe("");
+      expect(box.dataset.fog).toBe("off");
+      expect(box.dataset.fogAxis).toBe("y");
+      expect(box.className).toBe(boxClass);
+      expect(inner().className).toBe(innerClass);
+      // 안내는 결과 첫 줄과 같은 자리 — 본문 안쪽 감싸개의 첫 자식
+      expect(inner().firstElementChild!.getAttribute("data-icon-picker")).toBe(
+        "empty",
+      );
+
+      // 다시 결과 — 같은 상자에 흐림이 돌아온다
+      render(panel(surface, "커피"));
+      expect(body()).toBe(box);
+      expect(fogged()).toBe(true);
+      expect(box.dataset.fog).toBeUndefined();
+    });
+  }
 });
 
 describe("IconPicker — 트리거 · 여는 자리", () => {
