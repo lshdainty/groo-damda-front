@@ -16,9 +16,10 @@ import { useScrollFog, type ScrollFogUse } from "./use-scroll-fog";
  *                 row(칩 필터 바 · 제안 칩 줄 · 가로 카드 줄. 좌우 20, 안쪽 여백 · 스크롤 여유는 화면 여백 24, 스크롤바는 숨긴다) ·
  *                 overlayBody(시트 · 대화상자 · 팝오버의 넘칠 수 있는 본문. 위 20 · 아래 80, 안쪽 여백 · 스크롤 여유도 위 20 · 아래 80) ·
  *                 page(바닥 고정 버튼이 있는 화면 전체 스크롤. overlayBody 와 같은 위 20 · 아래 80 — 바닥 버튼 위에서 끝난다)
- *     fog         흐림을 걸지(기본 true). false 면 같은 상자 · 같은 여백 · 스크롤 여유로 스크롤만 한다 — 걸지 말지는 넘침이 아니라
- *                 내용으로 정한다(scroll-fog.md). 검색 결과 자리는 결과가 있을 때만 걸고 0건 · 실패 안내에는 끈다(searchable-list.md
- *                 "끝 흐림은 결과에만"). 상자를 바꿔 끼우지 않고 흐림만 걷으므로 안의 줄 · 초점이 그대로다
+ *     fog         흐림을 걸지(기본 true). false 면 마스크만 걷고 상자 · 안쪽 여백 · 스크롤 여유 · 축(data-fog-axis)은 그대로 둔다 —
+ *                 같은 상자에서 스크롤만 한다(가로 box 의 좌우 여백도 그대로). 걸지 말지는 넘침이 아니라 내용으로 정한다(scroll-fog.md).
+ *                 검색 결과 자리는 결과가 있을 때만 걸고 0건 · 실패 안내에는 끈다(searchable-list.md "끝 흐림은 결과에만").
+ *                 상자를 바꿔 끼우지 않고 흐림만 걷으므로 안의 줄 · 초점 · 스크롤 위치가 그대로다
  *   useScrollFog  다른 부품의 스크롤 상자에 같은 흐림을 건다(use-scroll-fog.ts) — Dialog · Bottom Sheet · Popover 본문(scrollFog),
  *                 Chip 의 가로 줄, Chip Tabs 목록. 여백 · 스크롤 여유는 그 부품이 둔다
  *
@@ -61,14 +62,14 @@ const CONTENT: Record<ScrollFogUse, string> = {
 export interface ScrollFogProps extends React.HTMLAttributes<HTMLDivElement> {
   /** box(기본) · row(가로 줄) · overlayBody(시트 · 대화상자 · 팝오버 본문) · page(바닥 고정 버튼이 있는 화면) */
   use?: ScrollFogUse;
-  /** 흐림을 걸지(기본 true) — false 면 같은 자리 · 여백에서 스크롤만(0건 · 실패 안내) */
+  /** 흐림을 걸지(기본 true) — false 면 같은 상자 · 여백 · 스크롤 여유 · 축에서 스크롤만(검색 결과 자리의 0건 · 실패 안내) */
   fog?: boolean;
 }
 
 const ScrollFog = React.forwardRef<HTMLDivElement, ScrollFogProps>(
   ({ use = "box", fog = true, className, children, role, ...props }, ref) => {
     const own = React.useRef<HTMLDivElement>(null);
-    useScrollFog(own, fog ? use : null, className);
+    useScrollFog(own, use, { fog, rerunKey: className });
     return (
       <div
         ref={mergeRefs(ref, own)}

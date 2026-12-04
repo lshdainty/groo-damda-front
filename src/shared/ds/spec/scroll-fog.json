@@ -3,11 +3,11 @@
   "source": "specs/components/scroll-fog.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "79719955a8bc"
+    "sha256": "734cc1e7dab6"
   },
   "slots": {
     "root": "스크롤 상자 — 넘친 내용이 이 안에서 스크롤된다. 마스크를 이 상자에 건다",
-    "fog": "흐림 — 정한 쪽 가장자리에서 깊이만큼 투명 → 불투명",
+    "fog": "흐림 — 정한 쪽 가장자리에서 깊이만큼 투명 → 불투명. fog false 면 이것만 걷고 상자 · 여백 · 스크롤 여유는 그대로",
     "content": "안쪽 — 흐린 쪽에 깊이 이상의 여백"
   },
   "axes": {

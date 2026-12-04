@@ -31,9 +31,13 @@ export const GROUP_HEADER =
 // 결과 수를 알리기까지 — 치기를 멈춘 뒤 한 번(글자마다 읽지 않게)
 export const ANNOUNCE_DELAY = 500;
 
-// 팝오버 본문 — PopoverBody 와 같은 자리 · 같은 끝 흐림(위 20 · 아래 80 + 본문 안 여백 · 스크롤 여유 그만큼)
-export const POPOVER_SCROLL =
-  "min-h-0 flex-1 overflow-y-auto px-x6 pb-[80px] pt-[20px] scroll-pb-[80px] scroll-pt-[20px]";
+// 본문 스크롤 상자(ScrollFog overlayBody — 넘침 · 위 20 · 아래 80 여백 · 스크롤 여유는 ScrollFog 가 둔다). 좌우는 표면마다 —
+// 시트는 본문 좌우 화면 여백 24 · 열 수는 본문 폭(@container)으로, 팝오버는 좌우 24(폭 408 = 360 + 24 × 2)
+export const GRID_SCROLL = {
+  base: "min-h-0 flex-1 overscroll-contain",
+  sheet: "@container px-global-gutter",
+  popover: "px-x6",
+} as const;
 
 export const cellsOf = (listbox: HTMLElement | null) =>
   listbox

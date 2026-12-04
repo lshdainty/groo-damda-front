@@ -5,7 +5,8 @@ import * as React from "react";
  * (값은 src/shared/ds/spec/scroll-fog.json). 컴포넌트는 scroll-fog.tsx 다(컴포넌트 파일은 컴포넌트만 내보낸다 — 빠른 새로 고침).
  *
  *   useScrollFog  다른 부품의 스크롤 상자에 같은 흐림을 건다 — Dialog · Bottom Sheet · Popover 본문(scrollFog), Chip 의 가로 줄,
- *                 Chip Tabs 목록. 여백 · 스크롤 여유는 그 부품이 둔다
+ *                 Chip Tabs 목록. 여백 · 스크롤 여유는 그 부품이 둔다. use 가 null 이면 흐림 자리가 아닌 상자다(본문의 scrollFog 끔) —
+ *                 마스크도 축도 두지 않는다. { fog: false } 는 흐림 자리이되 지금 내용에 걸지 않는 것이다 — 축은 남기고 마스크만 걷는다
  *
  * 마스크 — gradient-fade-mask(알파 0 → 1, 16단계, v104)를 흐린 쪽마다 상자 전체 크기의 층 하나로 깔고 겹친 층을 곱한다
  *   (mask-composite: intersect — scroll-fog.yaml fog.mask · SEED Scroll Fog 와 같다). 토큰은 방향이 없는(위 → 아래) 그라디언트라 쪽마다
@@ -76,16 +77,28 @@ const useIsoLayoutEffect =
   typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
 let warnedNoToken = false;
 
-// 스크롤 상자에 흐림을 건다(use 가 null 이면 걸지 않는다). 축은 상자에 data-fog-axis 로 남긴다 — 여백 · 스크롤 여유가 따른다.
-// rerunKey 가 바뀌면(상자의 overflow 를 바꾸는 className 등) 축을 다시 정한다
+export interface UseScrollFogOptions {
+  /** 흐림을 걸지(기본 true) — false 면 마스크만 걷고 축(data-fog-axis)은 남긴다(여백 · 스크롤 여유 그대로) */
+  fog?: boolean;
+  /** 바뀌면(상자의 overflow 를 바꾸는 className 등) 축을 다시 정한다 */
+  rerunKey?: unknown;
+}
+
+// 스크롤 상자에 흐림을 건다. use 가 null 이면 흐림 자리가 아니다(본문의 scrollFog 끔) — 마스크도 축도 두지 않는다.
+// 축은 상자에 data-fog-axis 로 남긴다 — box 의 여백 · 스크롤 여유(ROOT · CONTENT 의 data-[fog-axis=x])가 이것을 따르므로 fog 가
+// false 여도(토큰을 못 읽어도) 남긴다. 가로 box 가 흐림을 끄는 순간 세로 여백으로 바뀌지 않게 — 상자 · 여백은 그대로, 마스크만 걷는다
 export function useScrollFog(
   ref: React.RefObject<HTMLElement | null>,
   use: ScrollFogUse | null,
-  rerunKey?: unknown,
+  { fog = true, rerunKey }: UseScrollFogOptions = {},
 ) {
   useIsoLayoutEffect(() => {
     const el = ref.current;
     if (!el || !use) return;
+    const axis = axisOf(el, use);
+    el.setAttribute("data-fog-axis", axis);
+    const dropAxis = () => el.removeAttribute("data-fog-axis");
+    if (!fog) return dropAxis;
     const token = getComputedStyle(el)
       .getPropertyValue("--gradient-fade-mask")
       .trim();
@@ -98,24 +111,22 @@ export function useScrollFog(
           el,
         );
       }
-      return;
+      return dropAxis;
     }
-    const axis = axisOf(el, use);
     const { start, end } = DEPTH[use];
     const mask = { ...fogMask(token, axis, start, end), repeat: "no-repeat" };
-    el.setAttribute("data-fog-axis", axis);
     for (const p of MASK_PROPERTIES) {
       el.style.setProperty(`mask-${p}`, mask[p]);
       el.style.setProperty(`-webkit-mask-${p}`, mask[p]);
     }
     for (const [p, v] of Object.entries(COMPOSITE)) el.style.setProperty(p, v);
     return () => {
-      el.removeAttribute("data-fog-axis");
+      dropAxis();
       for (const p of MASK_PROPERTIES) {
         el.style.removeProperty(`mask-${p}`);
         el.style.removeProperty(`-webkit-mask-${p}`);
       }
       for (const p of Object.keys(COMPOSITE)) el.style.removeProperty(p);
     };
-  }, [ref, use, rerunKey]);
+  }, [ref, use, fog, rerunKey]);
 }
