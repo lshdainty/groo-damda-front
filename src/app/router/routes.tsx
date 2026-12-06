@@ -3,12 +3,14 @@ import {
   Routes,
   Route,
   Navigate,
+  Outlet,
+  useOutletContext,
 } from "react-router-dom";
 import { Suspense, useState } from "react";
 import { lazyChunk } from "@/shared/lib/lazy-chunk";
 import { createAppHistory } from "./app-history";
 import { ProtectedRoute } from "./ProtectedRoute";
-import { RouteErrorBoundary } from "./RouteErrorBoundary";
+import { RouteErrorBoundary, ShellContentBoundary } from "./RouteErrorBoundary";
 
 const AppLayout = lazyChunk(() =>
   import("@/widgets/layout/ui/AppLayout").then((m) => ({
@@ -132,6 +134,21 @@ const DsCatalogPage = import.meta.env.DEV
 // 코드가 오면 셸 · 머리가 먼저 그려지고 데이터 자리만 스켈레톤이다
 const Loading = () => <div data-slot="route-loading" className="min-h-dvh" />;
 
+/**
+ * 셸(AppLayout)의 본문 자리 — 화면 코드를 받는 동안 · 화면이 멈춘 때를 여기서 받아 사이드바 · 머리 · 탭 바를 남긴다
+ * (RouteErrorBoundary.tsx ShellContentBoundary). 셸이 본문에 넘기는 문맥(mobile · onAddTx)은 그대로 화면에 넘긴다
+ */
+const ShellContent = () => {
+  const context = useOutletContext();
+  return (
+    <ShellContentBoundary>
+      <Suspense fallback={<div data-slot="route-loading" className="flex-1" />}>
+        <Outlet context={context} />
+      </Suspense>
+    </ShellContentBoundary>
+  );
+};
+
 export const AppRouter = () => {
   // BrowserRouter 와 같은 히스토리에 "표면 칸 되돌림이 끝난 뒤 옮기기" 를 더했다(app-history.ts)
   const [history] = useState(createAppHistory);
@@ -159,75 +176,80 @@ export const AppRouter = () => {
             />
             <Route element={<ProtectedRoute />}>
               <Route element={<AppLayout />}>
-                <Route path="/desk" element={<DashboardPage />} />
-                <Route path="/desk/asset" element={<AssetPage />} />
-                {/* 자산 상세 — 주소가 있는 화면(I-17 34). 풀스크린 · 흰 바탕은 shell.ts 가 가른다 */}
-                <Route
-                  path="/desk/asset/:assetId"
-                  element={<AssetDetailPage />}
-                />
-                {/* 증권사는 경로가 고른다 — 사이드바 하위 메뉴가 가리키는 자리.
+                <Route element={<ShellContent />}>
+                  <Route path="/desk" element={<DashboardPage />} />
+                  <Route path="/desk/asset" element={<AssetPage />} />
+                  {/* 자산 상세 — 주소가 있는 화면(I-17 34). 풀스크린 · 흰 바탕은 shell.ts 가 가른다 */}
+                  <Route
+                    path="/desk/asset/:assetId"
+                    element={<AssetDetailPage />}
+                  />
+                  {/* 증권사는 경로가 고른다 — 사이드바 하위 메뉴가 가리키는 자리.
                   부모 `/desk/stocks` 는 남긴다(기존 북마크 · 모바일 전체 메뉴 ·
                   AppLayout FULLSCREEN_PATHS 접두사) — 들어오면 StocksPage 가 기본 증권사로 넘긴다. */}
-                <Route
-                  path="/desk/stocks"
-                  element={
-                    <SecuritiesGate>
-                      <StocksPage />
-                    </SecuritiesGate>
-                  }
-                />
-                <Route
-                  path="/desk/stocks/:broker"
-                  element={
-                    <SecuritiesGate>
-                      <StocksPage />
-                    </SecuritiesGate>
-                  }
-                />
-                {/* 포트폴리오 구성(정적 — 먼저) · 종목 상세. 심볼은 encodeURIComponent("BRK.B") */}
-                <Route
-                  path="/desk/stocks/:broker/portfolio"
-                  element={
-                    <SecuritiesGate>
-                      <StocksPage view="portfolio" />
-                    </SecuritiesGate>
-                  }
-                />
-                <Route
-                  path="/desk/stocks/:broker/:symbol"
-                  element={
-                    <SecuritiesGate>
-                      <StocksPage view="detail" />
-                    </SecuritiesGate>
-                  }
-                />
-                <Route path="/desk/expense" element={<ExpensePage />} />
-                {/* 고정 정리는 통계의 자식 주소 — 같은 StatsPage 가 이어져 고른 탭 · 기간이 남고, 화면은 1280 미만 페이지 · 이상 대화상자 */}
-                <Route path="/desk/stats" element={<StatsPage />}>
-                  <Route path="fixed" element={null} />
+                  <Route
+                    path="/desk/stocks"
+                    element={
+                      <SecuritiesGate>
+                        <StocksPage />
+                      </SecuritiesGate>
+                    }
+                  />
+                  <Route
+                    path="/desk/stocks/:broker"
+                    element={
+                      <SecuritiesGate>
+                        <StocksPage />
+                      </SecuritiesGate>
+                    }
+                  />
+                  {/* 포트폴리오 구성(정적 — 먼저) · 종목 상세. 심볼은 encodeURIComponent("BRK.B") */}
+                  <Route
+                    path="/desk/stocks/:broker/portfolio"
+                    element={
+                      <SecuritiesGate>
+                        <StocksPage view="portfolio" />
+                      </SecuritiesGate>
+                    }
+                  />
+                  <Route
+                    path="/desk/stocks/:broker/:symbol"
+                    element={
+                      <SecuritiesGate>
+                        <StocksPage view="detail" />
+                      </SecuritiesGate>
+                    }
+                  />
+                  <Route path="/desk/expense" element={<ExpensePage />} />
+                  {/* 고정 정리는 통계의 자식 주소 — 같은 StatsPage 가 이어져 고른 탭 · 기간이 남고, 화면은 1280 미만 페이지 · 이상 대화상자 */}
+                  <Route path="/desk/stats" element={<StatsPage />}>
+                    <Route path="fixed" element={null} />
+                  </Route>
+                  <Route path="/desk/budget" element={<BudgetPage />} />
+                  <Route path="/desk/calendar" element={<CalendarPage />} />
+                  <Route path="/desk/todo" element={<TodoPage />} />
+                  <Route
+                    path="/desk/todo/night-sky"
+                    element={<NightSkyPage />}
+                  />
+                  <Route
+                    path="/desk/todo/night-sky/report"
+                    element={<ForestReportPage />}
+                  />
+                  <Route path="/desk/dutch-pay" element={<DutchPayPage />} />
+                  <Route path="/desk/memo" element={<MemoPage />} />
+                  <Route
+                    path="/desk/card-benefit"
+                    element={<CardBenefitPage />}
+                  />
+                  <Route path="/desk/settings" element={<SettingsPage />} />
+                  <Route path="/desk/more" element={<MorePage />} />
+                  <Route path="/desk/search" element={<SearchPage />} />
+                  <Route
+                    path="/desk/notifications"
+                    element={<NotificationsPage />}
+                  />
                 </Route>
-                <Route path="/desk/budget" element={<BudgetPage />} />
-                <Route path="/desk/calendar" element={<CalendarPage />} />
-                <Route path="/desk/todo" element={<TodoPage />} />
-                <Route path="/desk/todo/night-sky" element={<NightSkyPage />} />
-                <Route
-                  path="/desk/todo/night-sky/report"
-                  element={<ForestReportPage />}
-                />
-                <Route path="/desk/dutch-pay" element={<DutchPayPage />} />
-                <Route path="/desk/memo" element={<MemoPage />} />
-                <Route
-                  path="/desk/card-benefit"
-                  element={<CardBenefitPage />}
-                />
-                <Route path="/desk/settings" element={<SettingsPage />} />
-                <Route path="/desk/more" element={<MorePage />} />
-                <Route path="/desk/search" element={<SearchPage />} />
-                <Route
-                  path="/desk/notifications"
-                  element={<NotificationsPage />}
-                />
               </Route>
             </Route>
             <Route path="/" element={<Navigate to="/desk" replace />} />

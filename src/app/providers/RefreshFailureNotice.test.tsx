@@ -5,7 +5,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { POLL_META } from "@/shared/api/refresh-failure";
+import { POLL_META, refreshByUser } from "@/shared/api/refresh-failure";
 import { REFERENCE_META } from "@/shared/api/reference";
 import type { QueryClient } from "@tanstack/react-query";
 
@@ -160,12 +160,19 @@ describe("RefreshFailureNotice — 내용이 있는 채 다시 받다 실패", (
     expect(show).not.toHaveBeenCalled();
   });
 
-  it("참조(REFERENCE_META)는 이 스낵바를 띄우지 않는다 — 값이 없으면 참조 알림 하나만(둘 다 뜨지 않는다)", async () => {
+  it("지금 화면이 그리는 참조(REFERENCE_META)가 값이 있는 채 실패하면 알린다 — 지금 보는 화면 기준(판정 2026-12-07)", async () => {
     await act(async () => {
       await refetchFails("cats", { meta: REFERENCE_META });
     });
     await flush();
-    expect(show).not.toHaveBeenCalled();
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(show.mock.calls[0]?.[0]).toEqual({
+      message: "query.refreshFailed",
+      tone: "critical",
+    });
+  });
+
+  it("값이 없는 참조 실패는 이 스낵바가 아니라 참조 알림 하나만(둘 다 뜨지 않는다)", async () => {
     await act(async () => {
       await refetchFails("accounts", {
         meta: REFERENCE_META,
@@ -190,6 +197,51 @@ describe("RefreshFailureNotice — 내용이 있는 채 다시 받다 실패", (
   it("화면을 떠난 뒤 끝난 질의(관찰자 0)는 알리지 않는다", async () => {
     await act(async () => {
       await refetchFails("gone", { leave: true });
+    });
+    await flush();
+    expect(show).not.toHaveBeenCalled();
+  });
+
+  it("떠난 화면의 참조도 알리지 않는다 — 값이 있었어도", async () => {
+    await act(async () => {
+      await refetchFails("gone-ref", { meta: REFERENCE_META, leave: true });
+    });
+    await flush();
+    expect(show).not.toHaveBeenCalled();
+  });
+
+  it("지금 그리지 않는 질의(붙어 있어도 꺼 둔 관찰자뿐)는 알리지 않는다 — 숨은 탭의 참조", async () => {
+    let fail = false;
+    const observer = new QueryObserver(client, {
+      queryKey: ["hidden-tab-ref"],
+      queryFn: () =>
+        fail ? Promise.reject(httpError(500)) : Promise.resolve({ rows: [1] }),
+      meta: REFERENCE_META,
+      retry: false,
+    });
+    unsubs.push(observer.subscribe(() => undefined));
+    await act(async () => {
+      await observer.refetch();
+    });
+    // 탭을 옮겨 그 참조를 끈다(SettingsPage useUserCalendars({ enabled: active }) 와 같은 꼴) — 관찰자는 붙어 있다
+    observer.setOptions({
+      queryKey: ["hidden-tab-ref"],
+      queryFn: () => Promise.reject(httpError(500)),
+      meta: REFERENCE_META,
+      retry: false,
+      enabled: false,
+    });
+    fail = true;
+    expect(
+      client
+        .getQueryCache()
+        .find({ queryKey: ["hidden-tab-ref"] })
+        ?.getObserversCount(),
+    ).toBe(1);
+    await act(async () => {
+      await client
+        .refetchQueries({ queryKey: ["hidden-tab-ref"], type: "all" })
+        .catch(() => undefined);
     });
     await flush();
     expect(show).not.toHaveBeenCalled();
@@ -280,6 +332,133 @@ describe("같은 조회의 연달은 실패 — 첫 실패만, 한 번 성공하
       await vi.advanceTimersByTimeAsync(400);
     });
     expect(show).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("직접 새로 고침 — 실패하면 매번(판정 2026-12-07)", () => {
+  /** 화면이 그리는 조회 하나 — 값을 받아 둔 뒤 실패하게 둔다 */
+  async function shown(key: string) {
+    let fail = false;
+    const observer = new QueryObserver(client, {
+      queryKey: [key],
+      queryFn: () =>
+        fail ? Promise.reject(httpError(500)) : Promise.resolve({ rows: [1] }),
+      retry: false,
+    });
+    unsubs.push(observer.subscribe(() => undefined));
+    await observer.refetch();
+    return {
+      breakNow: () => {
+        fail = true;
+      },
+      /** 저절로 받기(돌아오기 · 60초) */
+      auto: () => observer.refetch().catch(() => undefined),
+    };
+  }
+  // 스낵바가 떠 있는 4초 창을 넘긴다
+  const past = () => vi.advanceTimersByTimeAsync(4600);
+
+  it("연달아 실패해도 직접 새로 고칠 때마다 알린다 — 저절로 받기는 첫 실패만", async () => {
+    await act(async () => {
+      const q = await shown("assets-manual");
+      q.breakNow();
+      await refreshByUser(client, [["assets-manual"]]);
+      await past();
+      await refreshByUser(client, [["assets-manual"]]);
+      await past();
+      await refreshByUser(client, [["assets-manual"]]);
+      await past();
+    });
+    expect(show).toHaveBeenCalledTimes(3);
+    // 같은 실패가 이어지는 동안 저절로 받기는 알리지 않는다
+    await act(async () => {
+      const q = await shown("assets-auto");
+      q.breakNow();
+      await q.auto();
+      await past();
+      await q.auto();
+      await past();
+    });
+    expect(show).toHaveBeenCalledTimes(4);
+  });
+
+  it("저절로 받기가 먼저 실패해 있던 조회도 직접 새로 고치다 실패하면 알린다", async () => {
+    await act(async () => {
+      const q = await shown("home-summary-manual");
+      q.breakNow();
+      await q.auto();
+      await past();
+      await refreshByUser(client, [["home-summary-manual"]]);
+      await past();
+    });
+    expect(show).toHaveBeenCalledTimes(2);
+  });
+
+  it("직접 새로 고친 실패는 저절로 받기의 첫 실패 셈에 넣지 않는다 — 그 뒤 저절로 받기의 첫 실패는 알린다(groo-design #293)", async () => {
+    await act(async () => {
+      const q = await shown("count-not-added");
+      q.breakNow();
+      await refreshByUser(client, [["count-not-added"]]);
+      await past();
+      // 저절로 받기의 첫 실패 — 알린다
+      await q.auto();
+      await past();
+      // 저절로 받기의 둘째 실패 — 알리지 않는다
+      await q.auto();
+      await past();
+    });
+    expect(show).toHaveBeenCalledTimes(2);
+  });
+
+  it("직접 새로 고친 실패는 저절로 받기의 셈을 빼지도 않는다 — 저절로 받기가 이어 실패하면 여전히 조용", async () => {
+    await act(async () => {
+      const q = await shown("count-not-removed");
+      q.breakNow();
+      await q.auto();
+      await past();
+      await refreshByUser(client, [["count-not-removed"]]);
+      await past();
+      await q.auto();
+      await past();
+    });
+    // 저절로 첫 실패 1 + 직접 1, 저절로 둘째는 조용
+    expect(show).toHaveBeenCalledTimes(2);
+  });
+
+  it("직접 새로 고침이 한 번 성공하면 셈을 처음부터 — 그 뒤 저절로 받기 실패는 다시 첫 실패", async () => {
+    let fail = false;
+    const observer = new QueryObserver(client, {
+      queryKey: ["count-reset"],
+      queryFn: () =>
+        fail ? Promise.reject(httpError(500)) : Promise.resolve({ rows: [1] }),
+      retry: false,
+    });
+    unsubs.push(observer.subscribe(() => undefined));
+    await act(async () => {
+      await observer.refetch();
+      fail = true;
+      await observer.refetch().catch(() => undefined);
+      await past();
+      fail = false;
+      await refreshByUser(client, [["count-reset"]]);
+      fail = true;
+      await observer.refetch().catch(() => undefined);
+      await past();
+    });
+    expect(show).toHaveBeenCalledTimes(2);
+  });
+
+  it("스낵바가 떠 있는 동안 또 새로 고쳐 실패하면 새로 띄우지 않는다", async () => {
+    await act(async () => {
+      const q = await shown("assets-burst");
+      q.breakNow();
+      await refreshByUser(client, [["assets-burst"]]);
+      await vi.advanceTimersByTimeAsync(400);
+      await vi.advanceTimersByTimeAsync(1000);
+      await refreshByUser(client, [["assets-burst"]]);
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    expect(show).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -25,6 +25,7 @@ export {
   isPollQuery,
   notifyRefreshFailure,
   onRefreshFailure,
+  refreshByUser,
   shouldNotifyRefreshFailure,
 } from "./refresh-failure";
 

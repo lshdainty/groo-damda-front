@@ -46,6 +46,7 @@ const st = vi.hoisted(() => ({
   list: [] as unknown[],
   failed: false,
   stale: false,
+  summaryLoading: false,
   incomeSum: 450_000,
   expenseSum: 12_000,
   setSearch: [] as string[],
@@ -122,12 +123,20 @@ const query = (data: unknown) => ({
 });
 vi.mock("@/features/expense", () => ({
   useExpenses: () => query(st.list),
+  // st.summaryLoading — 달을 옮겨 그 달 요약을 받는 중(목록은 먼저 왔다)
   useRangeSummary: () =>
-    query({
-      totalIncome: st.incomeSum,
-      totalExpense: st.expenseSum,
-      categoryBreakdown: [],
-    }),
+    st.summaryLoading
+      ? {
+          data: undefined,
+          isLoading: true,
+          isError: false,
+          refetch: async () => {},
+        }
+      : query({
+          totalIncome: st.incomeSum,
+          totalExpense: st.expenseSum,
+          categoryBreakdown: [],
+        }),
   useExpenseCategories: () => ({
     data: [
       {
@@ -251,6 +260,7 @@ beforeEach(async () => {
   st.wide = true;
   st.failed = false;
   st.stale = false;
+  st.summaryLoading = false;
   st.setSearch = [];
   st.fixedCalls = [];
   st.deleteCalls = [];
@@ -519,6 +529,51 @@ describe("목록 카드 (I-07 31)", () => {
 
     expect(head.textContent).toContain("−12,000");
     expect(head.textContent).toContain("+450,000");
+  });
+
+  it("달을 옮겨 목록이 요약보다 먼저 오면 요약 금액 자리는 0 ~ 1초 빈 자리, 1초부터 스켈레톤 — 0원을 쓰지 않는다", () => {
+    vi.useFakeTimers({
+      toFake: ["Date", "setTimeout", "clearTimeout"],
+      now: new Date("2026-10-15T12:00:00"),
+    });
+    render();
+    // 달을 옮겼다 — 목록은 왔고 그 달 요약은 받는 중
+    st.summaryLoading = true;
+    render();
+    const head = () =>
+      container.querySelector<HTMLElement>(
+        "[data-slot=expense-list-card] [data-slot=card-header]",
+      )!;
+    const marks = () =>
+      Array.from(
+        head().querySelectorAll<HTMLElement>(
+          "[data-slot=list-summary-skeleton]",
+        ),
+      );
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(head().textContent).toContain("거래 4건");
+    expect(head().textContent).not.toMatch(/\d원|0원|[+−]\d/);
+    expect(marks()).toHaveLength(2);
+    // 0.5초 — 빈 자리(자리 크기는 지킨다)
+    for (const m of marks()) expect(m.getAttribute("data-wait")).toBe("quiet");
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    // 1.5초 — 스켈레톤
+    expect(head().textContent).not.toMatch(/\d원|0원|[+−]\d/);
+    for (const m of marks())
+      expect(m.getAttribute("data-wait")).toBe("waiting");
+
+    // 요약이 오면 금액
+    st.summaryLoading = false;
+    render();
+    expect(marks()).toHaveLength(0);
+    expect(head().textContent).toContain("−12,000");
+    expect(head().textContent).toContain("+450,000");
   });
 
   it("줄을 누르면 상세가 열린다", () => {

@@ -1,4 +1,4 @@
-import { loadFailed } from "@/shared/api";
+import { loadFailed, refreshByUser } from "@/shared/api";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -121,10 +121,15 @@ export function useAssetGroups() {
     //
     // 여기 없는 둘 — 라이브 시세(useLivePrices)는 10초마다 스스로 폴링하고,
     // 종목명(stockKeys.symbolName)은 변하지 않는 마스터 데이터다. 다시 부를 이유가 없다.
+    //
+    // 사용자가 직접 누른 새로 고침이다 — 실패하면 연달은 실패여도 그때마다 "새로 고치지 못했어요." 를 알린다(refreshByUser,
+    // 판정 2026-12-07). 저절로 받는 조회(돌아오기 · 60초)만 첫 실패에 한 번이다
     refetch: () => {
-      queryClient.invalidateQueries({ queryKey: assetKeys.all });
-      queryClient.invalidateQueries({ queryKey: savingGoalKeys.all });
-      queryClient.invalidateQueries({ queryKey: recurringTransactionKeys.all });
+      void refreshByUser(queryClient, [
+        assetKeys.all,
+        savingGoalKeys.all,
+        recurringTransactionKeys.all,
+      ]);
     },
   };
 }

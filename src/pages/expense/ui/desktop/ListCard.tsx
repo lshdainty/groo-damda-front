@@ -37,6 +37,17 @@ function DayHeader({ day, rel }: { day: string; rel: string | null }) {
   );
 }
 
+/** 요약 금액 하나의 자리 — 글 줄(t3) 안에 놓이는 값 조각 Skeleton(skeleton.md "값 조각") */
+function SummaryValueSkeleton() {
+  return (
+    <Skeleton
+      data-slot="list-summary-skeleton"
+      text="t3"
+      className="inline-block w-x16 align-middle"
+    />
+  );
+}
+
 /** 불러오는 동안 — 카드 틀 · 머리 제목은 그리고 줄 자리만 Skeleton */
 function RowsSkeleton({ rows }: { rows: number }) {
   return (
@@ -64,6 +75,9 @@ function RowsSkeleton({ rows }: { rows: number }) {
  * 목록 카드 (짝 2 — I-07 31) — 머리 한 줄: 제목 "거래 {n}건" + 요약 "지출 −…원 · 수입 +…원" + 오른쪽 글 버튼 [고르기]/[완료].
  * 날짜 묶음 머리는 List Header(합계 없음), 줄은 공용 거래 줄 · 이체 줄. 밀기 · ⋮ 는 두지 않는다 — 수정 · 삭제는 상세에서.
  * 불러오는 중 · 비어 있음 · 실패는 카드 안 Result Section medium. 고르기 모드에서는 줄 앞에 체크 24, 줄을 눌러도 상세가 열리지 않는다.
+ * 요약의 두 금액은 그 달 요약(`summaryLoading`)을 기다리는 동안 금액 자리만 Skeleton 이다 — 달을 옮길 때 목록이 요약보다 먼저 오면
+ * "지출 0원 · 수입 0원" 이 잠깐 보였다(디자인시스템 판정 2026-12-07 "받는 동안에도 0원을 쓰지 않음"). Skeleton 이 시간표를 따른다 —
+ * 0 ~ 1초는 빈 자리(자리 크기 유지), 1초부터 스켈레톤
  */
 export function ListCard({
   groups,
@@ -71,6 +85,7 @@ export function ListCard({
   out,
   inn,
   loading,
+  summaryLoading = false,
   failed,
   onRetry,
   filtered,
@@ -95,6 +110,8 @@ export function ListCard({
   out: number;
   inn: number;
   loading: boolean;
+  /** 요약 금액(`out` · `inn`)이 아직 없다 — 서버 월 요약을 받는 중(필터가 걸리면 거른 목록으로 세므로 기다리지 않는다) */
+  summaryLoading?: boolean;
   failed: boolean;
   onRetry: () => void;
   filtered: boolean;
@@ -219,28 +236,36 @@ export function ListCard({
           {!loading && !failed && (
             <span className="text-t3 text-fg-neutral-subtle">
               {t("expense")}{" "}
-              <b className="num whitespace-nowrap font-bold text-fg-neutral">
-                <MaskAmount card="ledger.txList" kind="expense">
-                  {minusOf(out)}
-                  {wonPre()}
-                  {KRW(Math.abs(out))}
-                </MaskAmount>
-                <WonUnit card="ledger.txList" kind="expense" />
-              </b>{" "}
+              {summaryLoading ? (
+                <SummaryValueSkeleton />
+              ) : (
+                <b className="num whitespace-nowrap font-bold text-fg-neutral">
+                  <MaskAmount card="ledger.txList" kind="expense">
+                    {minusOf(out)}
+                    {wonPre()}
+                    {KRW(Math.abs(out))}
+                  </MaskAmount>
+                  <WonUnit card="ledger.txList" kind="expense" />
+                </b>
+              )}{" "}
               · {t("income")}{" "}
-              <b
-                className={cn(
-                  "num whitespace-nowrap font-bold",
-                  amountToneClass("income", inn),
-                )}
-              >
-                <MaskAmount card="ledger.txList" kind="income">
-                  {plusOf(inn)}
-                  {wonPre()}
-                  {KRW(inn)}
-                </MaskAmount>
-                <WonUnit card="ledger.txList" kind="income" />
-              </b>
+              {summaryLoading ? (
+                <SummaryValueSkeleton />
+              ) : (
+                <b
+                  className={cn(
+                    "num whitespace-nowrap font-bold",
+                    amountToneClass("income", inn),
+                  )}
+                >
+                  <MaskAmount card="ledger.txList" kind="income">
+                    {plusOf(inn)}
+                    {wonPre()}
+                    {KRW(inn)}
+                  </MaskAmount>
+                  <WonUnit card="ledger.txList" kind="income" />
+                </b>
+              )}
             </span>
           )}
         </div>
