@@ -15,6 +15,7 @@ import {
 import { LoadingAnnouncer, LoadingRegion, Skeleton } from "./skeleton";
 import { LOADING_TIMING } from "./skeleton-variants";
 import { useWaitPhase } from "./use-wait-phase";
+import spec from "@/shared/ds/spec/skeleton.json";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -322,6 +323,87 @@ describe("useWaitPhase — restart", () => {
     expect(el.textContent).toBe("quiet");
     advance(1);
     expect(el.textContent).toBe("waiting");
+  });
+});
+
+describe("LOADING_TIMING — 스펙 값(skeleton.yaml region)", () => {
+  it("offlineTimeout 은 스펙 3000ms 이고, 다시 시도 간격(1초 · 2초)의 합이다", () => {
+    const region = (
+      spec as unknown as {
+        rules: { enabled: { region: Record<string, string> } }[];
+      }
+    ).rules[0]!.enabled.region;
+    expect(`${LOADING_TIMING.offlineTimeout}ms`).toBe(region.offlineTimeout);
+    expect(`${LOADING_TIMING.timeout}ms`).toBe(region.timeout);
+    expect(
+      LOADING_TIMING.retryDelays.reduce((sum, delay) => sum + delay, 0),
+    ).toBe(LOADING_TIMING.offlineTimeout);
+  });
+});
+
+describe("useWaitPhase — 오프라인(연결이 없다고 확실할 때)은 5초 글을 두지 않는다", () => {
+  const Probe = ({ pending }: { pending: boolean }) => (
+    <span>{useWaitPhase(pending)}</span>
+  );
+  let online = true;
+  const setNetwork = (on: boolean) =>
+    act(() => {
+      online = on;
+      window.dispatchEvent(new Event(on ? "online" : "offline"));
+    });
+  beforeEach(() => {
+    online = true;
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      get: () => online,
+    });
+  });
+  afterEach(() => {
+    delete (navigator as { onLine?: boolean }).onLine;
+  });
+
+  it("오프라인이면 1초 waiting 뒤 5초가 지나도 slow 가 아니다", () => {
+    online = false;
+    const el = render(<Probe pending />);
+    advance(LOADING_TIMING.showAfter);
+    expect(el.textContent).toBe("waiting");
+    advance(LOADING_TIMING.slowAfter);
+    expect(el.textContent).toBe("waiting");
+  });
+
+  it("slow 인 채 오프라인이 되면 걷고, 5초가 지난 뒤 망이 돌아오면 slow", () => {
+    const el = render(<Probe pending />);
+    advance(LOADING_TIMING.slowAfter);
+    expect(el.textContent).toBe("slow");
+    setNetwork(false);
+    expect(el.textContent).toBe("waiting");
+    setNetwork(true);
+    expect(el.textContent).toBe("slow");
+  });
+
+  it("5초 전에 망이 돌아오면 5초에 slow — 시간표 그대로", () => {
+    online = false;
+    const el = render(<Probe pending />);
+    advance(2_000);
+    setNetwork(true);
+    expect(el.textContent).toBe("waiting");
+    advance(LOADING_TIMING.slowAfter - 2_000);
+    expect(el.textContent).toBe("slow");
+  });
+
+  it("영역(LoadingRegion)도 오프라인이면 오래 걸림 글을 그리지 않는다", () => {
+    online = false;
+    render(
+      <LoadingAnnouncer>
+        <LoadingRegion pending fallback={<Skeleton className="w-[128px]" />}>
+          <span>내용</span>
+        </LoadingRegion>
+      </LoadingAnnouncer>,
+    );
+    advance(LOADING_TIMING.slowAfter + 1_000);
+    const region = container.querySelector('[data-slot="loading-region"]');
+    expect(region?.getAttribute("data-state")).toBe("waiting");
+    expect(document.body.textContent).not.toContain(SLOW_TEXT);
   });
 });
 

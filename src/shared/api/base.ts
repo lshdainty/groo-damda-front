@@ -156,12 +156,12 @@ apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const lang = localStorage.getItem("i18nextLng") || "ko";
     config.headers["Accept-Language"] = lang;
-    // 불러오기는 처음 요청부터 다시 시도까지 합쳐 10초 안에 끝낸다(request-budget.ts)
-    beginAttempt(config);
     // 보내는 순간의 망 상태 — 응답 전에 끊겼을 때 "보내지도 못했다"(실패)와 "보냈는데 응답이 없다"(확인 못 함)를 가른다(검수 3차 M1)
     (config as QuietRequestConfig).sentOffline =
       typeof navigator !== "undefined" && navigator.onLine === false;
-    return config;
+    // 불러오기는 처음 요청부터 다시 시도까지 합쳐 10초 안에 끝낸다(request-budget.ts) — 오프라인이면 약 3초까지 망을 기다리고,
+    // 그래도 없으면 망 오류로 거절한다(쓰기는 제한이 없어 기다리지 않는다)
+    return beginAttempt(config).then(() => config);
   },
   (error) => Promise.reject(error),
 );

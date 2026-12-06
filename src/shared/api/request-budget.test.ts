@@ -2,6 +2,7 @@
 import {
   AxiosError,
   AxiosHeaders,
+  isCancel,
   type InternalAxiosRequestConfig,
 } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -260,5 +261,93 @@ describe("이어 세기는 다시 시도하는 시도에만(실제 경로)", () 
     } finally {
       restore();
     }
+  });
+});
+
+describe("오프라인 — 연결이 없다고 확실하면 약 3초 망을 기다리다 실패(react-query paused 대신)", () => {
+  let online = true;
+  beforeEach(() => {
+    online = true;
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      get: () => online,
+    });
+  });
+  afterEach(() => {
+    delete (navigator as { onLine?: boolean }).onLine;
+  });
+
+  it("온라인이면 기다리지 않는다", async () => {
+    const cfg = config();
+    await expect(beginAttempt(cfg)).resolves.toBeUndefined();
+    expect(cfg.timeout).toBe(10_000);
+  });
+
+  it("3초가 지나도 오프라인이면 망 오류(ERR_NETWORK)로 끊는다 — 다시 하지 않는다", async () => {
+    online = false;
+    const cfg = config();
+    let settled = false;
+    const attempt = beginAttempt(cfg)
+      .catch((e: unknown) => e)
+      .finally(() => (settled = true));
+    await vi.advanceTimersByTimeAsync(2_999);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    const error = await attempt;
+    expect(error).toBeInstanceOf(AxiosError);
+    expect((error as AxiosError).code).toBe(AxiosError.ERR_NETWORK);
+    expect(retryOnlyServerErrors(0, error)).toBe(false);
+  });
+
+  it("3초 안에 망이 돌아오면 그때 남은 시간(10초 한도)으로 보낸다", async () => {
+    online = false;
+    const cfg = config();
+    const attempt = beginAttempt(cfg);
+    await vi.advanceTimersByTimeAsync(2_000);
+    online = true;
+    window.dispatchEvent(new Event("online"));
+    await expect(attempt).resolves.toBeUndefined();
+    expect(cfg.timeout).toBe(8_000);
+  });
+
+  it("오프라인이면 다시 시도도 처음 요청부터 3초 안에서만", async () => {
+    const first = config();
+    await beginAttempt(first);
+    vi.advanceTimersByTime(1_500);
+    online = false;
+    // 1.5초에 망이 끊겨 떨어짐 + 1초 = 2.5초 < 3초 → 한 번 더
+    expect(retryOnlyServerErrors(0, failure(first))).toBe(true);
+    vi.advanceTimersByTime(1_000);
+    const second = config();
+    const attempt = beginAttempt(second).catch((e: unknown) => e);
+    await vi.advanceTimersByTimeAsync(500); // 처음부터 3초
+    expect(((await attempt) as AxiosError).code).toBe(AxiosError.ERR_NETWORK);
+    // 3초 + 2초 간격 — 오프라인 한도를 넘긴다
+    expect(retryOnlyServerErrors(1, failure(second))).toBe(false);
+  });
+
+  it("온라인이면 다시 시도 한도는 그대로 10초", () => {
+    const cfg = config();
+    void beginAttempt(cfg);
+    vi.advanceTimersByTime(5_000);
+    expect(retryOnlyServerErrors(0, failure(cfg))).toBe(true);
+  });
+
+  it("요청이 취소되면 기다림도 그친다", async () => {
+    online = false;
+    const controller = new AbortController();
+    const attempt = beginAttempt(config({ signal: controller.signal })).catch(
+      (e: unknown) => e,
+    );
+    controller.abort();
+    const error = await attempt;
+    expect(isCancel(error)).toBe(true);
+    expect((error as AxiosError).code).toBe(AxiosError.ERR_CANCELED);
+  });
+
+  it("쓰기 · 파일 받기는 기다리지 않는다(제한 밖)", async () => {
+    online = false;
+    for (const extra of [{ method: "post" }, { responseType: "blob" as const }])
+      await expect(beginAttempt(config(extra))).resolves.toBeUndefined();
   });
 });
