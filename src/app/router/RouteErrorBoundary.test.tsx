@@ -53,6 +53,7 @@ async function mount(asset: React.ReactNode, reload?: () => void) {
       return {
         ...m,
         reloadOnceForStaleChunk: () => m.reloadOnceForStaleChunk(reload),
+        reloadDocument: reload,
       };
     });
     const chunk = await import("../chunk-reload");
@@ -267,6 +268,100 @@ describe("앱 경계 — 라우터 밖에서 멈춰도 #root 가 비지 않는�
         <Stale />
       </Suspense>,
     );
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(failure()).toBeNull();
+  });
+});
+
+/*
+ * QA 2026-12-06(웹 · 비행기 모드) — 받아 둔 적 없는 화면(통계)으로 오프라인에서 옮기자 조각을 못 받아 앱이 스스로 새로 고쳤고, 문서도
+ * 못 받아 크롬 공룡 화면이 떠 앱을 잃었다. 오프라인이면 새로 고치지 않고 그 자리에 실패 + [다시 시도] 를 보인다. [다시 시도] 도
+ * 오프라인이면 새로 고치지 않고 약 3초 망을 기다리다(단추 진행 원), 돌아오면 새로 고쳐 그 화면을 연다.
+ */
+describe("오프라인에서 받아 둔 적 없는 화면 조각 — 새로 고치지 않는다", () => {
+  let online = true;
+  beforeEach(() => {
+    online = true;
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      get: () => online,
+    });
+  });
+  afterEach(() => {
+    delete (navigator as { onLine?: boolean }).onLine;
+    vi.useRealTimers();
+  });
+
+  const offlineChunk = new TypeError(
+    "Failed to fetch dynamically imported module: https://x/assets/StatsPage-abc.js",
+  );
+  const retryButton = () =>
+    Array.from(host?.querySelectorAll("button") ?? []).find((b) =>
+      b.textContent?.includes("다시 시도"),
+    );
+
+  it.each([
+    [
+      "Vite 가 감싼 import()",
+      () => vitePreload(() => Promise.reject(offlineChunk)),
+    ],
+    ["감싸지 않은 import()", () => Promise.reject(offlineChunk)],
+  ])("%s — 새로 고치지 않고 곧장 실패 + 다시 시도", async (_, load) => {
+    online = false;
+    const reload = vi.fn();
+    const Stale = lazy(load);
+    await mount(<Stale />, reload);
+    expect(reload).not.toHaveBeenCalled();
+    // 고친 표식도 남기지 않는다 — 망이 돌아온 뒤 옛 조각(새 배포)이면 그때 한 번 고친다
+    expect(window.sessionStorage.getItem("groo:chunk-reload-at")).toBeNull();
+    expect(failure()).toBeTruthy();
+    expect(host?.querySelector("h1")?.textContent).toBe("문제가 생겼어요");
+    expect(retryButton()).toBeTruthy();
+  });
+
+  it("[다시 시도] 를 오프라인에서 누르면 새로 고치지 않고 망을 기다린다 — 약 3초 안에 돌아오면 새로 고친다", async () => {
+    online = false;
+    const reload = vi.fn();
+    const Stale = lazy(() => Promise.reject(offlineChunk));
+    await mount(<Stale />, reload);
+    vi.useFakeTimers();
+    act(() => retryButton()!.click());
+    expect(reload).not.toHaveBeenCalled();
+    expect(retryButton()?.getAttribute("aria-busy")).toBe("true");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+    expect(reload).not.toHaveBeenCalled();
+    online = true;
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("[다시 시도] 뒤 약 3초까지 오프라인이면 새로 고치지 않고 실패 그대로 — 다시 누를 수 있다", async () => {
+    online = false;
+    const reload = vi.fn();
+    const Stale = lazy(() => Promise.reject(offlineChunk));
+    await mount(<Stale />, reload);
+    vi.useFakeTimers();
+    act(() => retryButton()!.click());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    expect(reload).not.toHaveBeenCalled();
+    expect(failure()).toBeTruthy();
+    expect(retryButton()?.getAttribute("aria-busy")).not.toBe("true");
+    // 망이 돌아온 뒤 누르면 새로 고친다
+    online = true;
+    act(() => retryButton()!.click());
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("온라인의 옛 조각(새 배포 404)은 그대로 한 번 새로 고친다", async () => {
+    const reload = vi.fn();
+    const Stale = lazy(() => Promise.reject(offlineChunk));
+    await mount(<Stale />, reload);
     expect(reload).toHaveBeenCalledTimes(1);
     expect(failure()).toBeNull();
   });

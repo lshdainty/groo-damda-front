@@ -87,3 +87,34 @@ describe("chunk-reload — 새 배포 뒤 옛 조각 404", () => {
     spy.mockRestore();
   });
 });
+
+describe("chunk-reload — 오프라인이면 새로 고치지 않는다(QA 2026-12-06 크롬 공룡)", () => {
+  afterEach(() => {
+    delete (navigator as { onLine?: boolean }).onLine;
+  });
+  const offline = () =>
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      get: () => false,
+    });
+
+  it("reloadOnceForStaleChunk — 오프라인이면 걸지 않고 false, 표식도 남기지 않는다", async () => {
+    const { reloadOnceForStaleChunk } = await load();
+    offline();
+    const reload = vi.fn();
+    expect(reloadOnceForStaleChunk(reload)).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+    expect(window.sessionStorage.getItem("groo:chunk-reload-at")).toBeNull();
+  });
+
+  it("vite:preloadError — 오프라인이면 새로 고치지 않는다", async () => {
+    const { installChunkReload, isChunkReloadPending } = await load();
+    offline();
+    const reload = vi.fn();
+    const off = installChunkReload(reload);
+    window.dispatchEvent(new Event("vite:preloadError"));
+    off();
+    expect(reload).not.toHaveBeenCalled();
+    expect(isChunkReloadPending()).toBe(false);
+  });
+});

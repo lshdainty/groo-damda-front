@@ -160,7 +160,7 @@ apiClient.interceptors.request.use(
     (config as QuietRequestConfig).sentOffline =
       typeof navigator !== "undefined" && navigator.onLine === false;
     // 불러오기는 처음 요청부터 다시 시도까지 합쳐 10초 안에 끝낸다(request-budget.ts) — 오프라인이면 약 3초까지 망을 기다리고,
-    // 그래도 없으면 망 오류로 거절한다(쓰기는 제한이 없어 기다리지 않는다)
+    // 그래도 없으면 망 오류로 거절한다. 쓰기(· 파일 올리기 · 내보내기)는 기다리지 않고, 오프라인이면 보내지 않은 채 바로 망 오류다
     return beginAttempt(config).then(() => config);
   },
   (error) => Promise.reject(error),

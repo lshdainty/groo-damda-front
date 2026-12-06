@@ -3,8 +3,13 @@
 //
 // 예전: react-query 쓰기 기본 networkMode "online" 이 오프라인 동안 저장을 멈춰(paused) 두었다 — 폼은 저장 중인 채 아무 말이
 // 없다가, 망이 돌아오면 사용자 모르게 저장이 나갔다.
-// 지금: mutations 도 networkMode "always" — 보낼 때 이미 오프라인이면 브라우저가 바로 끊고, shared/api/base.ts 가 확인 못 함이
-// 아니라 실패로 넘긴다. 폼은 맨 위 Callout, 삭제는 스낵바 + [다시 시도]. 쓰기는 저절로 다시 보내지 않는다.
+// 지금: mutations 도 networkMode "always" — 보낼 때 이미 오프라인이면 확인 못 함이 아니라 실패다. 폼은 맨 위 Callout, 삭제는
+// 스낵바 + [다시 시도]. 쓰기는 저절로 다시 보내지 않는다.
+//
+// 그다음(QA 2026-12-06, 6번 중 2번): 오프라인 거래 추가가 보내진 채 8.8초 매달렸다가 +8.9초에야 Callout 이 떴다 — 그동안 [추가]
+// 단추는 진행 원. 쓰기는 오프라인 기다림 밖이라 navigator.onLine === false 여도 그대로 보냈고, 크롬이 살아 있던 연결을 붙잡으면 늦게
+// 떨어졌다. 지금은 오프라인이면 쓰기(· 파일 올리기 · 내보내기)를 보내지 않고 바로 실패다(shared/api/request-budget.ts beginAttempt) —
+// 아래 브라우저 흉내는 보내면 매달리게 둬서, 보냈다면 실패가 오지 않는다.
 import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -37,6 +42,9 @@ const { useCreateExpense } =
 const { useMemoScreen } = await import("@/pages/memo/model/use-memo-screen");
 const { MemoFormDialog } = await import("@/pages/memo/ui/MemoFormDialog");
 const { SnackbarProvider } = await import("@/shared/ds/snackbar");
+const { analyzeImport } = await import("@/features/import/api/importApi");
+const { downloadExport, ExportStalledError } =
+  await import("@/features/export/api/exportApi");
 
 let online = true;
 const sent: string[] = [];
@@ -91,15 +99,12 @@ beforeEach(() => {
     addEventListener() {},
     removeEventListener() {},
   })) as unknown as typeof window.matchMedia;
-  // 브라우저 흉내 — 오프라인이면 보내는 즉시 망 오류(요청 객체는 있고 응답이 없다)
+  // 브라우저 흉내 — 오프라인에서 보내면 크롬이 살아 있던 연결을 붙잡아 매달린다(QA 8.8초). 오프라인 쓰기는 여기까지 오지 않아야 한다
   apiClient.defaults.adapter = (config) => {
     const cfg = config as InternalAxiosRequestConfig;
     const method = (cfg.method ?? "get").toUpperCase();
     if (method !== "GET") sent.push(`${method} ${cfg.url}`);
-    if (!online)
-      return Promise.reject(
-        new AxiosError("Network Error", AxiosError.ERR_NETWORK, cfg, {}),
-      );
+    if (!online) return new Promise<AxiosResponse>(() => {});
     const data = cfg.url?.startsWith("/v1/memos")
       ? { memos: [MEMO] }
       : cfg.url?.includes("tag")
@@ -170,13 +175,14 @@ describe("오프라인에서 저장 — 멈춰 두지 않고 바로 실패", () 
     expect(result!.error).toBeInstanceOf(AxiosError);
     expect(isWriteUnconfirmed(result!.error)).toBe(false);
     expect(box.mut!.isError).toBe(true);
-    expect(sent).toHaveLength(1);
+    // 보내지 않았다 — 요청 0건
+    expect(sent).toHaveLength(0);
 
     await at(10_000);
     goOnline();
     await at(10_000);
     // 다시 보내지 않는다 — 망이 돌아와도
-    expect(sent).toHaveLength(1);
+    expect(sent).toHaveLength(0);
   });
 });
 
@@ -242,7 +248,7 @@ describe("메모 화면 — 오프라인에서 쓰기 실패를 보이는 자리
     expect(box.screen!.editing).not.toBeNull();
     expect(alertText()).toContain("memo:saveFailed");
     expect(alertText()).not.toContain("common:query.saveUnconfirmed");
-    expect(sent).toEqual(["POST /v1/memo"]);
+    expect(sent, "보내지 않았다").toEqual([]);
   });
 
   it("메모 삭제: 바로 스낵바 '지우지 못했어요' + [다시 시도]", async () => {
@@ -257,6 +263,52 @@ describe("메모 화면 — 오프라인에서 쓰기 실패를 보이는 자리
     expect(removed).toBe(false);
     expect(document.body.textContent).toContain("memo:deleteFailed");
     expect(document.body.textContent).toContain("common:retry");
-    expect(sent).toEqual(["DELETE /v1/memo/7"]);
+    expect(sent, "보내지 않았다").toEqual([]);
+  });
+});
+
+// ── 예외 경로 — 파일 올리기 · 내보내기(받기) · 읽기 ──
+
+/** 약속이 시계를 돌리지 않고 이미 끝났나 — 끝났으면 그 결과 */
+async function settledNow<T>(p: Promise<T>) {
+  let out: { ok: boolean; value: unknown } | undefined;
+  await act(async () => {
+    p.then(
+      (value) => (out = { ok: true, value }),
+      (value: unknown) => (out = { ok: false, value }),
+    );
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  return out;
+}
+
+describe("오프라인 — 기다리지 않는 요청은 보내지 않고 바로 실패", () => {
+  it("파일 올리기(가져오기 분석 POST · FormData): 요청 0건 · 바로 망 오류", async () => {
+    goOffline();
+    const out = await settledNow(
+      analyzeImport(new File(["a,b"], "a.csv"), "BANKSALAD" as never),
+    );
+    expect(out, "매달려 있다").toBeDefined();
+    expect(out!.ok).toBe(false);
+    expect((out!.value as AxiosError).code).toBe(AxiosError.ERR_NETWORK);
+    expect(sent).toEqual([]);
+  });
+
+  it("내보내기(파일 받기 POST · blob): 10초 멈춤을 기다리지 않고 바로 실패 — 멈춤 오류가 아니다", async () => {
+    goOffline();
+    const out = await settledNow(
+      downloadExport({ dataTypes: [], format: "CSV" } as never),
+    );
+    expect(out, "매달려 있다").toBeDefined();
+    expect(out!.ok).toBe(false);
+    expect(out!.value).not.toBeInstanceOf(ExportStalledError);
+    expect((out!.value as AxiosError).code).toBe(AxiosError.ERR_NETWORK);
+    expect(sent).toEqual([]);
+  });
+
+  it("읽기(GET)는 그대로 — 바로 실패하지 않고 약 3초 망을 기다린다(skeleton.md 시간표)", async () => {
+    goOffline();
+    const out = await settledNow(apiClient.get("/v1/memos"));
+    expect(out, "읽기는 기다린다").toBeUndefined();
   });
 });

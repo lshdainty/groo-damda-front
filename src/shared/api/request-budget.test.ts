@@ -345,8 +345,28 @@ describe("오프라인 — 연결이 없다고 확실하면 약 3초 망을 기�
     expect((error as AxiosError).code).toBe(AxiosError.ERR_CANCELED);
   });
 
-  it("쓰기 · 파일 받기는 기다리지 않는다(제한 밖)", async () => {
+  it("쓰기 · 파일 받기는 기다리지 않는다(제한 밖) — 오프라인이면 보내지 않고 바로 망 오류(QA 2026-12-06 8.9초 매달림)", async () => {
     online = false;
+    for (const extra of [
+      { method: "post" },
+      { method: "put" },
+      { method: "patch" },
+      { method: "delete" },
+      { responseType: "blob" as const },
+    ]) {
+      // 시계를 돌리지 않아도 이미 거절 — 3초를 기다리지 않는다
+      const error = await beginAttempt(config(extra)).catch((e: unknown) => e);
+      expect((error as AxiosError).code, JSON.stringify(extra)).toBe(
+        AxiosError.ERR_NETWORK,
+      );
+      // 브라우저가 보내지 못했을 때와 같은 꼴 — 요청 객체는 있고 응답이 없다
+      expect((error as AxiosError).request).toBeDefined();
+      expect((error as AxiosError).response).toBeUndefined();
+    }
+  });
+
+  it("온라인이면 쓰기 · 파일 받기는 그대로 바로 보낸다", async () => {
+    online = true;
     for (const extra of [{ method: "post" }, { responseType: "blob" as const }])
       await expect(beginAttempt(config(extra))).resolves.toBeUndefined();
   });
