@@ -114,6 +114,24 @@ describe("망 오류 글 — 오프라인 · 연결 실패 두 갈래(사용자 
   });
 });
 
+describe("불러오기 실패 글 — 'Couldn't load …' 꼴(QA 2026-12-07 — 더치페이 'Could not load Dutch Pay')", () => {
+  it("불러오기 실패 en 에 'Could not' 이 없다", () => {
+    const loads = plainRows.filter(([, r]) =>
+      r.ko.includes("불러오지 못했어요"),
+    );
+    expect(loads.length).toBeGreaterThan(50);
+    const bad = loads
+      .filter(([, r]) => /Could not/.test(r.en))
+      .map(([id]) => id);
+    expect(bad).toEqual([]);
+  });
+
+  it("더치페이 불러오기 실패 제목은 가계부와 같은 꼴", () => {
+    expect(row("dutchPay:loadFailed").en).toBe("Couldn't load Dutch Pay");
+    expect(row("expense:txm.loadFailed").en).toMatch(/^Couldn't load /);
+  });
+});
+
 describe("가져오기 분석 실패 글", () => {
   it("파일 형식 오류는 지금 글 그대로", () => {
     expect(row("export:import.analyzeFailed")).toEqual({
