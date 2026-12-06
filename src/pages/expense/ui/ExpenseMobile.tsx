@@ -23,6 +23,7 @@ import {
 } from "@/pages/expense/lib/insight";
 import { monthFromQuery } from "@/pages/expense/lib/month-query";
 import { useExpenseSwipeActions } from "@/pages/expense/lib/use-expense-swipe-actions";
+import { useFirstLoad } from "@/pages/expense/lib/use-first-load";
 import {
   dayKeyOf,
   monthWeeks,
@@ -126,8 +127,17 @@ function txmMonthLabel(monthKey: string): string {
     : `${m}월`;
 }
 
-/** 폰 첫 진입 스켈레톤 — 틀(월 이동 · 요일 · 단추)은 그리고 서버 데이터 자리만 스켈레톤이다. */
-export function ExpenseMobileSkeleton({ month }: { month?: string }) {
+/**
+ * 폰 첫 진입 스켈레톤 — 틀(월 이동 · 요일 · 단추)은 그리고 서버 데이터 자리만 스켈레톤이다.
+ * 몸통(ExpenseMobile)이 첫 답 전까지 그린다 — `rootRef` 는 몸통의 원장 스크롤 훅이 붙는 자리(스크롤 상자를 처음 그릴 때 찾는다).
+ */
+export function ExpenseMobileSkeleton({
+  month,
+  rootRef,
+}: {
+  month?: string;
+  rootRef?: React.Ref<HTMLDivElement>;
+}) {
   const { t } = useTranslation("expense");
   const mk = month ?? currentMonthKey();
   const todayStr = dayKeyOf(new Date());
@@ -138,7 +148,7 @@ export function ExpenseMobileSkeleton({ month }: { month?: string }) {
       pickWeek(weeks, todayStr.startsWith(mk) ? todayStr : null, todayStr)
     ] ?? [];
   return (
-    <LedgerShell aria-busy="true">
+    <LedgerShell ref={rootRef} aria-busy="true">
       <div className="pt-x2">
         <LedgerMonthNav>
           <MonthTitleStatic month={mk} className="text-t6" />
@@ -454,13 +464,25 @@ export function ExpenseMobile({
         ? t("txm.yesterday")
         : null;
 
+  // 첫 진입 — 첫 답(받음 · 실패)이 오기 전까지는 스켈레톤을 그린다. 질의는 이 몸통이 처음부터 받고 있다(lib/use-first-load.ts)
+  const firstLoad = useFirstLoad(
+    isLoadingList ||
+      isLoadingSummary ||
+      categoriesQ.isLoading ||
+      assetsQ.isLoading,
+  );
+
   const focusRef = useRef<HTMLDivElement | null>(null);
-  // 줄이 그려진 뒤에 옮긴다 — 이체 목록이 늦게 와서 줄이 나중에 그려지면 거래 수는 그대로라 예전엔 한 번도 옮기지 못했다
+  // 줄이 그려진 뒤에 옮긴다 — 이체 목록이 늦게 와서 줄이 나중에 그려지면 거래 수는 그대로라 예전엔 한 번도 옮기지 못했다.
+  // 첫 진입 스켈레톤이 걷힌 때(firstLoad)도 — 그 전에는 줄이 없다
   useEffect(() => {
     if (focusTxId && !isLoadingList && focusRef.current) {
       focusRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
     }
-  }, [focusTxId, isLoadingList, expenses.length]);
+  }, [focusTxId, isLoadingList, expenses.length, firstLoad]);
+
+  if (firstLoad)
+    return <ExpenseMobileSkeleton month={month} rootRef={rootRef} />;
 
   // 필터 활성 시 — 월선택/총액/캘린더 숨기고 온전히 리스트만(사용자 결정). 칩 줄 + 아래 선이 주 달력 자리에 고정된다.
   const filterActive = activeCount > 0 || !!asset;

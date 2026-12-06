@@ -11,7 +11,8 @@ import { LOADING_TIMING } from "@/shared/ds/skeleton";
  * 불러오기 요청 제한 10초 — skeleton.yaml region · skeleton.md "요청 제한 10초 · 다시 시도는 그 안에서"(2026-10-03 사용자 결정).
  * 처음 요청부터 다시 시도까지 합쳐 10초가 지나면 끊고 실패로 그린다(LoadingRegion 은 실패를 받아 그리기만 한다 —
  * 요청을 끊는 것은 제품의 요청 설정이다). 다시 시도는 읽기(GET)만 2번까지, 1초 · 2초 뒤. 10초를 넘기게 되면 하지 않는다.
- * 4xx 는 다시 하지 않고, 쓰기(POST · PUT · PATCH · DELETE)는 저절로 다시 보내지 않으며 제한도 걸지 않는다.
+ * 4xx 는 다시 하지 않고, 쓰기(POST · PUT · PATCH · DELETE)는 저절로 다시 보내지 않으며 제한도 걸지 않는다 — 오프라인이면
+ * 보내지 않고 바로 실패다(아래 beginAttempt).
  *
  * 한 번의 불러오기(첫 시도 + 다시 시도)를 같은 요청 주소(getUri)로 묶어 처음 시간을 기억한다. 시도마다 axios timeout 을
  * 남은 시간으로 준다. 제한을 걸지 않는 읽기: 파일 받기(responseType blob · arraybuffer · stream), timeout 을 직접 준 요청.
@@ -58,12 +59,18 @@ const keyOf = (config: Config): string =>
  * 시도를 시작한다 — 처음이면 시간을 기억하고, 다시 시도면 이어 센다. axios timeout 을 남은 시간으로 준다.
  * 오프라인이면 처음 요청부터 약 3초(OFFLINE_LIMIT)까지 망이 돌아오기를 기다린다(돌아오면 그때 남은 시간으로 보낸다).
  * 그때까지 오프라인이면 망 오류(ERR_NETWORK — 브라우저가 보내지 못했을 때와 같은 오류)로 거절한다. 제한이 걸리지 않는 요청은
- * 기다리지 않는다.
+ * 기다리지 않는다 — 오프라인이면 보내지 않고 바로 같은 망 오류로 거절한다.
  */
 export function beginAttempt(
   config: InternalAxiosRequestConfig,
 ): Promise<void> {
-  if (!isBounded(config)) return Promise.resolve();
+  // 기다리지 않는 요청(쓰기 · 파일 올리기 · 내보내기 · 받기)은 연결이 없으면 보내지 않고 바로 실패다(callout.md "연결 자체가 안 됨" ·
+  // skeleton.md "쓰기도 연결 자체가 안 되면 기다리지 않고 그냥 실패"). 보내면 브라우저가 살아 있던 연결을 붙잡아 9초 가까이 매달린 뒤에야
+  // 떨어지는 때가 있었다 — 저장 단추가 그동안 진행 원으로 남았다(QA 2026-12-06, 6번 중 2번 8.9초)
+  if (!isBounded(config))
+    return isOffline()
+      ? Promise.reject(offlineError(config))
+      : Promise.resolve();
   const key = keyOf(config);
   const now = Date.now();
   const chain = chains.get(key);
@@ -78,6 +85,14 @@ export function beginAttempt(
 
 const isOffline = (): boolean =>
   typeof navigator !== "undefined" && navigator.onLine === false;
+
+/**
+ * 연결이 없어 보내지 못했다 — 브라우저가 보내지 못했을 때(xhr onerror)와 같은 꼴의 망 오류: ERR_NETWORK · 요청 객체는 있고 응답이 없다.
+ * 같은 꼴이라 호출처가 가르는 종류도 같다(담다 챗봇 설정의 "network" 등). 쓰기는 보낼 때 오프라인(sentOffline — base.ts 가 이보다 먼저
+ * 적는다)이라 "확인 못 함" 이 아니라 그냥 실패다 — 폼 Callout · 스낵바가 지금까지의 오프라인 쓰기 실패와 같은 글로 말한다
+ */
+const offlineError = (config: InternalAxiosRequestConfig): AxiosError =>
+  new AxiosError("Network Error", AxiosError.ERR_NETWORK, config, {});
 
 /** 망이 돌아오기를 기다린다 — 처음 요청부터 OFFLINE_LIMIT 까지. 요청이 취소되면(signal) 기다림도 그친다 */
 function waitForNetwork(
@@ -104,7 +119,7 @@ function waitForNetwork(
     const timer = setTimeout(
       () => {
         stop();
-        reject(new AxiosError("Network Error", AxiosError.ERR_NETWORK, config));
+        reject(offlineError(config));
       },
       Math.max(0, OFFLINE_LIMIT - (Date.now() - start)),
     );

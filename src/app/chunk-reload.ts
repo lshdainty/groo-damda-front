@@ -13,6 +13,11 @@
  * Vite 밖에서 난 실패는 화면 경계 · 앱 경계가 같은 판정(isChunkLoadError)으로 받아 같은 표식으로 한 번만 고친다. 고친 뒤에도
  * 또 실패하면(서버가 정말 아픈 경우) 다시 고치지 않는다 — 고친 시각을 sessionStorage 에 남겨 RELOAD_WINDOW 안에서는 한 번만.
  * 그때는 오류가 화면 경계(router/RouteErrorBoundary)까지 가서 "문제가 생겼어요" + [다시 시도] 로 보인다.
+ *
+ * 오프라인(navigator.onLine === false)이면 새로 고치지 않는다 — 받아 둔 적 없는 화면으로 오프라인에서 옮기면 조각을 못 받는 게
+ * 당연하고, 새로 고치면 문서도 못 받아 브라우저 오류 화면(크롬 공룡)이 떠 앱을 잃는다(QA 2026-12-06). 그 자리에 화면 경계의 실패 +
+ * [다시 시도] 를 보이고, 다시 시도는 망이 돌아온 뒤에 새로 고친다(RouteErrorBoundary). 새 배포로 조각 이름이 바뀐 것(온라인 404)은
+ * 그대로 한 번 새로 고친다.
  */
 const RELOADED_AT = "groo:chunk-reload-at";
 const RELOAD_WINDOW = 10_000;
@@ -31,13 +36,23 @@ export function isChunkLoadError(error: unknown): boolean {
   return CHUNK_ERROR.test(message);
 }
 
+/** 문서를 새로 받는다 — 화면 경계의 [다시 시도] 가 쓴다(시험이 바꿔 낄 수 있게 한 자리) */
+export function reloadDocument(): void {
+  window.location.reload();
+}
+
+/** 연결이 없다고 확실한가 — 그때 새로 고치면 문서를 못 받아 앱을 잃는다 */
+export const isOffline = (): boolean =>
+  typeof navigator !== "undefined" && navigator.onLine === false;
+
 /**
  * 새로 고침을 한 번 건다 — 최근(RELOAD_WINDOW) 이미 고쳤으면 걸지 않고 false. 저장소를 못 쓰면(사생활 보호 모드 등) 되풀이를
- * 막을 수 없어 고치지 않는다.
+ * 막을 수 없어 고치지 않는다. 오프라인이면 걸지 않고 false(표식도 남기지 않는다 — 망이 돌아온 뒤 옛 조각이면 그때 한 번 고친다).
  */
 export function reloadOnceForStaleChunk(
   reload: () => void = () => window.location.reload(),
 ): boolean {
+  if (isOffline()) return false;
   try {
     const last = Number(window.sessionStorage.getItem(RELOADED_AT) ?? 0);
     if (Date.now() - last < RELOAD_WINDOW) return false;

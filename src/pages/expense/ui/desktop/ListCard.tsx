@@ -19,7 +19,6 @@ import { MaskAmount, WonUnit } from "@/shared/lib/groo/hide-amounts";
 import { wonPre } from "@/shared/lib/groo/hide-amounts-core";
 import { ExpenseRow, isExpenseDeletable } from "@/entities/expense";
 import { TransferRow } from "@/entities/asset";
-import { useAssetCurrencyOf } from "@/features/asset";
 import type { Expense } from "@/entities/expense";
 import type { AssetTransfer } from "@/entities/asset";
 import { ledgerKey, type LedgerItem } from "@/pages/expense/model/ledger-data";
@@ -86,6 +85,7 @@ export function ListCard({
   onSelect,
   onOpenExpense,
   onOpenTransfer,
+  currencyOf,
   bulkBar,
   children,
 }: {
@@ -111,13 +111,16 @@ export function ListCard({
   onSelect?: (rowId: number, on: boolean) => void;
   onOpenExpense: (e: Expense) => void;
   onOpenTransfer: (t: AssetTransfer) => void;
+  /**
+   * 이체 줄은 보내는 · 받는 계좌 통화로 찍는다(I-13) — 몸통(ExpenseDesktop)이 처음부터 읽는 것을 받는다. 이 카드가 따로 읽으면
+   * 첫 진입 스켈레톤이 걷힐 때 새 관찰자가 붙어, 값 없이 실패한 계좌 목록을 다시 받는다(오프라인이면 약 3초 더 — QA 2026-12-06)
+   */
+  currencyOf: (assetRowId: number) => string | null;
   bulkBar?: ReactNode;
   children?: ReactNode;
 }) {
   const { t } = useTranslation("expense");
   const dsT = useDsText();
-  // 이체 줄은 보내는 · 받는 계좌 통화로 찍는다(I-13)
-  const currencyOf = useAssetCurrencyOf();
   const yest = new Date();
   yest.setDate(yest.getDate() - 1);
   const yesterday = `${yest.getFullYear()}-${String(yest.getMonth() + 1).padStart(2, "0")}-${String(yest.getDate()).padStart(2, "0")}`;

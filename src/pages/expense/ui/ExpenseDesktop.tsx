@@ -35,7 +35,7 @@ import {
   useBulkMarkFixed,
   useExpenseCategories,
 } from "@/features/expense";
-import { useAssets } from "@/features/asset";
+import { useAssetCurrencyOf, useAssets } from "@/features/asset";
 import { FilterBar } from "@/features/expense/ui/FilterBar";
 import {
   hasActiveFilter,
@@ -54,6 +54,7 @@ import {
   useAssetFilter,
   useExpenseData,
 } from "@/pages/expense/model/ledger-data";
+import { useFirstLoad } from "@/pages/expense/lib/use-first-load";
 import { BulkBar } from "./desktop/BulkBar";
 import { BulkDeleteDialog } from "./desktop/BulkDeleteDialog";
 import type { ExpenseScreen } from "@/pages/expense/model/expense-screen";
@@ -147,6 +148,8 @@ export function ExpenseDesktop({
   const { assetId, asset, clear: clearAsset } = useAssetFilter();
   const categoriesQ = useExpenseCategories({ reference: true });
   const assetsQ = useAssets({ reference: true });
+  // 이체 줄 통화(I-13) — 목록 카드가 붙을 때 따로 읽지 않게 여기서 읽어 넘긴다(desktop/ListCard currencyOf)
+  const currencyOf = useAssetCurrencyOf();
 
   // 기간이 걸렸으면 달력은 그 기간 안의 달만 본다
   const bounds = periodMonthBounds(filterValue);
@@ -157,6 +160,13 @@ export function ExpenseDesktop({
     filterValue,
     assetId,
     categoriesQ.data ?? null,
+  );
+  // 첫 진입 — 첫 답(받음 · 실패)이 오기 전까지는 스켈레톤을 그린다. 질의는 이 몸통이 처음부터 받고 있다(lib/use-first-load.ts)
+  const firstLoad = useFirstLoad(
+    data.isLoadingList ||
+      data.isLoadingSummary ||
+      categoriesQ.isLoading ||
+      assetsQ.isLoading,
   );
   const grouped = useMemo(
     () => groupLedgerByDay(data.expenses, data.transfers),
@@ -241,7 +251,8 @@ export function ExpenseDesktop({
     if (focusTxId && !data.isLoadingList && focusRef.current) {
       focusRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
     }
-  }, [focusTxId, data.isLoadingList, data.expenses.length]);
+    // 첫 진입 스켈레톤이 걷힌 때(firstLoad)도 — 그 전에는 줄이 없다
+  }, [focusTxId, data.isLoadingList, data.expenses.length, firstLoad]);
 
   // ── 상세 · 수정 · 이체 상세 (여는 자리만 — 시트 안 모양은 거래 시트 몫) ──
   const { setDetail, setTransferDetail } = screen;
@@ -358,6 +369,8 @@ export function ExpenseDesktop({
     after?.();
   };
 
+  if (firstLoad) return <ExpenseDesktopSkeleton />;
+
   const [y = 1970, m = 1] = month.split("-").map(Number);
   const monthLabel = formatMonthShort(new Date(y, m - 1, 1));
   const calendarProps = {
@@ -422,6 +435,7 @@ export function ExpenseDesktop({
         }
         onOpenExpense={setDetail}
         onOpenTransfer={setTransferDetail}
+        currencyOf={currencyOf}
         bulkBar={
           selecting ? (
             <BulkBar
