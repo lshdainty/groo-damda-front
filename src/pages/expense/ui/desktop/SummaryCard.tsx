@@ -31,7 +31,8 @@ function Metric({
   label: string;
   loading: boolean;
   tone: "income" | "neutral";
-  children: React.ReactNode;
+  /** null 이면 값 자리를 비운다 — 처음 받기 실패를 "0원" 으로 보이지 않는다(폰 총액과 같은 모양) */
+  children: React.ReactNode | null;
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-x1">
@@ -40,7 +41,7 @@ function Metric({
       </span>
       {loading ? (
         <Skeleton text="t7" className="w-[96px]" />
-      ) : (
+      ) : children == null ? null : (
         <span
           data-metric=""
           className={cn(
@@ -78,8 +79,9 @@ export function SummaryCard({
   today: string;
   byDay: Record<string, { out: number; inn: number }>;
   loading: boolean;
-  monthIn: number;
-  monthOut: number;
+  /** 그 달 서버 요약 — 못 받았으면 null(값 자리를 비운다 — 실패를 "0원" 으로 보이지 않는다) */
+  monthIn: number | null;
+  monthOut: number | null;
   summaryLoading: boolean;
   onPickDay: (ds: string) => void;
   /** 날마다 막대를 못 받았다 — 주 달력 아래에서 말한다 */
@@ -106,34 +108,46 @@ export function SummaryCard({
         <Metric
           label={t("income")}
           loading={summaryLoading}
-          tone={amountTone("income", monthIn)}
+          tone={monthIn == null ? "neutral" : amountTone("income", monthIn)}
         >
-          <MaskAmount card="ledger.monthSummary" kind="income">
-            {plusOf(monthIn)}
-            {wonPre()}
-            {KRW(monthIn)}
-          </MaskAmount>
-          <WonUnit card="ledger.monthSummary" kind="income" />
+          {monthIn == null ? null : (
+            <>
+              <MaskAmount card="ledger.monthSummary" kind="income">
+                {plusOf(monthIn)}
+                {wonPre()}
+                {KRW(monthIn)}
+              </MaskAmount>
+              <WonUnit card="ledger.monthSummary" kind="income" />
+            </>
+          )}
         </Metric>
         <Metric label={t("expense")} loading={summaryLoading} tone="neutral">
-          <MaskAmount card="ledger.monthSummary" kind="expense">
-            {minusOf(monthOut)}
-            {wonPre()}
-            {KRW(Math.abs(monthOut))}
-          </MaskAmount>
-          <WonUnit card="ledger.monthSummary" kind="expense" />
+          {monthOut == null ? null : (
+            <>
+              <MaskAmount card="ledger.monthSummary" kind="expense">
+                {minusOf(monthOut)}
+                {wonPre()}
+                {KRW(Math.abs(monthOut))}
+              </MaskAmount>
+              <WonUnit card="ledger.monthSummary" kind="expense" />
+            </>
+          )}
         </Metric>
         <Metric
           label={t("txDetail.sumLabel")}
           loading={summaryLoading}
           tone="neutral"
         >
-          <MaskAmount card="ledger.monthSummary" kind="net">
-            {plusOf(monthIn - monthOut)}
-            {wonPre()}
-            {KRW(Math.abs(monthIn - monthOut))}
-          </MaskAmount>
-          <WonUnit card="ledger.monthSummary" kind="net" />
+          {monthIn == null || monthOut == null ? null : (
+            <>
+              <MaskAmount card="ledger.monthSummary" kind="net">
+                {plusOf(monthIn - monthOut)}
+                {wonPre()}
+                {KRW(Math.abs(monthIn - monthOut))}
+              </MaskAmount>
+              <WonUnit card="ledger.monthSummary" kind="net" />
+            </>
+          )}
         </Metric>
       </div>
       <div

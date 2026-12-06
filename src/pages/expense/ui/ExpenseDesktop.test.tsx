@@ -439,6 +439,59 @@ describe("작은 달력 (I-07 26 · 27)", () => {
   });
 });
 
+describe("요약을 받지 못하면 값 자리를 비운다 — 실패를 0원으로 보이지 않는다(content-placeholder.md)", () => {
+  it("1280 이상 작은 달력 — 수입 · 지출 · 합계 라벨은 남고 값 자리는 비어 있다", () => {
+    st.failed = true;
+    render();
+    const cal = container.querySelector<HTMLElement>(
+      "[data-slot=mini-calendar]",
+    )!;
+
+    expect(cal).not.toBeNull();
+    expect(cal.querySelectorAll("[data-kv]")).toHaveLength(0);
+    expect(cal.textContent).toContain("수입");
+    expect(cal.textContent).toContain("지출");
+    expect(cal.textContent).toContain("합계");
+    expect(cal.textContent).not.toMatch(/\d원/);
+    expect(cal.textContent).not.toContain("—");
+  });
+
+  it("768 ~ 1279 요약 카드 — 세 칸 라벨은 남고 값 자리는 비어 있다", () => {
+    st.wide = false;
+    st.failed = true;
+    render();
+    const card = container.querySelector<HTMLElement>(
+      "[data-slot=summary-card]",
+    )!;
+
+    expect(card.querySelectorAll("[data-metric]")).toHaveLength(0);
+    expect(card.textContent).toContain("수입");
+    expect(card.textContent).not.toMatch(/\d원/);
+    expect(card.textContent).not.toContain("—");
+  });
+
+  it("받았으면 값은 그대로다 — 요약 카드 세 칸(부호 U+2212)", () => {
+    st.wide = false;
+    render();
+    const metric = Array.from(
+      container.querySelectorAll("[data-slot=summary-card] [data-metric]"),
+    ).map((e) => e.textContent);
+
+    expect(metric).toEqual(["+450,000원", "−12,000원", "+438,000원"]);
+  });
+
+  it("받아 둔 요약이 있는 채 다시 받다 실패하면 값을 그대로 둔다", () => {
+    st.failed = true;
+    st.stale = true;
+    render();
+    const kv = Array.from(container.querySelectorAll("[data-kv]")).map(
+      (e) => e.textContent,
+    );
+
+    expect(kv).toEqual(["+450,000원", "−12,000원", "+438,000원"]);
+  });
+});
+
 describe("목록 카드 (I-07 31)", () => {
   it("날짜 묶음 머리는 합계 없이 날짜 + 오늘 · 머리 n 은 보이는 줄 수", () => {
     render();

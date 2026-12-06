@@ -16,30 +16,40 @@ import { Won } from "./dutch-parts";
 import { DutchTabContent, type TabKey } from "./DutchLists";
 import type { DutchView } from "./dutch-view";
 
-/** 요약 줄 하나 — 왼쪽 이름 + "{n}명에게서" · 오른쪽 금액(t9 24/32 · 700 · 원까지 · 줄바꿈 없음, 넘치면 이름 아래 줄로) */
+/**
+ * 요약 줄 하나 — 왼쪽 이름 + "{n}명에게서" · 오른쪽 금액(t9 24/32 · 700 · 원까지 · 줄바꿈 없음, 넘치면 이름 아래 줄로).
+ * 목록을 처음 받지 못했으면(`failed`) 이름만 두고 금액 · 아래 글 자리를 비운다 — 실패를 "0원" · "받을 돈 없음" 으로 보이지 않는다
+ * (groo-design content-placeholder.md "숫자 자리를 '—' · '0원' 으로 채우지 않습니다". 실패는 아래 목록의 Result Section 이 말한다)
+ */
 function SummaryRow({
   label,
   sub,
   amount,
   loading,
+  failed,
 }: {
   label: string;
   sub: string;
   amount: number;
   loading: boolean;
+  failed: boolean;
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-x3">
       <div className="min-w-0">
         <div className="text-t4 text-fg-neutral-subtle">{label}</div>
         <div className="text-t3 text-fg-neutral-subtle">
-          {loading ? <Skeleton text="t3" className="w-[80px]" /> : sub}
+          {loading ? (
+            <Skeleton text="t3" className="w-[80px]" />
+          ) : failed ? null : (
+            sub
+          )}
         </div>
       </div>
       <div className="ml-auto text-t9 font-bold text-fg-neutral">
         {loading ? (
           <Skeleton text="t9" className="w-[128px]" />
-        ) : (
+        ) : failed ? null : (
           <Won amount={amount} card="dutchpay.summary" />
         )}
       </div>
@@ -70,12 +80,14 @@ export function DutchMobile({ v }: { v: DutchView }) {
             }
             amount={v.receivable.amount}
             loading={v.loading}
+            failed={v.failed}
           />
           <SummaryRow
             label={t("payable")}
             sub={t("payableTo", { count: 0 })}
             amount={0}
             loading={v.loading}
+            failed={v.failed}
           />
         </section>
         <section className="flex-1 bg-bg-layer-default pb-[96px]">

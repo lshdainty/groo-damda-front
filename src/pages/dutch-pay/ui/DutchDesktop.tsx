@@ -13,27 +13,43 @@ import { Won } from "./dutch-parts";
 import { DutchTabContent, type TabKey } from "./DutchLists";
 import type { DutchView } from "./dutch-view";
 
-/** 지표 카드 하나 — ds CardStat small(이름 · 값 t7 700 고정폭) + 아래 글 t3. 불러오는 동안 값 · 글 자리 Skeleton */
+/**
+ * 지표 카드 하나 — ds CardStat small(이름 · 값 t7 700 고정폭) + 아래 글 t3. 불러오는 동안 값 · 글 자리 Skeleton.
+ * 목록을 처음 받지 못했으면(`failed`) 이름만 두고 값 · 아래 글 자리를 비운다 — 실패를 "0원" · "0건" 으로 보이지 않는다
+ * (groo-design content-placeholder.md "숫자 자리를 '—' · '0원' 으로 채우지 않습니다". 실패는 아래 목록의 Result Section 이 말한다)
+ */
 function Kpi({
   label,
   value,
   sub,
   loading,
+  failed,
 }: {
   label: string;
   value: React.ReactNode;
   sub: string;
   loading: boolean;
+  failed: boolean;
 }) {
   return (
     <Card className="min-w-0">
       <CardStat
         size="small"
         label={label}
-        value={loading ? <Skeleton text="t7" className="w-[96px]" /> : value}
+        value={
+          loading ? (
+            <Skeleton text="t7" className="w-[96px]" />
+          ) : failed ? null : (
+            value
+          )
+        }
       />
       <div className="mt-[2px] text-t3 text-fg-neutral-subtle">
-        {loading ? <Skeleton text="t3" className="w-[64px]" /> : sub}
+        {loading ? (
+          <Skeleton text="t3" className="w-[64px]" />
+        ) : failed ? null : (
+          sub
+        )}
       </div>
     </Card>
   );
@@ -66,6 +82,7 @@ export function DutchDesktop({ v }: { v: DutchView }) {
         <div className="grid grid-cols-2 gap-x2 lg:grid-cols-4">
           <Kpi
             loading={v.loading}
+            failed={v.failed}
             label={t("receivable")}
             value={<Won amount={v.receivable.amount} card="dutchpay.summary" />}
             sub={
@@ -76,18 +93,21 @@ export function DutchDesktop({ v }: { v: DutchView }) {
           />
           <Kpi
             loading={v.loading}
+            failed={v.failed}
             label={t("payable")}
             value={<Won amount={0} card="dutchpay.summary" />}
             sub={t("payableTo", { count: 0 })}
           />
           <Kpi
             loading={v.loading}
+            failed={v.failed}
             label={t("monthKpi.created")}
             value={t("monthKpi.count", { count: v.month.count })}
             sub={t("monthKpi.avg", { n: v.month.avg.toFixed(1) })}
           />
           <Kpi
             loading={v.loading}
+            failed={v.failed}
             label={t("monthKpi.total")}
             value={<Won amount={v.month.totalAmount} />}
             sub={t("monthKpi.sum", { count: v.month.count })}
