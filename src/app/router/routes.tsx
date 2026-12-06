@@ -4,114 +4,115 @@ import {
   Route,
   Navigate,
 } from "react-router-dom";
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
+import { lazyChunk } from "@/shared/lib/lazy-chunk";
 import { createAppHistory } from "./app-history";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { RouteErrorBoundary } from "./RouteErrorBoundary";
 
-const AppLayout = lazy(() =>
+const AppLayout = lazyChunk(() =>
   import("@/widgets/layout/ui/AppLayout").then((m) => ({
     default: m.AppLayout,
   })),
 );
-const DashboardPage = lazy(() =>
+const DashboardPage = lazyChunk(() =>
   import("@/pages/dashboard/ui/DashboardPage").then((m) => ({
     default: m.DashboardPage,
   })),
 );
-const TodoPage = lazy(() =>
+const TodoPage = lazyChunk(() =>
   import("@/pages/todo/ui/TodoPage").then((m) => ({ default: m.TodoPage })),
 );
-const CalendarPage = lazy(() =>
+const CalendarPage = lazyChunk(() =>
   import("@/pages/calendar/ui/CalendarPage").then((m) => ({
     default: m.CalendarPage,
   })),
 );
-const MemoPage = lazy(() =>
+const MemoPage = lazyChunk(() =>
   import("@/pages/memo/ui/MemoPage").then((m) => ({ default: m.MemoPage })),
 );
-const ExpensePage = lazy(() =>
+const ExpensePage = lazyChunk(() =>
   import("@/pages/expense/ui/ExpensePage").then((m) => ({
     default: m.ExpensePage,
   })),
 );
-const AssetPage = lazy(() =>
+const AssetPage = lazyChunk(() =>
   import("@/pages/asset/ui/AssetPage").then((m) => ({ default: m.AssetPage })),
 );
-const AssetDetailPage = lazy(() =>
+const AssetDetailPage = lazyChunk(() =>
   import("@/pages/asset-detail/ui/AssetDetailPage").then((m) => ({
     default: m.AssetDetailPage,
   })),
 );
-const StocksPage = lazy(() =>
+const StocksPage = lazyChunk(() =>
   import("@/pages/stocks/ui/StocksPage").then((m) => ({
     default: m.StocksPage,
   })),
 );
 import { SecuritiesGate } from "@/features/subscription/ui/SecuritiesGate";
-const DutchPayPage = lazy(() =>
+const DutchPayPage = lazyChunk(() =>
   import("@/pages/dutch-pay/ui/DutchPayPage").then((m) => ({
     default: m.DutchPayPage,
   })),
 );
-const StatsPage = lazy(() =>
+const StatsPage = lazyChunk(() =>
   import("@/pages/stats/ui/StatsPage").then((m) => ({ default: m.StatsPage })),
 );
-const NightSkyPage = lazy(() =>
+const NightSkyPage = lazyChunk(() =>
   import("@/pages/night-sky/ui/NightSkyPage").then((m) => ({
     default: m.NightSkyPage,
   })),
 );
-const ForestReportPage = lazy(() =>
+const ForestReportPage = lazyChunk(() =>
   import("@/pages/night-sky/ui/ForestReportPage").then((m) => ({
     default: m.ForestReportPage,
   })),
 );
-const BudgetPage = lazy(() =>
+const BudgetPage = lazyChunk(() =>
   import("@/pages/budget/ui/BudgetPage").then((m) => ({
     default: m.BudgetPage,
   })),
 );
-const SettingsPage = lazy(() =>
+const SettingsPage = lazyChunk(() =>
   import("@/pages/settings/ui/SettingsPage").then((m) => ({
     default: m.SettingsPage,
   })),
 );
-const MorePage = lazy(() =>
+const MorePage = lazyChunk(() =>
   import("@/pages/more/ui/MorePage").then((m) => ({ default: m.MorePage })),
 );
-const SearchPage = lazy(() =>
+const SearchPage = lazyChunk(() =>
   import("@/pages/search/ui/SearchPage").then((m) => ({
     default: m.SearchPage,
   })),
 );
-const NotificationsPage = lazy(() =>
+const NotificationsPage = lazyChunk(() =>
   import("@/pages/notifications/ui/NotificationsPage").then((m) => ({
     default: m.NotificationsPage,
   })),
 );
-const CardBenefitPage = lazy(() =>
+const CardBenefitPage = lazyChunk(() =>
   import("@/pages/card-benefit").then((m) => ({ default: m.CardBenefitPage })),
 );
-const LoginPage = lazy(() =>
+const LoginPage = lazyChunk(() =>
   import("@/pages/login/ui/LoginPage").then((m) => ({ default: m.LoginPage })),
 );
-const WithdrawnPage = lazy(() =>
+const WithdrawnPage = lazyChunk(() =>
   import("@/pages/withdrawn/ui/WithdrawnPage").then((m) => ({
     default: m.WithdrawnPage,
   })),
 );
-const DownloadPage = lazy(() =>
+const DownloadPage = lazyChunk(() =>
   import("@/pages/download/ui/DownloadPage").then((m) => ({
     default: m.DownloadPage,
   })),
 );
-const AuthCallbackPage = lazy(() =>
+const AuthCallbackPage = lazyChunk(() =>
   import("@/pages/auth-callback/ui/AuthCallbackPage").then((m) => ({
     default: m.AuthCallbackPage,
   })),
 );
-const EmbedStockChartPage = lazy(() =>
+const EmbedStockChartPage = lazyChunk(() =>
   import("@/pages/stocks/ui/EmbedStockChartPage").then((m) => ({
     default: m.EmbedStockChartPage,
   })),
@@ -120,7 +121,7 @@ const EmbedStockChartPage = lazy(() =>
 // 개발 전용 — 컴포넌트 라이브러리 카탈로그(src/shared/ds). 운영 빌드에서는 import.meta.env.DEV 가
 // false 라 import 째 빠진다.
 const DsCatalogPage = import.meta.env.DEV
-  ? lazy(() =>
+  ? lazyChunk(() =>
       import("@/shared/ds/catalog/CatalogPage").then((m) => ({
         default: m.CatalogPage,
       })),

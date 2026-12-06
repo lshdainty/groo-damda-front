@@ -1,6 +1,7 @@
 export {
   apiClient,
   isHttpStatus,
+  isNetworkFailure,
   isWriteUnconfirmed,
   AUTH_STEP,
   NOT_A_SAVE,
