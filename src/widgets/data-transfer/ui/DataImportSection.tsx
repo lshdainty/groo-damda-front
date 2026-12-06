@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
-import { isWriteUnconfirmed } from "@/shared/api";
+import { isNetworkFailure, isWriteUnconfirmed } from "@/shared/api";
 import { useSaveFailureText } from "@/shared/lib/save-failure-text";
 import { FileSpreadsheet } from "lucide-react";
 import { AttachmentInput } from "@/shared/ds/attachment-input";
@@ -170,10 +170,17 @@ export function DataImportSection({ mobile }: { mobile: boolean }) {
       setAnalysis(res);
       setMapping(res.suggestedMapping);
       setStep("mapping");
-    } catch {
-      // 고른 파일은 거두고 칸 아래 고정 글로 알린다 — 다시 고르면 된다
+    } catch (e) {
+      // 고른 파일은 거두고 칸 아래 고정 글로 알린다 — 다시 고르면 된다. 망 오류(오프라인 · 연결 실패)면 파일 탓으로
+      // 읽히지 않게 연결 글이다(담다 챗봇 망 오류와 같은 글), 서버가 답한 실패(형식 등)는 "파일을 읽지 못했어요."
       setFile(null);
-      setUploadError(t("import.analyzeFailed"));
+      setUploadError(
+        t(
+          isNetworkFailure(e)
+            ? "import.analyzeNetwork"
+            : "import.analyzeFailed",
+        ),
+      );
     } finally {
       setAnalyzing(false);
     }

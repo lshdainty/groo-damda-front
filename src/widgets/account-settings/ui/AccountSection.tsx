@@ -1,5 +1,5 @@
 import { loadFailed } from "@/shared/api";
-import { lazy, Suspense, useId, useState } from "react";
+import { Suspense, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ChevronRight,
@@ -23,6 +23,7 @@ import { Skeleton } from "@/shared/ds/skeleton";
 import { useSnackbar } from "@/shared/ds/snackbar";
 import { ConfirmDialog } from "@/shared/ui/groo/dialogs";
 import { isEn, money } from "@/shared/lib/groo/format";
+import { lazyChunk } from "@/shared/lib/lazy-chunk";
 import {
   formatDateSmart,
   parseServerUtc,
@@ -49,7 +50,7 @@ import { LinkReauthDialog } from "./LinkReauthDialog";
  * 들어오기만 해도 검증 라이브러리를 통째로 받는다(gzip 19 KB). 실제로 여는 사람은
  * 비밀번호를 바꿀 때뿐이라 그때 받는다.
  */
-const PasswordChangeDialog = lazy(() =>
+const PasswordChangeDialog = lazyChunk(() =>
   import("@/widgets/sidebar/ui/PasswordChangeDialog").then((m) => ({
     default: m.PasswordChangeDialog,
   })),

@@ -131,6 +131,16 @@ const confirmsWrite = (config: QuietRequestConfig | undefined): boolean => {
 };
 
 /**
+ * 망 오류인가 — 요청은 있는데 응답이 없다(오프라인이라 보내지 않음 · 연결 실패 · 시간 초과). 서버가 답한 실패(4xx · 5xx)와
+ * 가른다. 판정은 담다 챗봇의 망 오류와 같다(features/assistant/lib/error-code.ts "network"). 확인 못 한 쓰기는 따로 말하므로 아니다.
+ */
+export const isNetworkFailure = (error: unknown): boolean => {
+  if (isWriteUnconfirmed(error)) return false;
+  const e = error as { request?: unknown; response?: unknown } | null;
+  return e?.request != null && e.response == null;
+};
+
+/**
  * 이 실패가 그 상태 코드인가.
  *
  * `silentStatuses` 로 넘긴 응답을 호출처가 알아보고 도메인 값(빈 목록 등)으로

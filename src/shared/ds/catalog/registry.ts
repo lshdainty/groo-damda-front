@@ -1,4 +1,5 @@
-import { lazy, type ComponentType } from "react";
+import { type ComponentType } from "react";
+import { lazyChunk } from "@/shared/lib/lazy-chunk";
 
 /**
  * 컴포넌트 라이브러리(src/shared/ds) 등록부 — 개발 전용 카탈로그(/dev/ds)가 그린다.
@@ -27,7 +28,7 @@ const DEMOS = import.meta.glob<Record<string, ComponentType>>(
 const demoFor = (spec: string): ComponentType | undefined => {
   const load = DEMOS[`../${spec}/${spec}.demo.tsx`];
   return load
-    ? lazy(() =>
+    ? lazyChunk(() =>
         load().then((mod) => ({
           default: Object.values(mod)[0] as ComponentType,
         })),

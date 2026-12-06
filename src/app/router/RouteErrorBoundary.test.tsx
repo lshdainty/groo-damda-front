@@ -319,6 +319,24 @@ describe("오프라인에서 받아 둔 적 없는 화면 조각 — 새로 고�
     expect(retryButton()).toBeTruthy();
   });
 
+  // QA 2026-12-06 — 크롬이 살아 있던 연결을 붙잡아 조각 import() 가 8.9초 뒤에야 떨어졌다(그동안 화면은 이전 그대로).
+  // 앱의 모든 지연 조각은 lazyChunk 로 받는다 — 오프라인이면 import() 를 보내지 않고 곧장 실패 + 다시 시도다
+  it("lazyChunk — 오프라인이면 조각을 받으러 가지 않고 곧장 실패 + 다시 시도", async () => {
+    online = false;
+    const reload = vi.fn();
+    // 보냈다면 끝나지 않는다(연결을 붙잡힌 모습)
+    const load = vi.fn(() => new Promise<{ default: () => null }>(() => {}));
+    const { lazyChunk } = await import("@/shared/lib/lazy-chunk");
+    const Stats = lazyChunk(load);
+    await mount(<Stats />, reload);
+    expect(load).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+    expect(host?.querySelector('[data-slot="route-loading"]')).toBeNull();
+    expect(failure()).toBeTruthy();
+    expect(host?.querySelector("h1")?.textContent).toBe("문제가 생겼어요");
+    expect(retryButton()).toBeTruthy();
+  });
+
   it("[다시 시도] 를 오프라인에서 누르면 새로 고치지 않고 망을 기다린다 — 약 3초 안에 돌아오면 새로 고친다", async () => {
     online = false;
     const reload = vi.fn();

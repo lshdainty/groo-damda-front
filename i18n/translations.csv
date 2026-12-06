@@ -795,7 +795,7 @@ memo,tags.preview,미리보기,Preview
 memo,loadFailed,메모를 불러오지 못했어요,Could not load memos
 memo,loadFailedDesc,잠시 뒤 다시 시도해주세요.,Please try again in a moment.
 memo,tagFilter,태그로 거르기,Filter by tag
-memo,saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Could not save. Please try again in a moment.
+memo,saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save. Please try again in a moment.
 memo,saveFailedSnack,메모를 저장하지 못했어요.,Couldn't save the memo.
 memo,deleteFailed,메모를 삭제하지 못했어요.,Couldn't delete the memo.
 memo,pinFailed,고정을 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't change the pin. Try again later.
@@ -2099,6 +2099,7 @@ export,import.uploadDesc,"CSV 또는 Excel(.xlsx, .xls) 파일을 올려주세�
 export,import.errorType,CSV 또는 Excel 파일만 올릴 수 있어요.,Only CSV or Excel files can be uploaded.
 export,import.errorSize,파일은 10MB까지 올릴 수 있어요.,Files up to 10MB can be uploaded.
 export,import.analyzeFailed,파일을 읽지 못했어요.,Couldn't read the file.
+export,import.analyzeNetwork,인터넷에 연결돼 있지 않아요.,You're offline.
 export,import.runFailed,거래를 가져오지 못했어요.,Couldn't import the transactions.
 export,import.notice,가져온 데이터는 기존 거래에 추가되며 덮어쓰지 않아요. 미리보기에서 중복 · 오류를 확인할 수 있어요.,Imported data is added to existing transactions without overwriting. Check duplicates and errors in the preview.
 export,import.fileTitle,가져올 파일,File to import

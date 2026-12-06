@@ -6,6 +6,7 @@
 // 사용자 눈에 영문으로 새지 않는다는 것, 그리고 가져오기가 만든 데이터를 읽는 화면들의
 // 캐시가 실제로 비워진다는 것이다.
 import { act } from "react";
+import { AxiosError, AxiosHeaders } from "axios";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -317,6 +318,46 @@ describe("가져오기 성공 — 캐시 비우기 (QA #144)", () => {
   it("기본 출처는 서버 enum 이름 POREST 로 보낸다", async () => {
     await toMapping();
     expect(state.analyzeSources).toEqual(["POREST"]);
+  });
+});
+
+describe("가져오기 분석 실패 글", () => {
+  // QA 2026-12-06 — 오프라인에서 파일을 고르면 "파일을 읽지 못했어요." 가 나와 파일 탓으로 읽혔다
+  it("분석이 망 오류(오프라인 · 연결 실패)로 떨어지면 파일 탓이 아니라 연결 글을 보인다", async () => {
+    const offline = new AxiosError(
+      "Network Error",
+      AxiosError.ERR_NETWORK,
+      undefined,
+      {},
+    );
+    state.analyze = {
+      then: (_ok: unknown, fail: (e: Error) => void) => fail(offline),
+    };
+    await toMapping();
+    expect(container.textContent).toContain("import.analyzeNetwork");
+    expect(container.textContent).not.toContain("import.analyzeFailed");
+  });
+
+  it("서버가 파일을 받지 않았으면(형식 오류) 지금 글 그대로 — 파일을 읽지 못했어요", async () => {
+    const badFile = new AxiosError(
+      "Bad Request",
+      "ERR_BAD_REQUEST",
+      undefined,
+      {},
+      {
+        status: 400,
+        statusText: "Bad Request",
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+        data: { success: false },
+      },
+    );
+    state.analyze = {
+      then: (_ok: unknown, fail: (e: Error) => void) => fail(badFile),
+    };
+    await toMapping();
+    expect(container.textContent).toContain("import.analyzeFailed");
+    expect(container.textContent).not.toContain("import.analyzeNetwork");
   });
 });
 

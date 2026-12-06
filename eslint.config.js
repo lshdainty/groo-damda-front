@@ -34,6 +34,32 @@ export default defineConfig([
       ],
     },
   },
+  // 지연 청크는 lazyChunk 하나로 받는다 — 오프라인이면 import() 를 보내지 않고 곧장 실패해야 화면 경계가
+  // 바로 "다시 시도" 를 보인다(shared/lib/lazy-chunk.ts). react 의 lazy 를 직접 쓰면 그 길을 비켜 간다.
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    // 시험은 조각 받기 실패를 흉내 내려고 react 의 lazy 를 그대로 쓴다
+    ignores: ["src/shared/lib/lazy-chunk.ts", "src/**/*.test.{ts,tsx}"],
+    rules: {
+      // no-restricted-imports 의 importNames 는 `import * as React` 까지 막아 이름 붙은 lazy 만 고른다
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "ImportDeclaration[source.value='react'] > ImportSpecifier[imported.name='lazy']",
+          message: "lazyChunk(@/shared/lib/lazy-chunk) 를 쓴다.",
+        },
+      ],
+      "no-restricted-properties": [
+        "error",
+        {
+          object: "React",
+          property: "lazy",
+          message: "lazyChunk(@/shared/lib/lazy-chunk) 를 쓴다.",
+        },
+      ],
+    },
+  },
   // 계층 규칙은 eslint.fsd.js 하나가 정의한다 (CI 게이트와 같은 정의).
   ...fsdConfig,
 ]);
