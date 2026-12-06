@@ -323,18 +323,34 @@ describe("가져오기 성공 — 캐시 비우기 (QA #144)", () => {
 
 describe("가져오기 분석 실패 글", () => {
   // QA 2026-12-06 — 오프라인에서 파일을 고르면 "파일을 읽지 못했어요." 가 나와 파일 탓으로 읽혔다
-  it("분석이 망 오류(오프라인 · 연결 실패)로 떨어지면 파일 탓이 아니라 연결 글을 보인다", async () => {
-    const offline = new AxiosError(
-      "Network Error",
-      AxiosError.ERR_NETWORK,
-      undefined,
-      {},
-    );
+  const networkError = () =>
+    new AxiosError("Network Error", AxiosError.ERR_NETWORK, undefined, {});
+
+  it("기기가 오프라인이라 분석이 망 오류로 떨어지면 파일 탓이 아니라 오프라인 글을 보인다", async () => {
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      get: () => false,
+    });
+    try {
+      state.analyze = {
+        then: (_ok: unknown, fail: (e: Error) => void) => fail(networkError()),
+      };
+      await toMapping();
+      expect(container.textContent).toContain("import.analyzeOffline");
+      expect(container.textContent).not.toContain("import.analyzeNetwork");
+      expect(container.textContent).not.toContain("import.analyzeFailed");
+    } finally {
+      delete (navigator as { onLine?: boolean }).onLine;
+    }
+  });
+
+  it("온라인인데 연결만 못 했으면 서버 연결 글을 보인다(오프라인 글이 아니다)", async () => {
     state.analyze = {
-      then: (_ok: unknown, fail: (e: Error) => void) => fail(offline),
+      then: (_ok: unknown, fail: (e: Error) => void) => fail(networkError()),
     };
     await toMapping();
     expect(container.textContent).toContain("import.analyzeNetwork");
+    expect(container.textContent).not.toContain("import.analyzeOffline");
     expect(container.textContent).not.toContain("import.analyzeFailed");
   });
 

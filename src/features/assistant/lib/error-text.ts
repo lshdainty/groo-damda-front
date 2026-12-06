@@ -12,6 +12,8 @@ export function assistErrorText(
   switch (code) {
     case "unconfirmed":
       return tc("query.unconfirmedAction");
+    case "offline":
+      return t("error.offline");
     case "network":
       return t("error.network");
     case "unknown":

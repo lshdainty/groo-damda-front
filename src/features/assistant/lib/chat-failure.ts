@@ -1,5 +1,5 @@
 import { COST_DEFAULT, dollars } from "./cost-limit";
-import { CUT_CODE, NETWORK_CODE } from "./chat-stream";
+import { CUT_CODE, NETWORK_CODE, OFFLINE_CODE } from "./chat-stream";
 
 /*
  * 답이 오지 않은 턴의 코드 → 문장 · 톤 · 동작(약속 §6 "화면이 할 일"). 앱 `assistant_chat_failure.dart` 와 같은 짝이다.
@@ -109,6 +109,8 @@ export function failureView(
     return { key: "chat.error.ASSIST_009", tone: "critical", action: "retry" };
   if (CUT_CODES.has(code) || /^HTTP_5\d\d$/.test(code))
     return { key: "chat.error.cut", tone: "critical", action: "retry" };
+  if (code === OFFLINE_CODE)
+    return { key: "error.offline", tone: "critical", action: "retry" };
   if (code === NETWORK_CODE)
     return { key: "error.network", tone: "critical", action: "retry" };
   if (code === "ASSIST_011")

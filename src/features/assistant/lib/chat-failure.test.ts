@@ -12,7 +12,7 @@ import {
 
 const opts = { dailyLimit: "0.3", resetTime: "오전 9:00" };
 
-// 약속 §6 코드 표 전부 + 화면이 만드는 코드(cut · network · HTTP_5xx)
+// 약속 §6 코드 표 전부 + 화면이 만드는 코드(cut · network · offline · HTTP_5xx)
 const TABLE: [string, string, string, string][] = [
   ["ASSIST_001", "error.ASSIST_001", "critical", "none"],
   ["ASSIST_002", "error.ASSIST_002", "critical", "none"],
@@ -49,6 +49,7 @@ const TABLE: [string, string, string, string][] = [
   ],
   ["cut", "chat.error.cut", "critical", "retry"],
   ["network", "error.network", "critical", "retry"],
+  ["offline", "error.offline", "critical", "retry"],
   ["HTTP_502", "chat.error.cut", "critical", "retry"],
   ["뭔가_새것", "error.unknown", "critical", "none"],
 ];
@@ -69,7 +70,8 @@ describe("failureView — 코드마다 문장 · 톤 · 동작", () => {
       const v = failureView(code, opts);
       if (v.action !== "retry") continue;
       const text = (ko as Record<string, string>)[v.key]!;
-      if (v.key === "error.network") continue; // 보내지 못했다 — 요금이 들지 않았다
+      // 보내지 못했다(연결 실패 · 오프라인) — 요금이 들지 않았다
+      if (v.key === "error.network" || v.key === "error.offline") continue;
       expect(text).toContain("요금");
     }
   });

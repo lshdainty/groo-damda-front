@@ -1,5 +1,5 @@
 // 담다 챗봇 설정의 글자 규칙 — 키 모양(백엔드 ModelKey.SHAPE 와 같다) · 하루 상한(글자 → 센트 정수, float 없음) · 시각(UTC → 로컬)
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { keyShapeProblem } from "./key-shape";
 import { checkCost, dollars, fromCents, toCents } from "./cost-limit";
 import { assistErrorCode } from "./error-code";
@@ -66,5 +66,37 @@ describe("assistErrorCode — 오류 객체를 낱말로만 줄인다", () => {
     expect(
       assistErrorCode({ response: { data: { code: "EXPENSE_001" } } }),
     ).toBe("unknown");
+  });
+
+  describe("망 오류는 두 갈래 — 오프라인 · 연결 실패", () => {
+    afterEach(() => {
+      delete (navigator as { onLine?: boolean }).onLine;
+    });
+
+    it("기기가 오프라인이면 offline", () => {
+      Object.defineProperty(navigator, "onLine", {
+        configurable: true,
+        get: () => false,
+      });
+      expect(assistErrorCode({ request: {}, response: undefined })).toBe(
+        "offline",
+      );
+    });
+
+    it("보낼 때 오프라인이었으면(sentOffline) offline", () => {
+      expect(
+        assistErrorCode({
+          request: {},
+          response: undefined,
+          config: { sentOffline: true },
+        }),
+      ).toBe("offline");
+    });
+
+    it("온라인인데 연결만 못 했으면 network(서버에 연결하지 못했어요)", () => {
+      expect(assistErrorCode({ request: {}, response: undefined })).toBe(
+        "network",
+      );
+    });
   });
 });
