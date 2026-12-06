@@ -14,6 +14,7 @@ const st = vi.hoisted(() => ({
   mstate: { kr: "REGULAR", us: "AFTER" } as Record<string, string | null>,
   krwOrderable: "200000000" as string | null,
   krwError: false,
+  usdEmpty: false,
   margin: "ok" as "ok" | "null" | "error",
   watch: [] as { symbol: string; countryCode: string }[],
   holdingsMode: "ok" as "ok" | "loading" | "error" | "empty",
@@ -84,10 +85,10 @@ vi.mock("@/features/stock/model/useNamu", () => {
               : q({
                   accountNo: "1",
                   currency: "USD",
-                  totalEvalAmount: "1100",
-                  totalProfitLoss: "100",
-                  profitRate: "10",
-                  items: [item("U1", "USD")],
+                  totalEvalAmount: st.usdEmpty ? "0" : "1100",
+                  totalProfitLoss: st.usdEmpty ? "0" : "100",
+                  profitRate: st.usdEmpty ? "0" : "10",
+                  items: st.usdEmpty ? [] : [item("U1", "USD")],
                   deposit: null,
                   orderableAmount: null,
                 }),
@@ -174,6 +175,7 @@ beforeEach(() => {
     mstate: { kr: "REGULAR", us: "AFTER" },
     krwOrderable: "200000000",
     krwError: false,
+    usdEmpty: false,
     margin: "ok",
     watch: [],
     holdingsMode: "ok",
@@ -385,6 +387,25 @@ describe("나무 주문 가능 · 예수금 줄 (I-13b 18)", () => {
     const row = rowNames().find((n) => n.includes("invest.depositUsd"))!;
     expect(row).toContain("—");
     expect(section("invest").textContent).not.toContain("invest.failTitle");
+  });
+  it("국내 잔고를 못 받고 해외 보유가 비면 지표 값 자리를 비운다 — 실패를 '0원' 으로 보이지 않는다", () => {
+    st.krwError = true;
+    st.usdEmpty = true;
+    render();
+    const stat = section("invest").querySelector(
+      "[data-slot=card-stat]",
+    ) as HTMLElement;
+    expect(stat.textContent).toContain("namu.domesticValue");
+    const value = stat.querySelector("[data-slot=card-stat-value]")!;
+    expect(value.textContent).toBe("");
+  });
+  it("보유가 정말 없으면(둘 다 받았고 0) 지표는 '0원' 그대로", () => {
+    st.holdingsMode = "empty";
+    render();
+    const value = section("invest").querySelector(
+      "[data-slot=card-stat-value]",
+    )!;
+    expect(value.textContent).toMatch(/^0/);
   });
   it("국내 잔고 질의가 실패하면 주문 가능 · 원화 값 '—'", () => {
     st.krwError = true;

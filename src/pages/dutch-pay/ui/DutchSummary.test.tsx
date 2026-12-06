@@ -1,0 +1,157 @@
+// 더치페이 요약(폰 요약 줄 · 넓은 화면 지표 카드) — 목록을 처음 받지 못하면 값 자리를 비운다.
+// 실패를 "0원" · "받을 돈 없음" · "0건" 으로 보이지 않는다(groo-design content-placeholder.md
+// "숫자 자리를 '—' · '0원' 으로 채우지 않습니다"). 실패는 아래 목록의 Result Section 이 말한다.
+// 번역은 CSV 원본에서 읽는다.
+import { readFileSync } from "node:fs";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { DutchView } from "./dutch-view";
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean;
+}
+
+function koCopy(): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const line of readFileSync("i18n/translations.csv", "utf-8").split(
+    "\n",
+  )) {
+    const cells: string[] = [];
+    let cur = "";
+    let quoted = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (c === '"') {
+        if (quoted && line[i + 1] === '"') {
+          cur += '"';
+          i++;
+        } else quoted = !quoted;
+      } else if (c === "," && !quoted) {
+        cells.push(cur);
+        cur = "";
+      } else cur += c;
+    }
+    cells.push(cur);
+    const [ns, key, ko] = cells;
+    if ((ns === "dutchPay" || ns === "common") && key)
+      out[`${ns}:${key}`] = ko ?? "";
+  }
+  return out;
+}
+const COPY = koCopy();
+
+vi.mock("react-i18next", () => ({
+  useTranslation: (ns?: string) => ({
+    t: (k: string, opts?: Record<string, unknown>) => {
+      // 복수형 키(`_one` · `_other`)는 한국어에서 늘 `_other` 다
+      const raw =
+        COPY[`${ns ?? "common"}:${k}`] ?? COPY[`${ns ?? "common"}:${k}_other`];
+      if (raw == null) return k;
+      return raw.replace(/\{\{(\w+)\}\}/g, (_m, name: string) =>
+        String(opts?.[name] ?? ""),
+      );
+    },
+    i18n: { language: "ko" },
+  }),
+  initReactI18next: { type: "3rdParty", init: () => {} },
+}));
+
+const { DutchDesktop } = await import("./DutchDesktop");
+const { DutchMobile } = await import("./DutchMobile");
+
+const view = (o: Partial<DutchView> = {}): DutchView => ({
+  list: [],
+  active: [],
+  past: [],
+  tab: "active",
+  setTab: () => {},
+  receivable: { amount: 0, people: 0 },
+  month: { count: 0, totalAmount: 0, avg: 0 },
+  loading: false,
+  failed: false,
+  retry: () => {},
+  open: () => {},
+  create: () => {},
+  ...o,
+});
+
+let container: HTMLDivElement;
+let root: Root;
+beforeEach(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  window.matchMedia ??= ((q: string) => ({
+    matches: false,
+    media: q,
+    addEventListener() {},
+    removeEventListener() {},
+  })) as unknown as typeof window.matchMedia;
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+const render = (node: React.ReactNode) =>
+  act(() => root.render(<MemoryRouter>{node}</MemoryRouter>));
+/** 요약 자리 — 넓은 화면은 지표 카드 넷의 격자, 폰은 첫 띠 */
+const desktopSummary = () =>
+  container.querySelector<HTMLElement>("[data-slot=dutch-desktop] .grid")!;
+const mobileSummary = () => container.querySelector<HTMLElement>("section")!;
+
+describe("더치페이 요약 — 처음 받기 실패는 값 자리를 비운다", () => {
+  it("넓은 화면: 지표 이름은 남고 0원 · 0건 · 받을 돈 없음이 없다 — 실패는 목록이 말한다", () => {
+    render(<DutchDesktop v={view({ failed: true })} />);
+    const s = desktopSummary();
+
+    expect(s.textContent).toContain("받을 돈");
+    expect(s.textContent).toContain("보낼 돈");
+    expect(s.textContent).not.toMatch(/\d원/);
+    expect(s.textContent).not.toMatch(/\d건/);
+    expect(s.textContent).not.toContain("받을 돈 없음");
+    expect(s.textContent).not.toContain("—");
+    expect(
+      container.querySelector("[data-slot=result-section]"),
+    ).not.toBeNull();
+  });
+
+  it("폰: 요약 줄 이름은 남고 0원 · 받을 돈 없음이 없다", () => {
+    render(<DutchMobile v={view({ failed: true })} />);
+    const s = mobileSummary();
+
+    expect(s.textContent).toContain("받을 돈");
+    expect(s.textContent).toContain("보낼 돈");
+    expect(s.textContent).not.toMatch(/\d원/);
+    expect(s.textContent).not.toContain("받을 돈 없음");
+    expect(s.textContent).not.toContain("—");
+  });
+
+  it("받았으면 값은 그대로다 — 정말 0 이면 0원", () => {
+    const ok = view({
+      receivable: { amount: 61_333, people: 2 },
+      month: { count: 3, totalAmount: 240_000, avg: 3 },
+    });
+    render(<DutchDesktop v={ok} />);
+    const d = desktopSummary().textContent!;
+    expect(d).toContain("61,333원");
+    expect(d).toContain("2명에게서");
+    expect(d).toContain("3건");
+    expect(d).toContain("240,000원");
+    // 보낼 돈은 정말 0 — 0원 그대로
+    expect(d).toContain("0원");
+
+    render(<DutchMobile v={ok} />);
+    const m = mobileSummary().textContent!;
+    expect(m).toContain("61,333원");
+    expect(m).toContain("2명에게서");
+  });
+});

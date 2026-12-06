@@ -164,10 +164,12 @@ export function NamuStocksView({
         }),
       };
     const c = main?.kind === "usd" ? summary.usd! : summary.krw;
+    // 보유가 없다 — 국내 보유를 못 받았으면(해외만 받았는데 비어 있음) 값 자리를 비운다. 실패를 "0원" 으로 보이지 않는다
+    // (groo-design content-placeholder.md "숫자 자리를 '—' · '0원' 으로 채우지 않습니다". 실패는 위 띠가 말한다)
     if (!c)
       return {
         label: t("namu.domesticValue"),
-        amount: mask(won(0)),
+        amount: isHardError(krwQ) ? "" : mask(won(0)),
       };
     return {
       label:

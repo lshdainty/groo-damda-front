@@ -244,9 +244,13 @@ export function useExpenseData(
     transfers: filteredTransfers,
     monthIn,
     monthOut,
-    /** 그 달 서버 요약 — 필터와 무관한 달 값(작은 달력 · 요약 카드). `monthIn` · `monthOut` 은 필터가 걸리면 거른 목록의 값이다 */
-    monthTotalIn: monthlyQ.data?.totalIncome ?? 0,
-    monthTotalOut: monthlyQ.data?.totalExpense ?? 0,
+    /**
+     * 그 달 서버 요약 — 필터와 무관한 달 값(작은 달력 · 요약 카드). `monthIn` · `monthOut` 은 필터가 걸리면 거른 목록의 값이다.
+     * 값이 없으면(처음 받기 실패 · 아직 없음) null — 0 으로 채우면 실패가 "0원" 으로 보인다(groo-design content-placeholder.md
+     * "숫자 자리를 '—' · '0원' 으로 채우지 않습니다"). 화면은 null 이면 값 자리를 비운다(폰 총액과 같은 모양)
+     */
+    monthTotalIn: monthlyQ.data ? monthlyQ.data.totalIncome : null,
+    monthTotalOut: monthlyQ.data ? monthlyQ.data.totalExpense : null,
     /** 그 달 거래 전체(필터와 무관) — 달력 막대가 센다 */
     monthExpenses: monthExpensesQ.data ?? [],
     isLoadingMonthExpenses: monthExpensesQ.isLoading,
