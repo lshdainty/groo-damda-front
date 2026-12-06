@@ -3,7 +3,7 @@
   "source": "specs/components/skeleton.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "79719955a8bc"
+    "sha256": "734cc1e7dab6"
   },
   "slots": {
     "root": "면 — 곧 나타날 내용 하나의 자리(글 한 줄 · 숫자 · 카드 · 아바타 · 사진)",
@@ -41,7 +41,8 @@
           "showAfter": "1000ms",
           "slowAfter": "5000ms",
           "timeout": "10000ms",
-          "retry": "2번"
+          "retry": "2번",
+          "offlineTimeout": "3000ms"
         },
         "slowText": {
           "typography": {
@@ -213,6 +214,13 @@
       "slot": "region",
       "prop": "retry",
       "note": "읽기(불러오기)만 · 1초 · 2초 뒤 · 10초 안에서만. 다시 해도 같은 오류(4xx — 권한 · 없음 · 잘못된 요청)와 쓰기(저장 · 삭제)는 다시 보내지 않습니다"
+    },
+    {
+      "rule": 0,
+      "state": "enabled",
+      "slot": "region",
+      "prop": "offlineTimeout",
+      "note": "연결이 없다고 확실히 알 때(앱 연결 오류 · 웹 navigator.onLine 이 false)의 읽기 실패 — 1초 · 2초 뒤 다시 시도한 끝입니다. 오래 걸림 글 없이 실패(Result Section failure + \"다시 시도\")로 바꿉니다. 그 사이 망이 돌아오면(웹 online) 보내고 결과를 보입니다. 느린 망 · 응답 없음은 timeout 을 따릅니다"
     },
     {
       "rule": 0,

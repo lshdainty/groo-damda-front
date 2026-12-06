@@ -63,6 +63,18 @@ export const createAppQueryClient = () =>
         // 읽기는 처음 요청부터 합쳐 10초 안에서 2번까지, 1초 · 2초 뒤(skeleton.md "요청 제한 10초").
         retry: retryOnlyServerErrors,
         retryDelay,
+        // 오프라인이어도 질의를 멈춰 두지 않는다 — 기본("online")은 오프라인이면 fetch 를 시작하지 않고 paused 로 둬서
+        // isFetching 이 꺼지고 요청 제한(10초)의 시계도 돌지 않았다. 화면이 이전 결과 · 스켈레톤에 멈춘 채 실패로 가지 않았다
+        // (QA 2026-12-04, Android 크롬 종목 검색). 오프라인 기다림은 요청 제한이 맡는다(shared/api/request-budget.ts) — 약 3초 안에
+        // 망이 돌아오면 그대로 받고, 아니면 실패 + 다시 시도
+        networkMode: "always",
+      },
+      // 쓰기도 멈춰 두지 않는다 — 기본("online")은 오프라인 동안 저장을 멈춰 두었다가 망이 돌아오면 사용자 모르게 보낸다.
+      // 연결이 없으면 그냥 실패다(callout.md "연결 자체가 안 됨", skeleton.md "기다리는 동안"). 보낼 때 이미 오프라인이면
+      // shared/api/base.ts 가 확인 못 함이 아니라 실패로 넘기고, 폼은 Callout · 그 밖은 스낵바로 말한다. 쓰기는 저절로 다시 보내지 않는다
+      mutations: {
+        networkMode: "always",
+        retry: false,
       },
     },
   });
