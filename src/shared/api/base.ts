@@ -130,14 +130,32 @@ const confirmsWrite = (config: QuietRequestConfig | undefined): boolean => {
   return rt !== "blob" && rt !== "arraybuffer" && rt !== "stream";
 };
 
+/** 기기가 지금 오프라인인가 — `navigator.onLine === false` 일 때만(모르면 온라인으로 본다) */
+export const isDeviceOffline = (): boolean =>
+  typeof navigator !== "undefined" && navigator.onLine === false;
+
 /**
- * 망 오류인가 — 요청은 있는데 응답이 없다(오프라인이라 보내지 않음 · 연결 실패 · 시간 초과). 서버가 답한 실패(4xx · 5xx)와
- * 가른다. 판정은 담다 챗봇의 망 오류와 같다(features/assistant/lib/error-code.ts "network"). 확인 못 한 쓰기는 따로 말하므로 아니다.
+ * 망 오류의 두 갈래 — 기기가 오프라인("offline": "인터넷에 연결돼 있지 않아요.") · 온라인인데 서버에 닿지 못함
+ * ("connect": "서버에 연결하지 못했어요. …"). 앱도 같은 둘로 가른다(Dio connectionError + 기기 연결 상태).
  */
-export const isNetworkFailure = (error: unknown): boolean => {
-  if (isWriteUnconfirmed(error)) return false;
-  const e = error as { request?: unknown; response?: unknown } | null;
-  return e?.request != null && e.response == null;
+export type NetworkFailure = "offline" | "connect";
+
+/**
+ * 망 오류인가, 어느 갈래인가 — 요청은 있는데 응답이 없다(오프라인이라 보내지 않음 · 연결 실패 · 시간 초과). 서버가 답한
+ * 실패(4xx · 5xx)는 null 이다. 확인 못 한 쓰기는 따로 말하므로 null 이다. 보낼 때(sentOffline) 또는 지금 기기가 오프라인이면
+ * "offline", 그 밖은 "connect". 담다 챗봇의 망 오류도 같은 판정이다(features/assistant/lib/error-code.ts).
+ */
+export const networkFailure = (error: unknown): NetworkFailure | null => {
+  if (isWriteUnconfirmed(error)) return null;
+  const e = error as {
+    request?: unknown;
+    response?: unknown;
+    config?: QuietRequestConfig;
+  } | null;
+  if (e?.request == null || e.response != null) return null;
+  return e.config?.sentOffline === true || isDeviceOffline()
+    ? "offline"
+    : "connect";
 };
 
 /**

@@ -1,3 +1,4 @@
+import { isDeviceOffline } from "@/shared/api";
 import { parseSources, type AssistantSource } from "./sources";
 
 /*
@@ -62,8 +63,10 @@ export type ChatStreamEvent =
 
 /** 끊김(멈춤 25초 · 답 없이 끝남 · 흐름이 깨짐) — 문장은 "답을 받지 못했어요" + [다시 묻기] */
 export const CUT_CODE = "cut";
-/** 보내지 못함(망 없음) */
+/** 보내지 못함 — 온라인인데 서버에 연결하지 못했다 */
 export const NETWORK_CODE = "network";
+/** 보내지 못함 — 기기가 오프라인이다 */
+export const OFFLINE_CODE = "offline";
 /** 멈춤 시계 — 이 시간 동안 한 바이트도 오지 않으면 끊는다(약속 §4). keep-alive 는 10초마다 온다 */
 export const STALL_MS = 25_000;
 
@@ -224,7 +227,10 @@ export async function streamAsk({
   };
   const lost = () => {
     if (cancelled()) return new AssistantAskCancelled();
-    return new AssistantAskError(stalled ? CUT_CODE : NETWORK_CODE);
+    if (stalled) return new AssistantAskError(CUT_CODE);
+    return new AssistantAskError(
+      isDeviceOffline() ? OFFLINE_CODE : NETWORK_CODE,
+    );
   };
 
   try {

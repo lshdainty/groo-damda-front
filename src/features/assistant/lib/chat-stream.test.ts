@@ -6,6 +6,7 @@ import {
   AssistantAskError,
   CUT_CODE,
   NETWORK_CODE,
+  OFFLINE_CODE,
   STALL_MS,
   createSseReader,
   streamAsk,
@@ -236,11 +237,26 @@ describe("streamAsk", () => {
     expect(events.map((e) => e.type)).toEqual(["answer"]);
   });
 
-  it("보내지 못하면(망 없음) network", async () => {
+  it("온라인인데 보내지 못하면(연결 실패) network", async () => {
     const { error } = await run(() =>
       Promise.reject(new TypeError("Failed to fetch")),
     );
     expect((error as AssistantAskError).code).toBe(NETWORK_CODE);
+  });
+
+  it("기기가 오프라인이라 보내지 못하면 offline", async () => {
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      get: () => false,
+    });
+    try {
+      const { error } = await run(() =>
+        Promise.reject(new TypeError("Failed to fetch")),
+      );
+      expect((error as AssistantAskError).code).toBe(OFFLINE_CODE);
+    } finally {
+      delete (navigator as { onLine?: boolean }).onLine;
+    }
   });
 
   it("25초 동안 한 바이트도 오지 않으면 끊는다 — keep-alive 가 오면 시계를 되감는다", async () => {

@@ -1,7 +1,8 @@
 export {
   apiClient,
   isHttpStatus,
-  isNetworkFailure,
+  isDeviceOffline,
+  networkFailure,
   isWriteUnconfirmed,
   AUTH_STEP,
   NOT_A_SAVE,
@@ -15,7 +16,7 @@ export {
   clearAuthenticated,
   isAuthenticated,
 } from "./base";
-export type { QuietRequestConfig, WriteKind } from "./base";
+export type { NetworkFailure, QuietRequestConfig, WriteKind } from "./base";
 export { silentConfig, type SilentOpts } from "./silent-config";
 export { loadFailed } from "./query-state";
 export {

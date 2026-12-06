@@ -194,7 +194,7 @@ calendar,form.endBeforeStart,종료가 시작보다 빠를 수 없어요,End can
 calendar,deleteConfirm.title,일정 삭제,Delete event
 calendar,deleteConfirm.message,"""{{name}}"" 일정을 삭제할까요? 삭제한 일정은 되돌릴 수 없어요.","Delete the ""{{name}}"" event? This action cannot be undone."
 calendar,deleteConfirm.messageRecurring,"""{{name}}"" 일정은 반복 일정이라 모든 회차가 함께 삭제돼요. 삭제한 일정은 되돌릴 수 없어요.","""{{name}}"" is a repeating event, so every occurrence will be deleted. This action cannot be undone."
-calendar,deleteConfirm.failed,일정을 삭제하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't delete the event. Try again later.
+calendar,deleteConfirm.failed,일정을 삭제하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't delete the event. Please try again in a moment.
 calendar,deleteConfirm.cancel,취소,Cancel
 calendar,deleteConfirm.confirm,삭제,Delete
 calendar,label,라벨,Label
@@ -719,8 +719,8 @@ calendar,shareSection.changeTo.EDIT,편집 가능으로,Make editor
 calendar,shareSection.changeTo.READ,읽기 전용으로,Make read only
 calendar,shareSection.nameRequired,캘린더 이름을 입력해주세요.,Please enter a calendar name.
 calendar,shareSection.renameTitle,캘린더 이름,Calendar name
-calendar,shareSection.saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Could not save. Please try again in a moment.
-calendar,shareSection.createFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Could not save. Please try again in a moment.
+calendar,shareSection.saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save. Please try again in a moment.
+calendar,shareSection.createFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save. Please try again in a moment.
 calendar,shareSection.create,만들기,Create
 calendar,shareSection.createNamePlaceholder,"예: 가족, 업무, 운동 일정","e.g. Family, Work, Workout"
 calendar,shareSection.joinCodePlaceholder,받은 초대 코드를 붙여 넣으세요,Paste the invite code you received
@@ -751,7 +751,7 @@ calendar,labelsSection.loadFailed,라벨을 불러오지 못했어요,Couldn't l
 calendar,labelsSection.deleteTitle,라벨 삭제,Delete label
 calendar,labelsSection.deleteMessage,"""{{name}}"" 라벨을 삭제할까요? 이 라벨이 붙은 일정은 라벨 없이 남아요. 삭제한 라벨은 되돌릴 수 없어요.","Delete the ""{{name}}"" label? Events with this label stay, without a label. This action cannot be undone."
 calendar,labelsSection.deleteFailed,라벨을 삭제하지 못했어요.,Couldn't delete the label.
-calendar,labelsSection.saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Could not save. Please try again in a moment.
+calendar,labelsSection.saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save. Please try again in a moment.
 calendar,labelsSection.namePlaceholder,"예: 중요, 마감일, 회의","e.g. Important, Deadline, Meeting"
 calendar,labelsSection.nameRequired,라벨 이름을 입력해주세요.,Please enter a label name.
 calendar,labelsSection.nameTooLong,이름은 12자 이내로 입력해주세요.,Name must be 12 characters or fewer.
@@ -792,7 +792,7 @@ memo,tags.nameRequired,이름을 입력해주세요.,Please enter a name.
 memo,tags.nameTooLong,이름은 12자 이내로 입력해주세요.,Keep the name under 12 characters.
 memo,tags.nameDuplicate,같은 이름의 태그가 이미 있어요.,A tag with that name already exists.
 memo,tags.preview,미리보기,Preview
-memo,loadFailed,메모를 불러오지 못했어요,Could not load memos
+memo,loadFailed,메모를 불러오지 못했어요,Couldn't load memos
 memo,loadFailedDesc,잠시 뒤 다시 시도해주세요.,Please try again in a moment.
 memo,tagFilter,태그로 거르기,Filter by tag
 memo,saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save. Please try again in a moment.
@@ -804,9 +804,9 @@ memo,tagsHeading,태그,Tags
 memo,tagsManage,관리,Manage
 memo,moreOf,{{name}} 더보기,More for {{name}}
 memo,modifiedAt,{{time}} 수정,Edited {{time}}
-memo,tags.loadFailed,태그를 불러오지 못했어요,Could not load tags
+memo,tags.loadFailed,태그를 불러오지 못했어요,Couldn't load tags
 memo,tags.loadFailedDesc,잠시 뒤 다시 시도해주세요.,Please try again in a moment.
-memo,tags.saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Could not save. Please try again in a moment.
+memo,tags.saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save. Please try again in a moment.
 memo,tags.deleteFailed,태그를 삭제하지 못했어요.,Couldn't delete the tag.
 notification,prefs.title,알림 설정,Notification settings
 notification,prefs.description,결제 · 예산 · 일정 등 어떤 알림을 어떻게 받을지 정해요.,Choose which notifications to receive and how.
@@ -850,11 +850,11 @@ notification,email.frequency.label,발송 주기,Frequency
 notification,email.frequency.DAILY,매일,Daily
 notification,email.frequency.WEEKLY,매주,Weekly
 notification,email.frequency.MONTHLY,매월,Monthly
-notification,loadFailed.title,알림을 불러오지 못했어요,Could not load notifications
+notification,loadFailed.title,알림을 불러오지 못했어요,Couldn't load notifications
 notification,loadFailed.desc,잠시 뒤 다시 시도해주세요.,Please try again in a moment.
-notification,prefsLoadFailed.title,알림 설정을 불러오지 못했어요,Could not load notification settings
-notification,settingsSaveFailed,알림 설정을 저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save the notification settings. Try again later.
-notification,deleteFailed,알림을 삭제하지 못했어요.,Could not delete the notification.
+notification,prefsLoadFailed.title,알림 설정을 불러오지 못했어요,Couldn't load notification settings
+notification,settingsSaveFailed,알림 설정을 저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save the notification settings. Please try again in a moment.
+notification,deleteFailed,알림을 삭제하지 못했어요.,Couldn't delete the notification.
 notification,markAllFailed,알림을 모두 읽음으로 바꾸지 못했어요.,Could not mark all notifications as read.
 notification,markReadFailed,알림을 읽음으로 바꾸지 못했어요.,Could not mark the notification as read.
 notification,popover.noNew,새 알림이 없어요,No new notifications
@@ -912,7 +912,7 @@ user,withdraw.blockedHint,구독을 먼저 해지하면 남은 기간이 끝난 
 user,withdraw.blockedSharedCalendar_one,멤버가 있는 공유 캘린더 {{count}}개의 소유자를 먼저 넘겨주세요.,Transfer ownership of {{count}} shared calendar with members first.
 user,withdraw.blockedSharedCalendar_other,멤버가 있는 공유 캘린더 {{count}}개의 소유자를 먼저 넘겨주세요.,Transfer ownership of {{count}} shared calendars with members first.
 user,withdraw.blockedSharedCalendarHint,캘린더 관리에서 소유자를 넘기고 나가면 해지할 수 있어요.,Transfer ownership and leave in calendar settings — then you can stop using 그루 담다.
-user,withdraw.loadFailed,해지 정보를 불러오지 못했어요,Could not load your account details
+user,withdraw.loadFailed,해지 정보를 불러오지 못했어요,Couldn't load your account details
 user,withdraw.loadFailedDesc,잠시 뒤 다시 시도해주세요.,Please try again shortly.
 user,withdraw.closing,해지하는 중,Closing your account
 user,withdrawn.title,이용 해지가 끝났어요,Your 그루 담다 account is closed
@@ -1298,7 +1298,7 @@ expense,txDetail.recentOnly,최근 5건만 보여요,Showing the latest 5 only
 expense,txDetail.historyName,이전 거래,previous transactions
 expense,txDetail.relatedName,연결,links
 expense,txDetail.accountName,계좌 이름,account name
-expense,txDetail.splitLoadFailed,나눈 내역을 불러오지 못했어요,Could not load the split items
+expense,txDetail.splitLoadFailed,나눈 내역을 불러오지 못했어요,Couldn't load the split items
 expense,txDetail.refundDateToday,{{date}} · 오늘,{{date}} · Today
 expense,txDetail.refundDateHint,거래한 날({{date}})부터 오늘까지 고를 수 있어요.,You can pick a day from the transaction day ({{date}}) to today.
 expense,txDetail.refundFailed,환불하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't mark it as refunded. Please try again in a moment.
@@ -1375,7 +1375,7 @@ export,section.customRangeLabel,직접 고른 기간,Custom range
 export,section.dataTypeTitle,데이터 종류 — {{count}}개 선택됨,Data types — {{count}} selected
 export,section.dataTypeDesc,내보낼 데이터를 골라주세요. 여러 종류는 ZIP으로 묶어요.,Choose the data to export. Multiple types are bundled into a ZIP.
 export,section.dataTypeAll,모두,All
-export,section.countsFailed,건수를 불러오지 못했어요.,Could not load the counts.
+export,section.countsFailed,건수를 불러오지 못했어요.,Couldn't load the counts.
 export,section.countGeon,{{count}}건,{{count}}
 export,section.maskSensitive,민감 정보 가리기 (잔액 · 금액 · 기관),"Mask sensitive info (balances, amounts, institutions)"
 export,section.noData,이 기간에 내보낼 데이터가 없어요.,No data to export for this period.
@@ -2099,7 +2099,8 @@ export,import.uploadDesc,"CSV 또는 Excel(.xlsx, .xls) 파일을 올려주세�
 export,import.errorType,CSV 또는 Excel 파일만 올릴 수 있어요.,Only CSV or Excel files can be uploaded.
 export,import.errorSize,파일은 10MB까지 올릴 수 있어요.,Files up to 10MB can be uploaded.
 export,import.analyzeFailed,파일을 읽지 못했어요.,Couldn't read the file.
-export,import.analyzeNetwork,인터넷에 연결돼 있지 않아요.,You're offline.
+export,import.analyzeOffline,인터넷에 연결돼 있지 않아요.,You're offline.
+export,import.analyzeNetwork,서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't connect to the server. Please try again in a moment.
 export,import.runFailed,거래를 가져오지 못했어요.,Couldn't import the transactions.
 export,import.notice,가져온 데이터는 기존 거래에 추가되며 덮어쓰지 않아요. 미리보기에서 중복 · 오류를 확인할 수 있어요.,Imported data is added to existing transactions without overwriting. Check duplicates and errors in the preview.
 export,import.fileTitle,가져올 파일,File to import
@@ -2279,7 +2280,7 @@ todo,tags.nameDuplicate,같은 이름의 태그가 이미 있어요.,A tag with 
 todo,tags.preview,미리보기,Preview
 todo,tags.loadFailed,태그를 불러오지 못했어요,Couldn't load tags
 todo,tags.loadFailedDesc,잠시 뒤 다시 시도해주세요.,Please try again in a moment.
-todo,tags.saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Could not save. Please try again in a moment.
+todo,tags.saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save. Please try again in a moment.
 todo,tags.deleteFailed,태그를 삭제하지 못했어요.,Couldn't delete the tag.
 constellation,strip.title,오늘의 밤하늘 · {{name}},Tonight's sky · {{name}}
 constellation,strip.done,{{name}} 수집 완료!,{{name}} collected!
@@ -2596,7 +2597,7 @@ recurring,errTo,받는 계좌를 골라주세요.,Choose the account to receive.
 recurring,errEndBeforeStart,끝나는 날이 시작일보다 빨라요.,The end date is before the start date.
 recurring,errCountMax,{{max}}번까지 입력할 수 있어요.,You can enter up to {{max}} times.
 recurring,errCountMin,1번 이상 입력해주세요.,Enter 1 or more.
-recurring,saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Could not save. Please try again in a moment.
+recurring,saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save. Please try again in a moment.
 recurring,errInterestOver,이자는 금액보다 클 수 없어요.,Interest can't be more than the amount.
 recurring,pickValue,{{name}} 선택,Select {{name}}
 recurring,noValue,{{name}} 없음,No {{name}}
@@ -2610,7 +2611,7 @@ recurring,kindIncome,수입,Income
 recurring,kindTransfer,이체,Transfers
 recurring,groupTitle,{{kind}} {{count}}개,{{kind}} {{count}}
 recurring,monthLead,이번 달,This month
-recurring,loadFailed,반복 거래를 불러오지 못했어요,Could not load recurring transactions
+recurring,loadFailed,반복 거래를 불러오지 못했어요,Couldn't load recurring transactions
 recurring,emptyTitle,반복 거래가 없어요,No recurring transactions
 recurring,emptyDesc,구독 · 월세처럼 정해진 날 오가는 돈을 등록해 두면 그날 저절로 기록해요.,"Register money that moves on set days, like subscriptions or rent, and it records itself that day."
 recurring,pauseFailed,반복 설정을 멈추지 못했어요.,Couldn't pause the recurring setting.
@@ -3242,8 +3243,8 @@ calendar,loadFailedDesc,잠시 뒤 다시 시도해주세요.,Please try again i
 calendar,form.none,없음,None
 calendar,form.noLabel,라벨 없음,No label
 calendar,form.noReminder,알림 없음,No reminder
-calendar,form.labelLoadFailed,라벨을 불러오지 못했어요,Could not load labels
-calendar,form.calendarLoadFailed,불러오지 못했어요,Could not load
+calendar,form.labelLoadFailed,라벨을 불러오지 못했어요,Couldn't load labels
+calendar,form.calendarLoadFailed,불러오지 못했어요,Couldn't load
 calendar,form.calendarSharedLocked,공유 캘린더의 일정은 다른 캘린더로 옮길 수 없어요,Events in a shared calendar can't be moved to another calendar
 calendar,form.labelHint,라벨은 설정의 캘린더 라벨에서 만들어요,Create labels in Settings under Calendar labels
 calendar,form.start,시작,Start
@@ -3255,7 +3256,7 @@ calendar,form.endTime,종료 시각,End time
 calendar,form.rows,일정 정보,Event details
 calendar,form.rowsMore,반복 · 알림 · 장소 · 설명,"Repeat, reminder, location and description"
 calendar,quickAdd.detail,자세히,Details
-calendar,form.saveFailed,일정을 저장하지 못했어요. 잠시 뒤에 다시 시도해주세요.,Could not save the event. Please try again in a moment.
+calendar,form.saveFailed,일정을 저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save the event. Please try again in a moment.
 expense,presets,프리셋 관리,Manage presets
 expense,preset.manageDesc,자주 쓰는 내역을 저장해 두고 내역을 추가할 때 한 번 눌러 채워요.,Save frequent entries and fill them in with one tap when adding an entry.
 expense,preset.listTitle_one,프리셋 {{count}}개,{{count}} preset
@@ -3263,7 +3264,7 @@ expense,preset.listTitle_other,프리셋 {{count}}개,{{count}} presets
 expense,preset.uses_one,{{count}}번,{{count}} use
 expense,preset.uses_other,{{count}}번,{{count}} uses
 expense,preset.sortLabel,정렬,Sort
-expense,preset.loadFailed,프리셋을 불러오지 못했어요,Could not load presets
+expense,preset.loadFailed,프리셋을 불러오지 못했어요,Couldn't load presets
 expense,preset.deleteFailed,프리셋을 삭제하지 못했어요.,Couldn't delete the preset.
 expense,preset.deleteConfirmTitle,"""{{name}}"" 프리셋을 삭제할까요?","Delete the ""{{name}}"" preset?"
 expense,preset.noteFixed,고정 금액,Fixed amount
@@ -3277,7 +3278,7 @@ expense,preset.nameRequired,이름을 입력해주세요.,Enter a name.
 expense,preset.categoryRequired,카테고리를 골라주세요.,Choose a category.
 expense,preset.fromRequired,보내는 계좌를 골라주세요.,Choose the sending account.
 expense,preset.toRequired,받는 계좌를 골라주세요.,Choose the receiving account.
-expense,preset.saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Could not save. Please try again in a moment.
+expense,preset.saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save. Please try again in a moment.
 expense,preset.amountLabel,금액,Amount
 expense,preset.feeLabel,수수료,Fee
 expense,preset.amountBlank,비워 둠,Left blank
@@ -3292,7 +3293,7 @@ expense,preset.categoryPick,카테고리 선택,Select a category
 expense,preset.noCategoryOfKind,이 종류의 카테고리가 없어요.,There are no categories of this type.
 expense,preset.fromAccount,보내는 계좌,Sending account
 expense,preset.toAccount,받는 계좌,Receiving account
-expense,preset.categoryLoadFailed,카테고리를 불러오지 못했어요,Could not load categories
+expense,preset.categoryLoadFailed,카테고리를 불러오지 못했어요,Couldn't load categories
 expense,preset.interestTooBig,이자는 금액보다 클 수 없어요.,Interest cannot be greater than the amount.
 expense,splitStep.listTitle,나눈 내역 {{count}}개,Split into {{count}}
 expense,splitStep.nameLabel,이름,Name
@@ -3340,7 +3341,7 @@ dutchPay,fromTx.customRequired,모든 참여자의 금액을 넣어주세요.,En
 dutchPay,tab.active,진행 중 {{count}},Active {{count}}
 dutchPay,tab.past,완료 {{count}},Done {{count}}
 dutchPay,tab.friends,친구 {{count}},Friends {{count}}
-dutchPay,loadFailed,더치페이를 불러오지 못했어요,Could not load Dutch Pay
+dutchPay,loadFailed,더치페이를 불러오지 못했어요,Couldn't load Dutch Pay
 dutchPay,loadFailedDesc,잠시 뒤 다시 시도해주세요.,Please try again in a moment.
 dutchPay,createLabel,정산 만들기,Create settlement
 dutchPay,memberCount_one,{{count}}명,{{count}} person
@@ -3456,7 +3457,8 @@ assistant,error.ASSIST_006,Anthropic 이 이 키를 받지 않았어요. 키를 
 assistant,error.ASSIST_007,지금은 키를 확인하지 못했어요. 잠시 뒤 다시 시도해주세요.,We couldn't check the key right now. Please try again shortly.
 assistant,error.ASSIST_008,"{{min}}~{{max}} 사이로, 소수 둘째 자리까지 정할 수 있어요.","Set it between {{min}} and {{max}}, up to two decimal places."
 assistant,error.ASSIST_012,안내가 바뀌었어요. 다시 읽고 동의해주세요.,The notice has changed. Please read it and agree again.
-assistant,error.network,인터넷에 연결돼 있지 않아요.,You're offline.
+assistant,error.offline,인터넷에 연결돼 있지 않아요.,You're offline.
+assistant,error.network,서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't connect to the server. Please try again in a moment.
 assistant,error.unknown,문제가 생겼어요. 잠시 뒤 다시 시도해주세요.,Something went wrong. Please try again shortly.
 assistant,consent.review,안내 보기,Review notice
 assistant,entry.searchTx,'{{q}}' 거래 찾기,Find transactions for '{{q}}'

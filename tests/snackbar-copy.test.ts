@@ -8,6 +8,8 @@ import { describe, expect, it } from "vitest";
  * - 해요체 문장에 마침표.
  * - [다시 시도] 액션이 붙은 실패 스낵바는 한 문장(버튼과 같은 말을 되풀이하지 않고 폰에서 두 줄이 되지 않는다).
  * - 액션이 없는 단순 실패는 두 문장 — "…못했어요. 잠시 뒤 다시 시도해주세요."(영어는 "Couldn't X. Try again later.").
+ *   저장 · 삭제 실패의 영어 꼬리는 폼 Callout 과 같은 "Please try again in a moment." 다(사용자 결정 2026-12-07,
+ *   tests/save-failed-copy.test.ts).
  *   예외(한 문장): 다시 시도를 권하면 안 되는 자리 — "새로 고치지 못했어요." · "…됐는지 확인하지 못했어요." 계열.
  *
  * 키 목록은 코드에서 스낵바로 띄우는 글이다. 새 스낵바를 더하면 여기에 올린다.
@@ -51,6 +53,9 @@ const row = (id: string) => {
 
 const LATER_KO = "잠시 뒤 다시 시도해주세요.";
 const LATER_EN = "Try again later.";
+/** 저장 · 삭제 실패의 영어 꼬리 — 폼 Callout 표준과 같다 */
+const LATER_EN_SAVE = "Please try again in a moment.";
+const isSaveDelete = (ko: string) => /(저장|삭제)하지 못했어요/.test(ko);
 
 /**
  * 코드에서 스낵바로 띄우는 글의 키를 모은다 — `snackbar.show({ message: t("key") … })` · `confirmFail({ message: t("key") … })`
@@ -184,6 +189,12 @@ describe("스낵바 글 — 코드 호출처에서 모은 키", () => {
       .filter((id) => !OWN_SECOND_SENTENCE.has(id))
       .filter((id) => {
         const { ko, en } = row(id);
+        if (isSaveDelete(ko))
+          return (
+            !ko.endsWith(` ${LATER_KO}`) ||
+            !en.endsWith(` ${LATER_EN_SAVE}`) ||
+            /Could not/.test(en)
+          );
         return (
           !ko.endsWith(` ${LATER_KO}`) ||
           !en.endsWith(` ${LATER_EN}`) ||
