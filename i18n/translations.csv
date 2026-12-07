@@ -157,7 +157,7 @@ todo,editTodoTitle,할 일 수정,Edit todo
 todo,count,건,
 todo,detail,자세히,Details
 todo,addTodoLabel,할 일 추가,Add to-do
-todo,toggleFailed,할 일 상태를 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't update the to-do. Try again later.
+todo,toggleFailed,할 일 상태를 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't update the to-do. Please try again in a moment.
 todo,saveFailed,할 일을 저장하지 못했어요.,Couldn't save the to-do.
 todo,deleteFailed,할 일을 삭제하지 못했어요.,Couldn't delete the to-do.
 todo,noDueDate,마감일 없음,No due date
@@ -538,7 +538,7 @@ asset,assetDetail.valueCard,이번 달 결제 예정,Due this month
 asset,assetDetail.valueCheckCard,이번 달 사용액,Spent this month
 asset,assetDetail.monthTx,이번 달 내역,This month
 asset,assetDetail.hideAmounts,금액 가리기,Hide amounts
-asset,assetDetail.hideFailed,금액 가리기를 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't change the amount hiding. Try again later.
+asset,assetDetail.hideFailed,금액 가리기를 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't change the amount hiding. Please try again in a moment.
 asset,assetDetail.trendUsage,사용 추이,Usage trend
 asset,assetDetail.trendValuation,평가액 추이,Valuation trend
 asset,assetDetail.trendBalance,잔액 추이,Balance trend
@@ -702,12 +702,12 @@ calendar,shareSection.namePlaceholder,캘린더 이름,Calendar name
 calendar,shareSection.saveChanges,변경 저장,Save Changes
 calendar,shareSection.copyCode,복사,Copy
 calendar,shareSection.regenCode,새로 만들기,Generate new
-calendar,filter.visibilityFailed,캘린더 표시를 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't change the calendar visibility. Try again later.
+calendar,filter.visibilityFailed,캘린더 표시를 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't change the calendar visibility. Please try again in a moment.
 calendar,shareSection.codeHint,이 코드를 공유하면 다른 사람이 캘린더에 참여할 수 있어요.,Share this code to let others join the calendar.
 calendar,shareSection.codeNone,공유 꺼짐,Sharing off
 calendar,shareSection.regenFailed,초대 코드를 새로 만들지 못했어요.,Couldn't create a new invite code.
-calendar,shareSection.roleFailed,권한을 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't change the permission. Try again later.
-calendar,shareSection.colorFailed,색을 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't change the color. Try again later.
+calendar,shareSection.roleFailed,권한을 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't change the permission. Please try again in a moment.
+calendar,shareSection.colorFailed,색을 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't change the color. Please try again in a moment.
 calendar,shareSection.members,멤버,Members
 calendar,shareSection.you,(나),(me)
 calendar,shareSection.removeMember,멤버 내보내기,Remove member
@@ -727,16 +727,16 @@ calendar,shareSection.joinCodePlaceholder,받은 초대 코드를 붙여 넣으�
 calendar,shareSection.codeInvalid,초대 코드를 확인해주세요.,Please check the invite code.
 calendar,shareSection.codeRequired,초대 코드를 입력해주세요.,Please enter the invite code.
 calendar,shareSection.codeAlreadyJoined,이미 참여한 캘린더예요.,You have already joined this calendar.
-calendar,shareSection.joinFailed,참여하지 못했어요. 잠시 뒤 다시 시도해주세요.,Could not join. Please try again in a moment.
+calendar,shareSection.joinFailed,참여하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't join. Please try again in a moment.
 calendar,shareSection.joinedNamed,"""{{name}}"" 캘린더에 참여했어요.","Joined the ""{{name}}"" calendar."
 calendar,shareSection.toast.deleted,캘린더를 삭제했어요,Calendar deleted
 calendar,shareSection.toast.created,캘린더를 만들었어요,Calendar created
 calendar,shareSection.toast.updated,캘린더를 수정했어요,Calendar updated
 calendar,shareSection.toast.codeCopied,초대 코드를 복사했어요.,Invite code copied.
 calendar,shareSection.toast.codeRegenerated,초대 코드를 새로 만들었어요.,New invite code created.
-calendar,shareSection.codeRateLimited,초대 코드를 너무 많이 잘못 입력했어요. 잠시 뒤 다시 시도해주세요.,Too many incorrect invite codes. Please try again later.
+calendar,shareSection.codeRateLimited,초대 코드를 너무 많이 잘못 입력했어요. 잠시 뒤 다시 시도해주세요.,Too many incorrect invite codes. Please try again in a moment.
 calendar,shareSection.toast.sharingStopped,초대 코드를 껐어요. 이미 참여한 사람은 그대로예요.,Invite code turned off. Current members stay.
-calendar,shareSection.stopFailed,초대 코드를 끄지 못했어요.,Could not turn off the invite code.
+calendar,shareSection.stopFailed,초대 코드를 끄지 못했어요.,Couldn't turn off the invite code.
 calendar,shareSection.stopSharing,끄기,Turn off
 calendar,shareSection.createCode,만들기,Create
 calendar,shareSection.codeOffHint,초대 코드를 만들면 다른 사람이 이 캘린더에 참여할 수 있어요.,Create an invite code to let others join this calendar.
@@ -798,7 +798,7 @@ memo,tagFilter,태그로 거르기,Filter by tag
 memo,saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save. Please try again in a moment.
 memo,saveFailedSnack,메모를 저장하지 못했어요.,Couldn't save the memo.
 memo,deleteFailed,메모를 삭제하지 못했어요.,Couldn't delete the memo.
-memo,pinFailed,고정을 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't change the pin. Try again later.
+memo,pinFailed,고정을 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't change the pin. Please try again in a moment.
 memo,contentLabel,내용,Content
 memo,tagsHeading,태그,Tags
 memo,tagsManage,관리,Manage
@@ -855,8 +855,8 @@ notification,loadFailed.desc,잠시 뒤 다시 시도해주세요.,Please try ag
 notification,prefsLoadFailed.title,알림 설정을 불러오지 못했어요,Couldn't load notification settings
 notification,settingsSaveFailed,알림 설정을 저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save the notification settings. Please try again in a moment.
 notification,deleteFailed,알림을 삭제하지 못했어요.,Couldn't delete the notification.
-notification,markAllFailed,알림을 모두 읽음으로 바꾸지 못했어요.,Could not mark all notifications as read.
-notification,markReadFailed,알림을 읽음으로 바꾸지 못했어요.,Could not mark the notification as read.
+notification,markAllFailed,알림을 모두 읽음으로 바꾸지 못했어요.,Couldn't mark all notifications as read.
+notification,markReadFailed,알림을 읽음으로 바꾸지 못했어요.,Couldn't mark the notification as read.
 notification,popover.noNew,새 알림이 없어요,No new notifications
 user,passwordChange,비밀번호 변경,Change password
 user,passwordChangeDescription,현재 비밀번호를 확인한 뒤 새 비밀번호로 바꿔요,Verify your current password and set a new one
@@ -871,7 +871,7 @@ user,passwordRuleLength,8자 이상,At least 8 characters
 user,passwordRuleSpecial,특수문자 1자 이상,At least 1 special character
 user,passwordSameAsCurrent,현재 비밀번호와 다른 비밀번호를 입력해주세요,New password must be different from the current one
 user,passwordChangeSuccess,비밀번호를 바꿨어요.,Changed your password.
-user,passwordChangeError,비밀번호를 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't change your password. Please try again shortly.
+user,passwordChangeError,비밀번호를 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't change your password. Please try again in a moment.
 user,withdraw.title,그루 담다 이용 해지,Stop using 그루 담다
 user,withdraw.intro,이용을 해지하면 바로 로그인이 막히고 되돌릴 수 없어요.,Stopping 그루 담다 signs you out immediately and cannot be undone.
 user,impact.calendarsOwned_one,내가 만든 캘린더 {{count}}개가 삭제돼요,{{count}} calendar you created will be deleted
@@ -903,8 +903,8 @@ user,withdraw.codeIncomplete,인증 코드 6자리를 입력해주세요.,Enter 
 user,withdraw.codeWrong,코드가 맞지 않거나 시간이 지났어요. 확인하거나 다시 받아주세요.,The code is wrong or has expired. Check it or request a new one.
 user,withdraw.passwordWrong,비밀번호가 맞지 않아요. 다시 확인해주세요.,That password doesn't match. Please check it again.
 user,withdraw.locked,5번 틀렸어요. 코드를 다시 받아주세요.,You got it wrong 5 times. Please request a new code.
-user,withdraw.sendCodeFailed,코드를 보내지 못했어요. 잠시 뒤 다시 시도해주세요.,Could not send the code. Please try again shortly.
-user,withdraw.failed,해지하지 못했어요. 잠시 뒤 다시 시도해주세요.,Could not stop your 그루 담다 account. Please try again shortly.
+user,withdraw.sendCodeFailed,코드를 보내지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't send the code. Please try again in a moment.
+user,withdraw.failed,해지하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't stop your 그루 담다 account. Please try again in a moment.
 user,withdraw.blockedSubscription,구독이 남아 있어 아직 해지할 수 없어요.,"You still have an active subscription, so you cannot stop using 그루 담다 yet."
 user,withdraw.blockedSubscriptionUntil,구독이 {{date}}까지 남아 있어 아직 해지할 수 없어요.,"Your subscription runs until {{date}}, so you cannot stop using 그루 담다 yet."
 user,withdraw.blockedOther,아직 해지할 수 없는 상태예요.,Your account cannot be stopped right now.
@@ -913,7 +913,7 @@ user,withdraw.blockedSharedCalendar_one,멤버가 있는 공유 캘린더 {{coun
 user,withdraw.blockedSharedCalendar_other,멤버가 있는 공유 캘린더 {{count}}개의 소유자를 먼저 넘겨주세요.,Transfer ownership of {{count}} shared calendars with members first.
 user,withdraw.blockedSharedCalendarHint,캘린더 관리에서 소유자를 넘기고 나가면 해지할 수 있어요.,Transfer ownership and leave in calendar settings — then you can stop using 그루 담다.
 user,withdraw.loadFailed,해지 정보를 불러오지 못했어요,Couldn't load your account details
-user,withdraw.loadFailedDesc,잠시 뒤 다시 시도해주세요.,Please try again shortly.
+user,withdraw.loadFailedDesc,잠시 뒤 다시 시도해주세요.,Please try again in a moment.
 user,withdraw.closing,해지하는 중,Closing your account
 user,withdrawn.title,이용 해지가 끝났어요,Your 그루 담다 account is closed
 user,withdrawn.body,그동안 그루 담다를 써 주셔서 감사했습니다. 남은 데이터는 개인정보 처리방침에 따라 보관 후 파기돼요.,Thank you for using 그루 담다. Remaining data is kept and then destroyed under our privacy policy.
@@ -1088,7 +1088,7 @@ category,moveTx.done_other,{{count}}건을 옮겼어요.,Moved {{count}} items.
 category,moveTx.failed,거래를 옮기지 못했어요.,Couldn't move the transactions.
 category,saveFailed,카테고리를 저장하지 못했어요.,Couldn't save the category.
 category,deleteFailed,카테고리를 삭제하지 못했어요.,Couldn't delete the category.
-category,reorderFailed,순서를 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't change the order. Try again later.
+category,reorderFailed,순서를 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't change the order. Please try again in a moment.
 category,moveTx.modeNew,새 하위 만들기,Create subcategory
 category,moveTx.modeExisting,기존 카테고리로,Move to existing
 category,moveTx.childName,만들 하위 이름,New subcategory name
@@ -1413,7 +1413,7 @@ settings,hideAmounts.unlockTitle,금액 보기 인증,Verify to view amounts
 settings,hideAmounts.unlockDesc,금액을 다시 보려면 비밀번호로 본인 확인이 필요해요.,Verify your identity with your password to view amounts again.
 settings,hideAmounts.password,비밀번호,Password
 settings,hideAmounts.passwordError,비밀번호가 일치하지 않아요.,The password does not match.
-settings,hideAmounts.verifyFailed,확인하지 못했어요. 잠시 뒤 다시 시도해주세요.,Could not verify. Please try again in a moment.
+settings,hideAmounts.verifyFailed,확인하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't verify. Please try again in a moment.
 settings,hideAmounts.passwordRequired,비밀번호를 입력해주세요.,Enter your password.
 settings,hideAmounts.cancel,취소,Cancel
 settings,hideAmounts.viewAmounts,금액 보기,View amounts
@@ -1573,7 +1573,7 @@ settings,account.toast.linked,{{name}} 계정이 연결됐어요.,Connected the 
 settings,account.linkReauth.title,{{name}} 계정 연결,Connect your {{name}} account
 settings,account.linkReauth.intro,{{name}} 계정을 연결하려면 본인 확인이 필요해요.,"To connect your {{name}} account, we need to confirm it's you."
 settings,account.linkReauth.confirm,연결하기,Connect
-settings,account.linkReauth.failed,본인 확인을 하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't confirm it's you. Please try again shortly.
+settings,account.linkReauth.failed,본인 확인을 하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't confirm it's you. Please try again in a moment.
 settings,account.linkReauth.startFailed,계정을 연결하지 못했어요. 본인 확인부터 다시 해주세요.,Couldn't connect the account. Please confirm it's you again.
 settings,account.linkReauth.busy,연결하는 중,Connecting
 settings,account.unlinkReauth.title,{{name}} 연결 해제,Disconnect your {{name}} account
@@ -1581,13 +1581,13 @@ settings,account.unlinkReauth.intro,{{name}} 계정 연결을 해제하려면 �
 settings,account.unlinkReauth.confirm,해제하기,Disconnect
 settings,account.unlinkReauth.failed,연결을 해제하지 못했어요. 본인 확인부터 다시 해주세요.,Couldn't disconnect the account. Please confirm it's you again.
 settings,account.unlinkReauth.busy,해제하는 중,Disconnecting
-settings,account.toast.linkReturnError,계정을 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't connect the account. Try again later.
+settings,account.toast.linkReturnError,계정을 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't connect the account. Please try again in a moment.
 settings,account.toast.unlinked,Google 연결을 해제했어요.,Disconnected the Google account.
 settings,account.toast.unlinkError,연결을 해제하지 못했어요.,Couldn't disconnect the account.
 settings,account.providersError,연결 상태를 불러오지 못했어요,Couldn't load the connection status
 settings,prefs.regionLoadError,기준 지역을 불러오지 못했어요,Couldn't load the region
 settings,prefs.currencyLoadError,기본 통화를 불러오지 못했어요,Couldn't load the default currency
-settings,prefs.saveFailed,설정을 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't change the setting. Try again later.
+settings,prefs.saveFailed,설정을 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't change the setting. Please try again in a moment.
 stocks,nav.title,증권,Stocks
 stocks,detail.sheetTitle,종목 상세,Stock details
 stocks,summary.title,내 투자 평가금액,My portfolio value
@@ -1744,8 +1744,8 @@ stocks,watch.groupDeleteConfirm_other,"""{{name}}"" 그룹과 담긴 종목 {{co
 stocks,watch.groupDeleteConfirmEmpty,"""{{name}}"" 그룹을 삭제해요. 삭제한 그룹은 되돌릴 수 없어요.","The ""{{name}}"" group will be deleted."
 stocks,watch.groupSaveFail,그룹을 저장하지 못했어요.,Couldn't save the group.
 stocks,watch.groupDeleteFail,그룹을 삭제하지 못했어요.,Couldn't delete the group.
-stocks,watch.removeFail,관심 종목에서 빼지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't remove it from your watchlist. Try again later.
-stocks,watch.addFail,관심 종목에 넣지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't add it to your watchlist. Try again later.
+stocks,watch.removeFail,관심 종목에서 빼지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't remove it from your watchlist. Please try again in a moment.
+stocks,watch.addFail,관심 종목에 넣지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't add it to your watchlist. Please try again in a moment.
 stocks,warning.LIQUIDATION_TRADING,정리매매,Liquidation trading
 stocks,warning.OVERHEATED,단기과열,Overheated
 stocks,warning.SHORT_TERM_OVERHEAT,단기과열,Short-term overheat
@@ -2099,7 +2099,7 @@ export,import.uploadDesc,"CSV 또는 Excel(.xlsx, .xls) 파일을 올려주세�
 export,import.errorType,CSV 또는 Excel 파일만 올릴 수 있어요.,Only CSV or Excel files can be uploaded.
 export,import.errorSize,파일은 10MB까지 올릴 수 있어요.,Files up to 10MB can be uploaded.
 export,import.analyzeFailed,파일을 읽지 못했어요.,Couldn't read the file.
-export,import.analyzeOffline,인터넷에 연결돼 있지 않아요.,You're offline.
+export,import.analyzeOffline,인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.,You're offline. Check your connection and try again.
 export,import.analyzeNetwork,서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't connect to the server. Please try again in a moment.
 export,import.runFailed,거래를 가져오지 못했어요.,Couldn't import the transactions.
 export,import.notice,가져온 데이터는 기존 거래에 추가되며 덮어쓰지 않아요. 미리보기에서 중복 · 오류를 확인할 수 있어요.,Imported data is added to existing transactions without overwriting. Check duplicates and errors in the preview.
@@ -2163,7 +2163,7 @@ export,import.failReason.amount,금액을 읽을 수 없어요,Couldn't read the
 export,import.failReason.type,수입 · 지출 구분을 읽을 수 없어요,Couldn't tell income from expense
 export,import.failReason.parentHasTx,이 카테고리에는 거래가 직접 달려 있어 하위 분류를 만들 수 없어요,This category has its own transactions so no subcategory can be created
 export,import.failReason.resolve,카테고리나 자산을 찾지 못했어요,Couldn't match the category or asset
-export,import.failReason.save,저장하는 중에 오류가 나서 가져오지 못했어요,"Something went wrong while saving, so it could not be imported"
+export,import.failReason.save,저장하는 중에 오류가 나서 가져오지 못했어요,"Something went wrong while saving, so it couldn't be imported"
 export,import.failReason.unknown,알 수 없는 이유로 가져오지 못했어요,Couldn't import it for an unknown reason
 calendar,detail.dday,D-DAY,D-DAY
 calendar,detail.ddayLeft,D-{{n}},D-{{n}}
@@ -2240,7 +2240,7 @@ todo,tdm.cellCollected,"{{date}}, 별자리 수집","{{date}}, constellation col
 todo,tdm.cellMissed,"{{date}}, 놓친 날","{{date}}, missed day"
 todo,tdm.cellDone,"{{date}}, 다 끝냄","{{date}}, all done"
 todo,tdm.loadFailed,할 일을 불러오지 못했어요,Couldn't load your to-dos
-todo,tdm.loadFailedDesc,잠시 후 다시 시도해주세요.,Please try again in a moment.
+todo,tdm.loadFailedDesc,잠시 뒤 다시 시도해주세요.,Please try again in a moment.
 todo,tdm.emptyFilter,조건에 맞는 할 일이 없어요,No todos match the filters
 todo,tdm.emptyFilterDesc,조건을 바꾸거나 지워보세요.,Change or clear the conditions.
 todo,tdm.emptyMonth,{{month}}월 할 일이 없어요,No todos in {{monthName}}
@@ -2464,7 +2464,7 @@ download,ios.warning,"이 파일은 서명이 없어 그대로는 설치되지 �
 download,ios.altstoreDesc,"AltStore 를 쓰면 편해요. 아래 주소를 소스로 추가하면 새 버전을 AltStore 에서 바로 받을 수 있고, 컴퓨터를 켜 두면 7일 서명도 알아서 갱신돼요.","AltStore makes this easier. Add the address below as a source to get new versions right from AltStore, and if your computer stays on, the 7-day signature renews on its own."
 download,ios.copy,주소 복사,Copy
 download,ios.copiedToast,주소를 복사했어요.,Address copied.
-download,ios.copyFailed,복사하지 못했어요. 주소를 직접 골라 복사해주세요.,"Could not copy. Please select the address and copy it yourself."
+download,ios.copyFailed,복사하지 못했어요. 주소를 직접 골라 복사해주세요.,"Couldn't copy. Please select the address and copy it yourself."
 download,ios.desc,Sideloadly 처럼 IPA 를 직접 넣는 도구를 쓴다면 아래에서 받아주세요. 설치가 번거로우니 아이폰에서는 웹으로 써도 돼요.,"If you use a tool that takes the IPA directly, such as Sideloadly, download it below. Installing is fiddly, so using the web on iPhone is fine too."
 download,ios.cta,IPA 내려받기,Download IPA
 download,webHint,앱 없이도 브라우저에서 모든 기능을 쓸 수 있어요.,Everything works in the browser without the app.
@@ -2473,8 +2473,8 @@ expense,sms.pastePlaceholder,"[Web발신]\n숲빛카드 5,500원\n골목찻집",
 expense,sms.pasteAction,문자 읽기,Read text
 expense,sms.notRecognized,결제 문자로 보이지 않아요. 문자 전체를 붙여넣었는지 확인해주세요.,This doesn't look like a payment text. Please check that the whole message was pasted.
 expense,sms.cancelNotice,취소 문자예요. 자동 기록은 지원하지 않아요 — 원래 지출을 찾아 환불로 기록해주세요.,This is a cancellation text. Automatic recording is not supported — find the original expense and record it as a refund.
-expense,sms.lowConfidence,일부 항목을 읽지 못했어요. 확인하고 채워주세요.,Some fields could not be read. Please review and fill them in.
-expense,sms.parseFailed,문자를 읽지 못했어요. 잠시 뒤 다시 시도해주세요.,Could not read the text. Please try again in a moment.
+expense,sms.lowConfidence,일부 항목을 읽지 못했어요. 확인하고 채워주세요.,Some fields couldn't be read. Please review and fill them in.
+expense,sms.parseFailed,문자를 읽지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't read the text. Please try again in a moment.
 expense,sms.rememberCard,이 카드를 기억해서 다음부터 자동으로 연결하기,Remember this card and link it automatically next time
 expense,txDetail.recordOnlyNote,결제가 끝난 회차에 적은 거래라 기록만 남았어요. 계좌에서는 빠지지 않았어요.,"This was added to a cycle that was already paid, so it is kept as a record only. It was not taken from your account"
 expense,txDetail.recordOnlyPartNote,이 중 <amt>{{amount}}</amt>은 결제가 끝난 회차분이라 기록만 남았어요. 남은 회차는 정상 청구돼요,"<amt>{{amount}}</amt> of this belongs to cycles that were already paid, so it is kept as a record only. The remaining installments are billed as usual"
@@ -2667,7 +2667,7 @@ stats,fixed.bulk.badgeSome,고정 {{fixed}}/{{count}},Fixed {{fixed}}/{{count}}
 stats,fixed.bulk.empty,이 기간에는 정리할 거래가 없어요,No transactions to organize in this period
 stats,fixed.bulk.apply,{{count}}건 적용,Apply to {{count}}
 stats,fixed.bulk.unconfirmed,바뀌었는지 확인하지 못했어요.,Couldn't confirm whether it changed.
-stats,fixed.bulk.failed,고정 표시를 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't change the fixed setting. Try again later.
+stats,fixed.bulk.failed,고정 표시를 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't change the fixed setting. Please try again in a moment.
 stats,fixed.bulk.doneFixed,{{count}}건을 고정으로 바꿨어요.,Marked {{count}} as fixed.
 stats,fixed.bulk.doneVariable,{{count}}건을 변동으로 되돌렸어요.,Changed {{count}} back to variable.
 settings,hideAmounts.card.stats.fixed,고정 · 변동 탭,Fixed vs. variable tab
@@ -3373,7 +3373,7 @@ dutchPay,removeName,{{name}} 빼기,Remove {{name}}
 dutchPay,addButton,추가,Add
 dutchPay,pastFriendsLabel,함께 정산했던 사람,People you settled with
 dutchPay,payerLabel,결제한 사람,Paid by
-dutchPay,createFailed,정산을 만들지 못했어요. 잠시 뒤 다시 시도해주세요.,Could not create the settlement. Please try again in a moment.
+dutchPay,createFailed,정산을 만들지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't create the settlement. Please try again in a moment.
 dutchPay,deleteFailed,정산을 삭제하지 못했어요.,Couldn't delete the settlement.
 dutchPay,markFailed,받음 처리를 하지 못했어요.,Couldn't mark as received.
 dutchPay,settleFailed,모두 받음 처리를 하지 못했어요.,Couldn't mark all as received.
@@ -3457,12 +3457,12 @@ assistant,error.ASSIST_003,담다 챗봇이 꺼져 있어요. 설정에서 켜�
 assistant,error.ASSIST_004,켜기 전에 안내를 읽고 동의해주세요.,Please read and agree before turning it on.
 assistant,error.ASSIST_005,키 모양이 맞지 않아요. sk-ant- 로 시작하는 키를 넣어주세요.,That doesn't look like a key. Enter one that starts with sk-ant-.
 assistant,error.ASSIST_006,Anthropic 이 이 키를 받지 않았어요. 키를 다시 확인해주세요.,Anthropic didn't accept this key. Please check it again.
-assistant,error.ASSIST_007,지금은 키를 확인하지 못했어요. 잠시 뒤 다시 시도해주세요.,We couldn't check the key right now. Please try again shortly.
+assistant,error.ASSIST_007,지금은 키를 확인하지 못했어요. 잠시 뒤 다시 시도해주세요.,We couldn't check the key right now. Please try again in a moment.
 assistant,error.ASSIST_008,"{{min}}~{{max}} 사이로, 소수 둘째 자리까지 정할 수 있어요.","Set it between {{min}} and {{max}}, up to two decimal places."
 assistant,error.ASSIST_012,안내가 바뀌었어요. 다시 읽고 동의해주세요.,The notice has changed. Please read it and agree again.
-assistant,error.offline,인터넷에 연결돼 있지 않아요.,You're offline.
+assistant,error.offline,인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.,You're offline. Check your connection and try again.
 assistant,error.network,서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't connect to the server. Please try again in a moment.
-assistant,error.unknown,문제가 생겼어요. 잠시 뒤 다시 시도해주세요.,Something went wrong. Please try again shortly.
+assistant,error.unknown,문제가 생겼어요. 잠시 뒤 다시 시도해주세요.,Something went wrong. Please try again in a moment.
 assistant,consent.review,안내 보기,Review notice
 assistant,entry.searchTx,'{{q}}' 거래 찾기,Find transactions for '{{q}}'
 assistant,entry.searchTxHint,Enter,Enter
@@ -3484,7 +3484,7 @@ assistant,chat.example2,예산은 어떻게 정해?,How do I set a budget?
 assistant,chat.example3,이번 주 일정 알려줘,What's on this week?
 assistant,chat.copy,복사,Copy
 assistant,chat.copied,답을 복사했어요.,Answer copied.
-assistant,chat.copyFailed,복사하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't copy. Try again later.
+assistant,chat.copyFailed,복사하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't copy. Please try again in a moment.
 assistant,chat.loading,대화를 불러오는 중,Loading the chat
 assistant,chat.loadError,대화를 불러오지 못했어요,Couldn't load this chat
 assistant,chat.retryLoad,다시 불러오기,Reload
@@ -3509,12 +3509,12 @@ assistant,chat.error.daily_cost,오늘 정한 요금 상한({{amount}})에 닿�
 assistant,chat.error.daily_calls,오늘 물을 수 있는 횟수를 다 썼어요. {{time}}에 다시 물을 수 있어요.,You've used today's questions. You can ask again at {{time}}.
 assistant,chat.error.cut,답을 받지 못했어요. 다시 물으면 요금이 한 번 더 들 수 있어요.,We didn't get an answer. Asking again may cost you once more.
 assistant,chat.error.ASSIST_009,담다 챗봇과 연결하지 못했어요. 다시 물으면 요금이 한 번 더 들 수 있어요.,We couldn't reach Damda Chatbot. Asking again may cost you once more.
-assistant,chat.error.ASSIST_011,지금은 열린 대화가 많아요. 잠시 뒤 다시 물어봐주세요.,There are too many open chats right now. Please try again shortly.
-assistant,chat.error.too_many,너무 빨리 물었어요. 잠시 뒤 다시 물어봐주세요.,You're asking too quickly. Please try again shortly.
-assistant,chat.error.busy,지금 담다 챗봇이 바빠요. 잠시 뒤 다시 물어봐주세요.,Damda Chatbot is busy right now. Please try again shortly.
+assistant,chat.error.ASSIST_011,지금은 열린 대화가 많아요. 잠시 뒤 다시 물어봐주세요.,There are too many open chats right now. Please try again in a moment.
+assistant,chat.error.too_many,너무 빨리 물었어요. 잠시 뒤 다시 물어봐주세요.,You're asking too quickly. Please try again in a moment.
+assistant,chat.error.busy,지금 담다 챗봇이 바빠요. 잠시 뒤 다시 물어봐주세요.,Damda Chatbot is busy right now. Please try again in a moment.
 assistant,chat.error.conversation_busy,이 대화의 앞 답을 아직 만드는 중이에요. 답이 온 뒤 다시 물어봐주세요.,The previous answer in this chat is still on its way. Ask again once it arrives.
 assistant,chat.error.unknown_conversation,이 대화를 찾지 못했어요. 지웠거나 90일이 지났어요.,We couldn't find this chat. It was deleted or is more than 90 days old.
-assistant,chat.error.request,질문을 보내지 못했어요. 잠시 뒤 다시 시도해주세요.,We couldn't send your question. Please try again shortly.
+assistant,chat.error.request,질문을 보내지 못했어요. 잠시 뒤 다시 시도해주세요.,We couldn't send your question. Please try again in a moment.
 assistant,chat.retry,다시 묻기,Ask again
 assistant,chat.reKey,키 다시 넣기,Add key again
 assistant,chat.goSettings,설정으로,Go to settings
