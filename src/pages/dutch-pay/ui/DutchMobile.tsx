@@ -11,10 +11,9 @@ import {
   TopNavigationTitle,
 } from "@/shared/ds/top-navigation";
 import { Skeleton } from "@/shared/ds/skeleton";
-import { friendsOf } from "../model/dutch-model";
 import { Won } from "./dutch-parts";
 import { DutchTabContent, type TabKey } from "./DutchLists";
-import type { DutchView } from "./dutch-view";
+import { useDutchTabLabels, type DutchView } from "./dutch-view";
 
 /**
  * 요약 줄 하나 — 왼쪽 이름 + "{n}명에게서" · 오른쪽 금액(t9 24/32 · 700 · 원까지 · 줄바꿈 없음, 넘치면 이름 아래 줄로).
@@ -63,6 +62,7 @@ function SummaryRow({
  */
 export function DutchMobile({ v }: { v: DutchView }) {
   const { t } = useTranslation("dutchPay");
+  const tabLabels = useDutchTabLabels(v);
   return (
     <>
       <TopNavigation type="standard">
@@ -98,13 +98,13 @@ export function DutchMobile({ v }: { v: DutchView }) {
               onValueChange={(k) => v.setTab(k as TabKey)}
             >
               <SegmentedControlItem value="active">
-                {t("tab.active", { count: v.active.length })}
+                {tabLabels.active}
               </SegmentedControlItem>
               <SegmentedControlItem value="past">
-                {t("tab.past", { count: v.past.length })}
+                {tabLabels.past}
               </SegmentedControlItem>
               <SegmentedControlItem value="friends">
-                {t("tab.friends", { count: friendsOf(v.list).length })}
+                {tabLabels.friends}
               </SegmentedControlItem>
             </SegmentedControl>
           </div>

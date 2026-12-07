@@ -155,3 +155,38 @@ describe("더치페이 요약 — 처음 받기 실패는 값 자리를 비운�
     expect(m).toContain("2명에게서");
   });
 });
+
+describe("탭 — 받는 중 · 실패에는 건수를 빼고 이름만(content-placeholder.md, groo-design #293)", () => {
+  const items = () =>
+    Array.from(
+      container.querySelectorAll<HTMLElement>(
+        "[data-slot=segmented-control-item]",
+      ),
+    );
+  const labels = () => items().map((b) => b.textContent);
+
+  for (const [name, Screen] of [
+    ["넓은 화면", DutchDesktop],
+    ["폰", DutchMobile],
+  ] as const) {
+    it(`${name}: 받는 중 · 실패에는 "진행 중 · 완료 · 친구" — 숫자가 없고 탭은 누를 수 있다`, () => {
+      for (const o of [{ loading: true }, { failed: true }]) {
+        const setTab = vi.fn();
+        render(<Screen v={view({ ...o, setTab })} />);
+        expect(labels()).toEqual(["진행 중", "완료", "친구"]);
+        for (const b of items()) {
+          expect(b.textContent).not.toMatch(/\d/);
+          expect(b.hasAttribute("disabled")).toBe(false);
+          expect(b.getAttribute("aria-disabled")).not.toBe("true");
+        }
+        act(() => items()[1]!.click());
+        expect(setTab).toHaveBeenCalledWith("past");
+      }
+    });
+
+    it(`${name}: 받았으면 건수를 붙이고, 진짜 0 이면 0 을 보인다`, () => {
+      render(<Screen v={view()} />);
+      expect(labels()).toEqual(["진행 중 0", "완료 0", "친구 0"]);
+    });
+  }
+});

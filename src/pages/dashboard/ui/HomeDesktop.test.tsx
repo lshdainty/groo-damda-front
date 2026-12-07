@@ -407,6 +407,81 @@ describe("데스크톱 홈", () => {
 });
 
 // 하루 평균 — groo-design #259. 홈 두 곳(데스크톱 카드 안내 · 폰 useMonthNote)이 예산 · 통계와 같은 경우에서 같은 값(daily-average.test-utils)
+describe("월 요약을 받는 동안 수입 · 지출 타일에 0원 · 대체값을 쓰지 않는다(판정 2026-12-07)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("타일 합계 · 아래 안내는 0 ~ 1초 빈 자리, 1초부터 스켈레톤 — 홈 요약(이번 달) 값으로 채우지 않는다", () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    state.summary = q({
+      todoSummary: { overDueCount: 0 },
+      expenseSummary: { monthlyIncome: 3_456_789, monthlyExpense: 1_234_567 },
+      upcomingEvents: [],
+      recentTodos: [],
+    });
+    // 그 달 요약은 받는 중
+    state.monthly = q(undefined);
+    render();
+    const tiles = () =>
+      Array.from(
+        container.querySelectorAll<HTMLElement>(
+          "[data-slot=chart-legend-tile]",
+        ),
+      );
+    const totals = () =>
+      tiles().map((t) =>
+        t.querySelector<HTMLElement>("[data-slot=chart-legend-total]")!,
+      );
+    const note = () =>
+      container.querySelector<HTMLElement>("[data-slot=month-note-skeleton]");
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(tiles()).toHaveLength(2);
+    for (const t of totals()) {
+      expect(t.textContent).toBe("");
+      expect(
+        t
+          .querySelector("[data-slot=legend-total-skeleton]")
+          ?.getAttribute("data-wait"),
+      ).toBe("quiet");
+    }
+    expect(note()?.getAttribute("data-wait")).toBe("quiet");
+    const card = tiles()[0]!.closest("[data-slot=card]")!;
+    expect(card.textContent).not.toMatch(/\d원|3,456,789|1,234,567/);
+    expect(card.textContent).not.toContain("avg.daily");
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    for (const t of totals())
+      expect(
+        t
+          .querySelector("[data-slot=legend-total-skeleton]")
+          ?.getAttribute("data-wait"),
+      ).toBe("waiting");
+    expect(note()?.getAttribute("data-wait")).toBe("waiting");
+    expect(card.textContent).not.toMatch(/\d원|3,456,789|1,234,567/);
+
+    // 받으면 그 달 값
+    state.monthly = q({
+      totalIncome: 200_000,
+      totalExpense: 50_000,
+      categoryBreakdown: [],
+      monthlyBuckets: [],
+    });
+    render();
+    expect(
+      container.querySelector("[data-slot=legend-total-skeleton]"),
+    ).toBeNull();
+    expect(totals()[0]!.textContent).toContain("200,000");
+    expect(totals()[1]!.textContent).toContain("50,000");
+    expect(note()).toBeNull();
+  });
+});
+
 describe("홈 하루 평균 — 이번 달은 1일부터 오늘까지, 지난 달은 그 달 전체, 원 단위 half-up", () => {
   afterEach(() => {
     vi.useRealTimers();

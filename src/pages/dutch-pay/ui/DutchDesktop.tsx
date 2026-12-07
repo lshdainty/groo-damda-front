@@ -8,10 +8,9 @@ import {
   SegmentedControlItem,
 } from "@/shared/ds/segmented-control";
 import { PageHead } from "@/shared/ui/groo/page-head";
-import { friendsOf } from "../model/dutch-model";
 import { Won } from "./dutch-parts";
 import { DutchTabContent, type TabKey } from "./DutchLists";
-import type { DutchView } from "./dutch-view";
+import { useDutchTabLabels, type DutchView } from "./dutch-view";
 
 /**
  * 지표 카드 하나 — ds CardStat small(이름 · 값 t7 700 고정폭) + 아래 글 t3. 불러오는 동안 값 · 글 자리 Skeleton.
@@ -62,6 +61,7 @@ function Kpi({
  */
 export function DutchDesktop({ v }: { v: DutchView }) {
   const { t } = useTranslation("dutchPay");
+  const tabLabels = useDutchTabLabels(v);
   return (
     <div
       data-slot="dutch-desktop"
@@ -120,13 +120,13 @@ export function DutchDesktop({ v }: { v: DutchView }) {
           className="mb-x3 mt-x4"
         >
           <SegmentedControlItem value="active">
-            {t("tab.active", { count: v.active.length })}
+            {tabLabels.active}
           </SegmentedControlItem>
           <SegmentedControlItem value="past">
-            {t("tab.past", { count: v.past.length })}
+            {tabLabels.past}
           </SegmentedControlItem>
           <SegmentedControlItem value="friends">
-            {t("tab.friends", { count: friendsOf(v.list).length })}
+            {tabLabels.friends}
           </SegmentedControlItem>
         </SegmentedControl>
         <Card body="list">

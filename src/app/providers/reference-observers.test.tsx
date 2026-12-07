@@ -142,16 +142,19 @@ describe("참조 판정은 관찰자별", () => {
       expect(isReferenceObserved(query([], undefined))).toBe(false);
       expect(isReferenceObserved({ meta: ref })).toBe(true);
     });
-    it("새로 고침 실패 알림 판정에도 반영된다", () => {
+    it("새로 고침 실패 알림은 참조 여부가 아니라 지금 화면이 그리는지로 가른다(판정 2026-12-07)", () => {
       const q = (metas: (Record<string, unknown> | undefined)[]) => ({
         ...query(metas, ref),
         queryHash: "h",
         state: { data: { v: 1 } },
-        getObserversCount: () => metas.length,
+        isActive: () => metas.length > 0,
       });
       const err = new Error("x");
-      expect(shouldNotifyRefreshFailure(err, q([ref]))).toBe(false);
+      // 지금 화면이 그리는 참조(값 있음)도 알린다
+      expect(shouldNotifyRefreshFailure(err, q([ref]))).toBe(true);
       expect(shouldNotifyRefreshFailure(err, q([ref, undefined]))).toBe(true);
+      // 떠난 화면(관찰자 0)은 알리지 않는다
+      expect(shouldNotifyRefreshFailure(err, q([]))).toBe(false);
     });
   });
 });

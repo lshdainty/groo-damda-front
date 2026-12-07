@@ -114,10 +114,10 @@ export function HomeDesktop() {
   const summary = dashboardQ.data;
   const asset = assetSummaryQ.data;
   const monthly = monthlyQ.data;
-  const income =
-    monthly?.totalIncome ?? summary?.expenseSummary.monthlyIncome ?? 0;
-  const expense =
-    monthly?.totalExpense ?? summary?.expenseSummary.monthlyExpense ?? 0;
+  // 고른 달의 수입 · 지출은 그 달 요약에서만 읽는다 — 받는 동안 홈 요약(이번 달) 값으로 채우면 다른 달에 이번 달 금액이 보이고,
+  // 0 으로 채우면 "0원" 이 보인다. 받는 동안은 화면이 금액 자리를 Skeleton 으로 둔다(monthLoading — IncomeExpenseChart)
+  const income = monthly?.totalIncome ?? 0;
+  const expense = monthly?.totalExpense ?? 0;
   const balance = income - expense;
 
   // 오늘 쓴 거래만
@@ -262,6 +262,7 @@ export function HomeDesktop() {
                   />
                 ) : (
                   <IncomeExpenseChart
+                    totalsLoading={monthLoading}
                     loading={monthLoading || trendQ.data === undefined}
                     trendFailed={loadFailed(trendQ)}
                     onRetryTrend={() => void trendQ.refetch()}
@@ -464,11 +465,23 @@ function BalancePrefix({ balance }: { balance: number }) {
   );
 }
 
+/** 지표 타일 합계 한 자리 — 합계 글(t5) 줄 높이의 값 조각 Skeleton(skeleton.md "값 조각") */
+function TotalSkeleton() {
+  return (
+    <Skeleton
+      data-slot="legend-total-skeleton"
+      text="t5"
+      className="w-[96px] max-w-full"
+    />
+  );
+}
+
 /** 수입 · 지출 — 지표 타일(ds ChartLegendTiles) → 막대 차트(ds Chart) → 아래 안내(I-06 17) */
 /** 월별 수입 · 지출 차트 높이 — 세로 눈금 칸 수도 이 높이로 센다 */
 const CHART_H = 280;
 
 function IncomeExpenseChart({
+  totalsLoading,
   loading,
   trendFailed,
   onRetryTrend,
@@ -478,6 +491,11 @@ function IncomeExpenseChart({
   month,
   note,
 }: {
+  /**
+   * 그 달 요약을 받는 중 — 지표 타일의 합계 · 아래 안내(잔액 · 하루 평균)를 값 조각 Skeleton 으로 둔다. 받는 동안 "0원" 을 쓰지 않는다
+   * (디자인시스템 판정 2026-12-07). Skeleton 이 시간표를 따른다 — 0 ~ 1초 빈 자리, 1초부터 스켈레톤
+   */
+  totalsLoading: boolean;
   loading: boolean;
   trendFailed: boolean;
   onRetryTrend: () => void;
@@ -520,13 +538,13 @@ function IncomeExpenseChart({
             key: "income",
             label: t("chart.income"),
             color: "blue",
-            total: mIn(wonIn(income)),
+            total: totalsLoading ? <TotalSkeleton /> : mIn(wonIn(income)),
           },
           {
             key: "expense",
             label: t("chart.expense"),
             color: "red",
-            total: mOut(wonOut(expense)),
+            total: totalsLoading ? <TotalSkeleton /> : mOut(wonOut(expense)),
           },
         ]}
         hidden={off}
@@ -607,7 +625,17 @@ function IncomeExpenseChart({
         </>
       )}
       {/* 차트 ↔ 안내 16 · 지표 타일 ↔ 차트 8(타일 아래 8 은 ds) — 카드 본문 기본 간격 12 를 0 으로 두고 직접 둔다 */}
-      <div className="mt-x4">{note}</div>
+      <div className="mt-x4">
+        {totalsLoading ? (
+          <Skeleton
+            data-slot="month-note-skeleton"
+            text="t3"
+            className="w-[240px] max-w-full"
+          />
+        ) : (
+          note
+        )}
+      </div>
     </>
   );
 }

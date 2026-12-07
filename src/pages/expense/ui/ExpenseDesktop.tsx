@@ -411,6 +411,7 @@ export function ExpenseDesktop({
         out={data.monthOut}
         inn={data.monthIn}
         loading={data.isLoadingList}
+        summaryLoading={!data.filterActive && data.isLoadingSummary}
         failed={data.isError}
         onRetry={data.retry}
         filtered={filtered}

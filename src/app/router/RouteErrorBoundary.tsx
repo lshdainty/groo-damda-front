@@ -27,6 +27,11 @@ import {
  *
  * 라우터 밖(앱 맨 위의 알림 · 스낵바 자리 등)에서 멈춰도 루트가 통째로 내려가지 않게 같은 경계를 앱 맨 위에도 둔다(AppErrorBoundary).
  *
+ * 경계는 둘이다 — 셸 안(본문 자리, ShellContentBoundary)과 셸 밖(RouteErrorBoundary). 셸(사이드바 · 머리 · 탭 바) 안에서 그리는 화면이
+ * 멈추면 본문 자리에만 실패를 보이고 셸은 그대로 둔다 — 사이드바 · 탭 바로 다른 화면에 갈 수 있다(디자인시스템 판정 2026-12-07,
+ * 오프라인에서 받아 둔 적 없는 화면을 연 때가 대표다). 셸 자체가 멈추면(셸 조각 · 로그인 · 해지 화면처럼 셸 없는 화면) 바깥 경계가
+ * 화면 전체에 보인다.
+ *
  * 오프라인이면 새로 고치지 않는다 — 받아 둔 적 없는 화면 조각을 오프라인에서 못 받은 것은 새 배포 탓이 아니고, 새로 고치면 문서도 못
  * 받아 브라우저 오류 화면(크롬 공룡)이 떠 앱을 잃는다(QA 2026-12-06). 곧장 실패 + [다시 시도] 를 보인다. [다시 시도] 도 오프라인이면
  * 새로 고치지 않고 망을 기다린다 — 불러오기 시간표처럼 약 3초(skeleton.md "연결이 없으면", region.offlineTimeout) 안에 망이 돌아오면
@@ -64,11 +69,22 @@ function useRetryWhenOnline(): { retry: () => void; waiting: boolean } {
   return { retry, waiting };
 }
 
-function ScreenError() {
+/** 경계가 놓인 자리 — 화면 전체(셸 밖)면 화면 높이를, 본문 자리(셸 안)면 본문의 남는 높이를 채운다 */
+type Place = "screen" | "content";
+const FILL: Record<Place, string> = {
+  screen: "min-h-dvh",
+  content: "flex-1",
+};
+
+function ScreenError({ place }: { place: Place }) {
   const { t } = useTranslation("common");
   const { retry, waiting } = useRetryWhenOnline();
   return (
-    <div data-slot="route-error" className="flex min-h-dvh flex-col">
+    <div
+      data-slot="route-error"
+      data-place={place}
+      className={`flex flex-col ${FILL[place]}`}
+    >
       <ResultSection
         kind="failure"
         as="h1"
@@ -84,7 +100,7 @@ function ScreenError() {
   );
 }
 
-type Props = { resetKey: string; children: React.ReactNode };
+type Props = { resetKey: string; place: Place; children: React.ReactNode };
 type State = { failed: boolean; reloading: boolean };
 
 class Boundary extends React.Component<Props, State> {
@@ -113,22 +129,49 @@ class Boundary extends React.Component<Props, State> {
   render() {
     if (!this.state.failed) return this.props.children;
     if (this.state.reloading)
-      return <div data-slot="route-loading" className="min-h-dvh" />;
-    return <ScreenError />;
+      return (
+        <div data-slot="route-loading" className={FILL[this.props.place]} />
+      );
+    return <ScreenError place={this.props.place} />;
   }
 }
 
 /** 앱 맨 위에 둔다 — 라우터 밖에서 멈춘 것을 받는다. 주소를 모르므로 풀지 않는다([다시 시도] 는 문서를 새로 받는다) */
 export function AppErrorBoundary({ children }: { children: React.ReactNode }) {
-  return <Boundary resetKey="app">{children}</Boundary>;
+  return (
+    <Boundary resetKey="app" place="screen">
+      {children}
+    </Boundary>
+  );
 }
 
-/** 라우터 안에 둔다 — 주소가 바뀌면 경계를 푼다 */
+/** 라우터 안 · 셸 밖에 둔다 — 셸 자체(셸 조각)와 셸 없는 화면이 멈춘 것을 받는다. 주소가 바뀌면 경계를 푼다 */
 export function RouteErrorBoundary({
   children,
 }: {
   children: React.ReactNode;
 }) {
   const { pathname } = useLocation();
-  return <Boundary resetKey={pathname}>{children}</Boundary>;
+  return (
+    <Boundary resetKey={pathname} place="screen">
+      {children}
+    </Boundary>
+  );
+}
+
+/**
+ * 셸 안 본문 자리에 둔다 — 셸이 그리는 화면이 멈추면 본문 자리에만 실패를 보이고 사이드바 · 머리 · 탭 바는 그대로 둔다.
+ * 주소가 바뀌면 경계를 푼다(사이드바 · 탭 바로 다른 화면에 가면 그 화면을 그린다)
+ */
+export function ShellContentBoundary({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const { pathname } = useLocation();
+  return (
+    <Boundary resetKey={pathname} place="content">
+      {children}
+    </Boundary>
+  );
 }

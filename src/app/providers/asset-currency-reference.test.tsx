@@ -77,7 +77,7 @@ describe("가계부의 통화 폴백 읽기", () => {
     expect(show.mock.calls[0]?.[0]).toMatchObject({ tone: "critical" });
   });
 
-  it("받아 둔 값이 있는 채 재조회가 실패하면 어떤 알림도 없다(값 유지)", async () => {
+  it("받아 둔 값이 있는 채 재조회가 실패하면 값은 두고 '새로 고치지 못했어요' 한 번 — 지금 화면이 그리는 참조(판정 2026-12-07)", async () => {
     const qc = mkClient();
     let refreshNotices = 0;
     const off = onRefreshFailure(() => {
@@ -92,7 +92,9 @@ describe("가계부의 통화 폴백 읽기", () => {
     await wait(500);
     off();
     unmount();
-    expect(refreshNotices).toBe(0);
+    // 예전에는 참조라 아무 알림도 없었다 — 지금 보는 화면이 그리는 참조도 값이 있었으면 알린다(앱 · 웹 같게)
+    expect(refreshNotices).toBe(1);
+    // 참조 알림("일부 정보를 불러오지 못했어요")은 값이 없을 때만 — 값이 있으니 뜨지 않는다
     expect(show).not.toHaveBeenCalled();
   });
 });

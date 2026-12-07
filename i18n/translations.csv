@@ -3341,6 +3341,9 @@ dutchPay,fromTx.customRequired,모든 참여자의 금액을 넣어주세요.,En
 dutchPay,tab.active,진행 중 {{count}},Active {{count}}
 dutchPay,tab.past,완료 {{count}},Done {{count}}
 dutchPay,tab.friends,친구 {{count}},Friends {{count}}
+dutchPay,tab.activeName,진행 중,Active
+dutchPay,tab.pastName,완료,Done
+dutchPay,tab.friendsName,친구,Friends
 dutchPay,loadFailed,더치페이를 불러오지 못했어요,Couldn't load Dutch Pay
 dutchPay,loadFailedDesc,잠시 뒤 다시 시도해주세요.,Please try again in a moment.
 dutchPay,createLabel,정산 만들기,Create settlement
