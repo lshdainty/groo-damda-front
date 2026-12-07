@@ -7,9 +7,9 @@ import { describe, expect, it } from "vitest";
  *
  * - 해요체 문장에 마침표.
  * - [다시 시도] 액션이 붙은 실패 스낵바는 한 문장(버튼과 같은 말을 되풀이하지 않고 폰에서 두 줄이 되지 않는다).
- * - 액션이 없는 단순 실패는 두 문장 — "…못했어요. 잠시 뒤 다시 시도해주세요."(영어는 "Couldn't X. Try again later.").
- *   저장 · 삭제 실패의 영어 꼬리는 폼 Callout 과 같은 "Please try again in a moment." 다(사용자 결정 2026-12-07,
- *   tests/save-failed-copy.test.ts).
+ * - 액션이 없는 단순 실패는 두 문장 — "…못했어요. 잠시 뒤 다시 시도해주세요."(영어는 "Couldn't X. Please try again in a moment.").
+ *   실패 글의 영어 꼬리는 폼 Callout 과 같은 "Please try again in a moment." 하나다 — "… later." ·
+ *   "… shortly." 와 섞지 않고, "Could not" 대신 "Couldn't" 다(사용자 결정 2026-12-07 "모두 같은 꼬리로").
  *   예외(한 문장): 다시 시도를 권하면 안 되는 자리 — "새로 고치지 못했어요." · "…됐는지 확인하지 못했어요." 계열.
  *
  * 키 목록은 코드에서 스낵바로 띄우는 글이다. 새 스낵바를 더하면 여기에 올린다.
@@ -52,10 +52,8 @@ const row = (id: string) => {
 };
 
 const LATER_KO = "잠시 뒤 다시 시도해주세요.";
-const LATER_EN = "Try again later.";
-/** 저장 · 삭제 실패의 영어 꼬리 — 폼 Callout 표준과 같다 */
-const LATER_EN_SAVE = "Please try again in a moment.";
-const isSaveDelete = (ko: string) => /(저장|삭제)하지 못했어요/.test(ko);
+/** 실패 글의 영어 꼬리 — 폼 Callout 표준과 같은 하나 */
+const LATER_EN = "Please try again in a moment.";
 
 /**
  * 코드에서 스낵바로 띄우는 글의 키를 모은다 — `snackbar.show({ message: t("key") … })` · `confirmFail({ message: t("key") … })`
@@ -189,21 +187,21 @@ describe("스낵바 글 — 코드 호출처에서 모은 키", () => {
       .filter((id) => !OWN_SECOND_SENTENCE.has(id))
       .filter((id) => {
         const { ko, en } = row(id);
-        if (isSaveDelete(ko))
-          return (
-            !ko.endsWith(` ${LATER_KO}`) ||
-            !en.endsWith(` ${LATER_EN_SAVE}`) ||
-            /Could not/.test(en)
-          );
         return (
           !ko.endsWith(` ${LATER_KO}`) ||
           !en.endsWith(` ${LATER_EN}`) ||
-          /Could not|Please/.test(en)
+          /Could not/.test(en)
         );
       });
     expect(bad).toEqual([]);
   });
 
+  it.each([...OWN_SECOND_SENTENCE])(
+    "%s — 뒤 문장이 다른 안내인 글도 앞은 'Couldn't …' 꼴",
+    (id) => {
+      expect(row(id).en).toMatch(/^Couldn't /);
+    },
+  );
   it.each(NO_RETRY_ADVICE)("%s — 다시 시도를 권하지 않는다(한 문장)", (id) => {
     const { ko, en } = row(id);
     expect(ko).not.toContain("다시 시도");
@@ -218,4 +216,35 @@ describe("스낵바 글 — 코드 호출처에서 모은 키", () => {
       expect(row("memo:saveFailedSnack").ko).not.toContain(LATER_KO);
     },
   );
+});
+
+describe('실패 글 꼬리 — 레포 전체 하나(사용자 결정 2026-12-07 "모두 같은 꼬리로")', () => {
+  const all = [...rows.entries()];
+
+  it("en 에 'Try again later' · 'try again shortly' · 'Could not' 이 없다", () => {
+    const bad = all
+      .filter(([, r]) =>
+        /try again later|try again shortly|could not/i.test(r.en),
+      )
+      .map(([id]) => id);
+    expect(bad).toEqual([]);
+  });
+
+  it(`ko 꼬리 '${LATER_KO}' 인 글은 en 꼬리가 '${LATER_EN}'`, () => {
+    const tails = all.filter(([, r]) => r.ko.endsWith(LATER_KO));
+    expect(tails.length).toBeGreaterThan(50);
+    const bad = tails
+      .filter(([, r]) => !r.en.endsWith(LATER_EN))
+      .map(([id]) => id);
+    expect(bad).toEqual([]);
+  });
+
+  it("ko 에 '잠시 뒤에 다시' · '잠시 후 다시 시도' · '나중에 다시 시도' 가 없다", () => {
+    const bad = all
+      .filter(([, r]) =>
+        /잠시 뒤에 다시|잠시 후 다시 시도|나중에 다시 시도/.test(r.ko),
+      )
+      .map(([id]) => id);
+    expect(bad).toEqual([]);
+  });
 });

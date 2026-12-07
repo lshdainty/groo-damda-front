@@ -6,9 +6,9 @@ import { describe, expect, it } from "vitest";
  *
  * - 폼 저장 실패 Callout 의 표준은 거래 추가(expense:addTx.saveFailed)다 — ko · en 둘 다 그 글 그대로.
  * - 저장 · 삭제 실패 en 은 "Couldn't …" 꼴이다("Could not" 은 쓰지 않는다). 꼬리는 "Please try again in a moment."
- *   ("Try again later." 와 섞지 않는다), ko 꼬리는 "잠시 뒤 다시 시도해주세요."(레포에서 더 많이 쓰는 쪽 — "잠시 뒤에" 아님).
+ *   ("… later." 꼬리와 섞지 않는다), ko 꼬리는 "잠시 뒤 다시 시도해주세요."(레포에서 더 많이 쓰는 쪽 — "잠시 뒤에" 아님).
  *   대상(the event · the notification settings …)을 밝히는 글은 대상을 남기고 꼴만 맞춘다(사용자 결정 2026-12-07).
- * - 망 오류는 두 갈래 — 기기가 오프라인이면 "인터넷에 연결돼 있지 않아요.", 온라인인데 연결만 못 했으면
+ * - 망 오류는 두 갈래 — 기기가 오프라인이면 "인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.", 온라인인데 연결만 못 했으면
  *   "서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요."(사용자 결정 2026-12-07). 가져오기 분석과 담다 챗봇이 같은 글이다.
  */
 const rows = new Map<string, { ko: string; en: string }>();
@@ -97,7 +97,11 @@ describe("저장 · 삭제 실패 글 — 꼴 하나(사용자 결정 2026-12-07
 });
 
 describe("망 오류 글 — 오프라인 · 연결 실패 두 갈래(사용자 결정 2026-12-07)", () => {
-  const OFFLINE = { ko: "인터넷에 연결돼 있지 않아요.", en: "You're offline." };
+  // 할 일을 붙인다 — "연결을 확인하고 다시 시도"(디자인시스템 요청 2026-12-07)
+  const OFFLINE = {
+    ko: "인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.",
+    en: "You're offline. Check your connection and try again.",
+  };
   const CONNECT = {
     ko: "서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.",
     en: "Couldn't connect to the server. Please try again in a moment.",

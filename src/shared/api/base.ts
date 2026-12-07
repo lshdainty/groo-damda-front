@@ -135,7 +135,7 @@ export const isDeviceOffline = (): boolean =>
   typeof navigator !== "undefined" && navigator.onLine === false;
 
 /**
- * 망 오류의 두 갈래 — 기기가 오프라인("offline": "인터넷에 연결돼 있지 않아요.") · 온라인인데 서버에 닿지 못함
+ * 망 오류의 두 갈래 — 기기가 오프라인("offline": "인터넷에 연결돼 있지 않아요. 연결을 확인하고 …") · 온라인인데 서버에 닿지 못함
  * ("connect": "서버에 연결하지 못했어요. …"). 앱도 같은 둘로 가른다(Dio connectionError + 기기 연결 상태).
  */
 export type NetworkFailure = "offline" | "connect";
