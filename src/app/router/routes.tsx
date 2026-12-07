@@ -6,7 +6,7 @@ import {
   Outlet,
   useOutletContext,
 } from "react-router-dom";
-import { Suspense, useState } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import { lazyChunk } from "@/shared/lib/lazy-chunk";
 import { createAppHistory } from "./app-history";
 import { ProtectedRoute } from "./ProtectedRoute";
@@ -136,12 +136,15 @@ const Loading = () => <div data-slot="route-loading" className="min-h-dvh" />;
 
 /**
  * 셸(AppLayout)의 본문 자리 — 화면 코드를 받는 동안 · 화면이 멈춘 때를 여기서 받아 사이드바 · 머리 · 탭 바를 남긴다
- * (RouteErrorBoundary.tsx ShellContentBoundary). 셸이 본문에 넘기는 문맥(mobile · onAddTx)은 그대로 화면에 넘긴다
+ * (RouteErrorBoundary.tsx ShellContentBoundary). 폰 하위 화면은 셸이 문맥에 실어 준 머리(failHead — ← + 제목)를 실패 위에 남긴다.
+ * 셸이 본문에 넘기는 문맥(mobile · onAddTx)은 그대로 화면에 넘긴다
  */
 const ShellContent = () => {
-  const context = useOutletContext();
+  const { failHead, ...context } = useOutletContext<{
+    failHead?: ReactNode;
+  }>();
   return (
-    <ShellContentBoundary>
+    <ShellContentBoundary head={failHead}>
       <Suspense fallback={<div data-slot="route-loading" className="flex-1" />}>
         <Outlet context={context} />
       </Suspense>

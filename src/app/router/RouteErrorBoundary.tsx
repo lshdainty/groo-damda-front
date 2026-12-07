@@ -76,7 +76,7 @@ const FILL: Record<Place, string> = {
   content: "flex-1",
 };
 
-function ScreenError({ place }: { place: Place }) {
+function ScreenError({ place, head }: { place: Place; head?: boolean }) {
   const { t } = useTranslation("common");
   const { retry, waiting } = useRetryWhenOnline();
   return (
@@ -87,7 +87,8 @@ function ScreenError({ place }: { place: Place }) {
     >
       <ResultSection
         kind="failure"
-        as="h1"
+        // 셸이 남긴 하위 화면 머리가 화면 제목(h1)이면 실패는 그 아래 머리말이다
+        as={head ? "h2" : "h1"}
         title={t("screenError")}
         description={t("loadFailedDesc")}
         primaryAction={{
@@ -100,7 +101,13 @@ function ScreenError({ place }: { place: Place }) {
   );
 }
 
-type Props = { resetKey: string; place: Place; children: React.ReactNode };
+type Props = {
+  resetKey: string;
+  place: Place;
+  /** 실패를 보일 때 그 위에 남길 머리(폰 하위 화면의 ← + 제목) — 셸이 정해 넘긴다 */
+  head?: React.ReactNode;
+  children: React.ReactNode;
+};
 type State = { failed: boolean; reloading: boolean };
 
 class Boundary extends React.Component<Props, State> {
@@ -128,11 +135,17 @@ class Boundary extends React.Component<Props, State> {
 
   render() {
     if (!this.state.failed) return this.props.children;
-    if (this.state.reloading)
-      return (
-        <div data-slot="route-loading" className={FILL[this.props.place]} />
-      );
-    return <ScreenError place={this.props.place} />;
+    const { head, place } = this.props;
+    return (
+      <>
+        {head}
+        {this.state.reloading ? (
+          <div data-slot="route-loading" className={FILL[place]} />
+        ) : (
+          <ScreenError place={place} head={head != null} />
+        )}
+      </>
+    );
   }
 }
 
@@ -161,16 +174,20 @@ export function RouteErrorBoundary({
 
 /**
  * 셸 안 본문 자리에 둔다 — 셸이 그리는 화면이 멈추면 본문 자리에만 실패를 보이고 사이드바 · 머리 · 탭 바는 그대로 둔다.
- * 주소가 바뀌면 경계를 푼다(사이드바 · 탭 바로 다른 화면에 가면 그 화면을 그린다)
+ * 폰 하위 화면(탭 바 없이 화면이 제 ← 머리를 그리는 곳)은 그 머리도 화면 조각이 그리므로, 셸이 넘긴 머리(head)를 실패 위에
+ * 남긴다 — 1280 이상에서 사이드바 · 머리가 남는 것과 같은 원리다(디자인시스템 판정 안 A, result-section.md).
+ * 주소가 바뀌면 경계를 푼다(사이드바 · 탭 바 · ← 로 다른 화면에 가면 그 화면을 그린다)
  */
 export function ShellContentBoundary({
+  head,
   children,
 }: {
+  head?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const { pathname } = useLocation();
   return (
-    <Boundary resetKey={pathname} place="content">
+    <Boundary resetKey={pathname} place="content" head={head}>
       {children}
     </Boundary>
   );

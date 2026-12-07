@@ -37,6 +37,8 @@ import {
   documentTitleKey,
 } from "../model/shell";
 import { applyShellInsets, shellInsets } from "../model/shell-insets";
+import { subScreenHead } from "../model/sub-screen-head";
+import { SubScreenHead } from "./SubScreenHead";
 
 /** 캘린더 일정 생성 폼 — AppLayout에서 + 버튼 클릭 시 마운트. */
 const CalendarEventAddForm = ({ onClose }: { onClose: () => void }) => (
@@ -145,6 +147,8 @@ const Shell = () => {
   const mobile = size === "mobile";
   // 풀스크린 페이지 — 페이지가 자체 헤더(← 뒤로 + 타이틀)를 렌더 (앱과 동일)
   const fullscreen = mobile && isFullscreenPath(location.pathname);
+  // 하위 화면의 머리는 화면 조각이 그린다 — 조각이 실패해도 머리(← + 제목)는 남도록 셸이 경로 표로 준비해 둔다(1280 이상은 사이드바 · 머리가 남는다)
+  const subHead = fullscreen ? subScreenHead(location.pathname) : null;
   const pageShell = mobile && !fullscreen;
   // + 가 여는 것과 그걸 부르는 이름은 한 자리에서 나온다 — 동작만 화면별로 갈리고
   // 이름이 굳어 있어 캘린더에서 낭독기가 "거래 추가" 를 읽었다(QA #159).
@@ -229,8 +233,13 @@ const Shell = () => {
                       : "contents"
                   }
                 >
+                  {/* failHead — 폰 하위 화면의 ← + 제목. 화면 조각이 실패하면 본문 경계(app/router ShellContent)가 실패 위에 남긴다 */}
                   <Outlet
-                    context={{ onAddTx: () => setAddOpen(true), mobile }}
+                    context={{
+                      onAddTx: () => setAddOpen(true),
+                      mobile,
+                      failHead: subHead && <SubScreenHead head={subHead} />,
+                    }}
                   />
                 </div>
                 {/* 담다 챗봇 표면(Side Panel · Bottom Sheet) — 목록 줄 밀기가 이 그룹을 쓴다 */}
