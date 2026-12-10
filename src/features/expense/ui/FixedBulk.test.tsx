@@ -205,6 +205,28 @@ describe("1280 미만 — 주소가 있는 페이지", () => {
     expect(document.body.textContent).not.toContain("fixed.bulk.empty");
   });
 
+  it("조회가 실패하면 지출 · 수입 / 고정 · 변동 고르기도 걷는다 — 실패 + [다시 시도] 만", () => {
+    qState.error = true;
+    renderIt(true);
+    expect(document.body.textContent).toContain("fixed.bulk.loadFailed");
+    expect(
+      document.querySelector('[aria-label="fixed.trend.kindAria"]'),
+    ).toBeNull();
+    expect(
+      document.querySelector('[aria-label="fixed.bulk.targetAria"]'),
+    ).toBeNull();
+  });
+
+  it("받으면 고르기 둘이 있다", () => {
+    renderIt(true);
+    expect(
+      document.querySelector('[aria-label="fixed.trend.kindAria"]'),
+    ).not.toBeNull();
+    expect(
+      document.querySelector('[aria-label="fixed.bulk.targetAria"]'),
+    ).not.toBeNull();
+  });
+
   it("거래가 없으면 Result Section(빈 상태)", () => {
     qState.empty = true;
     renderIt(true);

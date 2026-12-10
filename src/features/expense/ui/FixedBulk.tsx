@@ -277,6 +277,8 @@ function FixedBulkBody({
     groups,
   } = bulk;
   const px = padded ? "px-x6" : "";
+  // 거래를 받지 못했다 — 지출 · 수입 / 고정 · 변동 고르기는 이 목록만 바꾸므로 함께 걷는다(실패 한 벌 + [다시 시도] 만)
+  const loadFailed = q.isError && !q.data;
   let list: ReactNode;
   if (q.isLoading) {
     // 실제 줄과 같은 체크 줄(같은 최소 높이 · 여백) 안에 글 자리만 스켈레톤 — 100% 에서는 실제 줄과 높이가 같고 큰 글자에서는
@@ -293,7 +295,7 @@ function FixedBulkBody({
         ))}
       </ListCheckGroup>
     );
-  } else if (q.isError && !q.data) {
+  } else if (loadFailed) {
     // 실패는 빈 목록이 아니다 — 불러오지 못했다고 말하고 그 자리 [다시 시도]. 서버 글은 그리지 않는다
     list = (
       <div className={px}>
@@ -368,33 +370,35 @@ function FixedBulkBody({
           range: formatDateRange(startDate, endDate),
         })}
       </p>
-      <div className={`flex flex-col gap-x2_5 ${px} pt-x4`}>
-        <SegmentedControl
-          aria-label={t("fixed.trend.kindAria")}
-          value={kind}
-          onValueChange={(v) => setKind(v as ExpenseType)}
-        >
-          <SegmentedControlItem value="EXPENSE">
-            {t("fixed.kind.expense")}
-          </SegmentedControlItem>
-          <SegmentedControlItem value="INCOME">
-            {t("fixed.kind.income")}
-          </SegmentedControlItem>
-        </SegmentedControl>
-        <SegmentedControl
-          aria-label={t("fixed.bulk.targetAria")}
-          value={target}
-          onValueChange={(v) => setTarget(v as FixedBulkTarget)}
-        >
-          <SegmentedControlItem value="fixed">
-            {t("fixed.bulk.toFixed")}
-          </SegmentedControlItem>
-          <SegmentedControlItem value="variable">
-            {t("fixed.bulk.toVariable")}
-          </SegmentedControlItem>
-        </SegmentedControl>
-      </div>
-      <div className="pt-x3 pb-x4">{list}</div>
+      {!loadFailed && (
+        <div className={`flex flex-col gap-x2_5 ${px} pt-x4`}>
+          <SegmentedControl
+            aria-label={t("fixed.trend.kindAria")}
+            value={kind}
+            onValueChange={(v) => setKind(v as ExpenseType)}
+          >
+            <SegmentedControlItem value="EXPENSE">
+              {t("fixed.kind.expense")}
+            </SegmentedControlItem>
+            <SegmentedControlItem value="INCOME">
+              {t("fixed.kind.income")}
+            </SegmentedControlItem>
+          </SegmentedControl>
+          <SegmentedControl
+            aria-label={t("fixed.bulk.targetAria")}
+            value={target}
+            onValueChange={(v) => setTarget(v as FixedBulkTarget)}
+          >
+            <SegmentedControlItem value="fixed">
+              {t("fixed.bulk.toFixed")}
+            </SegmentedControlItem>
+            <SegmentedControlItem value="variable">
+              {t("fixed.bulk.toVariable")}
+            </SegmentedControlItem>
+          </SegmentedControl>
+        </div>
+      )}
+      <div className={loadFailed ? "pt-x4 pb-x4" : "pt-x3 pb-x4"}>{list}</div>
     </div>
   );
 }
