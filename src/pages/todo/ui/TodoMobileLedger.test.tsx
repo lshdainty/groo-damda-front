@@ -441,6 +441,24 @@ describe("거르기 시트 (I-10 23)", () => {
   });
 });
 
+/**
+ * 결과 자리가 남은 높이를 채우는가 — Result Section(grow)의 부모부터 [root] 까지 조상마다 세로 flex · 늘어남(flex-1 · grow)이어야
+ * 결과가 남은 자리의 가운데에 선다(groo-design result-section.md "놓인 자리의 가운데"). 끊는 조상의 class 를 돌려준다
+ */
+function fillBreaks(rs: Element, root: Element): string[] {
+  const broken: string[] = [];
+  for (let el = rs.parentElement; el; el = el.parentElement) {
+    const c = el.classList;
+    const fills =
+      c.contains("flex") &&
+      c.contains("flex-col") &&
+      (c.contains("flex-1") || c.contains("grow"));
+    if (!fills) broken.push(el.className || el.tagName);
+    if (el === root) break;
+  }
+  return broken;
+}
+
 describe("비어 있음 · 실패 (I-10 18)", () => {
   it("이 달 0건 — 안내 글 · 버튼 없음(추가는 [+] 가 맡는다)", () => {
     render({ todos: [] });
@@ -458,6 +476,20 @@ describe("비어 있음 · 실패 (I-10 18)", () => {
     expect(retried).toBe(1);
     // 머리 틀은 그대로 있다
     expect(byName("이전 달")).toBeTruthy();
+  });
+
+  it('실패 — 오늘 상태 자리를 비운다("오늘 할 일 끝!" 으로 보이지 않는다)', () => {
+    render({ failed: true, todos: [] });
+    expect(container.textContent).not.toContain(COPY["todo:tdm.todayDone"]);
+    expect(container.querySelector("[aria-busy=true]")).toBeNull();
+  });
+
+  it("실패 · 0건 — 결과가 머리 아래 남은 자리의 세로 가운데(원장 · 목록이 세로 flex 로 늘어난다)", () => {
+    for (const p of [{ failed: true, todos: [] }, { todos: [] }]) {
+      render(p);
+      const rs = container.querySelector("[data-slot=result-section]")!;
+      expect(fillBreaks(rs, container.firstElementChild!)).toEqual([]);
+    }
   });
 
   it("처음 받는 중 — 틀은 그리고 목록 자리만 aria-busy", () => {

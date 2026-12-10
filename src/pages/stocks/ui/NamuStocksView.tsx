@@ -186,7 +186,7 @@ export function NamuStocksView({
       },
     };
   })();
-  const dash = "—";
+  // 질의가 실패하면 이름만 두고 값 자리를 비운다 — "—" 를 두지 않는다(content-placeholder.md 113)
   const hasValue = (v: string | null | undefined): v is string =>
     v != null && v.trim() !== "";
   function orderableRows() {
@@ -196,7 +196,7 @@ export function NamuStocksView({
       out.push({
         key: "orderable-krw",
         name: t("invest.orderableKrw"),
-        value: hasValue(orderable) ? mask(won(num(orderable))) : dash,
+        value: hasValue(orderable) ? mask(won(num(orderable))) : null,
       });
     const deposit = marginQ.data?.foreignDeposit;
     if (isHardError(marginQ) || marginQ.isLoading || hasValue(deposit))
@@ -207,9 +207,7 @@ export function NamuStocksView({
           <Skeleton text="t5" className="w-[64px]" />
         ) : hasValue(deposit) ? (
           mask(fmtByCurrency(num(deposit), "USD"))
-        ) : (
-          dash
-        ),
+        ) : null,
       });
     return out;
   }

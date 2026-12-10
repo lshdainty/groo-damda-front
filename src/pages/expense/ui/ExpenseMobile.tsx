@@ -489,6 +489,9 @@ export function ExpenseMobile({
   // 요약을 받는 중이거나 불러오지 못했다 — 0 원 줄을 그리지 않고 [소비 요약] 을 막는다
   const summaryWaiting = isLoadingSummary || isError;
   const isEmpty = expenses.length === 0 && transfers.length === 0;
+  // 결과(실패 · 0건)는 머리 · 주 달력 아래 남은 자리의 가운데에 선다 — 원장 · 목록을 세로 flex 로 늘려 ResultSection 이 grow 한다
+  // (groo-design result-section.md "놓인 자리의 가운데"). 날짜 묶음 · 스켈레톤일 때는 그대로 쌓인다
+  const result = isError || (!isLoadingList && isEmpty);
 
   // 본문 — 불러오는 중 · 실패 · 비어 있음 · 날짜 묶음
   let body: React.ReactNode;
@@ -582,7 +585,10 @@ export function ExpenseMobile({
   }
 
   return (
-    <LedgerShell ref={rootRef}>
+    <LedgerShell
+      ref={rootRef}
+      className={result ? "flex flex-1 flex-col" : undefined}
+    >
       {/* 머리 — 월 이동 줄 · 주 달력은 늘 남고(페이지 전체를 조절하는 줄 — 한 덩어리), 총액 · 인사이트 · 소비 요약만 내리면 숨고
             올리면 드러난다(Scroll Auto Hide). 목록을 내리면 고른 날이 맨 위 날짜 묶음을 따라간다(스크롤 스파이) */}
       <LedgerBar>
@@ -828,7 +834,11 @@ export function ExpenseMobile({
       </LedgerPin>
 
       {/* 거래 리스트 — 날짜 그룹 */}
-      <LedgerList className="-mx-global-gutter">{body}</LedgerList>
+      <LedgerList
+        className={cn("-mx-global-gutter", result && "flex flex-1 flex-col")}
+      >
+        {body}
+      </LedgerList>
 
       {!filterActive && !isError && (
         <LedgerPrevBtn onClick={() => goMonth(-1)}>

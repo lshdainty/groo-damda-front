@@ -443,6 +443,24 @@ describe("날짜 묶음 (I-07 14)", () => {
   });
 });
 
+/**
+ * 결과 자리가 남은 높이를 채우는가 — Result Section(grow)의 부모부터 [root] 까지 조상마다 세로 flex · 늘어남(flex-1 · grow)이어야
+ * 결과가 남은 자리의 가운데에 선다(groo-design result-section.md "놓인 자리의 가운데"). 끊는 조상의 class 를 돌려준다
+ */
+function fillBreaks(rs: Element, root: Element): string[] {
+  const broken: string[] = [];
+  for (let el = rs.parentElement; el; el = el.parentElement) {
+    const c = el.classList;
+    const fills =
+      c.contains("flex") &&
+      c.contains("flex-col") &&
+      (c.contains("flex-1") || c.contains("grow"));
+    if (!fills) broken.push(el.className || el.tagName);
+    if (el === root) break;
+  }
+  return broken;
+}
+
 describe("비어 있음 · 실패 · 불러오기 (I-07 16)", () => {
   it("이 달 거래가 0건이면 '거래가 없어요' + 설명, 버튼은 없다", () => {
     st.list = [];
@@ -479,6 +497,17 @@ describe("비어 있음 · 실패 · 불러오기 (I-07 16)", () => {
     expect(result?.querySelector("button")).not.toBeNull();
     // 0원 · 빈 달로 거짓말하지 않는다
     expect(container.textContent).not.toContain("거래가 없어요");
+  });
+
+  it("실패 · 0건 — 결과가 머리 · 주 달력 아래 남은 자리의 세로 가운데(원장 · 목록이 세로 flex 로 늘어난다)", () => {
+    for (const failed of [true, false]) {
+      st.failed = failed;
+      st.list = [];
+      render();
+      const rs = container.querySelector("[data-slot=result-section]")!;
+      const shell = rs.closest("[data-row-list]")!.parentElement!;
+      expect(fillBreaks(rs, shell)).toEqual([]);
+    }
   });
 
   it("달을 옮기면 달 이름은 바로 바뀌고 숫자 · 목록 자리만 기다린다 — 옛 달 숫자를 남기지 않는다", () => {

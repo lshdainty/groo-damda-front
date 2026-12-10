@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { cn } from "@/shared/lib/cn";
 
 import { useSnackbar } from "@/shared/ds/snackbar";
 
@@ -47,7 +48,8 @@ const CalendarContainer = ({
   } = screen;
 
   return (
-    <div className="flex w-full flex-col">
+    // 폰은 남은 높이를 채운다 — 일정 실패가 요일 줄 아래 남은 자리의 가운데에 선다(result-section.md "놓인 자리의 가운데")
+    <div className={cn("flex w-full flex-col", isMobile && "flex-1")}>
       {isMobile ? (
         <CalendarMobile
           screen={screen}

@@ -79,7 +79,13 @@ function GateLoadFailed({
       <div className={MOBILE_FACE}>{result}</div>
     </>
   ) : (
-    <div style={{ padding: 24 }}>{result}</div>
+    // 본문 남은 높이를 채운다 — 실패가 가운데에 선다(result-section.md "놓인 자리의 가운데")
+    <div
+      data-slot="securities-gate-failed"
+      className="flex flex-1 flex-col p-x6"
+    >
+      {result}
+    </div>
   );
 }
 

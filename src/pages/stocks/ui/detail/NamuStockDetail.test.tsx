@@ -368,6 +368,10 @@ describe("시세 질의 실패 — 머리에 한 번, 그 질의에 기대는 �
     st.quote = "error";
     render();
     expect(container.textContent).toContain("detail.priceFail");
+    // 머리 가격 자리는 비운다 — "—" 를 두지 않는다(content-placeholder.md 113)
+    expect(
+      container.querySelector("#stock-name")!.closest("section")!.textContent,
+    ).not.toContain("—");
     expect(section("today")).toBeNull();
     expect(section("quotes")).toBeNull();
     const info = section("info")!.textContent!;

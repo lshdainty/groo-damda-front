@@ -1,3 +1,4 @@
+import { cn } from "@/shared/lib/cn";
 import { MonthTitle } from "@/shared/ui/groo/month-title";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -232,6 +233,11 @@ export function TodoMobileLedger({
 
   const monthNum = Number(ym.split("-")[1]);
 
+  // 결과(실패 · 0건)는 머리 · 주 달력 아래 남은 자리의 가운데에 선다 — 원장 · 목록을 세로 flex 로 늘려 ResultSection 이 grow 한다
+  // (groo-design result-section.md "놓인 자리의 가운데"). 날짜 묶음 · 스켈레톤일 때는 그대로 쌓이고, 아래 96 은 떠 있는 [+] 가
+  // 마지막 줄을 가리지 않게 하는 여백이다(결과일 때는 두지 않는다 — 가운데가 위로 밀린다)
+  const result = failed || (!loading && monthTodos.length === 0);
+
   let body;
   if (failed) {
     body = (
@@ -324,7 +330,12 @@ export function TodoMobileLedger({
   }
 
   return (
-    <LedgerShell ref={rootRef}>
+    <LedgerShell
+      ref={rootRef}
+      className={
+        result ? "flex flex-1 flex-col" : "pb-[calc(var(--spacing-x7)+96px)]"
+      }
+    >
       {/* 머리 — 월 이동 줄 · 주 달력은 늘 남고, 오늘 상태 · 별빛 · 밤하늘만 내리면 숨는다(가계부 원장과 같은 부품) */}
       <LedgerBar>
         {/* 월 네비 + 거르기 */}
@@ -346,10 +357,12 @@ export function TodoMobileLedger({
         {/* 오늘 상태 + 별빛 한 줄 + [밤하늘] */}
         <LedgerHead>
           <div className="min-w-0 flex-auto">
+            {/* 처음 받기에 실패했으면 값 자리를 비운다 — "오늘 할 일 끝!" 으로 보이지 않게(content-placeholder.md 113).
+                실패는 아래 목록의 Result Section 이 말한다 */}
             <LedgerTotal>
               {loading ? (
                 <Skeleton text="t9" className="w-[160px]" />
-              ) : todayLeft > 0 ? (
+              ) : failed ? null : todayLeft > 0 ? (
                 t("tdm.todayLeft", { count: todayLeft })
               ) : (
                 t("tdm.todayDone")
@@ -473,7 +486,11 @@ export function TodoMobileLedger({
       </LedgerPin>
 
       {/* 날짜 묶음 — 목록 제목 + 줄(줄이 제 좌우 24 를 갖는다) */}
-      <LedgerList className="-mx-global-gutter">{body}</LedgerList>
+      <LedgerList
+        className={cn("-mx-global-gutter", result && "flex flex-1 flex-col")}
+      >
+        {body}
+      </LedgerList>
 
       {askDelete && (
         <TodoDeleteConfirm

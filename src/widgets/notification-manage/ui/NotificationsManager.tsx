@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from "react";
+import { cn } from "@/shared/lib/cn";
 import { useTranslation } from "react-i18next";
 import {
   BarChart3,
@@ -397,11 +398,12 @@ export function NotificationsManager({ mobile }: { mobile: boolean }) {
       description={t("prefs.description")}
     />
   );
+  // 폰은 설정 화면의 남은 높이를 채운다 — 실패 · 쓸 수 없음이 남은 자리의 가운데에 선다(result-section.md "놓인 자리의 가운데")
   const wrap = (content: ReactNode) => (
-    <div className="flex flex-col">
+    <div className={cn("flex flex-col", mobile && "flex-1")}>
       {head}
       {mobile ? (
-        <div className="pb-x6">{content}</div>
+        <div className="flex flex-1 flex-col pb-x6">{content}</div>
       ) : (
         <Card body="list">
           <div className="pb-x6">{content}</div>

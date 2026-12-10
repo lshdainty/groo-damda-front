@@ -23,12 +23,15 @@ export function TodoRemainCard({
   tagNames,
   tagColors,
   loading,
+  failed = false,
 }: {
   todos: readonly Todo[];
   tagNames: readonly string[];
   /** 태그 이름 → 색 이름(설정 태그) — 없으면 기본 색 */
   tagColors: ReadonlyMap<string, string | null>;
   loading: boolean;
+  /** 할 일을 처음 받지 못했다 — 머리만 두고 줄 · 개수를 비운다("남은 할 일이 없어요" · "0개" 로 보이지 않게, content-placeholder.md 113) */
+  failed?: boolean;
 }) {
   const { t } = useTranslation("todo");
   const tagHead = useId();
@@ -40,7 +43,7 @@ export function TodoRemainCard({
       <CardHeader>
         <CardTitle>{t("remain.title")}</CardTitle>
       </CardHeader>
-      {loading ? (
+      {failed ? null : loading ? (
         <div aria-busy="true" className="px-x6 pb-x3 pt-x3">
           <Skeleton text="t4" className="w-[48px]" />
           <Skeleton text="t5" className="mt-x3 w-full" />

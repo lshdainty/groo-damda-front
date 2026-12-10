@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { cn } from "@/shared/lib/cn";
 import {
   useLocation,
   useNavigate,
@@ -394,16 +395,27 @@ function Loaded({
 function DeskFrame({
   parent,
   children,
+  fill = false,
 }: {
   parent: { to: string; label: string };
   children: ReactNode;
+  /** 불러오는 중 · 실패 · 없음 — 본문 남은 높이를 채운다(실패 · 없음이 제목 줄 아래 남은 자리의 가운데에 선다 — result-section.md) */
+  fill?: boolean;
 }) {
   return (
     <div
       data-slot="asset-detail-desktop"
-      className="px-[var(--layout-margin)] pb-screen-bottom pt-nav-to-title"
+      className={cn(
+        "px-[var(--layout-margin)] pb-screen-bottom pt-nav-to-title",
+        fill && "flex flex-1 flex-col",
+      )}
     >
-      <div className="mx-auto w-full max-w-[var(--layout-max-low)] lg:max-w-[var(--layout-max-medium)]">
+      <div
+        className={cn(
+          "mx-auto w-full max-w-[var(--layout-max-low)] lg:max-w-[var(--layout-max-medium)]",
+          fill && "flex flex-1 flex-col",
+        )}
+      >
         <div className="mb-x1">
           <ParentLink to={parent.to} label={parent.label} />
         </div>
@@ -440,7 +452,7 @@ function Frame({
       </>
     );
   return (
-    <DeskFrame parent={parent}>
+    <DeskFrame parent={parent} fill>
       <PageHead
         style={{ marginBottom: "var(--spacing-x6)" }}
         title={t("assetDetail")}

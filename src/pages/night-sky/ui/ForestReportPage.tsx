@@ -42,11 +42,12 @@ function ForestReportMobile() {
       </TopNavigation>
       <div
         data-slot="forest-report-mobile"
-        className="flex-1 bg-bg-layer-default pb-[calc(var(--spacing-x2)+env(safe-area-inset-bottom))]"
+        // 세로 flex — 실패가 주 고르기 아래 남은 자리의 가운데에 선다(result-section.md "놓인 자리의 가운데")
+        className="flex flex-1 flex-col bg-bg-layer-default pb-[calc(var(--spacing-x2)+env(safe-area-inset-bottom))]"
       >
         <WeekPicker m={m} place="band" />
         {m.failed ? (
-          <div className="pb-x6 pt-x3">
+          <div className="flex flex-1 flex-col pb-x6 pt-x3">
             <BandFailure
               band
               title={t("report.loadFailed")}

@@ -229,6 +229,7 @@ export function TodoDesktop({
               tagNames={tagNames}
               tagColors={tagColors}
               loading={loading}
+              failed={failed}
             />
           </div>
           <div className="flex min-w-0 flex-col gap-y-x3">
@@ -244,6 +245,7 @@ export function TodoDesktop({
             today={today}
             marks={marks}
             loading={loading}
+            failed={failed}
             todayLeft={todayLeft}
             constellationToday={constellationToday}
             doneToday={doneToday}

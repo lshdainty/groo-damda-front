@@ -17,6 +17,8 @@ const st = vi.hoisted(() => ({
   fx: "ok" as "ok" | "error",
   /** 금액 가리기 켬 */
   hide: false,
+  /** 주문 가능 금액 질의 */
+  bp: "ok" as "ok" | "error",
 }));
 
 const amt = (n: number) => ({ krw: String(n), usd: null });
@@ -112,10 +114,12 @@ vi.mock("@/features/stock/model/useTossStocks", () => {
     useTossBuyingPower: (seq: number | null, currency: string) =>
       seq == null
         ? q(undefined, { isSuccess: false })
-        : q({
-            currency,
-            cashBuyingPower: currency === "KRW" ? "200000000" : "12345.67",
-          }),
+        : st.bp === "error"
+          ? q(undefined, { isError: true, isSuccess: false })
+          : q({
+              currency,
+              cashBuyingPower: currency === "KRW" ? "200000000" : "12345.67",
+            }),
     useTossIndicatorPrices: () =>
       st.idx === "error"
         ? q(undefined, { isError: true, isSuccess: false })
@@ -217,6 +221,7 @@ beforeEach(() => {
   })) as unknown as typeof window.matchMedia;
   st.holdings = "ok";
   st.accounts = "ok";
+  st.bp = "ok";
   st.cal = "ok";
   st.idx = "ok";
   st.fx = "ok";
@@ -267,6 +272,19 @@ describe("토스 폰 화면", () => {
     const text = container.querySelector("[data-section=invest]")!.textContent!;
     expect(text).toContain("200,000,000");
     expect(text).toContain("$12,345.67");
+  });
+  it("주문 가능 금액 질의가 실패하면 이름만 두고 값 자리를 비운다 — '—' 를 두지 않는다(content-placeholder.md 113)", () => {
+    st.bp = "error";
+    render();
+    const rows = [
+      ...container.querySelectorAll("[data-section=invest] li"),
+    ].map((li) => li.textContent ?? "");
+    expect(rows.find((n) => n.includes("invest.orderableKrw"))).toBe(
+      "invest.orderableKrw",
+    );
+    expect(rows.find((n) => n.includes("invest.orderableUsd"))).toBe(
+      "invest.orderableUsd",
+    );
   });
   it("머리는 TopNavigation(← + 증권)", () => {
     render();

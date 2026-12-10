@@ -432,7 +432,7 @@ function TossBody({ symbol, desk }: { symbol: string; desk: boolean }) {
       broker="TOSS"
       name={name}
       detail={`${symbol} · ${marketLabel} · ${kind}`}
-      priceText={last != null ? fmtByCurrency(last, currency) : "—"}
+      priceText={last != null ? fmtByCurrency(last, currency) : null}
       pct={changePct}
       changeAmount={changeAmount}
       currency={currency}
@@ -814,7 +814,9 @@ function NamuBody({ symbol, desk }: { symbol: string; desk: boolean }) {
       detail={
         master ? `${symbol} · ${marketName(t, master.marketCode)}` : symbol
       }
-      priceText={last != null && last > 0 ? fmtByCurrency(last, currency) : "—"}
+      priceText={
+        last != null && last > 0 ? fmtByCurrency(last, currency) : null
+      }
       pct={changePct}
       changeAmount={changeAmount}
       currency={currency}
