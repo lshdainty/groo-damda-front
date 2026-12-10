@@ -50,27 +50,30 @@ export function CardUsage({
         {t("assetDetail.usageHistory")}
         {c.sorted.length > 0 ? ` · ${c.sorted.length}` : ""}
       </ListTitle>
-      <div className="px-global-gutter py-x1">
-        <div className="w-max max-w-full">
-          <SegmentedControl
-            aria-label={t("assetDetail.sortAria")}
-            value={c.sort}
-            onValueChange={(v) =>
-              c.setSort(v as "recent" | "amount" | "category")
-            }
-          >
-            <SegmentedControlItem value="recent">
-              {t("assetDetail.sortRecent")}
-            </SegmentedControlItem>
-            <SegmentedControlItem value="amount">
-              {t("assetDetail.sortAmount")}
-            </SegmentedControlItem>
-            <SegmentedControlItem value="category">
-              {t("assetDetail.sortCategory")}
-            </SegmentedControlItem>
-          </SegmentedControl>
+      {/* 정렬은 받아 둔 이용 내역만 다시 늘어놓는다 — 받지 못했으면(실패) 늘어놓을 것이 없어 함께 숨긴다. 실패 안내 옆에 홀로 남지 않게 */}
+      {!c.usageFailed && (
+        <div className="px-global-gutter py-x1">
+          <div className="w-max max-w-full">
+            <SegmentedControl
+              aria-label={t("assetDetail.sortAria")}
+              value={c.sort}
+              onValueChange={(v) =>
+                c.setSort(v as "recent" | "amount" | "category")
+              }
+            >
+              <SegmentedControlItem value="recent">
+                {t("assetDetail.sortRecent")}
+              </SegmentedControlItem>
+              <SegmentedControlItem value="amount">
+                {t("assetDetail.sortAmount")}
+              </SegmentedControlItem>
+              <SegmentedControlItem value="category">
+                {t("assetDetail.sortCategory")}
+              </SegmentedControlItem>
+            </SegmentedControl>
+          </div>
         </div>
-      </div>
+      )}
       {c.usageFailed ? (
         <BandFailure
           title={t("assetDetail.txLoadFailed")}

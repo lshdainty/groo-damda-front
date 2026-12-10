@@ -215,6 +215,22 @@ describe("MemoDesktop (I-15 15 ~ 19)", () => {
     expect(refetch).toHaveBeenCalled();
   });
 
+  it("실패면 검색칸이 없다 — 받아 둔 메모만 거르는 컨트롤이라 실패 안내 옆에 홀로 남지 않는다(1280 이상 · 미만)", () => {
+    for (const wide of [true, false]) {
+      setWide(wide);
+      render(fakeScreen({ failed: true, memos: [] }));
+      expect(container.textContent).toContain("메모를 불러오지 못했어요");
+      expect(container.querySelector("input"), `wide=${wide}`).toBeNull();
+      expect(container.querySelector("[role=radio]")).toBeNull();
+    }
+    // 태그 관리(화면 길)는 남는다
+    setWide(true);
+    render(fakeScreen({ failed: true, memos: [] }));
+    expect(
+      container.querySelector("a[href='/desk/settings?section=memo-tags']"),
+    ).toBeTruthy();
+  });
+
   it("0 건 안내는 넓은 화면에 없는 + 버튼이 아니라 제목 줄 [메모 추가] 를 가리킨다(1280 이상 · 미만)", () => {
     for (const wide of [true, false]) {
       setWide(wide);

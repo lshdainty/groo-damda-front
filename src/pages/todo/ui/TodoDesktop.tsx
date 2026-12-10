@@ -178,7 +178,9 @@ export function TodoDesktop({
   const { ref: leftRef, sticky } = useStickyFit(wide);
   const monthNum = Number(ym.split("-")[1]);
 
-  const filterBar = (
+  // 거르기는 받아 둔 할 일만 다시 고른다 — 받지 못했으면(실패) 고를 것이 없어 함께 숨긴다. 실패 안내 옆에 홀로 남지 않게.
+  // 달 이동 · 달력은 남긴다(화면 틀 — 목록의 달도 바꾼다)
+  const filterBar = !failed && (
     <TodoFilterBar
       value={filter}
       onChange={setFilter}

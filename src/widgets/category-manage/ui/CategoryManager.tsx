@@ -383,10 +383,12 @@ export function CategoryManager({
     />
   );
 
+  // 지출 · 수입 탭과 검색칸은 받아 둔 카테고리 목록만 가르고 거른다 — 받지 못했으면(실패) 가를 것이 없어 함께 숨긴다.
+  // 실패 안내 옆에 홀로 남지 않게(순서 바꾸기는 목록 제목과 함께 이미 숨는다)
   const body = (
     <>
-      {tabs}
-      {searchRow}
+      {!failed && tabs}
+      {!failed && searchRow}
       {listTitle}
       {listBody}
     </>
