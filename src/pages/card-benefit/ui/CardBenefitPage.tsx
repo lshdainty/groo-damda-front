@@ -304,7 +304,8 @@ export const CardBenefitPage = () => {
             <TopNavigationBackButton fallbackHref="/desk/more" />
             <TopNavigationTitle>{t("benefit.headerTitle")}</TopNavigationTitle>
           </TopNavigation>
-          <div className="flex-1 bg-bg-layer-default pb-screen-bottom">
+          {/* 세로 flex — 결과(실패 · 비어 있음)가 남은 자리의 가운데에 선다(groo-design result-section.md "놓인 자리의 가운데") */}
+          <div className="flex flex-1 flex-col bg-bg-layer-default pb-screen-bottom">
             <div className="px-global-gutter pt-x2">{search}</div>
             <div className="px-global-gutter pt-x3">{filters}</div>
             {countRow}

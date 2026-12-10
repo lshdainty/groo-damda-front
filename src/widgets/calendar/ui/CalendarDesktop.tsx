@@ -132,7 +132,11 @@ const CalendarDesktop = ({ screen, isLoading, isFailed, onRetry }: IProps) => {
   const otherView = (body: React.ReactNode) => (
     <Card
       data-slot="calendar-view-card"
-      className="h-[max(560px,calc(100dvh-14rem))] p-0"
+      // 실패면 세로 flex — 높이가 정해진 카드의 가운데에 선다(result-section.md "놓인 자리의 가운데")
+      className={cn(
+        "h-[max(560px,calc(100dvh-14rem))] p-0",
+        isFailed && !isLoading && "flex flex-col",
+      )}
     >
       {isFailed && !isLoading ? <CalendarLoadFailed onRetry={onRetry} /> : body}
     </Card>

@@ -1,4 +1,5 @@
 import { loadFailed } from "@/shared/api";
+import { cn } from "@/shared/lib/cn";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -178,7 +179,14 @@ export function DevicesSection({ mobile }: { mobile: boolean }) {
   return (
     <>
       {mobile ? (
-        <div className="pb-[calc(var(--spacing-x6)+env(safe-area-inset-bottom))]">
+        // 결과(실패 · 비어 있음)면 세로 flex 로 남은 높이를 채운다 — 설명 줄 아래 남은 자리의 가운데에 선다
+        // (result-section.md "놓인 자리의 가운데")
+        <div
+          className={cn(
+            "pb-[calc(var(--spacing-x6)+env(safe-area-inset-bottom))]",
+            !isLoading && !hasList && "flex flex-1 flex-col",
+          )}
+        >
           <p className="m-0 px-global-gutter pb-x2 pt-x4 font-sans text-t4 text-fg-neutral-subtle">
             {t("sections.devices.desc")}
           </p>

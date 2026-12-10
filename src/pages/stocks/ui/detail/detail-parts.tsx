@@ -192,7 +192,11 @@ export function HeadBand({
 }: {
   name: string;
   detail: string;
-  priceText: string;
+  /**
+   * 가격 글 — 값이 없으면(받지 못했거나 시세가 없음) null 이고 가격 자리를 비운다. "—" 를 두지 않는다
+   * (groo-design content-placeholder.md "숫자 자리를 '—' · '0원' 으로 채우지 않습니다"). 실패는 아래 실패 띠가 말한다
+   */
+  priceText: string | null;
   pct: number | null;
   /** 전일 종가 대비 변화 금액(부호 있음) — 머리 증감 "▲ 45,200원 · 0.30%". 없으면 퍼센트만 */
   changeAmount?: number | null;
@@ -251,11 +255,11 @@ export function HeadBand({
       <div className="mt-x4">
         {loading ? (
           <Skeleton text="t12" className="w-3/5" />
-        ) : (
+        ) : priceText != null ? (
           <p className="m-0 text-t12 font-bold tabular-nums text-fg-neutral">
             {withCommaBreaks(priceText)}
           </p>
-        )}
+        ) : null}
         {pct != null && (
           <div className="mt-x1">
             {changeAmount != null && currency ? (

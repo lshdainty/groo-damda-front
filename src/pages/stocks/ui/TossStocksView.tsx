@@ -137,7 +137,8 @@ export function TossStocksView({
     value: mask(`${won(Math.abs(summary.pnl))} · ${pctOf(summary.pnlPct)}`),
     text: t("invest.vsPurchase"),
   };
-  // 주문 가능 금액 둘(I-13b 18) — 60초마다. 값이 없으면(null) 줄을 그리지 않고, 질의가 실패하면 값 "—"(구역 실패가 아니다)
+  // 주문 가능 금액 둘(I-13b 18) — 60초마다. 값이 없으면(null) 줄을 그리지 않고, 질의가 실패하면 이름만 두고 값 자리를 비운다
+  // (구역 실패가 아니다 · "—" 를 두지 않는다 — groo-design content-placeholder.md "숫자 자리를 '—' · '0원' 으로 채우지 않습니다")
   const bpKrwQ = useTossBuyingPower(accountSeq, "KRW");
   const bpUsdQ = useTossBuyingPower(accountSeq, "USD");
   const buyingRow = (
@@ -157,9 +158,7 @@ export function TossStocksView({
           <Skeleton text="t5" className="w-[64px]" />
         ) : has ? (
           mask(format(num(v)))
-        ) : (
-          "—"
-        ),
+        ) : null,
       },
     ];
   };

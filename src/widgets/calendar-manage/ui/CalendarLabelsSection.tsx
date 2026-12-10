@@ -149,7 +149,12 @@ export function CalendarLabelsSection({ mobile }: { mobile: boolean }) {
           description={t("labelsSection.description")}
         />
       )}
-      <div className={mobile ? "flex flex-col pb-x6" : "flex flex-col gap-x2"}>
+      {/* 폰은 남은 높이를 채운다 — 실패가 안내 아래 남은 자리의 가운데에 선다(result-section.md "놓인 자리의 가운데") */}
+      <div
+        className={
+          mobile ? "flex flex-1 flex-col pb-x6" : "flex flex-col gap-x2"
+        }
+      >
         {mobile && (
           <ManageIntro mobile>{t("labelsSection.infoDesc")}</ManageIntro>
         )}

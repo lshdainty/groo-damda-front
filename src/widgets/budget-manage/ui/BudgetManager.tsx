@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { cn } from "@/shared/lib/cn";
 import { useTranslation } from "react-i18next";
 import { Copy, Pencil, Trash2 } from "lucide-react";
 import {
@@ -399,7 +400,11 @@ export function BudgetManager({ mobile }: { mobile: boolean }) {
 
   const body =
     failedQs.length > 0 ? (
-      <div className={mobile ? "px-x6 pb-x6 pt-x3" : undefined}>
+      <div
+        className={
+          mobile ? "flex flex-1 flex-col px-x6 pb-x6 pt-x3" : undefined
+        }
+      >
         <BandFailure title={t("manager.loadFailed")} onRetry={retryAll} />
       </div>
     ) : loading ? (
@@ -436,13 +441,24 @@ export function BudgetManager({ mobile }: { mobile: boolean }) {
     <>
       {mobile ? (
         // 폰 — 흰 면 하나(I-08 18). 달 줄이 맨 위, 카드 · 선 · 띠 없음. 좌우 24 는 구역이 갖는다
-        <div data-slot="budget-manager-phone">
+        // 실패면 세로 flex 로 남은 높이를 채운다 — 실패가 달 줄 아래 남은 자리의 가운데에 선다(result-section.md "놓인 자리의 가운데")
+        <div
+          data-slot="budget-manager-phone"
+          className={cn(failedQs.length > 0 && "flex flex-1 flex-col")}
+        >
           <MonthBar
             monthKey={monthKey}
             onChange={setMonthKey}
             right={copyButton}
           />
-          <div className="pt-x3">{body}</div>
+          <div
+            className={cn(
+              "pt-x3",
+              failedQs.length > 0 && "flex flex-1 flex-col",
+            )}
+          >
+            {body}
+          </div>
         </div>
       ) : (
         <ManagerShell>

@@ -1,4 +1,5 @@
 import { useSaveFailureText } from "@/shared/lib/save-failure-text";
+import { cn } from "@/shared/lib/cn";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Info, Pencil, Plus, Tag, Tags, Trash2 } from "lucide-react";
@@ -231,7 +232,15 @@ export function TagSettings<T extends TagLike>({
   return (
     <>
       {mobile ? (
-        <div className="pb-x6">
+        // 결과(실패 · 비어 있음)면 세로 flex 로 남은 높이를 채운다 — 목록 제목 아래 남은 자리의 가운데에 선다
+        // (result-section.md "놓인 자리의 가운데")
+        <div
+          className={cn(
+            "pb-x6",
+            (failed || (!loading && tags.length === 0)) &&
+              "flex flex-1 flex-col",
+          )}
+        >
           {/* 안내 — 흰 면 위 예외. 위 16 · 아래 8 */}
           <div className="px-global-gutter pb-x2 pt-x4">
             <Callout tone="informative" icon={<Info />}>

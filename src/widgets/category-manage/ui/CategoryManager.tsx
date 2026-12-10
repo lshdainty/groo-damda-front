@@ -395,7 +395,8 @@ export function CategoryManager({
   return (
     <>
       {mobile ? (
-        <div className="flex flex-col pb-x6">{body}</div>
+        // 세로 flex — 결과(실패 · 비어 있음)가 남은 자리의 가운데에 선다(groo-design result-section.md "놓인 자리의 가운데")
+        <div className="flex flex-1 flex-col pb-x6">{body}</div>
       ) : (
         <>
           <ManagerHead

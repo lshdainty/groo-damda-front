@@ -438,6 +438,8 @@ describe("시세 조회 실패는 '미지원' 이 아니다(H4)", () => {
     render();
     expect(head()).toContain("detail.priceFail");
     expect(head()).not.toContain("detail.priceUnavailable");
+    // 가격 자리는 비운다 — "—" 를 두지 않는다(content-placeholder.md 113)
+    expect(head()).not.toContain("—");
     // 다시 시도 단추가 머리 띠 안에 있다
     expect(
       container

@@ -381,12 +381,19 @@ describe("나무 주문 가능 · 예수금 줄 (I-13b 18)", () => {
     expect(t).not.toContain("invest.orderableKrw");
     expect(t).not.toContain("invest.depositUsd");
   });
-  it("달러 질의가 실패하면 값 '—' (구역 실패가 아니다)", () => {
+  it("달러 질의가 실패하면 이름만 두고 값 자리를 비운다 — '—' 를 두지 않는다(구역 실패가 아니다, content-placeholder.md 113)", () => {
     st.margin = "error";
     render();
     const row = rowNames().find((n) => n.includes("invest.depositUsd"))!;
-    expect(row).toContain("—");
+    expect(row).toBe("invest.depositUsd");
+    expect(row).not.toContain("—");
     expect(section("invest").textContent).not.toContain("invest.failTitle");
+  });
+  it("국내 잔고 질의가 실패하면 주문 가능 · 원화 줄은 이름만 — '—' · 0원 없음", () => {
+    st.krwError = true;
+    render();
+    const row = rowNames().find((n) => n.includes("invest.orderableKrw"))!;
+    expect(row).toBe("invest.orderableKrw");
   });
   it("국내 잔고를 못 받고 해외 보유가 비면 지표 값 자리를 비운다 — 실패를 '0원' 으로 보이지 않는다", () => {
     st.krwError = true;
@@ -406,12 +413,6 @@ describe("나무 주문 가능 · 예수금 줄 (I-13b 18)", () => {
       "[data-slot=card-stat-value]",
     )!;
     expect(value.textContent).toMatch(/^0/);
-  });
-  it("국내 잔고 질의가 실패하면 주문 가능 · 원화 값 '—'", () => {
-    st.krwError = true;
-    render();
-    const row = rowNames().find((n) => n.includes("invest.orderableKrw"))!;
-    expect(row).toContain("—");
   });
 });
 

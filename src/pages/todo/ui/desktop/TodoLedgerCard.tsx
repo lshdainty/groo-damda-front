@@ -37,6 +37,7 @@ export function TodoLedgerCard({
   today,
   marks,
   loading,
+  failed,
   todayLeft,
   constellationToday,
   doneToday,
@@ -53,6 +54,8 @@ export function TodoLedgerCard({
   today: string;
   marks: Marks;
   loading: boolean;
+  /** 할 일을 처음 받지 못했다 — 오늘 상태 글 자리를 비운다("오늘 할 일 끝!" 으로 보이지 않게, content-placeholder.md 113) */
+  failed: boolean;
   todayLeft: number;
   constellationToday: ConstellationToday | undefined;
   doneToday: number;
@@ -82,7 +85,7 @@ export function TodoLedgerCard({
           <LedgerTotal>
             {loading ? (
               <Skeleton text="t9" className="w-[160px]" />
-            ) : todayLeft > 0 ? (
+            ) : failed ? null : todayLeft > 0 ? (
               t("tdm.todayLeft", { count: todayLeft })
             ) : (
               t("tdm.todayDone")

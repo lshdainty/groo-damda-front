@@ -11,6 +11,8 @@ import {
   TopNavigationTitle,
 } from "@/shared/ds/top-navigation";
 import { Skeleton } from "@/shared/ds/skeleton";
+import { cn } from "@/shared/lib/cn";
+import { friendsOf } from "../model/dutch-model";
 import { Won } from "./dutch-parts";
 import { DutchTabContent, type TabKey } from "./DutchLists";
 import { useDutchTabLabels, type DutchView } from "./dutch-view";
@@ -63,6 +65,12 @@ function SummaryRow({
 export function DutchMobile({ v }: { v: DutchView }) {
   const { t } = useTranslation("dutchPay");
   const tabLabels = useDutchTabLabels(v);
+  // 결과 구역(실패 · 그 탭이 비어 있음)인지 — 줄 · 스켈레톤과 달리 탭 아래 남은 자리의 가운데에 선다(앱과 같다)
+  const tabEmpty =
+    v.tab === "friends"
+      ? friendsOf(v.list).length === 0
+      : (v.tab === "active" ? v.active : v.past).length === 0;
+  const result = v.failed || (!v.loading && tabEmpty);
   return (
     <>
       <TopNavigation type="standard">
@@ -90,7 +98,15 @@ export function DutchMobile({ v }: { v: DutchView }) {
             failed={v.failed}
           />
         </section>
-        <section className="flex-1 bg-bg-layer-default pb-[96px]">
+        {/* 목록 띠 — 세로 flex 라 결과(실패 · 비어 있음 — ResultSection 이 grow)가 탭 아래 남은 자리의 가운데에 선다
+            (groo-design result-section.md "놓인 자리의 가운데"). 아래 96 은 [+] 가 마지막 줄을 가리지 않게 하는 여백(목록 · 스켈레톤만) */}
+        <section
+          data-slot="dutch-list-band"
+          className={cn(
+            "flex flex-1 flex-col bg-bg-layer-default",
+            !result && "pb-[96px]",
+          )}
+        >
           <div className="px-global-gutter pb-x1 pt-x3">
             <SegmentedControl
               aria-label={t("title")}

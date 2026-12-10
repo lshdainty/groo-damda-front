@@ -200,8 +200,9 @@ const TodoPageInner = ({
         <TopNavigationBackButton fallbackHref="/desk/more" />
         <TopNavigationTitle>{t("pageTitle")}</TopNavigationTitle>
       </TopNavigation>
-      {/* 목록이 짧아도 흰 면이 화면 아래 끝까지 닿는다 — 아래 96 은 [+] 가 마지막 줄을 가리지 않게 하는 흰 면 안 여백 */}
-      <div className="relative flex-1 bg-bg-layer-default pb-[96px]">
+      {/* 목록이 짧아도 흰 면이 화면 아래 끝까지 닿는다. 세로 flex — 결과(실패 · 0건)가 남은 자리의 가운데에 서게 원장이 늘어난다.
+          [+] 가 마지막 줄을 가리지 않게 하는 아래 96 은 원장이 줄 · 스켈레톤일 때만 둔다(TodoMobileLedger) */}
+      <div className="relative flex flex-1 flex-col bg-bg-layer-default">
         <TodoMobileLedger
           todos={todos}
           tags={tagNames}
