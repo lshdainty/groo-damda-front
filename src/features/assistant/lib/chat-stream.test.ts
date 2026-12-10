@@ -68,6 +68,7 @@ async function run(
       url: "/api/v1/assistant/chat/stream",
       question: "이번 달 식비는?",
       language: "ko",
+      layout: "desktop",
       onEvent: (e) => events.push(e),
       fetchImpl: f.fn,
       ...opts,
@@ -169,6 +170,15 @@ describe("streamAsk", () => {
       question: "이번 달 식비는?",
       conversation: "abc",
     });
+  });
+
+  it("X-Client-Layout 은 받은 셸 그대로(desktop · mobile)", async () => {
+    for (const layout of ["desktop", "mobile"] as const) {
+      const { calls } = await run(() => sseResponse([]), { layout });
+      expect(
+        (calls[0]!.init.headers as Record<string, string>)["X-Client-Layout"],
+      ).toBe(layout);
+    }
   });
 
   it("시작 뒤 error 이벤트 — 그 코드로 던진다(서버 message 는 버린다)", async () => {
@@ -273,6 +283,7 @@ describe("streamAsk", () => {
       url: "/x",
       question: "q",
       language: "ko",
+      layout: "desktop",
       onEvent: (e) => events.push(e),
       fetchImpl: f.fn,
     }).catch((e: unknown) => e);
@@ -304,6 +315,7 @@ describe("streamAsk", () => {
       url: "/x",
       question: "q",
       language: "ko",
+      layout: "desktop",
       onEvent: () => {},
       signal: outer.signal,
       fetchImpl: f.fn,

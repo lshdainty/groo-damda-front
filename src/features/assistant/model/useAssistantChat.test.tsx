@@ -115,6 +115,37 @@ describe("useAssistantChat", () => {
     await act(() => i18n.changeLanguage("ko"));
   });
 
+  it("X-Client-Layout 은 묻는 순간의 셸 — 768 미만 mobile, 태블릿 · 데스크톱 desktop", async () => {
+    // 셸 판정(detect)이 읽는 두 질의 — (min-width: 768px) · (min-width: 1280px)
+    let width = 375;
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((q: string) => ({
+        matches: width >= Number(/min-width:\s*(\d+)px/.exec(q)?.[1] ?? 0),
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      })),
+    );
+    try {
+      const spy = mount([answer("a"), answer("b"), answer("c")]);
+      const layoutOf = (i: number) =>
+        (spy.mock.calls[i]![1]!.headers as Record<string, string>)[
+          "X-Client-Layout"
+        ];
+      await act(() => chat.ask("폰"));
+      expect(layoutOf(0)).toBe("mobile");
+      // 같은 대화 중에 창을 넓혔다 — 다시 그리지 않아도 보내는 순간의 폭
+      width = 1000;
+      await act(() => chat.ask("태블릿"));
+      expect(layoutOf(1)).toBe("desktop");
+      width = 1440;
+      await act(() => chat.ask("데스크톱"));
+      expect(layoutOf(2)).toBe("desktop");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("실패해도 저절로 다시 묻지 않는다 — [다시 묻기]를 눌러야 같은 질문을 같은 대화로", async () => {
     const spy = mount([answer("a"), envelope(503, "model_busy"), answer("b")]);
     await act(() => chat.ask("첫"));
