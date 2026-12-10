@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { invalidateFor } from "@/shared/config/invalidation";
+import { detect } from "@/shared/lib/groo/viewport";
 import {
   assistantChatApi,
   chatStreamUrl,
@@ -13,6 +14,7 @@ import {
   CUT_CODE,
   streamAsk,
   type AssistantStep,
+  type ClientLayout,
 } from "../lib/chat-stream";
 import {
   CLOSED_CODES,
@@ -66,6 +68,13 @@ export const EMPTY_CHAT: AssistantChatState = {
 /** 화면 언어 → 답의 언어(ko · en, 그 밖은 ko) */
 export const answerLanguage = (lang: string | undefined) =>
   lang?.toLowerCase().startsWith("en") ? "en" : "ko";
+
+/**
+ * 묻는 순간의 셸 → `X-Client-Layout`. 셸(`useDeviceSize` · AppLayout 의 `mobile`)과 같은 `detect()` 를 보내는 순간 부른다 —
+ * 훅 상태는 matchMedia 변화 뒤 다시 그려져야 따라오지만 `detect()` 는 지금 창 폭을 바로 읽는다(대화 중 창을 줄이거나 폰을 돌렸을 수 있다).
+ */
+export const clientLayout = (): ClientLayout =>
+  detect() === "mobile" ? "mobile" : "desktop";
 
 export function useAssistantChat({
   onRequeue,
@@ -127,6 +136,7 @@ export function useAssistantChat({
         question: q,
         conversation,
         language: answerLanguage(i18n.resolvedLanguage ?? i18n.language),
+        layout: clientLayout(),
         signal: controller.signal,
         fetchImpl,
         onEvent: (event) => {

@@ -6,6 +6,7 @@ import { parseSources, type AssistantSource } from "./sources";
  *
  * `POST /assistant/chat/stream` 을 fetch 로 읽는다(axios 는 흐름을 조각으로 넘기지 않는다). 쿠키로 부르고(`credentials: "include"`),
  * **`Accept-Language` 를 화면 언어로 직접 붙인다**(붙이지 않으면 브라우저 언어가 가 답의 언어가 바뀐다).
+ * **`X-Client-Layout` 에 묻는 순간의 셸(`desktop` · `mobile`)을 싣는다** — 챗봇이 화면마다 다른 길 · 버튼 이름을 맞게 안내한다.
  * 이벤트는 넷 — progress {step} → answer {answer, outcome, conversation, sources}(한 번, 판정 뒤) → done {}. 시작 뒤 실패는
  * error {error, message} 하나로 끝난다. 조용하면 10초마다 주석 줄 `: keep-alive` — 이벤트가 아니고 멈춤 시계만 되감는다.
  * 200 이 아니면 담다 공통 JSON 봉투의 `code` 로 실패한다. 서버 `message` 는 쓰지 않는다(화면은 code 로 문장을 고른다).
@@ -176,6 +177,12 @@ async function codeOfResponse(res: Response): Promise<string> {
   return `HTTP_${res.status}`;
 }
 
+/**
+ * 손님이 지금 보는 셸 — 백엔드 머리말 `X-Client-Layout` 의 값 둘(소문자). 모바일 셸(768 미만)이면 mobile,
+ * 태블릿 · 데스크톱(사이드바 셸)이면 desktop. 그 밖의 값은 백엔드가 "폭 모름"으로 본다.
+ */
+export type ClientLayout = "desktop" | "mobile";
+
 export interface StreamAskOptions {
   url: string;
   question: string;
@@ -183,6 +190,8 @@ export interface StreamAskOptions {
   conversation?: string | null;
   /** 화면 언어 — 답의 언어(ko · en) */
   language: string;
+  /** 묻는 순간의 셸 — `X-Client-Layout` */
+  layout: ClientLayout;
   /** 떠날 때 끊는다 */
   signal?: AbortSignal;
   onEvent: (event: ChatStreamEvent) => void;
@@ -199,6 +208,7 @@ export async function streamAsk({
   question,
   conversation,
   language,
+  layout,
   signal,
   onEvent,
   stallMs = STALL_MS,
@@ -245,6 +255,7 @@ export async function streamAsk({
           // 시작 전 거절은 JSON 봉투로 온다 — 받을 수 있는 두 형식을 다 알린다(SSE 만 적으면 봉투 대신 다른 오류가 온다)
           Accept: "text/event-stream, application/json",
           "Accept-Language": language,
+          "X-Client-Layout": layout,
         },
         // 두 칸만 — 대화 표시가 없으면 새 대화
         body: JSON.stringify(
