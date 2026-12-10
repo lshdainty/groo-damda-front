@@ -25,6 +25,7 @@ import {
   ResponsiveMenuTrigger,
 } from "@/shared/ds/menu";
 import { ResultSection } from "@/shared/ds/result-section";
+import { Card } from "@/shared/ds/card";
 import { Skeleton } from "@/shared/ds/skeleton";
 import { useSnackbar } from "@/shared/ds/snackbar";
 import { Toggle } from "@/shared/ds/toggle";
@@ -119,6 +120,7 @@ export function AssetDetailPage() {
         mobile={mobile}
         parent={parent}
         title={t("assetDetail.titleDefault")}
+        result
       >
         <BandFailure
           size={mobile ? "large" : "medium"}
@@ -134,6 +136,7 @@ export function AssetDetailPage() {
         mobile={mobile}
         parent={parent}
         title={t("assetDetail.titleDefault")}
+        result
       >
         <ResultSection
           kind="empty"
@@ -430,11 +433,14 @@ function Frame({
   mobile,
   parent,
   title,
+  result = false,
   children,
 }: {
   mobile: boolean;
   parent: { to: string; label: string };
   title: string;
+  /** 실패 · 없음 — 데스크톱은 회색 바닥 위에 바로 두지 않고 머리 없는 카드 한 장(높이는 내용만큼) */
+  result?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation("layout");
@@ -452,12 +458,12 @@ function Frame({
       </>
     );
   return (
-    <DeskFrame parent={parent} fill>
+    <DeskFrame parent={parent} fill={!result}>
       <PageHead
         style={{ marginBottom: "var(--spacing-x6)" }}
         title={t("assetDetail")}
       />
-      {children}
+      {result ? <Card>{children}</Card> : children}
     </DeskFrame>
   );
 }

@@ -335,16 +335,20 @@ export function SavingGoalManager({ mobile }: { mobile: boolean }) {
     />
   );
 
+  const failure = (
+    <BandFailure
+      title={t("savingGoal.loadFailed")}
+      onRetry={() => void goalsQ.refetch()}
+    />
+  );
   const content = failed ? (
-    // 폰은 흰 면의 남은 높이를 받아 실패가 그 가운데에 선다(ResultSection 이 grow)
-    <div
-      className={mobile ? "flex flex-1 flex-col px-x6 pb-x6 pt-x2" : undefined}
-    >
-      <BandFailure
-        title={t("savingGoal.loadFailed")}
-        onRetry={() => void goalsQ.refetch()}
-      />
-    </div>
+    mobile ? (
+      // 폰은 흰 면의 남은 높이를 받아 실패가 그 가운데에 선다(ResultSection 이 grow)
+      <div className="flex flex-1 flex-col px-x6 pb-x6 pt-x2">{failure}</div>
+    ) : (
+      // 데스크톱 — 회색 바닥 위에 바로 두지 않고 머리 없는 카드 한 장(높이는 내용만큼 — 가계부 거래 카드 실패와 같은 꼴)
+      <Card>{failure}</Card>
+    )
   ) : empty ? (
     mobile ? (
       emptyResult

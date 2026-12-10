@@ -197,9 +197,14 @@ function AssetMobile() {
 
   if (isEmptyOf(g)) {
     return (
-      <ScreenBands>
-        <div data-band="flush" data-section="empty">
-          <div className="px-x6 py-x6">
+      // 결과만 남은 화면 — 흰 면 하나가 남은 높이를 채우고 결과는 그 세로 가운데(result-section.md "결과만 남은 화면 — 흰 면 위에")
+      <ScreenBands className="flex-1">
+        <div
+          data-band="flush"
+          data-section="empty"
+          className="flex flex-1 flex-col"
+        >
+          <div className="flex flex-1 flex-col px-x6 py-x6">
             <AssetEmpty size="large" />
           </div>
         </div>

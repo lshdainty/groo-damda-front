@@ -53,10 +53,21 @@ function NightSkyMobile() {
         <TopNavigationTitle>{t("nightSky.title")}</TopNavigationTitle>
       </TopNavigation>
       {m.failed ? (
-        <ScreenBands>
-          <div data-band="flush" data-section="today">
-            <div className="pb-x6 pt-x3">
-              <BandFailure band title={t("fail.today")} onRetry={m.retryAll} />
+        // 결과만 남은 화면 — 띠 하나 + 회색 바닥이 아니라 흰 면 하나가 남은 높이를 채우고 결과는 그 세로 가운데(large).
+        // 앱 밤하늘 실패와 같다(result-section.md "결과만 남은 화면 — 흰 면 위에")
+        <ScreenBands className="flex-1">
+          <div
+            data-band="flush"
+            data-section="today"
+            className="flex flex-1 flex-col"
+          >
+            <div className="flex flex-1 flex-col pb-x6 pt-x3">
+              <BandFailure
+                band
+                size="large"
+                title={t("fail.today")}
+                onRetry={m.retryAll}
+              />
             </div>
           </div>
         </ScreenBands>

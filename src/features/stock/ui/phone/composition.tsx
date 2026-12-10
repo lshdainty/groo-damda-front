@@ -39,6 +39,7 @@ export function CompositionBody({
   onRetry,
   side,
   titled,
+  page = false,
 }: {
   data: CompositionView;
   loading?: boolean;
@@ -48,15 +49,23 @@ export function CompositionBody({
   side?: boolean;
   /** 위에 카드 머리(제목)가 있다 — 도넛 위를 12 로 줄인다(머리 아래 4 + 12) */
   titled?: boolean;
+  /**
+   * 폰 포트폴리오 구성 페이지 — 결과(실패 · 환율 없음 · 보유 0)만 남으면 화면 전체 결과라 `large` 로, 흰 면의 남은 높이를 받아
+   * 세로 가운데에 선다(result-section.md "결과만 남은 화면 — 흰 면 위에"). 카드 안(데스크톱)은 `medium` 그대로
+   */
+  page?: boolean;
 }) {
   const { t } = useTranslation("stocks");
   const { t: tc } = useTranslation("common");
   const legendId = useId();
+  const resultBox = page ? "flex flex-1 flex-col" : undefined;
+  const resultSize = page ? "large" : "medium";
   if (failed)
     return (
-      <div className="py-x6">
+      <div className={cn("py-x6", resultBox)}>
         <BandFailure
           band
+          size={resultSize}
           title={t("portfolio.failTitle")}
           onRetry={onRetry ?? (() => {})}
         />
@@ -72,10 +81,10 @@ export function CompositionBody({
     );
   if (data.notice)
     return (
-      <div className="px-x6 py-x6">
+      <div className={cn("px-x6 py-x6", resultBox)}>
         <ResultSection
           kind="empty"
-          size="medium"
+          size={resultSize}
           as="h3"
           icon={<ChartPie aria-hidden />}
           title={data.notice}
@@ -84,10 +93,10 @@ export function CompositionBody({
     );
   if (data.items.length === 0)
     return (
-      <div className="px-x6 py-x6">
+      <div className={cn("px-x6 py-x6", resultBox)}>
         <ResultSection
           kind="empty"
-          size="medium"
+          size={resultSize}
           as="h3"
           icon={<ChartPie aria-hidden />}
           title={t("holdings.empty")}

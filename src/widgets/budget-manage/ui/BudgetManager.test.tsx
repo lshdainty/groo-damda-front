@@ -216,6 +216,27 @@ describe("예산 설정 — 불러오는 중 · 실패(I-08 23)", () => {
     expect(state.budgets.refetch).toHaveBeenCalled();
   });
 
+  it("데스크톱(768 이상) 실패는 회색 바닥 위가 아니라 머리 없는 카드 한 장 안에 medium(result-section.md 결과만 남은 화면)", () => {
+    state.budgets = q(undefined, { isError: true, isLoading: false });
+    render(false);
+    const result = container.querySelector("[data-slot=result-section]");
+    expect(result?.getAttribute("data-kind")).toBe("failure");
+    expect(result?.getAttribute("data-size")).toBe("medium");
+    const card = result?.closest("[data-slot=card]");
+    expect(card).not.toBeNull();
+    expect(card?.querySelector("[data-slot=card-header]")).toBeNull();
+    // 카드는 하나 — 정상의 두 카드(총 예산 · 카테고리별) 대신
+    expect(container.querySelectorAll("[data-slot=card]")).toHaveLength(1);
+  });
+
+  it("폰 실패는 카드 없이 흰 면 위 그대로", () => {
+    state.budgets = q(undefined, { isError: true, isLoading: false });
+    render(true);
+    const result = container.querySelector("[data-slot=result-section]");
+    expect(result).not.toBeNull();
+    expect(result?.closest("[data-slot=card]")).toBeNull();
+  });
+
   it("불러오는 중에도 달 줄은 있다", () => {
     state.budgets = q(undefined);
     render();

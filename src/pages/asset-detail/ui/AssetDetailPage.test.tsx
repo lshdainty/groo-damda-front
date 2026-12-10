@@ -226,6 +226,15 @@ describe("데스크톱 · 태블릿 (I-17 42 · 43 · 52)", () => {
     st.mobile = false;
   });
 
+  it("없는 자산 결과는 회색 바닥 위가 아니라 머리 없는 카드 한 장 안에 medium(result-section.md 결과만 남은 화면)", () => {
+    render("/desk/asset/999");
+    const rs = document.body.querySelector("[data-slot=result-section]")!;
+    expect(rs.getAttribute("data-size")).toBe("medium");
+    const card = rs.closest("[data-slot=card]");
+    expect(card).not.toBeNull();
+    expect(card!.querySelector("[data-slot=card-header]")).toBeNull();
+  });
+
   it("'‹ 자산' — 주소로 바로 열었거나 자산 화면에서 왔으면 /desk/asset", () => {
     render("/desk/asset/9");
     const link = document.body.querySelector("a");

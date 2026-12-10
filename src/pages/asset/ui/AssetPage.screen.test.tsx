@@ -473,6 +473,28 @@ describe("빈 화면(61) · 칸(63)", () => {
     ).toBe("large");
   });
 
+  it("폰 빈 화면은 띠 하나 + 회색 바닥이 아니라 흰 면이 남은 높이를 채우고 결과는 세로 가운데(result-section.md 결과만 남은 화면)", () => {
+    outlet.mobile = true;
+    state.assets = q({ assets: [] });
+    render();
+    const bands = container.querySelector(".screen-bands")!;
+    const cls = (el: Element | null | undefined) =>
+      (el?.getAttribute("class") ?? "").split(/\s+/);
+    // 띠 묶음이 셸의 남은 높이를 받고, 하나뿐인 띠가 그 높이를 채운다
+    expect(cls(bands)).toContain("flex-1");
+    expect(bands.children).toHaveLength(1);
+    const band = bands.firstElementChild!;
+    expect(cls(band)).toEqual(
+      expect.arrayContaining(["flex", "flex-1", "flex-col"]),
+    );
+    // 결과는 세로 flex 의 바로 아래 자식 — Result Section 이 grow 로 남은 높이의 가운데에 선다
+    const rs = container.querySelector("[data-slot=result-section]")!;
+    expect(cls(rs.parentElement)).toEqual(
+      expect.arrayContaining(["flex", "flex-1", "flex-col"]),
+    );
+    expect(band.contains(rs)).toBe(true);
+  });
+
   it("데스크톱 칸: 768 ~ 1279 한 칸 720 가운데 · 1280 이상 두 칸 1.4fr 1fr · 칸 사이 24 · 카드 사이 8", () => {
     render();
     const wrap = container.querySelector("[data-slot=asset-desktop] > div")!;
