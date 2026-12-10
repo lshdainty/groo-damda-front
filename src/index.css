@@ -72,6 +72,13 @@
  * 글을 넣는 칸은 브라우저 그대로 둔다. :where 라 우선순위는 그대로다 — 링 모양은 바꾸지 않는다
  */
 @custom-variant focus-visible (&:focus-visible:not(:where(:root[data-input="pointer"] *:not(input, textarea, select, [contenteditable]))));
+/*
+ * 키보드로 왔을 때만 — 프로그램 초점만 받는 제목(tabindex -1 — 화면 제목 h1 · 목록 머리 h2)의 링 조건. 셸은 화면을 옮기면 제목에
+ * 초점을 두는데(화면 읽기 프로그램용), 아직 입력이 없거나(<html data-input> 없음 — 스크립트 click · 보조 기술의 누름 · 코드가 옮긴
+ * 화면) 브라우저가 그 초점을 :focus-visible 로 잡아 손가락 · 마우스로 옮긴 화면에도 링이 남았다(QA 2026-12-10 web1210_chunk411).
+ * top-navigation.md focused "키보드 포커스에만" 그대로 — 직전 입력이 키보드일 때만 그린다
+ */
+@custom-variant focus-keyboard (&:focus-visible:where(:root[data-input="keyboard"] *));
 
 /* =============================================================================
  * 그루 Design System — Foundation Tokens (SoT: groo-tokens.css `@theme {}`)
@@ -531,6 +538,18 @@
    */
   :where(:root[data-input="pointer"])
     :where(:focus-visible:not(input, textarea, select, [contenteditable])) {
+    outline: none;
+  }
+
+  /*
+   * 프로그램 초점만 받는 제목(tabindex -1)은 위 전역 링 · 브라우저 기본 링을 그리지 않는다 — 키보드로 왔을 때의 링은 그 부품이
+   * focus-keyboard 변형으로 단다(화면 제목 = 상자 안쪽 2px, top-navigation-variants FOCUS_TITLE). 부품 링이 없는 제목
+   * (목록 머리 h2)은 키보드로 왔을 때 위 전역 링을 그대로 쓴다
+   */
+  :is(h1, h2, h3, h4, h5, h6)[tabindex="-1"]:focus-visible:not(
+      :where(:root[data-input="keyboard"] *)
+    ),
+  [data-screen-title]:focus-visible {
     outline: none;
   }
 }

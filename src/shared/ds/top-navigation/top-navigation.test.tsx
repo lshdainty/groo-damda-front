@@ -1,5 +1,6 @@
 // Top Navigation 의 동작 — 모양 · 색은 scripts/check-ds-spec.mjs 가 크로미움에서 스펙 값과 맞춘다.
 // 잴 수 없는 값(sticky 위치 · 한 줄 말줄임 · 누름 축소 · 안전 영역 · 1.2배 한도)은 여기서 클래스를 본다.
+import { readFileSync } from "node:fs";
 import { act, createRef, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -403,6 +404,40 @@ describe("화면을 옮길 때", () => {
     expect(document.activeElement).toBe(slot("screen-title"));
     expect(main.scrollTop).toBe(0);
     expect(window.scrollTo).toHaveBeenCalled();
+  });
+
+  it("화면 제목의 링은 키보드로 왔을 때만 — 손가락 · 마우스 · 프로그램 초점에는 없다(QA 2026-12-10)", () => {
+    // 셸이 화면을 옮기면 제목에 프로그램으로 초점을 둔다. :focus-visible 만 보면 입력 기록이 없을 때(스크립트 click · 보조 기술의
+    // 누름) 손가락으로 옮긴 화면에도 링이 남았다(web1210_chunk411). 링은 직전 입력이 키보드(<html data-input="keyboard">)일 때만
+    render(
+      <>
+        <TopNavigation type="standard">
+          <TopNavigationTitle>카드 혜택</TopNavigationTitle>
+        </TopNavigation>
+        <ScreenTitle>가계부</ScreenTitle>
+      </>,
+    );
+    for (const title of [
+      slot("top-navigation-title"),
+      slot("screen-title"),
+    ] as HTMLElement[]) {
+      expect(title.className).toContain("focus-keyboard:outline-2");
+      expect(title.className).toContain("focus-keyboard:-outline-offset-2");
+      expect(title.className).toContain(
+        "focus-keyboard:outline-stroke-focus-ring",
+      );
+      expect(title.className).not.toContain("focus-visible:");
+    }
+    const css = readFileSync("src/index.css", "utf-8");
+    // 변형 — :focus-visible 이면서 직전 입력이 키보드
+    expect(css).toContain(
+      '@custom-variant focus-keyboard (&:focus-visible:where(:root[data-input="keyboard"] *));',
+    );
+    // 전역 링 · 브라우저 기본 링은 화면 제목에 그리지 않는다 — tabindex -1 제목은 키보드가 아니면 그리지 않는다
+    const reset = css.match(
+      /:is\(h1, h2, h3, h4, h5, h6\)\[tabindex="-1"\]:focus-visible:not\(\s*:where\(:root\[data-input="keyboard"\] \*\)\s*\),\s*\[data-screen-title\]:focus-visible\s*\{\s*outline: none;\s*\}/,
+    );
+    expect(reset).not.toBeNull();
   });
 
   it("ScreenTitle — 데스크톱 본문 맨 위 h1, text-screen-title · 700 · 머리 아래 20", () => {

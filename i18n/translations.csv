@@ -1236,7 +1236,7 @@ expense,addTx.errFrom,보내는 계좌를 골라주세요.,Choose the account to
 expense,addTx.errTo,받는 계좌를 골라주세요.,Choose the account to send to.
 expense,addTx.errFx,환율을 입력하거나 원화 금액을 넣어주세요.,Enter the exchange rate or the amount in KRW.
 expense,addTx.errInterest,이자는 금액보다 클 수 없어요.,Interest cannot be more than the amount.
-expense,addTx.splitsLoading,나눈 내역을 불러오는 중이에요. 잠시 뒤 다시 눌러주세요.,Loading the split items. Try again in a moment.
+expense,addTx.splitsLoading,나눈 내역을 불러오는 중이에요. 잠시 뒤 다시 눌러주세요.,Loading the split items. Please try again in a moment.
 expense,addTx.rewriteNeedsSplits,나눈 내역을 불러온 뒤에 고쳐 쓸 수 있어요,You can rewrite once the split items are loaded
 expense,addTx.saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save. Please try again in a moment.
 expense,addTx.categoryLoadFailed,카테고리를 불러오지 못했어요,Couldn't load categories
@@ -1763,7 +1763,7 @@ stocks,warning.ADJUSTMENT_OF_SHARES,주식병합 · 분할,Share adjustment
 stocks,broker.toss,토스증권,Toss Securities
 stocks,broker.namu,나무증권,NAMUH Securities
 stocks,broker.tabsAria,증권사,Brokerages
-stocks,broker.unsupported,아직 지원하지 않는 증권사예요. 잠시 후 다시 확인해주세요.,That provider isn't supported yet. Please check back shortly.
+stocks,broker.unsupported,아직 지원하지 않는 증권사예요. 잠시 뒤 다시 확인해주세요.,That provider isn't supported yet. Please check back in a moment.
 stocks,namu.priceEmpty,현재가가 없는 종목이에요,No current price for this instrument
 stocks,namu.tabDomestic,국내,Domestic
 stocks,namu.tabOverseas,해외,Overseas
