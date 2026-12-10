@@ -248,3 +248,69 @@ describe('실패 글 꼬리 — 레포 전체 하나(사용자 결정 2026-12-07
     expect(bad).toEqual([]);
   });
 });
+
+/*
+ * "잠시" 의 말은 실패 글만이 아니라 모든 글에서 하나다(QA 2026-12-10 — 실패 글만 보던 위 가드가 증권사 안내 "잠시 후 다시
+ * 확인해주세요." · "Please check back shortly." 와 더치페이 받는 중 "Try again in a moment." 를 놓쳤다).
+ * - ko 는 "잠시 뒤"("잠시 후" 아님), en 은 "in a moment"("shortly" 아님).
+ * - en 에서 다시 해 보라는 꼬리는 늘 "Please try again in a moment." — Please 없는 "Try again in a moment." 를 쓰지 않는다.
+ * 번역 표(CSV)의 모든 글과, 번역을 거치지 않는 소스의 글(데모 포함 · 시험 제외)을 함께 본다.
+ */
+function sourceFiles(dir: string, out: string[] = []): string[] {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) {
+      // 번역 표에서 만든 파일(src/locales)은 CSV 쪽에서 본다
+      if (p !== join("src", "locales")) sourceFiles(p, out);
+    } else if (/\.(ts|tsx)$/.test(e.name) && !/\.test\./.test(e.name))
+      out.push(p);
+  }
+  return out;
+}
+
+describe("'잠시' 의 말 — 모든 글에서 하나(QA 2026-12-10)", () => {
+  const all = [...rows.entries()];
+  const SOURCES = sourceFiles("src").map(
+    (file) => [file, readFileSync(file, "utf-8")] as const,
+  );
+
+  it("소스를 충분히 모았다(가드가 비어 통과하지 않게)", () => {
+    expect(all.length).toBeGreaterThan(1000);
+    expect(SOURCES.length).toBeGreaterThan(300);
+  });
+
+  it("ko 에 '잠시 후' 가 없다 — '잠시 뒤'", () => {
+    expect(
+      all.filter(([, r]) => /잠시\s*후/.test(r.ko)).map(([id]) => id),
+    ).toEqual([]);
+    expect(
+      SOURCES.filter(([, src]) => /잠시\s*후/.test(src)).map(([f]) => f),
+    ).toEqual([]);
+  });
+
+  it("en 에 'shortly' 가 없다 — 'in a moment'", () => {
+    expect(
+      all.filter(([, r]) => /\bshortly\b/i.test(r.en)).map(([id]) => id),
+    ).toEqual([]);
+    expect(
+      SOURCES.filter(([, src]) => /\bshortly\b/i.test(src)).map(([f]) => f),
+    ).toEqual([]);
+  });
+
+  it(`en 의 'try again in a moment' 는 늘 '${LATER_EN}' — Please 없는 꼴이 없다`, () => {
+    const bare = (text: string) =>
+      /try again in a moment/i.test(text.replaceAll(LATER_EN, ""));
+    expect(all.filter(([, r]) => bare(r.en)).map(([id]) => id)).toEqual([]);
+    expect(SOURCES.filter(([, src]) => bare(src)).map(([f]) => f)).toEqual([]);
+  });
+
+  it("증권사 안내 · 더치페이 받는 중 글", () => {
+    expect(row("stocks:broker.unsupported")).toEqual({
+      ko: "아직 지원하지 않는 증권사예요. 잠시 뒤 다시 확인해주세요.",
+      en: "That provider isn't supported yet. Please check back in a moment.",
+    });
+    expect(row("expense:addTx.splitsLoading").en).toBe(
+      "Loading the split items. Please try again in a moment.",
+    );
+  });
+});

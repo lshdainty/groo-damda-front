@@ -114,7 +114,7 @@ const Failure = ({ onRetry }: { onRetry: () => void }) => (
     <p className="text-t5 font-bold text-fg-neutral">
       거래를 불러오지 못했어요
     </p>
-    <p className="text-t4 text-fg-neutral-muted">잠시 후 다시 시도해 주세요.</p>
+    <p className="text-t4 text-fg-neutral-muted">잠시 뒤 다시 시도해주세요.</p>
     <Button size="small" variant="neutralWeak" onClick={onRetry}>
       다시 시도
     </Button>

@@ -34,10 +34,18 @@ export const TEXT_T5 =
 export const FOCUS_INSIDE =
   "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-stroke-focus-ring";
 
+/**
+ * 화면 제목(h1 tabindex -1)의 링 — 셸이 화면을 옮기면 프로그램으로 초점을 둔다. 링은 직전 입력이 키보드일 때만(focus-keyboard —
+ * index.css). :focus-visible 만으로는 입력 기록이 없을 때(스크립트 click · 보조 기술의 누름) 손가락으로 옮긴 화면에도 링이 남았다
+ * (QA 2026-12-10). 모양은 버튼과 같은 상자 안쪽 2px
+ */
+export const FOCUS_TITLE =
+  "focus-keyboard:outline-2 focus-keyboard:-outline-offset-2 focus-keyboard:outline-stroke-focus-ring";
+
 // 제목 — 한 줄 말줄임 · 700, 오른쪽 자리 앞 8 은 TopNavigationActions 가 비운다. 화면을 옮기면 초점을 받는다(링은 키보드로 왔을 때만)
 export const TITLE = [
   "m-0 min-w-0 flex-1 truncate font-bold text-fg-neutral",
-  FOCUS_INSIDE,
+  FOCUS_TITLE,
 ].join(" ");
 // root — 화면 끝에서 16(바의 6 + 10). standard — ← 다음 6 = 화면 끝에서 56
 // (왼쪽 버튼이 없으면 50 을 띄워 같은 자리 — 6 + 44 + 6 에서 바의 6 을 뺀 값이라 토큰이 없다)
@@ -108,7 +116,7 @@ export function measurePress(el: HTMLElement) {
 // ── 데스크톱 본문 제목 ───────────────────────────────────────
 export const SCREEN_TITLE = cn(
   "m-0 mt-nav-to-title font-sans text-screen-title font-bold text-fg-neutral",
-  FOCUS_INSIDE,
+  FOCUS_TITLE,
 );
 
 /** 제목 줄 — 제목 덩어리(제목 + 설명) 왼쪽 · 동작 버튼 오른쪽 아래 끝. 머리 아래 20 은 줄 전체의 위, 덩어리 ↔ 버튼 16 */
