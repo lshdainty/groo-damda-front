@@ -400,13 +400,16 @@ export function BudgetManager({ mobile }: { mobile: boolean }) {
 
   const body =
     failedQs.length > 0 ? (
-      <div
-        className={
-          mobile ? "flex flex-1 flex-col px-x6 pb-x6 pt-x3" : undefined
-        }
-      >
-        <BandFailure title={t("manager.loadFailed")} onRetry={retryAll} />
-      </div>
+      mobile ? (
+        <div className="flex flex-1 flex-col px-x6 pb-x6 pt-x3">
+          <BandFailure title={t("manager.loadFailed")} onRetry={retryAll} />
+        </div>
+      ) : (
+        // 데스크톱 — 회색 바닥 위에 바로 두지 않고 머리 없는 카드 한 장(높이는 내용만큼 — 가계부 거래 카드 실패와 같은 꼴)
+        <Card>
+          <BandFailure title={t("manager.loadFailed")} onRetry={retryAll} />
+        </Card>
+      )
     ) : loading ? (
       <ManagerSkeleton mobile={mobile} />
     ) : (

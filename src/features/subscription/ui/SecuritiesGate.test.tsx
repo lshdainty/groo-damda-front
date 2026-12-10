@@ -153,6 +153,18 @@ describe("SecuritiesGate", () => {
     expect(container.textContent).not.toContain("gate.action");
   });
 
+  it("데스크톱(768 이상) 실패는 회색 바닥 위가 아니라 머리 없는 카드 한 장 안에 medium(result-section.md 결과만 남은 화면)", () => {
+    state.isError = true;
+    state.noData = true;
+    renderGate(<div data-stocks />);
+    const rs = container.querySelector("[data-slot=result-section]")!;
+    expect(rs.getAttribute("data-kind")).toBe("failure");
+    expect(rs.getAttribute("data-size")).toBe("medium");
+    const card = rs.closest("[data-slot=card]");
+    expect(card).not.toBeNull();
+    expect(card!.querySelector("[data-slot=card-header]")).toBeNull();
+  });
+
   it("실패 화면의 [다시 시도] 가 기능 조회를 다시 부른다", () => {
     state.isError = true;
     state.noData = true;

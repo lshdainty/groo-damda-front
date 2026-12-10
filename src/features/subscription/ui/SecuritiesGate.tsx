@@ -3,6 +3,7 @@ import { useOutletContext } from "react-router-dom";
 import { Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ResultSection } from "@/shared/ds/result-section";
+import { Card } from "@/shared/ds/card";
 import {
   TopNavigation,
   TopNavigationBackButton,
@@ -79,12 +80,9 @@ function GateLoadFailed({
       <div className={MOBILE_FACE}>{result}</div>
     </>
   ) : (
-    // 본문 남은 높이를 채운다 — 실패가 가운데에 선다(result-section.md "놓인 자리의 가운데")
-    <div
-      data-slot="securities-gate-failed"
-      className="flex flex-1 flex-col p-x6"
-    >
-      {result}
+    // 회색 바닥 위에 바로 두지 않고 머리 없는 카드 한 장(높이는 내용만큼 — 가계부 거래 카드 실패와 같은 꼴)
+    <div data-slot="securities-gate-failed" className="p-x6">
+      <Card>{result}</Card>
     </div>
   );
 }

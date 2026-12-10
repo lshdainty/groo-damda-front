@@ -232,6 +232,17 @@ describe("저축 목표 — 빈 · 불러오는 중 · 실패(I-08 28)", () => {
       wrap.querySelector(":scope > [data-slot=result-section]"),
     ).not.toBeNull();
   });
+  it("실패(데스크톱 768 이상) — 회색 바닥 위가 아니라 머리 없는 카드 한 장 안에 medium", () => {
+    goalsState.q = { data: undefined, isError: true, refetch: vi.fn() };
+    render(false);
+    const result = container.querySelector("[data-slot=result-section]");
+    expect(result?.getAttribute("data-kind")).toBe("failure");
+    expect(result?.getAttribute("data-size")).toBe("medium");
+    const card = result?.closest("[data-slot=card]");
+    expect(card).not.toBeNull();
+    expect(card?.querySelector("[data-slot=card-header]")).toBeNull();
+    expect(container.querySelectorAll("[data-slot=card]")).toHaveLength(1);
+  });
   it("실패 → 다시 시도(오류 원문 없음), 누르면 다시 받는다", () => {
     goalsState.q = { data: undefined, isError: true, refetch: vi.fn() };
     render();
