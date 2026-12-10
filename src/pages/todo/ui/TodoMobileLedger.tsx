@@ -341,16 +341,19 @@ export function TodoMobileLedger({
         {/* 월 네비 + 거르기 */}
         <LedgerMonthNav>
           <MonthTitle month={ym} onChange={pickMonth} className="text-t6" />
-          {/* 조건이 걸렸다는 표시는 알림 점 하나 — 개수 숫자 · 켜짐 틴트를 두지 않는다(사용자 결정 10-23) */}
-          <LedgerNavBtn
-            className="ml-auto"
-            onClick={() => setFilterOpen(true)}
-            aria-label={filterActive ? t("tdm.filterOn") : t("tdm.filter")}
-          >
-            <NotificationBadge aria-hidden visible={filterActive}>
-              <SlidersHorizontal />
-            </NotificationBadge>
-          </LedgerNavBtn>
+          {/* 조건이 걸렸다는 표시는 알림 점 하나 — 개수 숫자 · 켜짐 틴트를 두지 않는다(사용자 결정 10-23).
+              거르기는 받아 둔 할 일만 다시 고른다 — 받지 못했으면(실패) 함께 숨긴다. 월 이동은 남긴다 */}
+          {!failed && (
+            <LedgerNavBtn
+              className="ml-auto"
+              onClick={() => setFilterOpen(true)}
+              aria-label={filterActive ? t("tdm.filterOn") : t("tdm.filter")}
+            >
+              <NotificationBadge aria-hidden visible={filterActive}>
+                <SlidersHorizontal />
+              </NotificationBadge>
+            </LedgerNavBtn>
+          )}
         </LedgerMonthNav>
       </LedgerBar>
       <LedgerPin ref={pinRef}>

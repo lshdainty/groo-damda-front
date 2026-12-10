@@ -550,6 +550,24 @@ describe("목록 카드 (I-10 29)", () => {
     expect(calls.retry).toBe(1);
   });
 
+  it("실패면 거르기 칩 줄도 없다 — 받아 둔 할 일만 고르는 컨트롤이라 실패 안내 옆에 홀로 남지 않는다(달 이동은 남는다)", () => {
+    for (const wide of [true, false]) {
+      st.wide = wide;
+      render({ failed: true, todos: [] });
+      expect(
+        container.querySelector('[aria-label="할 일 거르기"]'),
+        `wide=${wide}`,
+      ).toBeNull();
+      for (const name of ["태그", "우선순위", "완료 숨기기"])
+        expect(byName(name), `${name} wide=${wide}`).toBeUndefined();
+      expect(byName("다음 달"), `wide=${wide}`).toBeTruthy();
+    }
+    // 받았으면 그대로 있다
+    st.wide = true;
+    render();
+    expect(container.querySelector('[aria-label="할 일 거르기"]')).toBeTruthy();
+  });
+
   it("거르기로 0건이면 funnel 글이고 버튼이 없다", () => {
     render({ todos: [todo(1, "하나", { priority: "LOW" })] });
     click(byName("우선순위"));

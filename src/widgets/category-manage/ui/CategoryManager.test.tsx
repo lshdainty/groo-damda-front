@@ -229,6 +229,22 @@ describe("카테고리 목록(폰)", () => {
     expect(state.refetch).toHaveBeenCalled();
   });
 
+  it("실패면 지출 · 수입 탭과 검색칸도 없다 — 받아 둔 목록만 가르고 거르는 컨트롤이라 실패 안내 옆에 홀로 남지 않는다", () => {
+    state.categories = undefined;
+    for (const mobile of [true, false]) {
+      render({ mobile });
+      expect(container.textContent).toContain("loadFailed");
+      expect(document.querySelector("[role=tablist]"), `${mobile}`).toBeNull();
+      expect(document.querySelector("[role=tab]")).toBeNull();
+      expect(container.querySelector("input"), `${mobile}`).toBeNull();
+    }
+    // 받았으면 그대로 있다
+    state.categories = sample();
+    render();
+    expect(document.querySelector("[role=tablist]")).toBeTruthy();
+    expect(container.querySelector("input")).toBeTruthy();
+  });
+
   it("카테고리 0개 · 찾기 0건은 각자의 한 줄 안내", () => {
     state.categories = [];
     render();

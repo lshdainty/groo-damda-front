@@ -150,18 +150,21 @@ export function MemoMobile({ screen }: { screen: MemoScreen }) {
           !result && "pb-[96px]",
         )}
       >
-        <div className="px-global-gutter pt-x1">
-          <Input
-            variant="underline"
-            size="large"
-            prefixIcon={<Search />}
-            clearable
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("search")}
-            aria-label={t("search")}
-          />
-        </div>
+        {/* 검색칸은 받아 둔 메모만 거른다 — 받지 못했으면(실패) 거를 것이 없어 함께 숨긴다. 실패 안내 옆에 홀로 남지 않게 */}
+        {!failed && (
+          <div className="px-global-gutter pt-x1">
+            <Input
+              variant="underline"
+              size="large"
+              prefixIcon={<Search />}
+              clearable
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t("search")}
+              aria-label={t("search")}
+            />
+          </div>
+        )}
         {!failed && !loading && memos.length > 0 && (
           <div className="mb-x1 mt-x3">
             <MemoTagChips screen={screen} />

@@ -103,6 +103,7 @@ describe.each([
     "noResults",
   ],
 ])("결과 — %s", (_name, over, title) => {
+  const failed = "failed" in over;
   it("흰 면이 세로 flex 로 남은 높이를 채우고, 결과가 그 바로 아래 자식이다", () => {
     render(fakeScreen(over));
     const f = face();
@@ -117,6 +118,11 @@ describe.each([
     expect(result).not.toBeNull();
     expect(classes(result!)).toContain("grow");
     expect(result!.textContent).toContain(title);
+    // 실패면 검색칸이 없다 — 받아 둔 메모만 거르는 컨트롤이라 실패 안내 옆에 홀로 남지 않는다
+    if (failed) {
+      expect(f.querySelector("input")).toBeNull();
+      return;
+    }
     // 검색칸은 결과 위에 그대로 — 결과보다 앞 형제이고 늘지 않는다
     const input = f.querySelector("input")!;
     const search = Array.from(f.children).find((c) => c.contains(input))!;

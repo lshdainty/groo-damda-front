@@ -25,6 +25,7 @@ import { MemoTagChips } from "./MemoTagChips";
 const MEMO_TAGS_PATH = "/desk/settings?section=memo-tags";
 
 /** 검색칸 — 밑줄형 large 40(폰과 같은 부품) */
+/** 검색칸 — 받아 둔 메모만 거른다. 받지 못했으면(실패) 거를 것이 없어 부르는 쪽이 그리지 않는다(실패 안내 옆에 홀로 남지 않게) */
 function SearchField({ screen }: { screen: MemoScreen }) {
   const { t } = useTranslation("memo");
   return (
@@ -241,9 +242,11 @@ export function MemoDesktop({ screen }: { screen: MemoScreen }) {
               className={cn("min-w-0", sticky && "sticky top-x5")}
             >
               <Card body="list">
-                <div className="px-global-gutter pb-x2">
-                  <SearchField screen={screen} />
-                </div>
+                {!screen.failed && (
+                  <div className="px-global-gutter pb-x2">
+                    <SearchField screen={screen} />
+                  </div>
+                )}
                 {/* 틀(검색칸 · "태그" 제목 · 관리)은 불러오는 동안에도 그리고 태그 줄 자리만 Skeleton — 메모 0건이어도 관리는 닿는다 */}
                 <ListHeader as="div">
                   <h2>{t("tagsHeading")}</h2>
@@ -281,9 +284,11 @@ export function MemoDesktop({ screen }: { screen: MemoScreen }) {
           </div>
         ) : (
           <Card body="list">
-            <div className="px-global-gutter pb-x1">
-              <SearchField screen={screen} />
-            </div>
+            {!screen.failed && (
+              <div className="px-global-gutter pb-x1">
+                <SearchField screen={screen} />
+              </div>
+            )}
             {showFilters && (
               <div className="mb-x1 mt-x3">
                 <MemoTagChips screen={screen} />

@@ -348,36 +348,40 @@ export function FixedTrendSection({
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   // 한 달만 고른 기간이면 막대가 하나뿐이라 의미가 없다 — 그때는 최근 6개월을 보여 준다
   const trendQ = useMonthlyTrend(6);
-  const head = (
+  // 지출 · 수입 고르기는 받아 둔 이 추이만 바꾼다 — 받지 못했으면(실패) 바꿀 것이 없어 함께 숨긴다. 실패 안내 옆에 홀로 남지 않게
+  const renderHead = (failed: boolean) => (
     <BandHead
       title={t("fixed.trend.title")}
       band={place === "band"}
       aside={
-        // 자리 폭 = (가장 긴 칸 글 + 좌우 24) × 칸 수 + 8(칸 글은 글자 배율을 따르지 않는다). 제목이 머리 폭 50% 를 지키고, 넘치면 머리 아래 오른쪽 끝으로 내려간다
-        <div className="w-max max-w-full">
-          <SegmentedControl
-            aria-label={t("fixed.trend.kindAria")}
-            value={kind}
-            onValueChange={(v) => setKind(v as Kind)}
-          >
-            <SegmentedControlItem value="expense">
-              {t("fixed.kind.expense")}
-            </SegmentedControlItem>
-            <SegmentedControlItem value="income">
-              {t("fixed.kind.income")}
-            </SegmentedControlItem>
-          </SegmentedControl>
-        </div>
+        failed ? undefined : (
+          // 자리 폭 = (가장 긴 칸 글 + 좌우 24) × 칸 수 + 8(칸 글은 글자 배율을 따르지 않는다). 제목이 머리 폭 50% 를 지키고, 넘치면 머리 아래 오른쪽 끝으로 내려간다
+          <div className="w-max max-w-full">
+            <SegmentedControl
+              aria-label={t("fixed.trend.kindAria")}
+              value={kind}
+              onValueChange={(v) => setKind(v as Kind)}
+            >
+              <SegmentedControlItem value="expense">
+                {t("fixed.kind.expense")}
+              </SegmentedControlItem>
+              <SegmentedControlItem value="income">
+                {t("fixed.kind.income")}
+              </SegmentedControlItem>
+            </SegmentedControl>
+          </div>
+        )
       }
     />
   );
+  const head = renderHead(false);
   const height = place === "band" ? 200 : 260;
   if (m.rangeQ.isError && !m.rangeQ.data) {
     // 폰은 질의 하나 = 상자 하나 — 같은 질의를 먹는 뒤 띠는 상자를 또 그리지 않는다(앞 띠가 말한다). 데스크톱은 카드마다 그대로
     if (place === "band") return null;
     return (
       <>
-        {head}
+        {renderHead(true)}
         <Failure
           place={place}
           title={t("loadFailed.fixed")}
@@ -392,7 +396,7 @@ export function FixedTrendSection({
   if (!useRange && trendQ.isError && !trendQ.data) {
     return (
       <>
-        {head}
+        {renderHead(true)}
         <Failure
           place={place}
           title={t("loadFailed.fixed")}

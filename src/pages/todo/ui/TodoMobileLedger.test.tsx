@@ -478,6 +478,16 @@ describe("비어 있음 · 실패 (I-10 18)", () => {
     expect(byName("이전 달")).toBeTruthy();
   });
 
+  it("실패 — 거르기 단추가 없다(받아 둔 할 일만 고르는 컨트롤), 월 이동은 남는다", () => {
+    render({ failed: true, todos: [] });
+    expect(byName("필터")).toBeUndefined();
+    expect(byName("필터, 조건 걸림")).toBeUndefined();
+    expect(byName("이전 달")).toBeTruthy();
+    expect(byName("다음 달")).toBeTruthy();
+    render({ todos: [] });
+    expect(byName("필터")).toBeTruthy();
+  });
+
   it('실패 — 오늘 상태 자리를 비운다("오늘 할 일 끝!" 으로 보이지 않는다)', () => {
     render({ failed: true, todos: [] });
     expect(container.textContent).not.toContain(COPY["todo:tdm.todayDone"]);
