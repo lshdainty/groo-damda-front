@@ -310,7 +310,13 @@ export function HeadBand({
   );
 }
 
-/** 차트(05-1 그대로 · 높이 168) + 기간 Segmented 5칸(식별자는 `1D` 그대로, 글만 "1일") */
+/**
+ * 차트(05-1 그대로 · 높이 168) + 기간 Segmented 5칸(식별자는 `1D` 그대로, 글만 "1일").
+ * 차트가 처음 봉을 받지 못하면 차트 자리에 실패 한 벌(Result Section medium failure + [다시 시도]) — 빈 축으로 그리지 않는다
+ * (content-placeholder.md ② 차트 자리 · chart.md "기다리는 동안 · 비었을 때 · 실패"). 앱 ChartWebView 와 같은 글이다.
+ * 실패면 기간 칩도 걷는다 — 기간을 바꿔도 같은 캔들 조회로 다시 실패하니 피해 갈 길이 아니다. [다시 시도] 로 차트를 다시 열면(새로
+ * 붙여 처음부터 받는다) 칩이 돌아온다.
+ */
 function ChartBlock({
   symbol,
   isUs,
@@ -325,17 +331,40 @@ function ChartBlock({
   const { t } = useTranslation("stocks");
   const [range, setRange] = useState<Range>("1D");
   const availability = useCandleAvailability();
+  // 실패한 종목 — 다른 종목으로 옮기면 그 종목의 차트를 새로 받는다
+  const [failedSymbol, setFailedSymbol] = useState<string | null>(null);
+  const failed = failedSymbol === symbol;
+  // 다시 시도마다 차트를 새로 붙인다 — 받던 상태 · 커서를 버리고 처음 페이지부터 다시 받는다
+  const [attempt, setAttempt] = useState(0);
   return (
     <div className="mt-x4">
       <div style={availability === "yes" ? undefined : { height }}>
         {availability === "yes" ? (
-          <LightweightStockChart
-            symbol={symbol}
-            isUs={isUs}
-            range={range}
-            height={height}
-            broker={broker}
-          />
+          failed ? (
+            // 실패 칸은 차트 높이를 최소로 두고 내용만큼 늘어난다 — 글자를 키워도 [다시 시도] 가 잘리지 않게(앱과 같다)
+            <div
+              className="flex flex-col justify-center"
+              style={{ minHeight: height }}
+            >
+              <BandFailure
+                title={t("chart.loadFailed")}
+                onRetry={() => {
+                  setFailedSymbol(null);
+                  setAttempt((n) => n + 1);
+                }}
+              />
+            </div>
+          ) : (
+            <LightweightStockChart
+              key={attempt}
+              symbol={symbol}
+              isUs={isUs}
+              range={range}
+              height={height}
+              broker={broker}
+              onFailed={() => setFailedSymbol(symbol)}
+            />
+          )
         ) : availability === "no" ? (
           <div className="flex h-full flex-col items-center justify-center gap-x2 text-center text-t4 text-fg-neutral-subtle">
             <LineChart aria-hidden className="size-[28px]" />
@@ -343,7 +372,7 @@ function ChartBlock({
           </div>
         ) : null}
       </div>
-      {availability !== "no" && (
+      {availability !== "no" && !failed && (
         <SegmentedControl
           className="mt-x3"
           aria-label={t("chart.rangeAria")}

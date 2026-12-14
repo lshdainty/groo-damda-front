@@ -1696,6 +1696,7 @@ stocks,disclaimer.line1,토스증권 Open API 연동 시 실시간 호가 · 체
 stocks,disclaimer.line2,시세는 투자 참고용이에요. 실제 주문은 약관에 동의한 뒤 할 수 있어요.,Quotes are for reference only. Actual orders require agreeing to the terms.
 stocks,chart.brokerRequired,차트는 증권사를 연결하면 볼 수 있어요,Connect a brokerage to see the chart
 stocks,chart.rangeAria,차트 기간,Chart range
+stocks,chart.loadFailed,차트를 불러오지 못했어요,Couldn't load the chart
 stocks,range.1d,1일,1D
 stocks,range.1w,1주,1W
 stocks,range.1m,1개월,1M
