@@ -38,7 +38,8 @@ const CalendarMobile = ({ screen, isLoading, isFailed, onRetry }: IProps) => {
         data-slot="calendar-month-head"
         className="sticky top-[var(--shell-top,0px)] z-30 bg-bg-layer-default"
       >
-        <CalendarHeaderMobile />
+        {/* 일정을 못 받았으면 캘린더 고르기 칩을 걷는다 — 받는 중(스켈레톤)에는 둔다 */}
+        <CalendarHeaderMobile showSources={isLoading || !isFailed} />
         <WeekdayRow />
       </div>
 

@@ -23,8 +23,15 @@ const VIEWS: { value: TCalendarView; key: string }[] = [
  * 왼쪽: 달 글 t7 700 + 꺾쇠(누르면 연 | 월 휠 — 1280 이상 팝오버, 미만 시트). ‹ › · "오늘" 은 두지 않는다(사용자 10-29 — 연 · 월은 휠로만).
  * 주 보기만 한 주씩 옮기는 ‹ › 를 달 글 뒤에 둔다.
  * 오른쪽: 캘린더 고르기 칩 · 보기 고르기(Chip 하나 고르기 — 이름이 보이는 글). 좁으면 오른쪽 묶음이 다음 줄로.
+ * 일정을 못 받았으면 캘린더 고르기 칩만 걷는다(`showSources` false) — 칩 안 토글은 받아 둔 일정을 화면에서 거르기만 해
+ * 실패를 피해 가지 못한다. 보기 고르기 · 주 ‹ › 는 다른 기간을 새로 받으므로 남긴다
+ * (content-placeholder.md "실패하면 그 내용에만 딸린 버튼은 함께 걷습니다").
  */
-const CalendarHeaderDesktop = () => {
+const CalendarHeaderDesktop = ({
+  showSources = true,
+}: {
+  showSources?: boolean;
+}) => {
   const { t, i18n } = useTranslation("calendar");
   const { selectedDate, setSelectedDate, view, setView } = useCalendar();
 
@@ -95,7 +102,7 @@ const CalendarHeaderDesktop = () => {
       </div>
 
       <div className="flex flex-wrap items-center gap-x2">
-        <CalendarSourceToggle />
+        {showSources && <CalendarSourceToggle />}
         <ChipRadioGroup
           aria-label={t("view.label")}
           value={view}

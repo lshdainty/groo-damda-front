@@ -162,7 +162,8 @@ const CalendarDesktop = ({ screen, isLoading, isFailed, onRetry }: IProps) => {
             </Button>
           }
         />
-        <CalendarHeaderDesktop />
+        {/* 일정을 못 받았으면 캘린더 고르기 칩을 걷는다 — 받는 중(스켈레톤)에는 둔다 */}
+        <CalendarHeaderDesktop showSources={isLoading || !isFailed} />
 
         <div className="mt-x4">
           <DndProviderWrapper>
