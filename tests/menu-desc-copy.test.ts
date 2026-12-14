@@ -33,9 +33,9 @@ describe("항목 설명 글", () => {
 });
 
 describe("통계 이름은 탭 이름과 같다", () => {
-  it("더보기 · 부제 en 은 탭 이름(Category · Trends · Compare)이고 '트렌드' 는 없다", () => {
-    expect(en.get("more:desc.stats")).toBe("Category · Trends · Compare");
-    expect(en.get("stats:page.subtitle")).toBe("Category · Trends · Compare");
+  it("더보기 · 부제 en 은 탭 이름(가운뎃점 목록이라 첫 낱말만 대문자 — Category · trends · compare)이고 '트렌드' 는 없다", () => {
+    expect(en.get("more:desc.stats")).toBe("Category · trends · compare");
+    expect(en.get("stats:page.subtitle")).toBe("Category · trends · compare");
     expect(en.get("stats:tab.category")).toBe("Category");
     expect(en.get("stats:tab.trend")).toBe("Trends");
     expect(en.get("stats:tab.compare")).toBe("Compare");

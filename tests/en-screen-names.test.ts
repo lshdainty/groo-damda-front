@@ -6,6 +6,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { documentTitleKey, screenTitleKey } from "@/widgets/layout/model/shell";
+
 // namespace,key,ko,en — 쉼표가 든 값은 큰따옴표로 감싼다
 const parse = (line: string): string[] => {
   const out: string[] = [];
@@ -45,7 +47,12 @@ for (const line of readFileSync(
  */
 const SCREENS: Record<string, string[]> = {
   Home: ["layout:home"],
-  Expense: ["layout:expense", "more:item.expense", "expense:title"],
+  Ledger: [
+    "layout:expense",
+    "more:item.expense",
+    "expense:title",
+    "settings:hideAmounts.page.ledger",
+  ],
   Assets: ["layout:asset", "more:item.asset", "asset:assets"],
   Stats: ["layout:stats", "more:item.stats", "stats:page.title"],
   Budget: ["layout:budget", "more:item.budget", "budget:pageTitle"],
@@ -147,6 +154,17 @@ describe("같은 화면 = 같은 이름", () => {
     );
   });
 
+  it("가계부 화면 이름은 Ledger — 메뉴 · 머리 제목 · 문서 제목(Expense 는 지출 뜻으로만)", () => {
+    // 문서 제목은 "{layout 키} - 그루 담다" — 가계부 탭(/desk/expense)과 가계부 묶음 머리 제목이 쓰는 키
+    expect(en.get(`layout:${documentTitleKey("/desk/expense")}`)).toBe(
+      "Ledger",
+    );
+    expect(en.get(`layout:${screenTitleKey("/desk/asset")}`)).toBe("Ledger");
+    expect(en.get("layout:expense")).toBe("Ledger");
+    expect(en.get("more:item.expense")).toBe("Ledger");
+    expect(en.get("export:import.toLedger")).toBe("Go to Ledger");
+  });
+
   it("옛 이름 · 동사 꼴 이름이 어느 영어 값에도 없다", () => {
     const old =
       /Damda Chatbot|Dutch Pay|Manage (accounts & cards|categories|recurring|presets|budgets|subscription|& share)|Account & Card Management|Category Management|Recurring Management|Preset Management|Calendar Management|Organize fixed items/;
@@ -227,10 +245,23 @@ const PROPER_WORDS = new Set([
   "Enter",
 ]);
 
+/**
+ * 문장 안 화면 이름은 메뉴에 보이는 그대로(첫 글자 대문자, 사용자 결정 A) — 가는 곳 · 여는 곳 · 설정 경로
+ * ("Go to Accounts & cards" · "Couldn't open Stocks" · "in Settings")의 화면 이름은 덩어리로 지운 뒤 검사한다.
+ */
+const SCREEN_NAMES = Object.keys(SCREENS).sort((a, b) => b.length - a.length);
+const SCREEN_REF = new RegExp(
+  `\\b(Go to|Open|Couldn't open|in|under)\\s+(?:${SCREEN_NAMES.map((n) =>
+    n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+  ).join("|")})(?![A-Za-z])`,
+  "g",
+);
+
 const titleCaseWords = (value: string): string[] => {
   let v = value
     .replace(/\{\{[^}]*\}\}/g, "x")
-    .replace(/'[^']*'|"[^"]*"|“[^”]*”/g, "x");
+    .replace(/'[^']*'|"[^"]*"|“[^”]*”/g, "x")
+    .replace(SCREEN_REF, "$1 x");
   for (const p of PROPER_PHRASES) v = v.split(p).join("x");
   const bad: string[] = [];
   for (const chunk of v.split(/(?:^|\s+)[·—→›/−-]\s+|[()]/)) {
@@ -275,5 +306,56 @@ describe("영어 화면 글은 문장 꼴(Sentence case)", () => {
     expect(titleCaseWords("Toss Securities")).toEqual([]);
     expect(titleCaseWords("KRX index")).toEqual([]);
     expect(titleCaseWords("Principal {{p}} · Interest {{i}}")).toEqual([]);
+    expect(titleCaseWords("Go to Accounts & cards")).toEqual([]);
+    expect(titleCaseWords("Couldn't open Stocks")).toEqual([]);
+    expect(titleCaseWords("Go to Accounts & Cards")).toEqual([
+      "Accounts",
+      "Cards",
+    ]);
+  });
+});
+
+/**
+ * 가운뎃점(·) 목록 — 첫 낱말만 대문자, 가운뎃점 뒤는 소문자("Goals · progress", groo-design Writing · 사용자 결정 B).
+ * 가운뎃점 바로 뒤 낱말이 대문자로 시작해도 되는 것: 약어(CSV · KRW · US …, 모두 대문자) · 고유명사(위 PROPER_WORDS ·
+ * PROPER_PHRASES 낱말 단위) · 화면 이름(아래 키 단위 — 지금은 없음). {{자리}}는 보지 않는다.
+ */
+const DOT_OK_KEYS = new Set<string>([]);
+
+const afterDotCaps = (value: string): string[] => {
+  let v = value.replace(/\{\{[^}]*\}\}/g, "x");
+  for (const p of PROPER_PHRASES) v = v.split(p).join("x");
+  const bad: string[] = [];
+  for (const m of v.matchAll(/·\s*(\S+)/g)) {
+    const w = m[1]!.replace(/^[^A-Za-z]+/, "").split(/[-/]/)[0]!;
+    if (!/^[A-Z]/.test(w)) continue;
+    const letters = w.replace(/[^A-Za-z0-9&]/g, "");
+    if (/^[A-Z0-9&]+s?$/.test(letters)) continue;
+    if (PROPER_WORDS.has(letters)) continue;
+    bad.push(w);
+  }
+  return bad;
+};
+
+describe("가운뎃점 목록은 첫 낱말만 대문자", () => {
+  it("영어 값의 가운뎃점 뒤에 대문자로 시작하는 낱말이 없다(약어 · 고유명사 · 허용 키만)", () => {
+    const hits = [...en]
+      .filter(([k, v]) => !DOT_OK_KEYS.has(k) && afterDotCaps(v).length > 0)
+      .map(([k, v]) => `${k}: ${v}`);
+    expect(hits).toEqual([]);
+  });
+
+  it("검사기가 가운뎃점 뒤 대문자를 잡고 약어 · 고유명사는 넘긴다", () => {
+    expect(afterDotCaps("Goals · Progress")).toEqual(["Progress"]);
+    expect(afterDotCaps("{{date}} · Today")).toEqual(["Today"]);
+    expect(afterDotCaps("Goals · progress")).toEqual([]);
+    expect(afterDotCaps("CSV · Excel · JSON")).toEqual([]);
+    expect(afterDotCaps("Excel · Google Sheets")).toEqual([]);
+    expect(afterDotCaps("Domestic (KRX · NXT)")).toEqual([]);
+    expect(afterDotCaps("Next billing {{date}} · on Pro")).toEqual([]);
+  });
+
+  it("원화 이름은 South Korean won", () => {
+    expect(en.get("settings:currency.KRW")).toBe("South Korean won");
   });
 });

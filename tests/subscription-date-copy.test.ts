@@ -92,7 +92,7 @@ describe("설정 화면 구독 줄의 날짜 문구", () => {
     expect(en.toLowerCase()).not.toContain("billing");
     // 줄 하나가 날짜와 상태를 같이 말하는 모양이다 — 앞부분만 바꾼다.
     expect(ko).toContain("Pro 이용 중");
-    expect(en).toContain("On Pro");
+    expect(en).toContain("· on Pro");
   });
 
   it("설정 화면이 두 키를 다 쓴다", () => {

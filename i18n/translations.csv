@@ -52,7 +52,7 @@ layout,dashboard,대시보드,Dashboard
 layout,calendar,캘린더,Calendar
 layout,memo,메모,Memos
 layout,timer,타이머,Timer
-layout,expense,가계부,Expense
+layout,expense,가계부,Ledger
 layout,asset,자산,Assets
 layout,dutchPay,더치페이,Dutch pay
 layout,group,그룹,Groups
@@ -85,7 +85,7 @@ more,group.money,돈 관리,Money
 more,group.daily,일상,Daily
 more,group.personal,개인화,Personalization
 more,group.system,계정 · 시스템,Account & system
-more,item.expense,가계부,Expense
+more,item.expense,가계부,Ledger
 more,item.asset,자산,Assets
 more,item.stocks,증권,Stocks
 more,item.budget,예산,Budget
@@ -111,8 +111,8 @@ more,desc.expense,지출 · 수입 · 이체,Spending · income · transfers
 more,desc.asset,계좌 · 카드 · 투자 · 부채,Accounts · cards · investments · debt
 more,desc.stocks,시세 · 보유 · 관심 · 호가,Quotes · holdings · watchlist · order book
 more,desc.budget,월간 예산 · 카테고리별 한도,Monthly budget · per-category limits
-more,desc.savingGoal,목표 · 진행률,Goals · Progress
-more,desc.stats,카테고리 · 추이 · 비교,Category · Trends · Compare
+more,desc.savingGoal,목표 · 진행률,Goals · progress
+more,desc.stats,카테고리 · 추이 · 비교,Category · trends · compare
 more,desc.recurring,구독 · 고정비,Subscriptions · fixed costs
 more,desc.accounts,계좌 · 카드 관리,Manage accounts and cards
 more,desc.calendar,일정 · 반복 · 알림,Events · recurring · alerts
@@ -243,7 +243,7 @@ timer,label,라벨,Label
 timer,deleteConfirm.title,세션 삭제,Delete session
 timer,deleteConfirm.cancel,취소,Cancel
 timer,deleteConfirm.confirm,삭제,Delete
-expense,title,가계부,Expense
+expense,title,가계부,Ledger
 expense,income,수입,Income
 expense,expense,지출,Expense
 expense,addTransaction,거래 추가,Add transaction
@@ -417,7 +417,7 @@ asset,group.cashDeposit,현금 · 예금,Cash & deposits
 asset,composition,자산 구성,Asset composition
 asset,noItems,등록된 항목이 없어요.,No items registered.
 asset,noAssetData,자산 데이터가 없어요.,No asset data.
-asset,upcomingBills,예정된 결제 · 고정지출,Upcoming payments · Fixed expenses
+asset,upcomingBills,예정된 결제 · 고정지출,Upcoming payments · fixed expenses
 asset,viewAll,전체 보기,View all
 asset,noUpcomingBills,예정된 결제가 없어요.,No upcoming payments.
 asset,achieved,달성,Achieved
@@ -467,7 +467,7 @@ asset,show,보이기,Show
 asset,refresh,새로고침,Refresh
 asset,emptyTitle,아직 등록된 자산이 없어요,No assets yet
 asset,emptyDesc,설정 → 계좌 · 카드 관리에서 추가할 수 있어요.,Add them in Settings → Accounts & cards.
-asset,emptyCta,계좌 · 카드 관리로 가기,Go to accounts & cards
+asset,emptyCta,계좌 · 카드 관리로 가기,Go to Accounts & cards
 asset,hideAmountsSettings,금액 가리기 설정,Hide amounts settings
 asset,refreshing,새로 고치는 중,Refreshing
 asset,debt,빚,Debt
@@ -550,7 +550,7 @@ asset,assetDetail.viewAll,전체 보기,View all
 asset,assetDetail.noLinkedTx,연결된 거래 내역이 없어요.,No linked transactions.
 asset,assetDetail.notFoundTitle,자산을 찾을 수 없어요,Asset not found
 asset,assetDetail.notFoundDesc,지웠거나 없는 자산이에요.,It was deleted or doesn't exist.
-asset,assetDetail.toAssets,자산으로,Go to assets
+asset,assetDetail.toAssets,자산으로,Go to Assets
 asset,assetDetail.assetLoadFailed,자산을 불러오지 못했어요,Couldn't load the asset
 asset,assetDetail.trendLoadFailed,추이를 불러오지 못했어요,Couldn't load the trend
 asset,assetDetail.txLoadFailed,내역을 불러오지 못했어요,Couldn't load the transactions
@@ -896,7 +896,7 @@ user,withdraw.codeLabel,인증 코드,Verification code
 user,withdraw.codePlaceholder,6자리 숫자,6 digits
 user,withdraw.codeHint,메일함에 코드가 안 보이면 스팸함도 확인해주세요.,"If you do not see it, check your spam folder."
 user,withdraw.codeSent,메일로 코드를 보냈어요.,We sent a code to your email.
-user,withdraw.codeRule,10분 안에 입력해주세요 · 5번 틀리면 다시 받아요.,"Enter it within 10 minutes · After 5 wrong tries, request a new code."
+user,withdraw.codeRule,10분 안에 입력해주세요 · 5번 틀리면 다시 받아요.,"Enter it within 10 minutes · after 5 wrong tries, request a new code."
 user,withdraw.codeIncomplete,인증 코드 6자리를 입력해주세요.,Enter the 6-digit verification code.
 user,withdraw.codeWrong,코드가 맞지 않거나 시간이 지났어요. 확인하거나 다시 받아주세요.,The code is wrong or has expired. Check it or request a new one.
 user,withdraw.passwordWrong,비밀번호가 맞지 않아요. 다시 확인해주세요.,That password doesn't match. Please check it again.
@@ -909,7 +909,7 @@ user,withdraw.blockedOther,아직 해지할 수 없는 상태예요.,Your accoun
 user,withdraw.blockedHint,구독을 먼저 해지하면 남은 기간이 끝난 뒤에 이용 해지를 할 수 있어요.,Cancel your subscription first — you can stop using 그루 담다 once the paid period ends.
 user,withdraw.blockedSharedCalendar_one,멤버가 있는 공유 캘린더 {{count}}개의 소유자를 먼저 넘겨주세요.,Transfer ownership of {{count}} shared calendar with members first.
 user,withdraw.blockedSharedCalendar_other,멤버가 있는 공유 캘린더 {{count}}개의 소유자를 먼저 넘겨주세요.,Transfer ownership of {{count}} shared calendars with members first.
-user,withdraw.blockedSharedCalendarHint,캘린더 관리에서 소유자를 넘기고 나가면 해지할 수 있어요.,Transfer ownership and leave in calendar settings — then you can stop using 그루 담다.
+user,withdraw.blockedSharedCalendarHint,캘린더 관리에서 소유자를 넘기고 나가면 해지할 수 있어요.,Transfer ownership and leave in Calendars — then you can stop using 그루 담다.
 user,withdraw.loadFailed,해지 정보를 불러오지 못했어요,Couldn't load your account details
 user,withdraw.loadFailedDesc,잠시 뒤 다시 시도해주세요.,Please try again in a moment.
 user,withdraw.closing,해지하는 중,Closing your account
@@ -991,7 +991,7 @@ budget,countSet,{{count}}개 설정됨,{{count}} set
 budget,noCategoryBudgets,카테고리별 예산이 없어요,No category budgets
 budget,goSetBudget,예산 설정하러 가기,Go set a budget
 budget,settings,설정,Settings
-budget,capUnset,"총 예산이 아직 없어요. 설정에서 이번 달 최대 지출 한도를 정할 수 있어요.",There is no total budget yet. You can set this month's spending limit in settings.
+budget,capUnset,"총 예산이 아직 없어요. 설정에서 이번 달 최대 지출 한도를 정할 수 있어요.",There is no total budget yet. You can set this month's spending limit in Settings.
 budget,categorySumNow,현재 카테고리 한도 합계: {{amount}},Current category limit total: {{amount}}
 budget,manager.overCap,카테고리 한도 합이 총 예산을 {{amount}} 초과했어요. 총 예산을 올리거나 카테고리 한도를 줄여주세요.,Category limits exceed the total budget by {{amount}}. Raise the total budget or lower the category limits.
 budget,usedPct,{{percent}} 사용,{{percent}} used
@@ -1145,7 +1145,7 @@ dutchPay,placePlaceholder,장소 또는 상호명 (선택),Place or venue (optio
 dutchPay,request,요청,Request
 dutchPay,alreadyAdded,"{{name}} 님은 이미 참여자예요","{{name}} is already a participant"
 dutchPay,addMeAlready,나는 항상 참여자예요,You're always a participant
-expense,accountCard,계좌 · 카드,Account · Card
+expense,accountCard,계좌 · 카드,Account · card
 expense,paymentMethodLabel,결제 수단,Payment method
 expense,paymentTransferFull,계좌이체,Bank transfer
 expense,memo,메모,Memo
@@ -1185,7 +1185,7 @@ expense,addTx.fee,수수료,Fee
 expense,addTx.interest,이자,Interest
 expense,transferPrincipal,원금,Principal
 expense,addTx.interestHint,상환액 중 이자 몫 — 부채는 이자를 뺀 만큼만 줄어들어요,The interest portion — debt decreases only by the rest
-expense,addTx.interestSplit,원금 {{principal}}원 · 이자 {{interest}}원,Principal {{principal}} · Interest {{interest}}
+expense,addTx.interestSplit,원금 {{principal}}원 · 이자 {{interest}}원,Principal {{principal}} · interest {{interest}}
 expense,transferFeePrefix,수수료,Fee
 expense,transferReceivedTag,받는 금액 {{amount}},Received {{amount}}
 expense,transferReceived,받는 금액,Amount received
@@ -1297,7 +1297,7 @@ expense,txDetail.historyName,이전 거래,previous transactions
 expense,txDetail.relatedName,연결,links
 expense,txDetail.accountName,계좌 이름,account name
 expense,txDetail.splitLoadFailed,나눈 내역을 불러오지 못했어요,Couldn't load the split items
-expense,txDetail.refundDateToday,{{date}} · 오늘,{{date}} · Today
+expense,txDetail.refundDateToday,{{date}} · 오늘,{{date}} · today
 expense,txDetail.refundDateHint,거래한 날({{date}})부터 오늘까지 고를 수 있어요.,You can pick a day from the transaction day ({{date}}) to today.
 expense,txDetail.refundFailed,환불하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't mark it as refunded. Please try again in a moment.
 expense,txDetail.refundCancelFailed,환불을 취소하지 못했어요.,Couldn't undo the refund.
@@ -1394,7 +1394,7 @@ export,section.dataType.CALENDAR,캘린더 일정,Calendar events
 export,section.dataType.TODO,할 일,To-dos
 export,section.format.csv.desc,엑셀 · 구글 시트,Excel · Google Sheets
 export,section.format.excel.desc,Microsoft Excel,Microsoft Excel
-export,section.format.json.desc,개발자 · 백업,Developer · Backup
+export,section.format.json.desc,개발자 · 백업,Developer · backup
 settings,theme.label,테마,Theme
 settings,language.label,언어,Language
 settings,language.ko,한국어,한국어
@@ -1477,7 +1477,7 @@ settings,hideAmounts.card.etc.search,검색 결과,Search results
 settings,hideAmounts.card.etc.recurring,정기 거래,Recurring
 settings,hideAmounts.card.etc.preset,프리셋,Presets
 settings,currency.label,기본 통화,Default currency
-settings,currency.KRW,대한민국 원,Korean won
+settings,currency.KRW,대한민국 원,South Korean won
 settings,currency.USD,미국 달러,US dollar
 settings,currency.EUR,유로,Euro
 settings,currency.JPY,일본 엔,Japanese yen
@@ -1561,10 +1561,10 @@ settings,account.logout.confirmMessage,이 기기에서 로그아웃할까요?,L
 settings,account.withdraw.label,그루 담다 이용 해지,Stop using 그루 담다
 settings,account.withdraw.desc,복구할 수 없어요,Cannot be undone
 settings,account.comingSoon,다음 단계에서 구현,Coming in a future update
-settings,account.sub.proActiveBill,다음 결제 {{date}} · Pro 이용 중,Next billing {{date}} · On Pro
-settings,account.sub.proActiveUntil,{{date}}까지 이용 · Pro 이용 중,Access until {{date}} · On Pro
+settings,account.sub.proActiveBill,다음 결제 {{date}} · Pro 이용 중,Next billing {{date}} · on Pro
+settings,account.sub.proActiveUntil,{{date}}까지 이용 · Pro 이용 중,Access until {{date}} · on Pro
 settings,account.sub.proActive,Pro 이용 중,On Pro
-settings,account.sub.proPromo,증권 투자는 Pro 전용 · 지금 시작하기,Securities investing is Pro-only · Start now
+settings,account.sub.proPromo,증권 투자는 Pro 전용 · 지금 시작하기,Securities investing is Pro-only · start now
 settings,account.sub.perMonth,/ 월,/ mo
 settings,account.sub.perYear,/ 년,/ yr
 settings,account.toast.linked,{{name}} 계정이 연결됐어요.,Connected the {{name}} account.
@@ -1769,7 +1769,7 @@ stocks,namu.tabOverseas,해외,Overseas
 stocks,namu.failDesc,계좌가 없거나 조회 권한이 없을 수 있어요.,There may be no account or no query permission.
 stats,page.title,통계,Stats
 stats,uncategorized,미분류,Uncategorized
-stats,page.subtitle,카테고리 · 추이 · 비교,Category · Trends · Compare
+stats,page.subtitle,카테고리 · 추이 · 비교,Category · trends · compare
 stats,tab.category,카테고리,Category
 stats,tab.trend,추이,Trends
 stats,tab.compare,비교,Compare
@@ -1937,7 +1937,7 @@ subscription,freeInUse,Free 플랜 이용 중,On the Free plan
 subscription,nextBill,다음 결제 {{date}},Next billing {{date}}
 subscription,activeUntil,{{date}}까지 이용,Access until {{date}}
 subscription,freeLocked,증권 연동 · 실시간 시세가 잠겨 있어요,Securities link and real-time quotes are locked
-subscription,spotlight,"증권 투자는 Pro 전용이에요. 실시간 시세 · 호가, 국내외 종목 검색, 관심종목, 보유 손익까지 — Pro를 구독하면 증권 탭이 바로 열려요.","Securities investing is Pro-only. Real-time quotes and order book, domestic and overseas search, watchlist, holdings P&L — subscribe to Pro and the Securities tab opens right away."
+subscription,spotlight,"증권 투자는 Pro 전용이에요. 실시간 시세 · 호가, 국내외 종목 검색, 관심종목, 보유 손익까지 — Pro를 구독하면 증권 탭이 바로 열려요.","Securities investing is Pro-only. Real-time quotes and order book, domestic and overseas search, watchlist, holdings P&L — subscribe to Pro and the Stocks tab opens right away."
 subscription,cycleMonthly,월간,Monthly
 subscription,cycleYearly,연간 {{pct}}%↓,Yearly {{pct}}%↓
 subscription,cycleYearlyPlain,연간,Yearly
@@ -1945,7 +1945,7 @@ subscription,currentPlan,현재 플랜,Current plan
 subscription,freeDesc,기본 가계부 기능,Basic budget features
 subscription,perMonth,월,mo
 subscription,perYear,년,yr
-subscription,pricePerMonthNote,월 {{price}}원 꼴 · {{pct}}% 절약,≈ {{price}}/mo · Save {{pct}}%
+subscription,pricePerMonthNote,월 {{price}}원 꼴 · {{pct}}% 절약,≈ {{price}}/mo · save {{pct}}%
 subscription,monthlyBilling,월 단위 결제,Billed monthly
 subscription,yearlyBilling,연 단위 결제,Billed yearly
 subscription,comparisonTitle,기능 비교,Feature comparison
@@ -1958,7 +1958,7 @@ subscription,toast.subscribeFailed,구독을 시작하지 못했어요.,Couldn't
 subscription,toast.canceled,구독을 해지했어요.,Canceled the subscription.
 subscription,toast.cancelFailed,구독을 해지하지 못했어요.,Couldn't cancel the subscription.
 subscription,cancelConfirmTitle,구독 해지,Cancel subscription
-subscription,cancelConfirmDesc,해지하면 {{date}}부터 Free 플랜으로 전환되고 증권 탭이 잠겨요. 그 전까지는 Pro 기능을 계속 쓸 수 있어요.,After canceling you switch to the Free plan on {{date}} and the Securities tab locks. You keep Pro features until then.
+subscription,cancelConfirmDesc,해지하면 {{date}}부터 Free 플랜으로 전환되고 증권 탭이 잠겨요. 그 전까지는 Pro 기능을 계속 쓸 수 있어요.,After canceling you switch to the Free plan on {{date}} and the Stocks tab locks. You keep Pro features until then.
 subscription,expiryDate,만료일,expiry date
 subscription,keepSub,유지하기,Keep
 subscription,loadError,구독 정보를 불러오지 못했어요,Couldn't load subscription info
@@ -1970,7 +1970,7 @@ subscription,cycleAria,결제 주기,Billing cycle
 subscription,broker.title,증권사 연동,Securities links
 subscription,broker.pageDesc,본인 API 키를 등록하면 보유 주식 · 시세를 자동으로 가져와요. 키는 서버에 암호화되어 저장되고 본인만 사용해요.,Register your own API key to auto-import holdings and prices. Keys are stored encrypted on the server and used only by you.
 subscription,broker.primary,기본,Primary
-subscription,broker.rowConnected,연결됨 · {{date}} 확인,Connected · Checked {{date}}
+subscription,broker.rowConnected,연결됨 · {{date}} 확인,Connected · checked {{date}}
 subscription,broker.rowConnectedNoDate,연결됨,Connected
 subscription,broker.rowDisconnected,연결 안 됨,Not connected
 subscription,broker.verifiedOn,{{date}} 확인,Checked {{date}}
@@ -2027,7 +2027,7 @@ subscription,apiToken.loadFailed,토큰 목록을 불러오지 못했어요,Coul
 subscription,gate.title,증권 구독이 필요해요,Securities needs a subscription
 subscription,gate.desc,"실시간 시세 · 종목 검색 · 관심종목은 Pro 구독에 들어 있어요. 구독하면 이 화면이 바로 열려요.","Real-time quotes, search and watchlists are part of Pro. Subscribe and this screen opens right away."
 subscription,gate.action,구독 보기,See plans
-subscription,gate.loadError,증권 화면을 열지 못했어요,Couldn't open securities
+subscription,gate.loadError,증권 화면을 열지 못했어요,Couldn't open Stocks
 date,justNow,방금 전,Just now
 date,minutesAgo,{{count}}분 전,{{count}} min ago
 date,hoursAgo,{{count}}시간 전,{{count}} hr ago
@@ -2050,7 +2050,7 @@ constellation,hero.captionRemain_other,{{count}}별 남음,{{count}} stars to go
 constellation,hero.captionEmpty,할 일을 완료하면 별이 켜져요,Complete to-dos to light up the stars
 constellation,hero.streak,연속 관측 {{count}}일,{{count}}-day streak
 constellation,hero.label,오늘의 목표 별자리 {{name}} {{lit}}/{{goal}} 별빛,Today's constellation {{name}} {{lit}}/{{goal}} starlight
-constellation,hero.guardInfo,보호 {{count}} · 중요 +3 · 보통 +2 · 여유 +1,Guard {{count}} · High +3 · Medium +2 · Low +1
+constellation,hero.guardInfo,보호 {{count}} · 중요 +3 · 보통 +2 · 여유 +1,Guard {{count}} · high +3 · medium +2 · low +1
 constellation,mySky.title,나의 밤하늘,My night sky
 constellation,mySky.total,누적 {{count}}개,{{count}} collected
 constellation,mySky.subtitle,최근 2주 · 흐린 밤도 기록에 남아요,Last 2 weeks · cloudy nights count too
@@ -2139,7 +2139,7 @@ export,import.doneTitle_one,{{countText}}건을 가져왔어요,Imported {{count
 export,import.doneTitle_other,{{countText}}건을 가져왔어요,Imported {{countText}} transactions
 export,import.doneDetail,건너뛴 거래 {{skipped}}건 · 못 가져온 거래 {{failed}}건.,{{skipped}} skipped · {{failed}} not imported.
 export,import.another,다른 파일 가져오기,Import another file
-export,import.toLedger,가계부로 가기,Go to ledger
+export,import.toLedger,가계부로 가기,Go to Ledger
 export,import.importing,가져오는 중,Importing
 export,import.stepUpload,파일 선택,Choose file
 export,import.stepMapping,열 매핑,Map columns
@@ -3194,7 +3194,7 @@ common,searchNoResults,결과가 없어요,No results
 expense,calendar.miniLabel,작은 달력,Month calendar
 expense,calendar.dayLabel,"{{date}}, 지출 {{amount}}","{{date}}, spent {{amount}}"
 expense,calendar.dayLabelNone,{{date}},{{date}}
-expense,calendar.legend,막대가 진할수록 많이 쓴 날 · 누르면 그 날로 옮겨요,Darker bars mean more spent · Tap a day to jump to it
+expense,calendar.legend,막대가 진할수록 많이 쓴 날 · 누르면 그 날로 옮겨요,Darker bars mean more spent · tap a day to jump to it
 expense,calendar.failedName,달력 지출,calendar spending
 expense,list.count_one,거래 {{count}}건,{{count}} transaction
 expense,list.count_other,거래 {{count}}건,{{count}} transactions
@@ -3296,7 +3296,7 @@ expense,preset.interestTooBig,이자는 금액보다 클 수 없어요.,Interest
 expense,splitStep.listTitle,나눈 내역 {{count}}개,Split into {{count}}
 expense,splitStep.nameLabel,이름,Name
 expense,splitStep.categoryPick,카테고리 선택,Select a category
-expense,splitStep.amountHelp,나머지 항목 합 {{rest}} · 총액 {{total}},Other items {{rest}} · Total {{total}}
+expense,splitStep.amountHelp,나머지 항목 합 {{rest}} · 총액 {{total}},Other items {{rest}} · total {{total}}
 expense,splitStep.removeItem,이 항목 지우기,Remove this item
 expense,splitStep.remaining,남은 금액,Remaining
 expense,splitStep.short,{{amount}} 모자라요,{{amount}} short
@@ -3306,7 +3306,7 @@ expense,splitStep.errRemain,남은 금액을 0원으로 맞춰주세요.,Make th
 expense,splitStep.errRow,모든 항목에 카테고리와 0원보다 큰 금액을 넣어주세요.,Give every item a category and an amount above ₩0.
 expense,splitStep.oldTotal,옛 총액 {{amount}},Previous total {{amount}}
 expense,splitStep.reconcileTitle,총액이 바뀌어 나눈 금액을 맞춰야 해요,"The total changed, so the split needs adjusting"
-expense,splitStep.reconcileBody,나눈 합계 {{sum}} · 새 총액 {{total}} — {{diffText}},Split total {{sum}} · New total {{total}} — {{diffText}}
+expense,splitStep.reconcileBody,나눈 합계 {{sum}} · 새 총액 {{total}} — {{diffText}},Split total {{sum}} · new total {{total}} — {{diffText}}
 expense,splitStep.diffOver,{{diff}} 넘쳐요.,{{diff}} over.
 expense,splitStep.diffShort,{{diff}} 모자라요.,{{diff}} short.
 expense,splitStep.removeAll,내역 분할 풀기,Remove split
@@ -3515,7 +3515,7 @@ assistant,chat.error.unknown_conversation,이 대화를 찾지 못했어요. 지
 assistant,chat.error.request,질문을 보내지 못했어요. 잠시 뒤 다시 시도해주세요.,We couldn't send your question. Please try again in a moment.
 assistant,chat.retry,다시 묻기,Ask again
 assistant,chat.reKey,키 다시 넣기,Add key again
-assistant,chat.goSettings,설정으로,Go to settings
+assistant,chat.goSettings,설정으로,Go to Settings
 assistant,history.deleteAll,전부 지우기,Delete all
 assistant,history.turns_one,{{count}}번 물음,{{count}} question
 assistant,history.turns_other,{{count}}번 물음,{{count}} questions
