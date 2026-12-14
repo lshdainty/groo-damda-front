@@ -136,6 +136,7 @@ export function LineValue({
 
 /**
  * 종목 줄 — 제목 종목 이름(줄바꿈), 설명 한 줄 말줄임, 뒤 금액 + 증감. 누르면 `onClick`.
+ * `onClick` 이 없으면 보기만 하는 줄이다 — 상세 화면이 없는 보유(금현물: 서버가 시세만 주고 상세 · 호가 · 차트는 409).
  * 값이 없으면 "—". 순위 줄은 `rank` 를 준다(앞 숫자 폭 20 · 셋째까지 fg-brand).
  */
 export function StockLine({
@@ -152,29 +153,28 @@ export function StockLine({
   amount: ReactNode | null;
   pct: number | null;
   rank?: number;
-  onClick: () => void;
+  onClick?: () => void;
 }) {
-  return (
-    <ListButtonItem
-      title={name}
-      detail={detail ? <span className="truncate">{detail}</span> : undefined}
-      prefix={
-        rank != null ? (
-          <span
-            className={cn(
-              "min-w-[20px] text-start text-t4 font-bold tabular-nums",
-              rank <= 3 ? "text-fg-brand" : "text-fg-neutral-subtle",
-            )}
-          >
-            {rank}
-          </span>
-        ) : undefined
-      }
-      suffix={
-        <LineValue amount={amount ?? "—"} delta={<PctDelta pct={pct} />} />
-      }
-      onClick={onClick}
-    />
+  const parts = {
+    title: name,
+    detail: detail ? <span className="truncate">{detail}</span> : undefined,
+    prefix:
+      rank != null ? (
+        <span
+          className={cn(
+            "min-w-[20px] text-start text-t4 font-bold tabular-nums",
+            rank <= 3 ? "text-fg-brand" : "text-fg-neutral-subtle",
+          )}
+        >
+          {rank}
+        </span>
+      ) : undefined,
+    suffix: <LineValue amount={amount ?? "—"} delta={<PctDelta pct={pct} />} />,
+  };
+  return onClick ? (
+    <ListButtonItem {...parts} onClick={onClick} />
+  ) : (
+    <ListItem {...parts} />
   );
 }
 

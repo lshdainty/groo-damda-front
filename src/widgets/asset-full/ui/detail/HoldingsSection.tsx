@@ -100,10 +100,20 @@ export function HoldingRow({
     !holding.linked && qty > 0
       ? `${qtyLabel}${t(HOLDING_UNIT_KEY[holding.holdingType ?? "STOCK"])}`
       : null;
+  // 연동 금은 g 이고 시세가 g 당 값이다 — "3.75g · g당 152,340원 연동"(주식 "주" 꼴을 빌리지 않는다)
+  const gold = holding.holdingType === "GOLD";
   const status = holding.linked
     ? live && priceLabel
-      ? t("holdings.linkedSub", { count: qty, n: qtyLabel, price: priceLabel })
-      : t("holdings.linkedPending", { count: qty, n: qtyLabel })
+      ? gold
+        ? t("holdings.linkedGoldSub", { n: qtyLabel, price: priceLabel })
+        : t("holdings.linkedSub", {
+            count: qty,
+            n: qtyLabel,
+            price: priceLabel,
+          })
+      : gold
+        ? t("holdings.linkedGoldPending", { n: qtyLabel })
+        : t("holdings.linkedPending", { count: qty, n: qtyLabel })
     : manualQty
       ? `${manualQty} · ${t("holdings.manualSub")}`
       : t("holdings.manualSub");

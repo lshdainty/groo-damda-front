@@ -298,7 +298,11 @@ export function useAssetForm({ item, kind: kindArg = null }: UseAssetFormArgs) {
   const liveEnabled =
     (features?.features?.includes("SECURITIES") ?? false) &&
     (features?.connectedBrokers?.length ?? 0) > 0;
+  // 금현물 시세는 나무증권만 준다 — 나무 연결이 없으면 금 상품을 골라도 직접 입력 금 줄로 더한다(GoldAddButton)
+  const goldLiveEnabled =
+    liveEnabled && (features?.connectedBrokers ?? []).includes("NAMU");
   // 연동 항목 라이브 평가 — 시세(10초 폴링)×수량, 외화는 환율 환산. 게이트 밖이면 미평가.
+  // 연동 금(KRX_GOLD)도 같은 시세 경로에 든다 — 시세가 g 당 원화라 × 수량(g)이 평가액이다. 못 받으면 연동 주식처럼 "—".
   const holdingSymbols = useMemo(
     () => [
       ...new Set(
@@ -684,6 +688,7 @@ export function useAssetForm({ item, kind: kindArg = null }: UseAssetFormArgs) {
     setHoldings,
     features,
     liveEnabled,
+    goldLiveEnabled,
     holdingSymbols,
     priceActive,
     activeHoldingSymbols,

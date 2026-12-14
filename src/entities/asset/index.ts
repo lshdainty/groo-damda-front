@@ -1,6 +1,7 @@
 export {
   HOLDING_UNIT_KEY,
   HOLDING_TYPES,
+  GOLD_MARKET_CODE,
   sanitizeQty,
   qtyNumber,
   normalizeQty,

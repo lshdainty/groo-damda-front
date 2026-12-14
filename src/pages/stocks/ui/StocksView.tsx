@@ -466,14 +466,24 @@ export function StocksView({
             <StockLine
               key={l.key}
               name={l.name}
-              detail={t("holding.lineDesc", {
-                code: l.symbol,
-                count: l.qty,
-                countText: l.qty.toLocaleString(),
-              })}
+              detail={
+                l.holdingType === "GOLD"
+                  ? t("holding.lineDescGold", {
+                      code: l.symbol,
+                      countText: l.qty.toLocaleString(),
+                    })
+                  : t("holding.lineDesc", {
+                      code: l.symbol,
+                      count: l.qty,
+                      countText: l.qty.toLocaleString(),
+                    })
+              }
               amount={mask(amountText(l.value, l.currency))}
               pct={l.returnPct}
-              onClick={() => open(l.symbol)}
+              // 금현물은 종목 상세가 없다(서버가 시세만 준다 — 상세 · 호가 · 차트 409) — 누르지 않는 줄로 둔다
+              onClick={
+                l.holdingType === "GOLD" ? undefined : () => open(l.symbol)
+              }
             />
           ))}
         </List>

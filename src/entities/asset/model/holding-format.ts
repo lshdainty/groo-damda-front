@@ -18,6 +18,12 @@ export const HOLDING_TYPES: { type: HoldingType; labelKey: string }[] = [
   { type: "CRYPTO", labelKey: "holdings.typeCrypto" },
 ];
 
+/**
+ * 연동 금(금현물)의 시장 — KRX 금시장. 종목 마스터는 이 시장을 지정해야만 금 상품(금 99.99_1Kg · 미니금 99.99_100g)을 준다.
+ * 연동 금 줄은 이 시장 + 상품 코드로 저장하고, 시세(g 당 원화) × 수량(g)으로 평가한다. 금은 시세만 있고 상세 · 호가 · 차트는 없다(서버 409).
+ */
+export const GOLD_MARKET_CODE = "KRX_GOLD";
+
 /** 수량 입력 정규화 — 숫자와 소수점 1개만 남긴다(입력 중 '3.' 같은 중간 상태 허용). */
 export function sanitizeQty(raw: string): string {
   const cleaned = raw.replace(/[^\d.]/g, "");
