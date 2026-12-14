@@ -1,0 +1,243 @@
+// 영어 화면 이름과 화면 글 대소문자 — groo-design Writing(#297, 사용자 결정).
+// (a) 한 화면은 어디서나 같은 이름 — 메뉴(전체 화면) · 설정 목록 · 화면 제목 · 하위 머리가 같은 키 값을 쓴다.
+//     영어 이름은 동사(Manage …)가 아니라 그 화면이 다루는 것의 명사다.
+// (b) 영어 화면 글은 문장 꼴(Sentence case) — 첫 낱말과 고유명사만 대문자, 낱말마다 대문자(Title Case) 금지.
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+// namespace,key,ko,en — 쉼표가 든 값은 큰따옴표로 감싼다
+const parse = (line: string): string[] => {
+  const out: string[] = [];
+  let cur = "";
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i]!;
+    if (c === '"') {
+      if (quoted && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else quoted = !quoted;
+    } else if (c === "," && !quoted) {
+      out.push(cur);
+      cur = "";
+    } else cur += c;
+  }
+  out.push(cur);
+  return out;
+};
+
+const en = new Map<string, string>();
+for (const line of readFileSync(
+  path.join(__dirname, "../i18n/translations.csv"),
+  "utf8",
+)
+  .split("\n")
+  .slice(1)) {
+  const [ns, key, , value] = parse(line);
+  if (ns && key && value !== undefined) en.set(`${ns}:${key}`, value.trim());
+}
+
+/**
+ * 화면 → 그 화면을 부르는 자리의 키. 메뉴(사이드바 · 폰 탭 바 · 전체 화면) · 설정 목록 · 화면 제목(폰 · 1280 ·
+ * 문서 제목) · 하위 머리 경로 표(src/widgets/layout/model/sub-screen-head.ts) · 금액 가리기 카드 · 들어가는 줄.
+ * ko 이름이 둘인 화면(카테고리 / 카테고리 관리 …)도 en 은 하나다.
+ */
+const SCREENS: Record<string, string[]> = {
+  Home: ["layout:home"],
+  Expense: ["layout:expense", "more:item.expense", "expense:title"],
+  Assets: ["layout:asset", "more:item.asset", "asset:assets"],
+  Stats: ["layout:stats", "more:item.stats", "stats:page.title"],
+  Budget: ["layout:budget", "more:item.budget", "budget:pageTitle"],
+  Stocks: ["layout:stocks", "more:item.stocks", "stocks:nav.title"],
+  "Portfolio breakdown": ["stocks:portfolio.title"],
+  "Stock details": ["stocks:detail.sheetTitle", "layout:stockDetail"],
+  "Asset details": ["asset:assetDetail.titleDefault", "layout:assetDetail"],
+  Calendar: ["layout:calendar", "more:item.calendar"],
+  "To-dos": [
+    "layout:todoNav",
+    "more:item.todo",
+    "todo:pageTitle",
+    "dashboard:todo.label",
+  ],
+  "Night sky": ["constellation:nightSky.title", "layout:nightSky"],
+  "Observation report": ["constellation:report.title", "layout:forestReport"],
+  Memos: ["layout:memo", "more:item.memo", "memo:title"],
+  "Dutch pay": ["layout:dutchPay", "more:item.dutchPay", "dutchPay:title"],
+  "Card benefits": [
+    "layout:cardBenefit",
+    "more:item.cardBenefit",
+    "card:benefit.headerTitle",
+  ],
+  More: ["layout:all"],
+  Search: ["layout:search"],
+  Notifications: ["notification:title", "layout:notifications"],
+  Settings: ["more:item.settings", "settings:page.title", "layout:settings"],
+  Categories: [
+    "more:item.categories",
+    "settings:sections.categories.label",
+    "expense:categories",
+  ],
+  "Accounts & cards": [
+    "more:item.accounts",
+    "settings:sections.accounts.label",
+    "asset:manager.title",
+    "settings:hideAmounts.card.asset.manage",
+  ],
+  "Budget settings": [
+    "settings:sections.budget.label",
+    "budget:manager.title",
+    "settings:hideAmounts.card.budget.manage",
+  ],
+  "Saving goals": [
+    "more:item.savingGoal",
+    "settings:sections.goals.label",
+    "asset:savingGoals",
+  ],
+  Recurring: ["more:item.recurring", "settings:sections.recurring.label"],
+  Presets: [
+    "more:item.presets",
+    "settings:sections.presets.label",
+    "expense:presets",
+  ],
+  "To-do tags": ["settings:sections.todoTags.label", "todo:tags.title"],
+  "Memo tags": ["settings:sections.memoTags.label", "memo:tags.title"],
+  "Calendar labels": [
+    "settings:sections.calendarLabels.label",
+    "calendar:labelsSection.title",
+  ],
+  Calendars: [
+    "settings:sections.calendarShare.label",
+    "calendar:shareSection.title",
+    "calendar:manageShare",
+  ],
+  "Display settings": [
+    "more:item.appearance",
+    "settings:sections.appearance.label",
+  ],
+  "Notification settings": [
+    "more:item.notifications",
+    "settings:sections.notifications.label",
+    "notification:prefs.title",
+  ],
+  "Damda chatbot": [
+    "assistant:name",
+    "settings:sections.assistant.label",
+    "assistant:settings.section",
+  ],
+  "Data export": ["more:item.dataExport", "settings:sections.data.label"],
+  Account: ["more:item.account", "settings:sections.account.label"],
+  "Amount hiding": ["settings:hideAmounts.label"],
+  "Signed-in devices": [
+    "settings:account.devices.label",
+    "settings:sections.devices.label",
+  ],
+  Subscription: ["subscription:title"],
+  "Securities links": ["settings:account.securities.label"],
+  "Privacy policy": ["settings:sections.privacy.label"],
+  "User guide": ["settings:sections.guide.label"],
+  "App download": ["more:item.appDownload"],
+  "Fixed item cleanup": ["stats:fixed.bulk.title", "stats:fixed.manage"],
+};
+
+describe("같은 화면 = 같은 이름", () => {
+  it.each(Object.entries(SCREENS))("%s", (name, keys) => {
+    expect(Object.fromEntries(keys.map((k) => [k, en.get(k)]))).toEqual(
+      Object.fromEntries(keys.map((k) => [k, name])),
+    );
+  });
+
+  it("옛 이름 · 동사 꼴 이름이 어느 영어 값에도 없다", () => {
+    const old =
+      /Damda Chatbot|Dutch Pay|Manage (accounts & cards|categories|recurring|presets|budgets|subscription|& share)|Account & Card Management|Category Management|Recurring Management|Preset Management|Calendar Management|Organize fixed items/;
+    const hits = [...en].filter(([, v]) => old.test(v)).map(([k, v]) => k + v);
+    expect(hits).toEqual([]);
+  });
+});
+
+/**
+ * 화면 글 범주 — 단추 · 탭 · 칩 · 목록 머리 · 칸 이름 · 화면 이름처럼 짧은 이름 글:
+ * 6 낱말 이하이고 문장 부호(. ? ! … :)로 끝나지 않는 값. 문장(설명 · 안내 · 오류)은 빼고, 예시 자리 글
+ * (`e.g. …`)과 줄바꿈이 든 견본 글(결제 문자 붙여넣기 예시)도 뺀다.
+ * 그 안에서 " · " · " — " · " → " · " / " · 괄호 뒤는 새 덩어리라 첫 낱말이 다시 대문자일 수 있다.
+ */
+const PROPER_PHRASES = [
+  "Toss Securities",
+  "NAMUH Securities",
+  "Google Sheets",
+  "Microsoft Excel",
+  "Anthropic Console",
+  "Open API",
+  "Money Manager",
+  "Hong Kong",
+  "Ho Chi Minh",
+];
+/** 고유명사 — 서비스 · 기관 · 브랜드 · 요금제 · 나라 · 요일 · 키 이름. 약어(KRX · CSV · US …)는 모두 대문자라 따로 통과 */
+const PROPER_WORDS = new Set([
+  "Damda",
+  "Toss",
+  "Google",
+  "Excel",
+  "Anthropic",
+  "Android",
+  "Apple",
+  "Pro",
+  "Free",
+  "Dutch",
+  "Korean",
+  "Japanese",
+  "EasyBudget",
+  "Monday",
+  "Enter",
+]);
+
+const titleCaseWords = (value: string): string[] => {
+  let v = value
+    .replace(/\{\{[^}]*\}\}/g, "x")
+    .replace(/'[^']*'|"[^"]*"|“[^”]*”/g, "x");
+  for (const p of PROPER_PHRASES) v = v.split(p).join("x");
+  const bad: string[] = [];
+  for (const chunk of v.split(/(?:^|\s+)[·—→›/−-]\s+|[()]/)) {
+    // "CSV/Excel" 는 낱말 둘 · "Pro-only" 는 앞 낱말만 본다
+    const parts = chunk
+      .trim()
+      .split(/\s+/)
+      .slice(1)
+      .flatMap((w) => w.split("/"));
+    for (const part of parts) {
+      const w = part.replace(/^[^A-Za-z]+/, "").split("-")[0]!;
+      if (!/^[A-Z]/.test(w)) continue;
+      const letters = w.replace(/[^A-Za-z0-9&]/g, "");
+      if (/^[A-Z0-9&]+s?$/.test(letters)) continue;
+      if (PROPER_WORDS.has(letters)) continue;
+      bad.push(w);
+    }
+  }
+  return bad;
+};
+
+const isLabel = (v: string) =>
+  v !== "" &&
+  !v.includes("\n") &&
+  !v.includes("\\n") &&
+  !/^e\.g\./i.test(v) &&
+  !/[.?!…:]$/.test(v) &&
+  v.split(/\s+/).length <= 6;
+
+describe("영어 화면 글은 문장 꼴(Sentence case)", () => {
+  it("짧은 이름 글에 낱말마다 대문자가 없다(고유명사 · 약어만)", () => {
+    const hits = [...en]
+      .filter(([, v]) => isLabel(v) && titleCaseWords(v).length > 0)
+      .map(([k, v]) => `${k}: ${v}`);
+    expect(hits).toEqual([]);
+  });
+
+  it("검사기가 Title Case 를 잡고 고유명사 · 덩어리 첫 낱말은 넘긴다", () => {
+    expect(titleCaseWords("Budget Settings")).toEqual(["Settings"]);
+    expect(titleCaseWords("Ask Damda Chatbot")).toEqual(["Chatbot"]);
+    expect(titleCaseWords("Ask Damda chatbot")).toEqual([]);
+    expect(titleCaseWords("Toss Securities")).toEqual([]);
+    expect(titleCaseWords("KRX index")).toEqual([]);
+    expect(titleCaseWords("Principal {{p}} · Interest {{i}}")).toEqual([]);
+  });
+});
