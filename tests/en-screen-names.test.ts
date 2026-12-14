@@ -359,3 +359,68 @@ describe("가운뎃점 목록은 첫 낱말만 대문자", () => {
     expect(en.get("settings:currency.KRW")).toBe("South Korean won");
   });
 });
+
+/**
+ * 화면 · 탭을 이름으로 부르는 자리 — "the {이름} screen" · "the {이름} tab" · "the {이름} page" · 이름표 꼴
+ * "{이름} tab"(값 전체가 이름표 — 금액 가리기 카드)의 {이름}은 메뉴 · 화면 이름(위 SCREENS) 또는 실제 탭 이름표(`*:tab.*` 키 값)와
+ * 글자 그대로 같다(사용자 결정 A — "the memo screen" 이 아니라 "the Memos screen").
+ * 이름이 아니라 보통 낱말로 쓴 값("new tab" 처럼 새 탭 열기)은 키 단위로 NOT_NAME_REF 에 둔다.
+ */
+const TAB_LABELS = [...en]
+  .filter(([k]) => /^[^:]+:tab\.(?!aria$)/.test(k))
+  .map(([, v]) => v);
+const KNOWN_NAMES = new Set([...Object.keys(SCREENS), ...TAB_LABELS]);
+const NOT_NAME_REF = new Set<string>(["common:newTab"]);
+
+const NAME_WORD = "[A-Za-z][\\w&'-]*";
+const IN_SENTENCE = new RegExp(
+  `\\bthe (${NAME_WORD}(?: (?:&|${NAME_WORD})){0,3}) (?:screen|tab|page)\\b`,
+  "g",
+);
+const LABEL_FORM = /^(.+) tab$/;
+
+/** 값 안에서 화면 · 탭 이름으로 부른 자리의 {이름}들 */
+const nameRefs = (value: string): string[] => {
+  const label = LABEL_FORM.exec(value);
+  if (label && !/^the /i.test(value)) return [label[1]!];
+  return [...value.matchAll(IN_SENTENCE)].map((m) => m[1]!);
+};
+
+describe("문장 · 이름표 안 화면 · 탭 이름은 메뉴 · 탭 이름표 그대로", () => {
+  it("the {이름} screen · {이름} tab 의 {이름}이 메뉴 · 화면 · 탭 이름표에 있다", () => {
+    const hits = [...en]
+      .filter(([k]) => !NOT_NAME_REF.has(k))
+      .flatMap(([k, v]) =>
+        nameRefs(v)
+          .filter((n) => !KNOWN_NAMES.has(n))
+          .map((n) => `${k}: ${n} ← ${v}`),
+      );
+    expect(hits).toEqual([]);
+  });
+
+  it("금액 가리기 통계 카드는 통계 탭 이름표 + tab", () => {
+    for (const tab of ["category", "trend", "compare", "fixed"]) {
+      expect(en.get(`settings:hideAmounts.card.stats.${tab}`)).toBe(
+        `${en.get(`stats:tab.${tab}`)} tab`,
+      );
+    }
+  });
+
+  it("검사기가 화면 · 탭 이름 자리를 찾는다", () => {
+    expect(nameRefs("They are used to filter the memo screen.")).toEqual([
+      "memo",
+    ]);
+    expect(nameRefs("counts on the to-do screen. If you")).toEqual(["to-do"]);
+    expect(nameRefs("subscribe and the Stocks tab opens")).toEqual(["Stocks"]);
+    expect(nameRefs("Trend tab")).toEqual(["Trend"]);
+    expect(nameRefs("Fixed vs. variable tab")).toEqual(["Fixed vs. variable"]);
+    expect(
+      nameRefs("Couldn't confirm the cancellation. Please refresh the page."),
+    ).toEqual([]);
+    expect(nameRefs("Next page")).toEqual([]);
+    expect(nameRefs("Hides amounts on every screen.")).toEqual([]);
+    expect(KNOWN_NAMES.has("Memos")).toBe(true);
+    expect(KNOWN_NAMES.has("To-dos")).toBe(true);
+    expect(KNOWN_NAMES.has("Trends")).toBe(true);
+  });
+});
