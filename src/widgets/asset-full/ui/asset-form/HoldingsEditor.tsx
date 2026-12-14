@@ -30,6 +30,7 @@ import {
   nextHoldingKey,
 } from "./form-lib";
 import { StockAddButton } from "./StockAddButton";
+import { GoldAddButton } from "./GoldAddButton";
 import { keepDecimalCaret } from "./decimal-caret";
 import type { AssetForm } from "./use-asset-form";
 
@@ -130,13 +131,14 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
             retrying={holdingPricesRetrying}
           />
         )}
-        {/* 종목 추가 — 주식은 검색 시트, 금 · 코인은 검색 대상이 아니라 직접 추가로만 담는다(토스 · 마스터 모두 미제공).
+        {/* 종목 추가 — 주식은 검색 시트, 금은 금 상품 시트(KRX 금시장 두 상품 + 직접 입력), 코인은 직접 추가로만 담는다(시세 미제공).
           기관이 유형을 정하므로 증권사면 금 · 코인 단추가 없다. */}
         <div className="flex flex-wrap gap-x2">
           {allowStock && <StockAddButton f={f} />}
-          {manualAddTypes.map((type) => (
+          {/* 금은 KRX 금시장 상품을 고른다(연동 — 시세 × g) · 그 시트 맨 아래 "직접 입력" 이 지금까지의 수동 금 줄 */}
+          {manualAddTypes.includes("GOLD") && <GoldAddButton f={f} />}
+          {manualAddTypes.includes("CRYPTO") && (
             <Button
-              key={type}
               type="button"
               variant="neutralOutline"
               size="small"
@@ -145,7 +147,7 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
                   ...prev,
                   {
                     key: nextHoldingKey(),
-                    holdingType: type,
+                    holdingType: "CRYPTO",
                     linked: false,
                     holdingName: "",
                     holdingValue: 0,
@@ -154,11 +156,9 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
               }
             >
               <Plus aria-hidden />
-              {type === "GOLD"
-                ? t("holdings.addGold")
-                : t("holdings.addCrypto")}
+              {t("holdings.addCrypto")}
             </Button>
-          ))}
+          )}
           {/* 외화 예수금 — 원화 투자 자산이고 그 통화 줄이 아직 없을 때만(통화당 한 줄) */}
           {fxAddable.map((code) => (
             <Button

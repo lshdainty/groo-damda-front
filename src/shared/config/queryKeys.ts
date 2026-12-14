@@ -178,6 +178,9 @@ export const stockKeys = {
     [...stockKeys.all, "search", keyword, limit] as const,
   symbolName: (symbol: string) =>
     [...stockKeys.all, "symbol-name", symbol] as const,
+  /** 시장 하나의 종목 전부 — 금현물 상품(KRX_GOLD) 목록 */
+  market: (marketCode: string) =>
+    [...stockKeys.all, "market", marketCode] as const,
   rankings: (type: string, market: string, duration: string, count: number) =>
     [...stockKeys.all, "rankings", type, market, duration, count] as const,
   indicators: (symbols: string[]) =>

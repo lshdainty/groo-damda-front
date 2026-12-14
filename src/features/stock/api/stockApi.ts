@@ -10,14 +10,16 @@ import type { ApiResponse } from "@/shared/types";
 
 // ---- 종목 마스터 (서버 stock_master, KIS daily 동기화) ----------------------
 
-export type StockSecurityType = "STOCK" | "ETF" | "INDEX" | "WARRANT";
+/** COMMODITY — KRX 금시장 금현물(시장 `KRX_GOLD`). 시장을 지정해야만 내려온다(주식 검색에는 섞이지 않는다) */
+export type StockSecurityType =
+  "STOCK" | "ETF" | "INDEX" | "WARRANT" | "COMMODITY";
 
 /** 종목 마스터 1건 — 백엔드 StockApiDto.StockResponse 미러 */
 export interface StockMasterItem {
   rowId: number;
   /** KR, US, CN, JP, HK, VN */
   countryCode: string;
-  /** KOSPI, KOSDAQ, KONEX, KRX_IDX, NAS, NYS, AMS, SHS, SHI, SZS, SZI, TSE, HKS, HNX, HSX */
+  /** KOSPI, KOSDAQ, KONEX, KRX_IDX, NAS, NYS, AMS, SHS, SHI, SZS, SZI, TSE, HKS, HNX, HSX, KRX_GOLD */
   marketCode: string;
   symbol: string;
   standardCode: string | null;
@@ -121,6 +123,8 @@ export const stockApi = {
     keyword: string,
     opts?: {
       countryCode?: string;
+      /** 시장 한정 — 금현물(`KRX_GOLD`)은 이걸 줘야만 나온다 */
+      marketCode?: string;
       securityType?: StockSecurityType;
       page?: number;
       size?: number;

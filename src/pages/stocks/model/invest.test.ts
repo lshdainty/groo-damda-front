@@ -145,6 +145,18 @@ describe("holdingLines — Q5-A 원화 환산 정렬", () => {
     );
     expect(lines.map((l) => l.symbol)).toEqual(["K", "U"]);
   });
+  it("금현물 보유는 holdingType GOLD 를 잇는다 — 화면이 g 단위 · 누르지 않는 줄로 그린다(상세 없음, 서버 409)", () => {
+    const lines = holdingLines(
+      [
+        item("K", "1000", "KRW"),
+        { ...item("M04020000", "500", "KRW"), holdingType: "GOLD" },
+      ],
+      null,
+    );
+    expect(
+      Object.fromEntries(lines.map((l) => [l.symbol, l.holdingType])),
+    ).toEqual({ K: "STOCK", M04020000: "GOLD" });
+  });
 });
 
 describe("composition", () => {

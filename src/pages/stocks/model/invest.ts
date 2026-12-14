@@ -103,6 +103,8 @@ export function investSummary(o: HoldingsOverview | undefined): InvestSummary {
 export interface HoldingLine {
   key: string;
   symbol: string;
+  /** 금현물(GOLD)은 수량이 g 이고 상세 화면이 없다(서버가 시세만 준다) */
+  holdingType: "STOCK" | "GOLD";
   name: string;
   qty: number;
   /** 종목 통화 기준 평가금액 */
@@ -148,6 +150,7 @@ export function holdingLines(
     return {
       key: `${currency}:${h.symbol}`,
       symbol: h.symbol,
+      holdingType: h.holdingType === "GOLD" ? "GOLD" : "STOCK",
       name: h.name || h.symbol,
       qty: num(h.quantity),
       value,

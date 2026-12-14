@@ -1669,6 +1669,7 @@ stocks,holding.sharesUnit_one,{{countText}}주,{{countText}} share
 stocks,holding.sharesUnit_other,{{countText}}주,{{countText}} shares
 stocks,holding.lineDesc_one,{{code}} · {{countText}}주,{{code}} · {{countText}} share
 stocks,holding.lineDesc_other,{{code}} · {{countText}}주,{{code}} · {{countText}} shares
+stocks,holding.lineDescGold,{{code}} · {{countText}}g,{{code}} · {{countText}} g
 stocks,info.title,기본 정보,Basic info
 stocks,info.failTitle,기본 정보를 불러오지 못했어요,Couldn't load the basic info
 stocks,info.market,시장,Market
@@ -1716,12 +1717,14 @@ stocks,market.TSE,도쿄,Tokyo
 stocks,market.HKS,홍콩,Hong Kong
 stocks,market.HNX,하노이,Hanoi
 stocks,market.HSX,호치민,Ho Chi Minh
+stocks,market.KRX_GOLD,KRX 금시장,KRX gold market
 stocks,market.KR_ETC,국내 기타,Other (KR)
 stocks,market.US_ETC,미국 기타,Other (US)
 stocks,securityType.STOCK,주식,Stock
 stocks,securityType.ETF,ETF,ETF
 stocks,securityType.INDEX,지수,Index
 stocks,securityType.WARRANT,워런트,Warrant
+stocks,securityType.COMMODITY,원자재,Commodity
 stocks,search.hint,종목 이름이나 코드 (국내 + 미국 · 중국 · 일본 · 홍콩 · 베트남),Name or symbol (KR + US · CN · JP · HK · VN)
 stocks,detail.priceUnavailable,토스 시세 미지원 종목이에요 (국내 · 미국만 제공),Price unavailable via Toss (KR · US only)
 stocks,detail.priceFail,시세를 불러오지 못했어요,Couldn't load the price
@@ -2412,6 +2415,8 @@ asset,holdings.linkedSub_one,{{n}}주 · 현재가 {{price}} 연동,{{n}} share 
 asset,holdings.linkedSub_other,{{n}}주 · 현재가 {{price}} 연동,{{n}} shares · live at {{price}}
 asset,holdings.linkedPending_one,{{n}}주 · 시세 연동 대기,{{n}} share · awaiting live price
 asset,holdings.linkedPending_other,{{n}}주 · 시세 연동 대기,{{n}} shares · awaiting live price
+asset,holdings.linkedGoldSub,{{n}}g · g당 {{price}} 연동,{{n}} g · live at {{price}}/g
+asset,holdings.linkedGoldPending,{{n}}g · 시세 연동 대기,{{n}} g · awaiting live price
 asset,holdings.manualSub,직접 입력,Manual entry
 asset,holdings.todayChange,오늘 {{sign}}{{amount}}원,Today {{sign}}₩{{amount}}
 asset,holdings.editSummary_one,{{count}}종목 · {{total}},{{count}} holding · {{total}}
@@ -2431,6 +2436,10 @@ asset,holdings.typeStock,주식,Stocks
 asset,holdings.typeGold,금,Gold
 asset,holdings.typeCrypto,코인,Crypto
 asset,holdings.addGold,금 추가,Add gold
+asset,holdings.addGoldTitle,금 추가,Add gold
+asset,holdings.goldSearchPlaceholder,금 상품 이름이나 코드,Gold product name or code
+asset,holdings.goldMarket,KRX 금시장,KRX gold market
+asset,holdings.addGoldManual,직접 입력 — 이름 · 평가액 입력,Enter manually — name and value
 asset,holdings.addCrypto,코인 추가,Add crypto
 asset,holdings.unitGram,g,g
 asset,holdings.unitCount,개,units
