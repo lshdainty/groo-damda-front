@@ -28,25 +28,18 @@ const q = (data: unknown, extra: object = {}) => ({
   ...extra,
 });
 const state = {
-  accounts: q([{ accountSeq: 1 }]) as ReturnType<typeof q>,
   holdings: q({ items: [] }) as ReturnType<typeof q>,
 };
-vi.mock("@/features/stock/model/useTossStocks", () => ({
-  useTossAccounts: () => state.accounts,
-  useTossHoldings: () => state.holdings,
-  useTossExchangeRate: () => q({ rate: "1380" }),
-}));
-vi.mock("@/features/stock/model/useNamu", () => ({
-  useNamuHoldings: () => q(undefined),
-  useNamuExchangeRate: () => q(undefined),
+vi.mock("@/features/stock/model/useSecurities", () => ({
+  useSecuritiesHoldings: () => state.holdings,
+  useSecuritiesExchangeRate: () => q({ rate: 1380 }),
 }));
 vi.mock("../../model/invest", () => ({
   composition: (lines: { key: string }[]) => ({
     items: lines.map((l) => ({ ...l, name: l.key, pct: 100, krwValue: 1 })),
     fxMissing: false,
   }),
-  tossHoldingLines: (items: { key: string }[]) => items,
-  namuHoldingLines: () => [],
+  holdingLines: (items: { key: string }[]) => items,
 }));
 vi.mock("@/features/stock/ui/phone/price-fail-band", () => ({
   PriceStaleCallout: () => null,
@@ -66,7 +59,6 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
-  state.accounts = q([{ accountSeq: 1 }]);
   state.holdings = q({ items: [] });
 });
 afterEach(() => {

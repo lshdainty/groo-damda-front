@@ -1768,7 +1768,6 @@ stocks,broker.unsupported,아직 지원하지 않는 증권사예요. 잠시 뒤
 stocks,namu.priceEmpty,현재가가 없는 종목이에요,No current price for this instrument
 stocks,namu.tabDomestic,국내,Domestic
 stocks,namu.tabOverseas,해외,Overseas
-stocks,namu.holdingsEmpty,보유 중인 종목이 없어요,No holdings yet
 stocks,namu.failDesc,계좌가 없거나 조회 권한이 없을 수 있어요.,There may be no account or no query permission.
 stats,page.title,통계,Statistics
 stats,uncategorized,미분류,Uncategorized
@@ -2496,13 +2495,13 @@ stocks,namu.overseasValue,해외 평가금액,Overseas value
 stocks,namu.countSplit,국내 {{kr}} · 해외 {{us}},KR {{kr}} · US {{us}}
 stocks,namu.krwTotal,원화 환산 합계,Total in KRW
 stocks,namu.fxApplied,환율 {{rate}} 적용,At FX {{rate}}
-stocks,namu.fxBase,매매기준율,Base rate
 stocks,namu.fxUnavailableShort,환율 없음,No FX rate
 stocks,namu.donutNeedsFx,환율을 못 받아 구성 비중을 낼 수 없어요,Cannot compute weights without an FX rate
 stocks,namu.dataNotice,나무증권 Open API · 시세 지연 표시,NAMUH Open API · delayed quotes
 stocks,namu.filterAll,전체,All
 stocks,namu.filterAria,보유 시장,Holdings market
 stocks,namu.filterEmpty,이 시장에 보유 종목이 없어요,No holdings in this market
+stocks,unsupported.feature,이 증권사에서는 볼 수 없는 정보예요,This broker does not provide this information
 stocks,portfolio.allSub,종목별 비중 · 통화별 합계,Weights by stock · totals by currency
 stocks,portfolio.failTitle,포트폴리오 구성을 불러오지 못했어요,Couldn't load the portfolio breakdown
 stocks,market.indexPoint,지수,Index

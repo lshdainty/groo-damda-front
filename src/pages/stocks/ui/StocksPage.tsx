@@ -20,10 +20,10 @@ import {
   brokerFromSlug,
   brokerPath,
   defaultBroker,
+  isKnownBroker,
   useBrokerLabel,
 } from "@/features/stock/lib/broker";
-import { TossStocksPage } from "./TossStocksPage";
-import { NamuStocksPage } from "./NamuStocksPage";
+import { StocksView } from "./StocksView";
 import { StockDetailView } from "./detail/StockDetailView";
 import { PortfolioMobile } from "./detail/PortfolioMobile";
 
@@ -43,10 +43,10 @@ interface OutletCtx {
  * 모바일 풀스크린 판정(`AppLayout` FULLSCREEN_PATHS)도 이 접두사를 본다. 들어오면 기본
  * 증권사로 넘긴다.
  *
- * **탭 하나 = 그 증권사 한 벌.** 호가 · 체결 · 상하한가 · 투자 유의 · 기본 정보 · 장 상태 · 오늘 시세 ·
- * 투자자별 매매동향 · 주문 가능 금액은 두 증권사가 같은 모양으로 갖는다(I-13b). 증권사에만 있는 것
- * (토스 지수 · 순위 · 일간 손익, 나무 투자 지표 · ETF · 계좌 자세히)은 그 증권사 본문만 그리고, 다른 증권사를
- * 권하는 글 · 빈 자리를 두지 않는다. 합계는 증권사끼리 합치지 않는다. 본문은 증권사별로 나눠 각자 관리한다.
+ * **탭 하나 = 그 증권사 한 벌.** 두 증권사가 같은 컴포넌트로 같은 모양(`/v1/securities/**`)을 받고
+ * 증권사는 `broker` 로 가른다 — 호가 · 체결 · 상하한가 · 투자 유의 · 기본 정보 · 장 상태 · 오늘 시세 ·
+ * 투자자별 매매동향 · 주문 가능 금액(I-13b). 증권사에만 있는 것(토스 지수 · 순위)은 그 증권사 고유 경로가 그리고,
+ * 값이 없는 줄은 그리지 않으며, 다른 증권사를 권하는 글 · 빈 자리를 두지 않는다. 합계는 증권사끼리 합치지 않는다.
  *
  * 가계부 자산은 반대다 — 필요한 게 시세뿐이라 사용자가 고른 기본 소스 하나로 통합돼 있다.
  */
@@ -105,11 +105,11 @@ export function StocksPage({
   // 포트폴리오 구성은 폰의 페이지다 — 768 이상은 같은 내용이 목록 화면의 카드로 있다(목록 화면으로 돌려보낸다)
   if (view === "portfolio" && !mobile)
     return <Navigate to={brokerPath(requested)} replace />;
-  if (view === "portfolio" && (requested === "TOSS" || requested === "NAMU"))
+  if (view === "portfolio" && isKnownBroker(requested))
     return <PortfolioMobile broker={requested} />;
   // 상세 주소: 폭이 모양을 정한다 — 폰은 상단 바 + 띠, 768 이상은 "‹ 증권" + 카드(같은 주소 · 같은 데이터, 13-2)
   if (view === "detail" && symbol) {
-    if (requested === "TOSS" || requested === "NAMU")
+    if (isKnownBroker(requested))
       return (
         <StockDetailView
           broker={requested}
@@ -120,8 +120,14 @@ export function StocksPage({
   }
 
   // 모르는 증권사 코드는 서버가 앞서 나갔다는 뜻이다 — 빈 화면 대신 안내를 띄운다.
-  if (requested === "NAMU") return <NamuStocksPage header={header} />;
-  if (requested === "TOSS") return <TossStocksPage header={header} />;
+  if (isKnownBroker(requested))
+    return (
+      <StocksView
+        broker={requested}
+        header={header}
+        layout={mobile ? "phone" : "desk"}
+      />
+    );
   return <UnsupportedBroker mobile={mobile} header={header} />;
 }
 

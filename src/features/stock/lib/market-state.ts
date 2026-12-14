@@ -1,16 +1,12 @@
 import { formatTimeValue } from "@/shared/ds/time-picker";
-import type { TossMarketSession } from "../api/stockApi";
+import type { MarketStatus } from "../api/securitiesApi";
 
 /*
- * 시장 열림 판정 — 장 상태 줄(폰 시장 띠 · 데스크톱 상태 줄)이 같이 쓴다.
- * 캘린더가 준 정규장 시각을 **한 순간**으로 읽어 지금과 견준다.
+ * 장 상태 줄(폰 시장 띠 · 데스크톱 상태 줄)의 글 — 서버 장 상태(`/v1/securities/market-status`)를 글로 옮긴다.
  *
- * 토스 market-calendar 의 시각은 `+09:00` 오프셋이 붙은 ISO date-time 이다(국내 `2026-03-25T09:00:00+09:00`,
- * 미국 정규장 `2026-03-25T22:30:00+09:00` ~ `2026-03-26T05:00:00+09:00` — 자정을 넘는다. 근거: 토스 OpenAPI
- * `UsRegularMarketSession` · 백엔드 `TossMarketInfoDto.UsSession(String, String)` 은 문자열을 그대로 넘긴다).
- * 이미 한국 시각이므로 **시간대 변환도 서머타임 계산도 하지 않는다** — 순간끼리 비교하면 자정 넘김도 저절로 맞다.
- * 예전엔 "HH:MM:SS" 로 읽고 앞 5글자를 잘라 실제 응답이면 "2026-" 이 되어 늘 휴장이었다(검수 M6).
- * 오프셋 없는 옛 "HH:MM:SS" 글이 오면 `date`(달력의 그날) 한국 시각으로 읽는다(폴백).
+ * 예전엔 토스 장 일정(세션 시각)을 화면이 지금 시각과 견줘 셈했고, 나무는 대표 종목 시세에 딸려 온 상태를 읽었다.
+ * 이제 두 증권사 모두 서버가 같은 어휘(`SecuritiesMarketState`)로 판정해 준다 — 화면은 글만 고른다.
+ * 보이는 시각은 한국 시각이다(이 제품의 사용자는 한국에 있다).
  */
 
 /**
@@ -54,108 +50,68 @@ export function clockAt(at: Date, tz: string = DISPLAY_TZ): string {
   return `${h}:${m}`;
 }
 
-/**
- * 세션 시각 글 → 순간. 오프셋 붙은 ISO(`…T22:30:00+09:00`)는 그대로, 옛 "HH:MM(:SS)" 는 `date` 한국 시각으로 읽는다.
- * 읽지 못하면 null.
- */
-export function sessionInstant(
-  value: string | null | undefined,
-  date?: string | null,
-): Date | null {
-  if (!value) return null;
-  if (/^\d{4}-\d{2}-\d{2}T/.test(value)) {
-    const d = new Date(value);
-    return Number.isNaN(d.getTime()) ? null : d;
-  }
-  const m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(value);
-  if (!m || !date) return null;
-  const d = new Date(
-    `${date}T${m[1]!.padStart(2, "0")}:${m[2]}:${m[3] ?? "00"}+09:00`,
-  );
-  return Number.isNaN(d.getTime()) ? null : d;
-}
-
-export type MarketStatus = { open: boolean; labelKey: string; time?: string };
+/** 장 상태 줄 한 칸의 글 — 열림(점 fg-positive)은 정규장뿐이다 */
+export type MarketLine = { open: boolean; labelKey: string; time?: string };
 
 /**
- * 시장 상태. 열림은 시작 ~ 끝 순간 안(경계 포함), 보이는 시각은 한국 시각이다.
- * `date` 는 옛 "HH:MM:SS" 폴백용(달력의 그날), `now` 는 시험용.
+ * 서버 장 상태 → 장 상태 줄 글(I-13b 17).
+ * - REGULAR → "장중 · {지금 시각}"
+ * - BEFORE_OPEN → 정규장 시작 시각을 알면 "개장 {시각}", 모르면 "개장 전"
+ * - CLOSED → 그 거래일에 정규장이 없으면(휴장 — 장 일정을 받았는데 세션이 없다) "휴장", 아니면 "장마감"
+ * - 나머지(프리 · 애프터 · 주간 · 단일가 · 일시 마감) → 그 상태의 글
+ * 상태를 모르면(null) null — 호출부가 그 시장을 그리지 않는다(상태를 지어내지 않는다). `now` 는 시험용.
  */
-export function marketState(
-  session: TossMarketSession | null | undefined,
-  date?: string | null,
+export function marketLineOf(
+  status:
+    Pick<MarketStatus, "state" | "date" | "regularOpen"> | null | undefined,
   now: Date = new Date(),
-): MarketStatus {
-  const start = sessionInstant(session?.startTime, date);
-  let end = sessionInstant(session?.endTime, date);
-  if (!start || !end) return { open: false, labelKey: "market.holiday" };
-  // 옛 "HH:MM:SS" 폴백에서 끝이 시작보다 이르면 자정을 넘은 것이다
-  if (end < start) end = new Date(end.getTime() + 86_400_000);
-  if (now >= start && now <= end)
-    return {
-      open: true,
-      labelKey: "market.live",
-      time: clock12(clockAt(now)),
-    };
-  if (now < start)
-    return {
-      open: false,
-      labelKey: "market.preopen",
-      time: clock12(clockAt(start)),
-    };
-  return { open: false, labelKey: "market.afterClose" };
-}
-
-/** 장 상태 줄 한 칸 — 달력을 아직 못 받았거나(pending) 못 받았으면(null) 상태를 지어내지 않는다 */
-export type MarketLookup =
-  (MarketStatus & { pending?: false }) | { pending: true } | null;
-
-/**
- * 달력 질의 하나 → 장 상태 줄 한 칸.
- * - 받았다 → 판정(달력이 "세션 없음" 을 줬을 때만 휴장)
- * - 아직이다 → pending (자리에 Skeleton)
- * - 실패했고 받아 둔 값도 없다 → null (그 시장만 줄에서 뺀다 — "휴장" 으로 지어내지 않는다)
- */
-export function marketLookup<T>(
-  q: { data?: T; isError: boolean },
-  pick: (d: T) => {
-    session: TossMarketSession | null | undefined;
-    date: string;
-  },
-): MarketLookup {
-  if (q.data !== undefined) {
-    const { session, date } = pick(q.data);
-    return marketState(session, date);
-  }
-  return q.isError ? null : { pending: true };
-}
-
-/**
- * 나무 장 상태(서버 어휘) → 장 상태 줄 글(I-13b 17). REGULAR 는 토스와 같이 "장중 · {시각}"(보이는 시각은 한국 시각 — 위 규칙),
- * CLOSED 는 "장마감", 나머지는 새 글 `market.state.*`. 모르는 값은 null — 호출부가 그 시장을 그리지 않는다.
- * 열림(점 fg-positive)은 정규장뿐이다. 나무는 장 상태를 서버가 판정해 주므로 달력 시각을 견주지 않는다.
- */
-export function namuMarketStatus(
-  state: string,
-  now: Date = new Date(),
-): MarketStatus | null {
-  switch (state) {
+): MarketLine | null {
+  switch (status?.state) {
     case "REGULAR":
       return {
         open: true,
         labelKey: "market.live",
         time: clock12(clockAt(now)),
       };
+    case "BEFORE_OPEN": {
+      const open = status.regularOpen ? new Date(status.regularOpen) : null;
+      return open && !Number.isNaN(open.getTime())
+        ? {
+            open: false,
+            labelKey: "market.preopen",
+            time: clock12(clockAt(open)),
+          }
+        : { open: false, labelKey: "market.state.BEFORE_OPEN" };
+    }
     case "CLOSED":
-      return { open: false, labelKey: "market.afterClose" };
+      return status.date && !status.regularOpen
+        ? { open: false, labelKey: "market.holiday" }
+        : { open: false, labelKey: "market.afterClose" };
     case "PRE":
     case "AFTER":
     case "DAYTIME":
     case "SINGLE_PRICE":
     case "HALTED":
-    case "BEFORE_OPEN":
-      return { open: false, labelKey: `market.state.${state}` };
+      return { open: false, labelKey: `market.state.${status.state}` };
     default:
       return null;
   }
+}
+
+/** 장 상태 줄 한 칸 — 아직 못 받았으면(pending) 자리에 Skeleton, 못 받았거나 모르면(null) 그 시장을 뺀다 */
+export type MarketLookup =
+  (MarketLine & { pending?: false }) | { pending: true } | null;
+
+/**
+ * 장 상태 질의 하나 → 줄 한 칸.
+ * - 받았다 → 글(상태를 모르면 null)
+ * - 아직이다 → pending
+ * - 실패했고 받아 둔 값도 없다 → null (그 시장만 줄에서 뺀다 — "휴장" 으로 지어내지 않는다)
+ */
+export function marketLookup(q: {
+  data?: MarketStatus;
+  isError: boolean;
+}): MarketLookup {
+  if (q.data !== undefined) return marketLineOf(q.data);
+  return q.isError ? null : { pending: true };
 }

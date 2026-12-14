@@ -79,3 +79,18 @@ export function fmtCapUsd(v: number): string {
   if (isEn()) return `$${formatChartAxis(v)}`;
   return `${formatChartAxis(v)} 달러`;
 }
+
+/**
+ * 현재가와 전일 종가로 등락률(%). 어느 한쪽이 없거나 전일이 0 이하면 null — 0.00% 를 지어내지 않는다.
+ */
+export function changePctOf(
+  price: string | number | null | undefined,
+  prevClose: string | number | null | undefined,
+): number | null {
+  const p = typeof price === "string" ? Number.parseFloat(price) : price;
+  const prev =
+    typeof prevClose === "string" ? Number.parseFloat(prevClose) : prevClose;
+  if (p == null || prev == null || !Number.isFinite(p)) return null;
+  if (!Number.isFinite(prev) || prev <= 0) return null;
+  return ((p - prev) / prev) * 100;
+}
