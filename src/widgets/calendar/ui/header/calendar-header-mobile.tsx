@@ -13,8 +13,14 @@ import { CalendarSourceToggle } from "@/widgets/calendar/ui/header/calendar-sour
  * 폰 달 줄 (I-09 6) — 흰 면 맨 위, 높이 52 · 왼쪽 24 · 오른쪽 16.
  * 달 글 t6 700 + 꺾쇠 16(누르면 연 | 월 휠 시트) · 오른쪽 캘린더 고르기 칩. ‹ › 는 두지 않는다(사용자 10-29 — 연 · 월은 휠로만),
  * 주 보기만 한 주씩 옮기는 ‹ › 를 남긴다.
+ * 일정을 못 받았으면 칩을 걷는다(`showSources` false) — 칩 안 토글은 받아 둔 일정을 화면에서 거르기만 해 실패를 피해 가지 못한다
+ * (content-placeholder.md "실패하면 그 내용에만 딸린 버튼은 함께 걷습니다").
  */
-const CalendarHeaderMobile = () => {
+const CalendarHeaderMobile = ({
+  showSources = true,
+}: {
+  showSources?: boolean;
+}) => {
   const { t, i18n } = useTranslation("calendar");
   const { selectedDate, setSelectedDate, view } = useCalendar();
 
@@ -84,9 +90,11 @@ const CalendarHeaderMobile = () => {
           </>
         )}
       </div>
-      <div className="ml-auto">
-        <CalendarSourceToggle />
-      </div>
+      {showSources && (
+        <div className="ml-auto">
+          <CalendarSourceToggle />
+        </div>
+      )}
     </div>
   );
 };

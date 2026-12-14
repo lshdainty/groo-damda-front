@@ -404,12 +404,12 @@ describe("달력 격자 스켈레톤 — 칸 안 자리는 -static, 머리는 �
 
   it("격자 스켈레톤은 머리를 덮지 않는다 — 달 이름 · 이전 · 다음 · 보기 고르기는 기다리는 갈래 앞에서 실제로", () => {
     const desktop = read("src/widgets/calendar/ui/CalendarDesktop.tsx");
-    expect(desktop.indexOf("<CalendarHeaderDesktop />")).toBeGreaterThan(0);
-    expect(desktop.indexOf("<CalendarHeaderDesktop />")).toBeLessThan(
+    expect(desktop.indexOf("<CalendarHeaderDesktop")).toBeGreaterThan(0);
+    expect(desktop.indexOf("<CalendarHeaderDesktop")).toBeLessThan(
       desktop.indexOf('{view === "month" &&'),
     );
     const mobile = read("src/widgets/calendar/ui/CalendarMobile.tsx");
-    const head = mobile.indexOf("<CalendarHeaderMobile />");
+    const head = mobile.indexOf("<CalendarHeaderMobile");
     expect(head).toBeGreaterThan(0);
     expect(head).toBeLessThan(mobile.indexOf("{isLoading ? ("));
     // 가계부 폰 첫 기다림 — 달 줄은 실제 글(MonthTitleStatic) · 단추
