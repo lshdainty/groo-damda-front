@@ -1,4 +1,5 @@
-// 나무 관심 시세 훅 본체(I-13 22 · I-13b 16) — /v1/namu/prices 로만 부르고(50 씩 묶음), 받은 값은 안 보이게 돼도 남긴다
+// 관심 시세 훅 본체(I-13 22 · I-13b 16) — 그 탭의 증권사로 공통 시세를 부르고(50 씩 묶음), 받은 값은 안 보이게 돼도 남긴다.
+// 전일 종가는 시세에 실려 온다 — 토스도 서버가 채운다(예전 토스 탭은 종목마다 일봉을 따로 불렀다)
 import { act, useEffect, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -9,25 +10,22 @@ declare global {
 }
 
 const getPrices = vi.hoisted(() => vi.fn());
-vi.mock("../api/namuApi", async (orig) => ({
-  ...(await orig<typeof import("../api/namuApi")>()),
-  namuApi: { getPrices },
-}));
-const securitiesGet = vi.hoisted(() => vi.fn());
+const getCandles = vi.hoisted(() => vi.fn());
 vi.mock("../api/securitiesApi", async (orig) => ({
   ...(await orig<typeof import("../api/securitiesApi")>()),
-  securitiesApi: { getPrices: securitiesGet },
+  securitiesApi: { getPrices, getCandles },
 }));
 
-const { useNamuWatchQuotes } = await import("./useWatchQuotes");
+const { useWatchQuotes } = await import("./useWatchQuotes");
 
 let root: Root;
 let container: HTMLDivElement;
-const holder: { current: ReturnType<typeof useNamuWatchQuotes> | null } = {
+const holder: { current: ReturnType<typeof useWatchQuotes> | null } = {
   current: null,
 };
+let broker: "TOSS" | "NAMU" = "NAMU";
 function Probe({ symbols }: { symbols: string[] }) {
-  const v = useNamuWatchQuotes(symbols);
+  const v = useWatchQuotes(broker, symbols);
   useEffect(() => {
     holder.current = v;
   });
@@ -49,7 +47,8 @@ const settle = () =>
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   getPrices.mockReset();
-  securitiesGet.mockReset();
+  getCandles.mockReset();
+  broker = "NAMU";
   qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -61,8 +60,8 @@ afterEach(() => {
   container.remove();
 });
 
-describe("나무 관심 시세", () => {
-  it("나무 경로로만 부르고 기본 증권사 경로(securitiesApi)는 부르지 않는다", async () => {
+describe("관심 시세", () => {
+  it("그 탭의 증권사로 부른다(기본 증권사가 아니다) — 토스 · 나무 같은 경로", async () => {
     getPrices.mockResolvedValue([
       {
         symbol: "A",
@@ -75,8 +74,17 @@ describe("나무 관심 시세", () => {
     await mount(["A"]);
     await settle();
     expect(getPrices).toHaveBeenCalledTimes(1);
-    expect(getPrices).toHaveBeenCalledWith(["A"]);
-    expect(securitiesGet).not.toHaveBeenCalled();
+    expect(getPrices).toHaveBeenCalledWith(["A"], "NAMU");
+    // 토스 탭도 같은 경로 · 같은 모양 — 전일 종가를 위해 일봉을 따로 부르지 않는다
+    act(() => root.unmount());
+    root = createRoot(container);
+    qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    broker = "TOSS";
+    await mount(["A"]);
+    await settle();
+    expect(getPrices).toHaveBeenLastCalledWith(["A"], "TOSS");
+    expect(holder.current!.priceOf("A")).toEqual({ price: 110, changePct: 10 });
+    expect(getCandles).not.toHaveBeenCalled();
   });
   it("등락률은 전일 종가에서 센다(+10%), 전일 종가가 없거나 0 이면 null", async () => {
     getPrices.mockResolvedValue([

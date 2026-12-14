@@ -17,11 +17,16 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("../api/stockApi", async (orig) => ({
   ...(await orig<typeof import("../api/stockApi")>()),
-  stockApi: api,
+  stockApi: { searchStocks: api.searchStocks, getRankings: api.getRankings },
+}));
+vi.mock("../api/securitiesApi", async (orig) => ({
+  ...(await orig<typeof import("../api/securitiesApi")>()),
+  securitiesApi: { getTrades: api.getTrades },
 }));
 
 const { useStockSearch } = await import("./useStockMaster");
-const { useTossTrades, useTossRankings } = await import("./useTossStocks");
+const { useTossRankings } = await import("./useTossStocks");
+const { useSecuritiesTrades } = await import("./useSecurities");
 
 let root: Root;
 let container: HTMLDivElement;
@@ -51,7 +56,7 @@ function Search({ limit }: { limit: number }) {
   return null;
 }
 function Trades({ count }: { count: number }) {
-  useSeen(`trades:${count}`, useTossTrades("005930", count).data);
+  useSeen(`trades:${count}`, useSecuritiesTrades("TOSS", "005930", count).data);
   return null;
 }
 function Rankings({ count }: { count: number }) {
@@ -83,8 +88,9 @@ beforeEach(() => {
     }),
   );
   api.getTrades.mockReset();
-  api.getTrades.mockImplementation(async (_s: string, count: number) =>
-    Array.from({ length: count }, (_, i) => ({ i })),
+  api.getTrades.mockImplementation(
+    async (_s: string, _b: string, count: number) =>
+      Array.from({ length: count }, (_, i) => ({ i })),
   );
   api.getRankings.mockReset();
   api.getRankings.mockImplementation(

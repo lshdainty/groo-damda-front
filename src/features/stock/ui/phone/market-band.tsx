@@ -9,7 +9,7 @@ import { BandTitle, PctDelta } from "./phone-parts";
 /*
  * 띠 ② 시장(I-13 9) — 구역 제목 · 장 상태 줄 · 지수 줄 · 환율 줄.
  * 장 상태 줄: ● 국내 장마감   ● 미국 개장 22:30 — t4 · 점 6 · 열림 fg-positive / 닫힘 stroke-neutral-solid, 줄바꿈 허용.
- * 나무는 지수 줄이 없다(`indices` 비움) — 장 상태 줄(대표 종목의 장 상태) + 환율 줄만 있고, 다른 증권사를 권하는 글 · 빈 자리를 두지 않는다.
+ * 지수 줄은 토스 고유 경로라 나무는 비운다(`indices`) — 장 상태 줄 + 환율 줄만 있고, 다른 증권사를 권하는 글 · 빈 자리를 두지 않는다.
  * 지수 줄은 추이선이 있는 짧은 줄이라 위아래 10(List 12 와 다르다 — 그림 값). 모르는 심볼은 그리지 않는다.
  */
 
@@ -17,9 +17,9 @@ export interface MarketState {
   key: string;
   name: string;
   open: boolean;
-  /** 이미 번역한 상태 글 — "장마감" · "개장 오후 10:30"(한국 시각). 달력이 아직이면(pending) 비어 있다 */
+  /** 이미 번역한 상태 글 — "장마감" · "개장 오후 10:30"(한국 시각). 장 상태가 아직이면(pending) 비어 있다 */
   label: string;
-  /** 달력을 아직 못 받았다 — 글 자리에 Skeleton. 못 받고 실패했으면 이 칸을 부르는 쪽이 아예 빼서 넘긴다 */
+  /** 장 상태를 아직 못 받았다 — 글 자리에 Skeleton. 못 받고 실패했으면 이 칸을 부르는 쪽이 아예 빼서 넘긴다 */
   pending?: boolean;
 }
 
@@ -80,7 +80,6 @@ const lineColor = (pct: number | null) =>
 
 export function MarketBand({
   markets,
-  statesLoading,
   indices,
   fx,
   loading,
@@ -91,8 +90,6 @@ export function MarketBand({
   onRetryPrice,
 }: {
   markets: MarketState[];
-  /** 장 상태 줄을 기다리는 중(나무 — 대표 종목 시세가 오기 전) — 줄 자리에 값 Skeleton */
-  statesLoading?: boolean;
   indices: IndexLine[];
   fx: FxLine | null;
   loading?: boolean;
@@ -125,15 +122,6 @@ export function MarketBand({
         </div>
       ) : (
         <div className="pb-x6">
-          {statesLoading && markets.length === 0 && (
-            <div
-              aria-busy
-              data-slot="market-states-loading"
-              className="px-x6 pb-x1 pt-x1"
-            >
-              <Skeleton text="t4" className="w-[192px] max-w-full" />
-            </div>
-          )}
           {markets.length > 0 && (
             <ul
               className="m-0 flex list-none flex-wrap gap-x-x4 gap-y-x1 px-x6 pb-x1 pt-x1 text-t4 text-fg-neutral-subtle"

@@ -16,10 +16,8 @@ import {
   LineSkeletons,
   StockLine,
 } from "@/features/stock/ui/phone/phone-parts";
-import {
-  useTossRankings,
-  useTossStockInfo,
-} from "@/features/stock/model/useTossStocks";
+import { useTossRankings } from "@/features/stock/model/useTossStocks";
+import { useSecuritiesInstruments } from "@/features/stock/model/useSecurities";
 
 type Kind = "gainers" | "losers" | "volume";
 type Market = "KR" | "US";
@@ -46,10 +44,13 @@ export function TossDiscoverMobile({
   const duration = kind === "volume" ? "realtime" : "1d";
   const q = useTossRankings(type, market, duration, { count: 10 });
   const rankings = useMemo(() => q.data?.rankings ?? [], [q.data]);
-  const infoQ = useTossStockInfo(rankings.map((r) => r.symbol));
+  const infoQ = useSecuritiesInstruments(
+    "TOSS",
+    rankings.map((r) => r.symbol),
+  );
   const nameOf = useMemo(() => {
     const map = new Map<string, string>();
-    for (const i of infoQ.data ?? []) map.set(i.symbol, i.name);
+    for (const i of infoQ.data ?? []) if (i.name) map.set(i.symbol, i.name);
     return map;
   }, [infoQ.data]);
 

@@ -66,7 +66,7 @@ const SUB_SCREENS: Row[] = [
     title: { ns: "card", key: "benefit.headerTitle" },
     back: MORE,
   },
-  // pages/stocks/ui/StocksPage.tsx · TossStocksView · NamuStocksView
+  // pages/stocks/ui/StocksPage.tsx · StocksView
   {
     match: /^\/desk\/stocks(?:\/[^/]+)?$/,
     title: { ns: "stocks", key: "nav.title" },

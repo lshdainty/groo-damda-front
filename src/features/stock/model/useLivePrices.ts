@@ -7,17 +7,15 @@
  * - 원화 환산이 "KRW 아니면 USD" 였다. 토스 시절엔 통화가 둘뿐이라 맞았지만 나무를 붙이며
  *   JPY·HKD·CNY 가 들어와, 엔화 종목에 달러 환율을 곱하면 평가액이 백 배 넘게 부푼다.
  *
- * 그래서 **통화별 환율**과 **전일 종가 조달**을 여기 한 곳에 둔다.
+ * 그래서 **통화별 환율**을 여기 한 곳에 둔다. 전일 종가는 시세 응답에 실려 온다 — 토스도 서버가 채운다
+ * (예전엔 기본 증권사가 토스면 여기서 종목마다 일봉을 불렀다).
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import {
   securitiesExchangeRateQuery,
   useSecuritiesPrices,
-} from "./useSecuritiesPrices";
-import { marketTzOfCurrency } from "../lib/prev-close";
-import { usePrevCloses } from "./useTossStocks";
-import { useMyFeatures } from "@/features/subscription/model/useSubscription";
+} from "./useSecurities";
 
 export interface LiveQuote {
   price: number;
@@ -58,7 +56,6 @@ const foreignCurrenciesOf = (currencies: string[]): string[] =>
  * @param enabled 게이트(프로 + 증권사 연결). false 면 조회하지 않는다
  */
 export function useLivePrices(symbols: string[], enabled: boolean): LivePrices {
-  const { data: features } = useMyFeatures({ reference: true });
   const active = enabled && symbols.length > 0;
   const activeSymbols = useMemo(
     () => (active ? symbols : []),
@@ -73,10 +70,10 @@ export function useLivePrices(symbols: string[], enabled: boolean): LivePrices {
     () => foreignCurrenciesOf((quotes ?? []).map((q) => q.currency)),
     [quotes],
   );
-  // 설정은 useSecuritiesPrices 에 한 벌로 둔다 — 저기 USD 전용 훅과 queryKey 가 같아서,
+  // 설정은 useSecurities 에 한 벌로 둔다 — 저기 USD 전용 훅과 queryKey 가 같아서,
   // 옵션을 여기 따로 적으면 한쪽만 고쳐져도 아무 경고 없이 어긋난다.
   const rateQueries = useQueries({
-    queries: currencies.map(securitiesExchangeRateQuery),
+    queries: currencies.map((c) => securitiesExchangeRateQuery(c)),
   });
   const rateByCurrency = useMemo(() => {
     const m = new Map<string, number>();
@@ -90,24 +87,6 @@ export function useLivePrices(symbols: string[], enabled: boolean): LivePrices {
     // rateQueries 는 매 렌더 새 배열이라 의존성에 넣으면 무한 갱신이 된다 — 값만 본다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currencies, rateQueries.map((r) => r.data?.rate).join(",")]);
-
-  // 전일 종가는 증권사마다 사정이 다르다. 나무는 시세 응답에 딸려 오고, 토스는 캔들을
-  // 종목마다 따로 받아야 한다 — 그래서 기본 소스가 토스일 때만 캔들을 부른다.
-  // 나무 사용자가 부르면 토스 크리덴셜이 없어 종목 수만큼 403 이 나간다.
-  const needsCandles = active && features?.primaryBroker === "TOSS";
-  // 전일은 시장 날짜로 가른다 — 시세 응답의 통화로 시장을 정한다(미국은 뉴욕). 시세가 오기 전 심볼은 아직 부르지 않는다(검수 N1)
-  const currencyBySymbol = useMemo(
-    () => new Map((quotes ?? []).map((q) => [q.symbol, q.currency])),
-    [quotes],
-  );
-  const candleSymbols = useMemo(
-    () =>
-      needsCandles ? activeSymbols.filter((s) => currencyBySymbol.has(s)) : [],
-    [needsCandles, activeSymbols, currencyBySymbol],
-  );
-  const candlePrevCloses = usePrevCloses(candleSymbols, (s) =>
-    marketTzOfCurrency(currencyBySymbol.get(s)),
-  );
 
   const failed =
     active && (pricesQ.isError || rateQueries.some((r) => r.isError));
@@ -148,7 +127,7 @@ export function useLivePrices(symbols: string[], enabled: boolean): LivePrices {
       prevUnitKrw: (symbol) => {
         const q = bySymbol.get(symbol);
         if (!q) return null;
-        const prev = q.previousClose ?? candlePrevCloses.get(symbol) ?? null;
+        const prev = q.previousClose;
         return prev != null && prev > 0 ? toKrw(prev, q.currency) : null;
       },
       quoteOf: (symbol) => {
@@ -161,13 +140,5 @@ export function useLivePrices(symbols: string[], enabled: boolean): LivePrices {
       retrying,
       retry: retryFailed,
     };
-  }, [
-    quotes,
-    rateByCurrency,
-    candlePrevCloses,
-    failed,
-    failedShows,
-    retrying,
-    retryFailed,
-  ]);
+  }, [quotes, rateByCurrency, failed, failedShows, retrying, retryFailed]);
 }

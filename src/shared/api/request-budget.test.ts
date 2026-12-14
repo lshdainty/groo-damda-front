@@ -138,11 +138,11 @@ describe("읽기 요청 제한 10초", () => {
 });
 
 describe("증권 읽기도 10초 한도를 받는다(앱과 같다)", () => {
-  it("/v1/securities · toss · namu GET 도 첫 시도 10초", () => {
+  it("/v1/securities · 증권사 고유(toss · namu) GET 도 첫 시도 10초", () => {
     for (const url of [
       "/v1/securities/quote",
-      "/v1/toss/accounts",
-      "/v1/namu/x",
+      "/v1/toss/rankings",
+      "/v1/namu/kr/etf/components",
     ]) {
       const cfg = config({ url });
       beginAttempt(cfg);

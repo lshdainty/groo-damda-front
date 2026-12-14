@@ -42,16 +42,16 @@ import { formatChangeRate } from "@/shared/lib/groo/format";
 import { tradeClock } from "@/features/stock/lib/market-state";
 import type {
   InvestorTradingDay,
-  TossOrderbook,
-} from "@/features/stock/api/stockApi";
-import type { CandleBroker } from "@/features/stock/api/securitiesApi";
-import { useNamuExecutions } from "@/features/stock/model/useNamu";
+  Orderbook,
+  OrderbookLevel,
+  SecuritiesBroker,
+} from "@/features/stock/api/securitiesApi";
 import { useWatchlist } from "@/features/stock/model/useWatchlist";
 import {
-  useTossOrderbook,
-  useTossTrades,
-} from "@/features/stock/model/useTossStocks";
-import { useDailyCandles } from "@/features/stock/model/useDailyCandles";
+  useDailyCandles,
+  useSecuritiesOrderbook,
+  useSecuritiesTrades,
+} from "@/features/stock/model/useSecurities";
 import { LightweightStockChart } from "@/features/stock/ui/LightweightStockChart";
 import {
   RANGES,
@@ -215,7 +215,7 @@ export function HeadBand({
   symbol: string;
   isUs: boolean;
   /** 차트가 부를 증권사 — 그 탭의 증권사 */
-  broker: CandleBroker;
+  broker: SecuritiesBroker;
   /** 이름 줄 오른쪽 관심 Toggle(768 이상 머리 카드) */
   watch?: ReactNode;
   /** 차트 높이 — 폰 168 · 768 이상 200(지금 데스크톱 그대로) */
@@ -325,7 +325,7 @@ function ChartBlock({
 }: {
   symbol: string;
   isUs: boolean;
-  broker: CandleBroker;
+  broker: SecuritiesBroker;
   height: number;
 }) {
   const { t } = useTranslation("stocks");
@@ -460,9 +460,9 @@ const fin = (s: string | null | undefined): number | null => {
 const num = (s: string) => Number.parseFloat(s);
 const qtyText = (q: number | null) => (q == null ? "—" : q.toLocaleString());
 
-/** 호가 질의 모양 — 토스는 자기 훅, 나무는 상세 시세 응답의 `orderbook`(부르는 쪽이 이 모양으로 넘긴다) */
+/** 호가 질의 모양 — 호가 훅, 또는 상세 시세 응답에 실려 온 호가(부르는 쪽이 이 모양으로 넘긴다) */
 export interface BookQuery {
-  data: TossOrderbook | null | undefined;
+  data: Orderbook | null | undefined;
   /** 아직 값도 오류도 없다(꺼져 있어 시작 전인 질의 포함) — 이때 "없어요" 를 보이지 않는다 */
   isPending: boolean;
   isError: boolean;
@@ -473,51 +473,41 @@ export interface BookQuery {
 
 /**
  * 호가 · 체결 띠 — Segmented [호가, 체결] + 위 12 에 표(`<table>`, 줄 32). 매도 informative · 매수 critical.
- * 두 증권사 공통(I-13b 21) — 호가는 같은 부품 · 같은 이름(`Orderbook` · `Trade`). **고른 탭의 질의만** 켠다(체결 5초 폴링은 체결 탭일 때만).
- * 나무 호가는 상세 시세에 실려 와 서버 캐시(20초)만큼만 바뀐다.
+ * 두 증권사 공통(I-13b 21) — 같은 부품 · 같은 모양(`Orderbook` · `SecuritiesTrade`). **고른 탭의 질의만** 켠다(체결 5초 폴링은 체결 탭일 때만).
+ * 상세 시세 응답에 호가가 실려 오는 증권사(나무)는 그 호가를 쓰고(`quoteBook`), 아니면(토스) 호가를 따로 받는다 —
+ * 상세 시세가 오기 전에는 어느 쪽인지 모르므로 호가를 부르지 않고 기다린다(같은 상류를 두 번 부르지 않게).
  */
 export function QuotesBand({
   broker,
-  market,
   symbol,
   currency,
   lastPrice,
   changePct,
-  namuBook,
+  quoteBook,
 }: {
-  broker: "TOSS" | "NAMU";
-  /** 나무 체결의 국내 · 미국 갈래 */
-  market: "KR" | "US" | null;
+  broker: SecuritiesBroker;
   symbol: string;
   currency: string;
   lastPrice: number | null;
   /** 전일 종가를 못 받았으면 null — 가운데 띠에 등락률을 지어내지 않는다(0.00% 금지) */
   changePct: number | null;
-  /** 나무 호가 — 상세 시세 질의에서 꺼내 넘긴다 */
-  namuBook?: BookQuery;
+  /** 상세 시세 질의의 호가 — `data` 가 null 이면 그 증권사는 호가를 따로 준다 */
+  quoteBook: BookQuery;
 }) {
   const { t } = useTranslation("stocks");
   const [tab, setTab] = useState<"book" | "tape">("book");
-  const toss = broker === "TOSS";
-  const tossBookQ = useTossOrderbook(toss ? symbol : null, tab === "book");
-  const tossTradesQ = useTossTrades(toss ? symbol : null, 20, tab === "tape");
-  const namuTradesQ = useNamuExecutions(
-    toss ? null : market,
+  // 상세 시세가 끝났는데 호가가 실려 오지 않았다(실패 포함) → 호가를 따로 받는다
+  const ownBook = !quoteBook.isPending && quoteBook.data == null;
+  const ownBookQ = useSecuritiesOrderbook(
+    broker,
     symbol,
-    tab === "tape",
+    ownBook && tab === "book",
   );
-  const bookQ: BookQuery = toss
-    ? tossBookQ
-    : (namuBook ?? {
-        data: null,
-        isPending: false,
-        isError: false,
-        refetch: () => {},
-      });
-  const tradesQ = toss ? tossTradesQ : namuTradesQ;
+  const tradesQ = useSecuritiesTrades(broker, symbol, 20, tab === "tape");
+  const bookQ: BookQuery = ownBook ? ownBookQ : quoteBook;
   const fmt = (p: number) => fmtByCurrency(p, currency);
   // 값(가격)이 없는 줄은 그리지 않는다 · 수량이 없으면 칸 "—" 와 막대 0
-  const levels = (list: { price: string; volume: string }[] | undefined) =>
+  const levels = (list: OrderbookLevel[] | undefined) =>
     (list ?? [])
       .map((e) => {
         const q = fin(e.volume);
@@ -774,7 +764,11 @@ function TableSkeleton({ label }: { label: string }) {
 // ---- 일별 시세 + 매매 ------------------------------------------------------------
 
 /** 일별 시세 — 최근 날짜부터 여덟 줄(종가 · 전 거래일 대비 등락률 · 거래량) */
-function useDailyRows(symbol: string, broker: CandleBroker, enabled: boolean) {
+function useDailyRows(
+  symbol: string,
+  broker: SecuritiesBroker,
+  enabled: boolean,
+) {
   const q = useDailyCandles(symbol, broker, enabled);
   const rows = useMemo(() => {
     const asc = [...(q.data?.candles ?? [])].sort((a, b) =>
@@ -812,7 +806,7 @@ export function DailyBand({
   tail,
 }: {
   symbol: string;
-  broker: CandleBroker;
+  broker: SecuritiesBroker;
   /** 나무 상세는 상세 시세 질의가 끝난 뒤에 연다(처음 한꺼번에 몰리지 않게) */
   enabled?: boolean;
   currency: string;
@@ -882,7 +876,7 @@ export function DailyCard({
   tail,
 }: {
   symbol: string;
-  broker: CandleBroker;
+  broker: SecuritiesBroker;
   enabled?: boolean;
   currency: string;
   tail?: ReactNode;

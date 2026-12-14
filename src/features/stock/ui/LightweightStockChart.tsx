@@ -5,8 +5,8 @@
  * (logicalRange.from)이 임계치 아래로 떨어지면 백엔드 nextCursor 로 다음 과거 페이지를 당겨
  * prepend 한다. (백엔드 candle = groo-core CursorResponse 단일 페이지)
  *
- * 데이터는 **그 탭의 증권사 경로**(`broker` — `/v1/toss/candles` · `/v1/namu/candles`)에서 온다.
- * `broker` 가 없으면 증권사 무관 경로(`/v1/securities/candles` — 사용자의 기본 소스)다.
+ * 데이터는 공통 경로 `/v1/securities/candles` 에서 **그 탭의 증권사**(`broker`)로 온다.
+ * `broker` 가 없으면 서버가 사용자의 기본 소스(그릴 수 있는 연결 증권사)로 고른다.
  * 커서의 뜻은 증권사가 정하므로(토스=불투명 문자열, 나무=날짜) 여기서는 받은 값을 그대로 되돌려 주기만 한다.
  */
 import { useEffect, useRef, useState } from "react";
@@ -38,9 +38,9 @@ import {
 } from "./StockChartLegend";
 import {
   securitiesApi,
-  type BrokerCandle,
-  type BrokerCandlePage,
-  type CandleBroker,
+  type CandlePage,
+  type SecuritiesBroker,
+  type SecuritiesCandle,
 } from "@/features/stock/api/securitiesApi";
 
 /**
@@ -51,7 +51,7 @@ export type CandleFetcher = (
   symbol: string,
   interval: "1m" | "1d",
   opts: { count: number; before?: string },
-) => Promise<BrokerCandlePage>;
+) => Promise<CandlePage>;
 
 type Range = "1D" | "1주" | "1개월" | "3개월" | "1년";
 
@@ -95,7 +95,7 @@ function cssVar(name: string): string {
   return v;
 }
 
-function toBar(c: BrokerCandle): Bar | null {
+function toBar(c: SecuritiesCandle): Bar | null {
   const t = Date.parse(c.timestamp);
   const open = Number.parseFloat(c.openPrice);
   const high = Number.parseFloat(c.highPrice);
@@ -149,8 +149,8 @@ export function LightweightStockChart({
   range: Range;
   /** 차트 높이 — number(px) 또는 '100%'(부모 크기 따라감, embed 풀블리드용). */
   height: number | "100%";
-  /** 그 탭의 증권사 — 기본 fetcher 가 이 증권사 경로로 부른다(없으면 기본 증권사) */
-  broker?: CandleBroker;
+  /** 그 탭의 증권사 — 기본 fetcher 가 이 증권사로 부른다(없으면 기본 증권사) */
+  broker?: SecuritiesBroker;
   /**
    * 캔들 페치 함수. 기본=securitiesApi(쿠키), 임베드 컨텍스트에선 Bearer 토큰 client 주입.
    * 인증 컨텍스트를 담는 fetcher 는 useMemo 로 안정화할 것 — effect deps 는 [symbol, interval] 이라

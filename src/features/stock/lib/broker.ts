@@ -8,10 +8,15 @@
 import { useTranslation } from "react-i18next";
 import type { BrokerConnection } from "@/features/subscription/api/subscriptionApi";
 import { useBrokerConnections } from "@/features/subscription/model/useSubscription";
+import type { SecuritiesBroker } from "../api/securitiesApi";
 
 /** URL 조각 → 증권사 코드. 경로는 소문자(`/desk/stocks/toss`), 서버 코드는 대문자(`TOSS`). */
 export const brokerFromSlug = (slug: string | undefined): string | null =>
   slug ? slug.toUpperCase() : null;
+
+/** 이 화면이 그리는 증권사인가 — 모르는 코드(서버가 앞서 나감)는 미지원 안내로 간다 */
+export const isKnownBroker = (b: string | null): b is SecuritiesBroker =>
+  b === "TOSS" || b === "NAMU";
 
 /** 증권사 코드 → 경로. 증권사가 늘어도 코드를 그대로 내리므로 매핑표가 필요 없다. */
 export const brokerPath = (broker: string): string =>
@@ -59,4 +64,34 @@ export const useBrokerLabel = (
     reference: true,
   });
   return (broker: string) => brokerLabel(t, broker, connections);
+};
+
+/**
+ * 증권사마다 다른 **글**(번역 키) — 출처 줄 · 시세가 없는 종목 안내 · 내 투자 실패 설명 · 달러 예수금 줄 이름.
+ * 데이터 모양은 증권사와 무관하다(`/v1/securities/**`). 여기는 보이는 문구만 가른다.
+ */
+export const BROKER_COPY: Record<
+  SecuritiesBroker,
+  {
+    dataNotice: string;
+    priceUnavailable: string;
+    investFailDesc?: string;
+    /**
+     * 달러 줄이 보이는 예수금 칸 — 토스는 주문 가능 금액(`orderable`)만, 나무 달러는 예수금(`deposit`)만 준다.
+     * 값이 오기 전(Skeleton) · 실패(이름만)에도 줄 이름이 바뀌지 않게 정해 둔다.
+     */
+    usdCash: "orderable" | "deposit";
+  }
+> = {
+  TOSS: {
+    dataNotice: "market.dataNotice",
+    priceUnavailable: "detail.priceUnavailable",
+    usdCash: "orderable",
+  },
+  NAMU: {
+    dataNotice: "namu.dataNotice",
+    priceUnavailable: "namu.priceEmpty",
+    investFailDesc: "namu.failDesc",
+    usdCash: "deposit",
+  },
 };

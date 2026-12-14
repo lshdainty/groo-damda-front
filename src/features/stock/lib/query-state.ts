@@ -15,3 +15,22 @@ export const isStaleError = (q: {
   isError: boolean;
   data?: unknown;
 }): boolean => q.isError && q.data !== undefined;
+
+/** 증권사가 주지 않는 기능 — 서버 409 `SEC_013`(`SECURITIES_FEATURE_UNSUPPORTED`) */
+export const FEATURE_UNSUPPORTED = "SEC_013";
+
+/**
+ * 이 질의가 "그 증권사는 이 기능을 주지 않는다" 로 끝났는가. 실패가 아니라 답이다 — 다시 시도를 권하지 않고
+ * 그 부분만 숨기거나 안내 한 줄(`unsupported.feature`)을 둔다. 받아 둔 값이 있으면(증권사가 바뀐 경우는 없다) 값을 그대로 둔다.
+ */
+export const isUnsupported = (q: {
+  isError: boolean;
+  data?: unknown;
+  error?: unknown;
+}): boolean => {
+  if (!q.isError || q.data !== undefined) return false;
+  const res = (
+    q.error as { response?: { status?: number; data?: { code?: string } } }
+  )?.response;
+  return res?.status === 409 && res.data?.code === FEATURE_UNSUPPORTED;
+};

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isHardError } from "./query-state";
+import { isHardError, isUnsupported } from "./query-state";
 
 describe("isHardError — 값이 하나도 없을 때만 실패 화면", () => {
   it("실패 + 값 없음 → 실패", () => {
@@ -16,5 +16,33 @@ describe("isHardError — 값이 하나도 없을 때만 실패 화면", () => {
   });
   it("성공 → 실패 아님", () => {
     expect(isHardError({ isError: false, data: undefined })).toBe(false);
+  });
+});
+
+describe("isUnsupported — 증권사가 주지 않는 기능(409 SEC_013)", () => {
+  const err = (status: number, code: string) => ({
+    response: { status, data: { code } },
+  });
+  it("409 SEC_013 이고 값이 없으면 참", () => {
+    expect(isUnsupported({ isError: true, error: err(409, "SEC_013") })).toBe(
+      true,
+    );
+  });
+  it("다른 409 · 다른 상태 · 망 오류는 실패이지 미지원이 아니다", () => {
+    expect(isUnsupported({ isError: true, error: err(409, "SEC_011") })).toBe(
+      false,
+    );
+    expect(isUnsupported({ isError: true, error: err(502, "SEC_013") })).toBe(
+      false,
+    );
+    expect(isUnsupported({ isError: true, error: new Error("net") })).toBe(
+      false,
+    );
+  });
+  it("받아 둔 값이 있거나 성공이면 거짓", () => {
+    expect(
+      isUnsupported({ isError: true, data: [], error: err(409, "SEC_013") }),
+    ).toBe(false);
+    expect(isUnsupported({ isError: false })).toBe(false);
   });
 });

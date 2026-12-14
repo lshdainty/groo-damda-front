@@ -27,11 +27,9 @@ vi.mock("@/features/stock/model/useWatchlist", () => ({
     toggleWatch: wl.toggle,
   }),
 }));
-vi.mock("@/features/stock/model/useTossStocks", () => ({
-  useTossOrderbook: () => ({}),
-  useTossTrades: () => ({}),
-}));
-vi.mock("@/features/stock/model/useDailyCandles", () => ({
+vi.mock("@/features/stock/model/useSecurities", () => ({
+  useSecuritiesOrderbook: () => ({}),
+  useSecuritiesTrades: () => ({}),
   useDailyCandles: () => ({}),
 }));
 vi.mock("@/features/stock/model/chart-range", async (orig) => ({

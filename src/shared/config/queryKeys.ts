@@ -178,44 +178,75 @@ export const stockKeys = {
     [...stockKeys.all, "search", keyword, limit] as const,
   symbolName: (symbol: string) =>
     [...stockKeys.all, "symbol-name", symbol] as const,
-  prices: (symbols: string[]) => [...stockKeys.all, "prices", symbols] as const,
-  orderbook: (symbol: string) =>
-    [...stockKeys.all, "orderbook", symbol] as const,
-  trades: (symbol: string, count: number) =>
-    [...stockKeys.all, "trades", symbol, count] as const,
-  exchangeRate: () => [...stockKeys.all, "exchange-rate"] as const,
-  // `day` = 그 시장 달력의 오늘 — 날이 바뀌면 키가 바뀌어 어제 달력을 쓰지 않는다
-  marketCalendar: (market: "KR" | "US", day?: string) =>
-    [...stockKeys.all, "market-calendar", market, day ?? ""] as const,
-  accounts: () => [...stockKeys.all, "accounts"] as const,
-  holdings: (accountSeq: number) =>
-    [...stockKeys.all, "holdings", accountSeq] as const,
-  stockInfo: (symbols: string[]) =>
-    [...stockKeys.all, "info", symbols] as const,
-  priceLimits: (symbol: string) =>
-    [...stockKeys.all, "price-limits", symbol] as const,
-  candles: (symbol: string, interval: string) =>
-    [...stockKeys.all, "candles", symbol, interval] as const,
-  warnings: (symbol: string) => [...stockKeys.all, "warnings", symbol] as const,
-  investors: (symbol: string) =>
-    [...stockKeys.all, "investors", symbol] as const,
-  buyingPower: (accountSeq: number, currency: string) =>
-    [...stockKeys.all, "buying-power", accountSeq, currency] as const,
-  // `tz` = 전일을 가르는 시장 시간대(국내 Asia/Seoul · 미국 America/New_York)
-  // `day` = 그 시장의 오늘 — 날이 바뀌면 키가 바뀌어 어제 기준의 전일 종가를 쓰지 않는다
-  prevClose: (symbol: string, tz?: string, day?: string) =>
-    [
-      ...stockKeys.all,
-      "prev-close",
-      symbol,
-      tz ?? "Asia/Seoul",
-      day ?? "",
-    ] as const,
   rankings: (type: string, market: string, duration: string, count: number) =>
     [...stockKeys.all, "rankings", type, market, duration, count] as const,
   indicators: (symbols: string[]) =>
     [...stockKeys.all, "indicators", symbols] as const,
+  indicatorCandles: (symbol: string) =>
+    [...stockKeys.all, "indicator-candles", symbol] as const,
   watchGroups: () => [...stockKeys.all, "watch-groups"] as const,
+};
+
+/**
+ * 증권사 무관 조회(`/v1/securities/**`) 키. **증권사를 늘 키에 넣는다** — 같은 종목도 토스 탭 · 나무 탭이 서로 다른
+ * 값을 받는다. 증권사를 안 고른 조회(가계부 자산 — 서버가 기본 증권사로 고른다)는 `"default"` 다.
+ */
+type BrokerKey = string | null | undefined;
+const brokerKey = (broker: BrokerKey) => broker ?? "default";
+
+export const securitiesKeys = {
+  all: ["securities"] as const,
+  prices: (broker: BrokerKey, symbols: string[]) =>
+    [
+      ...securitiesKeys.all,
+      "prices",
+      brokerKey(broker),
+      [...symbols].sort(),
+    ] as const,
+  exchangeRate: (broker: BrokerKey, base: string, quote: string) =>
+    [
+      ...securitiesKeys.all,
+      "exchange-rate",
+      brokerKey(broker),
+      base,
+      quote,
+    ] as const,
+  candles: (
+    broker: BrokerKey,
+    symbol: string,
+    interval: string,
+    count: number,
+  ) =>
+    [
+      ...securitiesKeys.all,
+      "candles",
+      brokerKey(broker),
+      symbol,
+      interval,
+      count,
+    ] as const,
+  quote: (broker: string, symbol: string) =>
+    [...securitiesKeys.all, "quote", broker, symbol] as const,
+  orderbook: (broker: string, symbol: string) =>
+    [...securitiesKeys.all, "orderbook", broker, symbol] as const,
+  // 받는 개수도 키에 — 개수가 다른 화면이 남의 캐시를 받지 않게
+  trades: (broker: string, symbol: string, count: number) =>
+    [...securitiesKeys.all, "trades", broker, symbol, count] as const,
+  investors: (broker: string, symbol: string) =>
+    [...securitiesKeys.all, "investors", broker, symbol] as const,
+  marketStatus: (broker: string, market: string) =>
+    [...securitiesKeys.all, "market-status", broker, market] as const,
+  instruments: (broker: string, symbols: string[]) =>
+    [
+      ...securitiesKeys.all,
+      "instruments",
+      broker,
+      [...symbols].sort(),
+    ] as const,
+  holdings: (broker: string) =>
+    [...securitiesKeys.all, "holdings", broker] as const,
+  cash: (broker: string, currency: string) =>
+    [...securitiesKeys.all, "cash", broker, currency] as const,
 };
 
 export const constellationKeys = {

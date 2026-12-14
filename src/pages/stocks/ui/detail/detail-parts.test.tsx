@@ -152,7 +152,7 @@ describe("투자자별 매매동향 폰 띠 (I-13b 22)", () => {
   });
 });
 
-describe("호가 · 체결 — 나무는 칸이 비어 올 수 있다 (M4)", () => {
+describe("호가 · 체결 — 칸이 비어 올 수 있다 (M4) · 상세 시세에 실려 온 호가(나무)", () => {
   const book = (asks: unknown[], bids: unknown[]) => ({
     data: { timestamp: null, currency: "KRW", asks, bids } as never,
     isPending: false,
@@ -164,12 +164,11 @@ describe("호가 · 체결 — 나무는 칸이 비어 올 수 있다 (M4)", () 
       <QueryClientProvider client={new QueryClient()}>
         <QuotesBand
           broker="NAMU"
-          market="KR"
           symbol="A"
           currency="KRW"
           lastPrice={1000}
           changePct={null}
-          namuBook={b}
+          quoteBook={b}
         />
       </QueryClientProvider>,
     );

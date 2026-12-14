@@ -40,15 +40,20 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (k: string) => k }),
   initReactI18next: { type: "3rdParty", init: () => {} },
 }));
-// 본문 두 개는 각자 수십 개의 쿼리를 건다 — 여기선 "어느 쪽이 떴나" 만 보면 된다.
-vi.mock("./TossStocksPage", () => ({
-  TossStocksPage: ({ header }: { header?: ReactNode }) => (
-    <div data-broker="TOSS">{header}</div>
-  ),
-}));
-vi.mock("./NamuStocksPage", () => ({
-  NamuStocksPage: ({ header }: { header?: ReactNode }) => (
-    <div data-broker="NAMU">{header}</div>
+// 본문은 수십 개의 쿼리를 건다 — 여기선 "어느 증권사로 떴나" 만 보면 된다.
+vi.mock("./StocksView", () => ({
+  StocksView: ({
+    broker,
+    header,
+    layout,
+  }: {
+    broker: string;
+    header?: ReactNode;
+    layout: string;
+  }) => (
+    <div data-broker={broker} data-layout={layout}>
+      {header}
+    </div>
   ),
 }));
 vi.mock("./detail/StockDetailView", () => ({
