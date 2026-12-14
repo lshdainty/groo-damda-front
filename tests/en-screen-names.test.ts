@@ -176,6 +176,15 @@ describe("할 일은 to-do 한 철자", () => {
     expect(NO_HYPHEN.test("To-dos")).toBe(false);
   });
 
+  it("할 일을 tasks 로 부르지 않는다(화면 이름 To-dos)", () => {
+    // 할 일이 아니라 일반 동사 · 명사로 task 를 쓰는 en 값은 키 단위로 여기 둔다(지금은 없음)
+    const NOT_TODO = new Set<string>([]);
+    const hits = [...en]
+      .filter(([k, v]) => /\btasks?\b/i.test(v) && !NOT_TODO.has(k))
+      .map(([k, v]) => `${k}: ${v}`);
+    expect(hits).toEqual([]);
+  });
+
   it("할 일 추가는 어디서나 같은 글", () => {
     expect(en.get("todo:newTodo")).toBe("Add to-do");
     expect(en.get("todo:addTodoLabel")).toBe("Add to-do");

@@ -1859,7 +1859,7 @@ dashboard,expense.noTodaySpent,오늘은 아직 쓴 돈이 없어요,No spending
 dashboard,payment.upcoming,예정된 결제,Upcoming payments
 dashboard,payment.empty,예정된 결제가 없어요,No upcoming payments
 dashboard,todo.label,할 일,To-dos
-dashboard,todo.empty,할 일이 없어요,No tasks
+dashboard,todo.empty,할 일이 없어요,No to-dos
 dashboard,todo.recent,최근 할 일,Recent to-dos
 dashboard,calendar.scheduled,예정된 일정,Upcoming events
 dashboard,calendar.empty,예정 일정이 없어요,No upcoming events
@@ -1882,9 +1882,9 @@ dashboard,loadFailed.category,카테고리를 불러오지 못했어요,Couldn't
 dashboard,loadFailed.budget,예산을 불러오지 못했어요,Couldn't load budgets
 dashboard,loadFailed.today,오늘 쓴 돈을 불러오지 못했어요,Couldn't load today's spending
 dashboard,loadFailed.events,다가오는 일정을 불러오지 못했어요,Couldn't load upcoming events
-dashboard,loadFailed.todos,최근 할 일을 불러오지 못했어요,Couldn't load recent tasks
+dashboard,loadFailed.todos,최근 할 일을 불러오지 못했어요,Couldn't load recent to-dos
 dashboard,loadFailed.scheduled,예정된 일정을 불러오지 못했어요,Couldn't load scheduled events
-dashboard,loadFailed.todoCard,할 일을 불러오지 못했어요,Couldn't load tasks
+dashboard,loadFailed.todoCard,할 일을 불러오지 못했어요,Couldn't load to-dos
 dashboard,loadFailedDesc,잠시 뒤 다시 시도해주세요.,Please try again in a moment.
 dashboard,loadFailed.trend,수입 · 지출 추이를 불러오지 못했어요,Couldn't load the income and expense trend
 dashboard,loadFailed.payment,예정된 결제를 불러오지 못했어요,Couldn't load upcoming payments
