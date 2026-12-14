@@ -81,7 +81,7 @@ describe("달 — 영어는 달 이름(Nov), 한국어는 그대로(11월)", () 
       tf("en")("dashboard:chart.categoryName", { ...opts, total: "₩1,000" }),
     ).toBe("Nov spending by category, total ₩1,000");
     expect(tf("en")("asset:assetDetail.perfTitle", opts)).toBe("Nov target");
-    expect(tf("en")("todo:tdm.emptyMonth", opts)).toBe("No todos in Nov");
+    expect(tf("en")("todo:tdm.emptyMonth", opts)).toBe("No to-dos in Nov");
   });
 
   it("반복 거래 — 매년 · 끝 달은 숫자 '11/5' · '12/2027' 가 아니다", async () => {

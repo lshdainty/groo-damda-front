@@ -156,6 +156,33 @@ describe("같은 화면 = 같은 이름", () => {
 });
 
 /**
+ * 낱말 철자는 하나 — 화면 이름이 "To-dos" 이니 단추 · 문장 안의 할 일도 to-do(문장 첫 낱말이면 To-do).
+ * 하이픈 없는 todo · todos 는 영어 값 어디에도 없다. 키 이름 · 코드 식별자 · 주소(`/desk/todo`)는 값이 아니라 보지 않는다.
+ */
+describe("할 일은 to-do 한 철자", () => {
+  const NO_HYPHEN = /\btodos?\b/i;
+
+  it("영어 값에 하이픈 없는 todo 가 없다", () => {
+    const hits = [...en]
+      .filter(([, v]) => NO_HYPHEN.test(v))
+      .map(([k, v]) => `${k}: ${v}`);
+    expect(hits).toEqual([]);
+  });
+
+  it("검사기가 todo · Todos 를 잡고 to-do 는 넘긴다", () => {
+    expect(NO_HYPHEN.test("Add todo")).toBe(true);
+    expect(NO_HYPHEN.test("Todos done")).toBe(true);
+    expect(NO_HYPHEN.test("Add to-do")).toBe(false);
+    expect(NO_HYPHEN.test("To-dos")).toBe(false);
+  });
+
+  it("할 일 추가는 어디서나 같은 글", () => {
+    expect(en.get("todo:newTodo")).toBe("Add to-do");
+    expect(en.get("todo:addTodoLabel")).toBe("Add to-do");
+  });
+});
+
+/**
  * 화면 글 범주 — 단추 · 탭 · 칩 · 목록 머리 · 칸 이름 · 화면 이름처럼 짧은 이름 글:
  * 6 낱말 이하이고 문장 부호(. ? ! … :)로 끝나지 않는 값. 문장(설명 · 안내 · 오류)은 빼고, 예시 자리 글
  * (`e.g. …`)과 줄바꿈이 든 견본 글(결제 문자 붙여넣기 예시)도 뺀다.
