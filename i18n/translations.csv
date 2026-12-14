@@ -49,7 +49,6 @@ common,amountTooLarge,금액은 100억원까지 입력할 수 있어요.,"Amount
 common,amountTooLargeAt,금액은 {{max}}까지 입력할 수 있어요.,Amount can be up to {{max}}.
 common,recordOnly,기록만,Record only
 layout,dashboard,대시보드,Dashboard
-layout,todo,할일,Todo
 layout,calendar,캘린더,Calendar
 layout,memo,메모,Memos
 layout,timer,타이머,Timer
@@ -128,14 +127,13 @@ more,desc.settings,전체 설정 메뉴,All settings
 more,desc.notifications,푸시 · 이메일 · 방해 금지,Push · email · do not disturb
 more,desc.dataExport,CSV · Excel · JSON,CSV · Excel · JSON
 more,desc.account,프로필 · 보안 · 구독,Profile · security · subscription
-todo,title,할일,Todo
 todo,status.PENDING,대기,Pending
 todo,status.COMPLETED,완료,Completed
 todo,form.title,제목,Title
 todo,form.titleRequired,제목을 입력해주세요.,Title is required.
 todo,form.priority,우선순위,Priority
 todo,form.dueDate,마감일,Due date
-todo,deleteConfirm.title,할 일 삭제,Delete todo
+todo,deleteConfirm.title,할 일 삭제,Delete to-do
 todo,deleteConfirm.message,"""{{name}}"" 할 일을 삭제할까요? 되돌릴 수 없어요.","Delete the ""{{name}}"" to-do? This can't be undone."
 todo,deleteConfirm.cancel,취소,Cancel
 todo,deleteConfirm.confirm,삭제,Delete
@@ -152,8 +150,8 @@ todo,prio.MEDIUM,보통,Medium
 todo,prio.LOW,여유,Low
 todo,pageTitle,할 일,To-dos
 todo,subtitle,"오늘 챙길 거, 한눈에 정리",Everything for today at a glance
-todo,newTodo,할 일 추가,Add todo
-todo,editTodoTitle,할 일 수정,Edit todo
+todo,newTodo,할 일 추가,Add to-do
+todo,editTodoTitle,할 일 수정,Edit to-do
 todo,count,건,
 todo,detail,자세히,Details
 todo,addTodoLabel,할 일 추가,Add to-do
@@ -161,7 +159,7 @@ todo,toggleFailed,할 일 상태를 바꾸지 못했어요. 잠시 뒤 다시 �
 todo,saveFailed,할 일을 저장하지 못했어요.,Couldn't save the to-do.
 todo,deleteFailed,할 일을 삭제하지 못했어요.,Couldn't delete the to-do.
 todo,noDueDate,마감일 없음,No due date
-todo,detailTitle,할 일 상세,Todo details
+todo,detailTitle,할 일 상세,To-do details
 todo,detail.status,상태,Status
 todo,detail.completedAt,완료 일시,Completed at
 todo,detail.none,없음,None
@@ -176,7 +174,7 @@ calendar,editEvent,일정 수정,Edit event
 calendar,allDay,종일,All day
 calendar,noEvents,이 날에 일정이 없어요.,No events on this day.
 calendar,events,일정,Events
-calendar,todos,할일,Todos
+calendar,todos,할일,To-dos
 calendar,expenses,지출,Expenses
 calendar,view.month,월,Month
 calendar,view.week,주,Week
@@ -2049,7 +2047,7 @@ constellation,hero.captionProgress,오늘 {{count}}건 완료,{{count}} done tod
 constellation,hero.captionMemo,메모 별빛 +{{count}},Memo starlight +{{count}}
 constellation,hero.captionRemain_one,{{count}}별 남음,{{count}} star to go
 constellation,hero.captionRemain_other,{{count}}별 남음,{{count}} stars to go
-constellation,hero.captionEmpty,할 일을 완료하면 별이 켜져요,Complete todos to light up the stars
+constellation,hero.captionEmpty,할 일을 완료하면 별이 켜져요,Complete to-dos to light up the stars
 constellation,hero.streak,연속 관측 {{count}}일,{{count}}-day streak
 constellation,hero.label,오늘의 목표 별자리 {{name}} {{lit}}/{{goal}} 별빛,Today's constellation {{name}} {{lit}}/{{goal}} starlight
 constellation,hero.guardInfo,보호 {{count}} · 중요 +3 · 보통 +2 · 여유 +1,Guard {{count}} · High +3 · Medium +2 · Low +1
@@ -2241,14 +2239,14 @@ todo,tdm.cellMissed,"{{date}}, 놓친 날","{{date}}, missed day"
 todo,tdm.cellDone,"{{date}}, 다 끝냄","{{date}}, all done"
 todo,tdm.loadFailed,할 일을 불러오지 못했어요,Couldn't load your to-dos
 todo,tdm.loadFailedDesc,잠시 뒤 다시 시도해주세요.,Please try again in a moment.
-todo,tdm.emptyFilter,조건에 맞는 할 일이 없어요,No todos match the filters
+todo,tdm.emptyFilter,조건에 맞는 할 일이 없어요,No to-dos match the filters
 todo,tdm.emptyFilterDesc,조건을 바꾸거나 지워보세요.,Change or clear the conditions.
-todo,tdm.emptyMonth,{{month}}월 할 일이 없어요,No todos in {{monthName}}
+todo,tdm.emptyMonth,{{month}}월 할 일이 없어요,No to-dos in {{monthName}}
 todo,tdm.emptyMonthDesc,오른쪽 아래 + 버튼으로 추가해보세요.,Add one with the + button.
 todo,tdm.hideDone,완료한 할 일 숨기기,Hide completed
 todo,tdm.reset,초기화,Reset
 todo,tdm.apply,완료,Done
-todo,tdm.emptyMonthDescWide,오른쪽 위 [할 일 추가]로 추가해보세요.,Add one with [Add todo] at the top right.
+todo,tdm.emptyMonthDescWide,오른쪽 위 [할 일 추가]로 추가해보세요.,Add one with [Add to-do] at the top right.
 todo,tdm.miniCalendar,할 일 달력,To-do calendar
 todo,tdm.legend,숫자 = 남은 할 일 · ★ 수집 · 구름 = 놓친 날 — 날을 누르면 목록이 그 날로,Number = to-dos left · ★ collected · cloud = missed day — tap a day to jump the list there
 todo,tdm.filterBar,할 일 거르기,To-do filters
@@ -2263,13 +2261,13 @@ todo,starToast.progress,별빛 {{gain}}개를 받아 별자리까지 {{left}}개
 todo,tags.title,할 일 태그,To-do tags
 todo,tags.desc,"할 일에 붙이는 태그예요. 할 일 화면의 거르기와 태그별 개수에 쓰여요. 태그를 지우면 그 할 일은 ""태그 없음""으로 남아요.","Tags you attach to to-dos. They are used for filtering and counts on the to-do screen. If you delete a tag, its to-dos stay as ""No tag""."
 todo,tags.new,태그 추가,Add tag
-todo,tags.usage_one,{{count}}건에 사용 중,Used by {{count}} todo
-todo,tags.usage_other,{{count}}건에 사용 중,Used by {{count}} todos
+todo,tags.usage_one,{{count}}건에 사용 중,Used by {{count}} to-do
+todo,tags.usage_other,{{count}}건에 사용 중,Used by {{count}} to-dos
 todo,tags.empty,태그가 없어요,No tags yet
 todo,tags.emptyHint,{{label}} 버튼으로 첫 태그를 만들어보세요.,Create your first tag with {{label}}.
 todo,tags.deleteTitle,태그 삭제,Delete tag
-todo,tags.deleteMessage_one,"""{{name}}"" 태그를 삭제하면 이 태그를 쓰는 할 일 {{count}}건은 태그 없음으로 남아요. 삭제한 태그는 되돌릴 수 없어요.","Deleting ""{{name}}"" will leave {{count}} todo using it untagged."
-todo,tags.deleteMessage_other,"""{{name}}"" 태그를 삭제하면 이 태그를 쓰는 할 일 {{count}}건은 태그 없음으로 남아요. 삭제한 태그는 되돌릴 수 없어요.","Deleting ""{{name}}"" will leave {{count}} todos using it untagged."
+todo,tags.deleteMessage_one,"""{{name}}"" 태그를 삭제하면 이 태그를 쓰는 할 일 {{count}}건은 태그 없음으로 남아요. 삭제한 태그는 되돌릴 수 없어요.","Deleting ""{{name}}"" will leave {{count}} to-do using it untagged."
+todo,tags.deleteMessage_other,"""{{name}}"" 태그를 삭제하면 이 태그를 쓰는 할 일 {{count}}건은 태그 없음으로 남아요. 삭제한 태그는 되돌릴 수 없어요.","Deleting ""{{name}}"" will leave {{count}} to-dos using it untagged."
 todo,tags.name,이름,Name
 todo,tags.namePlaceholder,예: 운동,e.g. Workout
 todo,tags.color,색상,Color
@@ -2303,7 +2301,7 @@ constellation,report.pct,{{pct}}% 달성,{{pct}}% done
 constellation,report.pctBang,{{pct}}% 달성!,{{pct}}% done!
 constellation,report.earned,모은 별빛,Starlight earned
 constellation,report.earnedCount,{{count}}개,{{count}}
-constellation,report.doneTodos,완료한 할 일,Todos done
+constellation,report.doneTodos,완료한 할 일,To-dos done
 constellation,report.doneCount,{{count}}건,{{count}}
 constellation,report.analysis,별빛 분석,Starlight breakdown
 constellation,report.legendDone,{{label}} 완료 {{count}},{{label}} done {{count}}
@@ -2336,7 +2334,7 @@ constellation,collection.viewOwned,감상하기,View
 constellation,collection.viewLocked,미리보기,Preview
 constellation,collection.lockedDesc,별빛 {{count}}개를 하룻밤에 모으면 만날 수 있어요.,Collect {{count}} starlight in one night to meet it.
 settings,sections.todoTags.label,할 일 태그,To-do tags
-settings,sections.todoTags.desc,할 일 태그 이름 · 색 관리,Manage todo tag names & colors
+settings,sections.todoTags.desc,할 일 태그 이름 · 색 관리,Manage to-do tag names & colors
 settings,sections.memoTags.label,메모 태그,Memo tags
 settings,sections.memoTags.desc,메모 태그 이름 · 색 관리,Manage memo tag names & colors
 settings,account.group.securities,증권 데이터 연동,Securities data
