@@ -131,7 +131,7 @@ describe("불러오기 실패 글 — 'Couldn't load …' 꼴(QA 2026-12-07 — 
   });
 
   it("더치페이 불러오기 실패 제목은 가계부와 같은 꼴", () => {
-    expect(row("dutchPay:loadFailed").en).toBe("Couldn't load Dutch Pay");
+    expect(row("dutchPay:loadFailed").en).toBe("Couldn't load Dutch pay");
     expect(row("expense:txm.loadFailed").en).toMatch(/^Couldn't load /);
   });
 });

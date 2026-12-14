@@ -38,8 +38,9 @@ const en = (ns: string, key: string) =>
   rows.find((r) => r[0] === ns && r[1] === key)?.[3];
 
 describe("영어 문구의 돈 — won 0 · ₩ 앞", () => {
-  it('영어 값에 단위 낱말 "won" 이 없다(won\'t 는 낱말이 다르다 · 화폐 이름 "Korean Won" 은 설정의 통화 목록이라 남긴다)', () => {
+  it('영어 값에 단위 낱말 "won" 이 없다(won\'t 는 낱말이 다르다 · 화폐 이름 "Korean won" 은 설정의 통화 목록이라 남긴다)', () => {
     const hits = rows
+      .filter((r) => !(r[0] === "settings" && r[1] === "currency.KRW"))
       .filter((r) => /\bwon\b(?!')/.test(r[3] ?? ""))
       .map((r) => `${r[0]}.${r[1]}: ${r[3]}`);
     expect(hits).toEqual([]);

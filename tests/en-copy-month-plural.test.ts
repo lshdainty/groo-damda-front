@@ -56,7 +56,7 @@ describe("달 — 영어는 달 이름(Nov), 한국어는 그대로(11월)", () 
     const opts = { month: 11, monthName: formatMonthShort(11) };
     expect(tf("en")("budget:monthlyCap", opts)).toBe("Nov total budget");
     expect(tf("en")("budget:manager.monthlyTotal", opts)).toBe(
-      "Nov Total Budget",
+      "Nov total budget",
     );
     expect(tf("en")("budget:edit.totalTitle", opts)).toBe("Nov total budget");
     expect(tf("en")("budget:emptyMonthTitle", opts)).toBe(
