@@ -29,6 +29,7 @@ import {
   type MouseEventParams,
   type Time,
 } from "lightweight-charts";
+import { Skeleton } from "@/shared/ds/skeleton";
 import { useTheme } from "@/shared/ui/theme-context";
 import { fmtCrosshairTime, fmtTick } from "./chart-time-format";
 import {
@@ -141,6 +142,7 @@ export function LightweightStockChart({
   broker,
   fetcher = (symbol, interval, opts) =>
     securitiesApi.getCandles(symbol, interval, { ...opts, broker }),
+  onFailed,
 }: {
   symbol: string;
   isUs: boolean;
@@ -155,6 +157,12 @@ export function LightweightStockChart({
    * identity 변경만으로는 재로드/무효화가 트리거되지 않는다(폴링 틱은 ref 로 최신 fetcher 사용).
    */
   fetcher?: CandleFetcher;
+  /**
+   * 처음 페이지(그 종목 · 그 봉 단위의 첫 200봉)를 받지 못했다 — 그린 봉이 하나도 없다. 부르는 쪽이 차트 자리에 실패 한 벌을
+   * 둔다(chart.md "기다리는 동안 · 비었을 때 · 실패" — 빈 축으로 대신하지 않는다). 주지 않으면(앱 임베드) 빈 차트 그대로다.
+   * 과거 페이지 · 실시간 폴링 실패는 이미 그린 봉을 지우지 않으므로 알리지 않는다.
+   */
+  onFailed?: () => void;
 }) {
   const { resolvedTheme } = useTheme();
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -175,9 +183,15 @@ export function LightweightStockChart({
   const intervalRef = useRef<"1m" | "1d">("1d"); // 시간 포맷터(마운트시 등록)가 최신 interval 참조용
   const [version, setVersion] = useState(0); // 초기 로드 완료 신호(가시범위 재설정 트리거)
   const [legend, setLegend] = useState<StockChartLegendValue | null>(null);
+  // 처음 페이지가 끝난(왔거나 실패한) 종목 · 봉 단위 — 지금 것과 다르면 받는 중이다(차트 자리 스켈레톤, 시간표는 Skeleton 이 센다)
+  const [settledKey, setSettledKey] = useState<string | null>(null);
+  const onFailedRef = useRef(onFailed);
+  onFailedRef.current = onFailed;
 
   const interval = RANGE_CFG[range].interval;
   intervalRef.current = interval;
+  const loadKey = `${symbol}|${interval}`;
+  const loading = !!symbol && settledKey !== loadKey;
 
   function readPalette(): Palette {
     return {
@@ -401,9 +415,13 @@ export function LightweightStockChart({
         noMoreRef.current = !page.nextBefore;
         applyData();
         setVersion((v) => v + 1);
+        setSettledKey(`${symbol}|${interval}`);
       })
       .catch(() => {
-        /* 키 미등록/에러 → 빈 차트 */
+        if (reqId !== reqIdRef.current) return;
+        // 처음 페이지 실패 — 그린 봉이 없다. 부르는 쪽이 실패 한 벌을 둔다(없으면 빈 차트)
+        setSettledKey(`${symbol}|${interval}`);
+        onFailedRef.current?.();
       })
       .finally(() => {
         if (reqId === reqIdRef.current) loadingRef.current = false;
@@ -555,14 +573,31 @@ export function LightweightStockChart({
       {/* 범례는 그림 위 자기 줄이다 — 축 눈금 · 캔들과 겹치지 않는다. */}
       <StockChartLegend legend={legend} isUs={isUs} />
       <div
-        ref={wrapRef}
         style={{
           position: "relative",
           ...(fixed
             ? { height, flex: "none" }
             : { flex: "1 1 0", minHeight: 0 }),
         }}
-      />
+      >
+        {/* 받는 중엔 빈 축을 보이지 않는다 — 차트 자리만 스켈레톤(모서리 16, 0 ~ 1초는 투명 · 1초부터 보인다) */}
+        <div
+          ref={wrapRef}
+          data-testid="stock-chart-canvas"
+          style={{
+            position: "absolute",
+            inset: 0,
+            visibility: loading ? "hidden" : undefined,
+          }}
+        />
+        {loading && (
+          <Skeleton
+            radius="16"
+            data-testid="stock-chart-skeleton"
+            className="absolute inset-0"
+          />
+        )}
+      </div>
     </div>
   );
 }
