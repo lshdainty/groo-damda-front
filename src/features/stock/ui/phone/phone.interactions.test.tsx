@@ -142,6 +142,7 @@ const group = (id: number, name: string, n: number): WatchGroup => ({
     stockMasterRowId: i,
     countryCode: "KR",
     marketCode: "KOSPI",
+    exchangeCode: "KOSPI",
     symbol: `S${id}${i}`,
     nameKr: `종목${i}`,
     nameEn: null,
@@ -542,7 +543,8 @@ describe("종목 이름은 화면 언어를 따른다 — 찾기 결과 · 관�
     rowId: 3,
     stockMasterRowId: 3,
     countryCode: "US",
-    marketCode: "NAS",
+    marketCode: "US",
+    exchangeCode: "NASDAQ" as string | null,
     symbol: "AAPL",
     nameKr: "애플",
     nameEn: "Apple Inc.",
@@ -554,6 +556,7 @@ describe("종목 이름은 화면 언어를 따른다 — 찾기 결과 · 관�
     rowId: 4,
     countryCode: "KR",
     marketCode: "KOSPI",
+    exchangeCode: "KOSPI",
     symbol: "005930",
     nameKr: "삼성전자",
     nameEn: null,
@@ -592,6 +595,12 @@ describe("종목 이름은 화면 언어를 따른다 — 찾기 결과 · 관�
     expect(a).toContain("AAPL");
     expect(k).toContain("삼성전자");
   });
+  it("찾기 결과 보조 줄의 시장은 거래소 — 미국은 시장(US)이 아니라 거래소(NASDAQ) 이름표", async () => {
+    const [a, k] = await searchTitles();
+    expect(a).toContain("market.NASDAQ");
+    expect(a).not.toContain("market.US");
+    expect(k).toContain("market.KOSPI");
+  });
   it("찾기 결과 en: 영문 이름 · 영문 이름이 없으면 한글 이름", async () => {
     mocks.lang = "en";
     const [a, k] = await searchTitles();
@@ -617,6 +626,33 @@ describe("종목 이름은 화면 언어를 따른다 — 찾기 결과 · 관�
     );
     return [...container.querySelectorAll("li")].map((li) => li.textContent);
   };
+  it("관심 종목 줄의 시장은 거래소 — 미국은 NASDAQ 이름표", () => {
+    const [a, k] = watchNames();
+    expect(a).toContain("market.NASDAQ");
+    expect(k).toContain("market.KOSPI");
+  });
+  it("관심 종목 줄 — 거래소를 아직 못 채운 미국 종목은 시장(US) 이름표", () => {
+    render(
+      <WatchGroups
+        onRetry={() => {}}
+        priceOf={() => ({ price: null, changePct: null })}
+        track={() => () => {}}
+        onOpen={() => {}}
+        onAddGroup={() => {}}
+        onRenameGroup={() => {}}
+        onDeleteGroup={() => {}}
+        groups={[
+          {
+            rowId: 1,
+            groupName: "관심",
+            sortOrder: 1,
+            items: [{ ...apple, exchangeCode: null }],
+          },
+        ]}
+      />,
+    );
+    expect(container.querySelector("li")!.textContent).toContain("market.US");
+  });
   it("관심 종목 줄 ko: 한글 이름", () => {
     const [a, k] = watchNames();
     expect(a).toContain("애플");

@@ -10,7 +10,7 @@ import { ScreenBands } from "@/shared/ui/groo/screen-bands";
 import { formatChangeRate } from "@/shared/lib/groo/format";
 import { useMasked, won } from "@/shared/lib/groo/money-text";
 import { BROKER_COPY, brokerPath } from "@/features/stock/lib/broker";
-import { marketName } from "@/features/stock/lib/market-name";
+import { exchangeName } from "@/features/stock/lib/market-name";
 import { formatDateLong } from "@/shared/lib/date";
 import {
   changePctOf,
@@ -193,6 +193,11 @@ function DetailBody({
       ? last - prevClose
       : null;
   const marketCode = master?.marketCode ?? info?.marketCode ?? q?.marketCode;
+  // 시장 표시 — 거래소(나스닥 · 뉴욕 …)를 먼저, 모르면 시장. 미국은 시장이 `US` 하나라 거래소라야 갈린다
+  const market = exchangeName(t, {
+    exchangeCode: master?.exchangeCode ?? info?.exchangeCode ?? q?.exchangeCode,
+    marketCode,
+  });
   const securityType = info?.securityType ?? master?.securityType;
   const kind =
     securityType === "ETF"
@@ -392,11 +397,7 @@ function DetailBody({
     {
       key: "market",
       name: t("info.market"),
-      value: marketCode
-        ? marketName(t, marketCode)
-        : isUs
-          ? t("market.usShort")
-          : t("market.krShort"),
+      value: market ? market : isUs ? t("market.usShort") : t("market.krShort"),
     },
     {
       key: "type",
@@ -454,9 +455,7 @@ function DetailBody({
   const head = (
     <HeadBand
       name={name}
-      detail={[symbol, marketName(t, marketCode), kind]
-        .filter(Boolean)
-        .join(" · ")}
+      detail={[symbol, market, kind].filter(Boolean).join(" · ")}
       priceText={
         last != null && last > 0 ? fmtByCurrency(last, currency) : null
       }

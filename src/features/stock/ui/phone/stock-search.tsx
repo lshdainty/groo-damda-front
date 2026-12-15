@@ -28,6 +28,7 @@ import {
 } from "@/shared/ds/searchable-list";
 import type { StockMasterItem } from "../../api/stockApi";
 import { useStockSearch } from "../../model/useStockMaster";
+import { exchangeName } from "../../lib/market-name";
 
 /*
  * 종목 찾기(I-13 10 · 24) — 입구는 밑줄형 검색칸 모양의 단추, 누르면 1280 미만 Bottom Sheet · 이상 Popover 의 Searchable List.
@@ -207,7 +208,7 @@ function SearchBody({ onPick }: { onPick: (item: StockMasterItem) => void }) {
                   key={`${s.marketCode}:${s.symbol}`}
                   value={`${s.marketCode}:${s.symbol}`}
                   title={pickHoldingName(s, i18n.language).name}
-                  detail={`${s.symbol} · ${t(`market.${s.marketCode}`, { defaultValue: s.marketCode })} · ${t(`securityType.${s.securityType}`, { defaultValue: s.securityType })}`}
+                  detail={`${s.symbol} · ${exchangeName(t, s)} · ${t(`securityType.${s.securityType}`, { defaultValue: s.securityType })}`}
                 />
               ))}
             </SearchableListResults>

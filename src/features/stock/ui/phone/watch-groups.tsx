@@ -37,6 +37,7 @@ import {
 } from "../../api/watchlistApi";
 import type { RowQuote } from "../../model/useWatchQuotes";
 import { amountText } from "../../lib/amount-text";
+import { exchangeName } from "../../lib/market-name";
 import { LineSkeletons, StockLine } from "./phone-parts";
 
 /*
@@ -159,7 +160,7 @@ export function WatchGroups({
                   <StockLine
                     key={i.rowId}
                     name={pickHoldingName(i, i18n.language).name}
-                    detail={`${i.symbol} · ${t(`market.${i.marketCode}`, { defaultValue: i.marketCode })}`}
+                    detail={`${i.symbol} · ${exchangeName(t, i)}`}
                     amount={
                       q.price != null ? amountText(q.price, i.currency) : null
                     }

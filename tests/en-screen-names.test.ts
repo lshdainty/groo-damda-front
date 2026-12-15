@@ -225,6 +225,7 @@ const PROPER_PHRASES = [
   "Money Manager",
   "Hong Kong",
   "Ho Chi Minh",
+  "NYSE American",
 ];
 /** 고유명사 — 서비스 · 기관 · 브랜드 · 요금제 · 나라 · 요일 · 키 이름. 약어(KRX · CSV · US …)는 모두 대문자라 따로 통과 */
 const PROPER_WORDS = new Set([

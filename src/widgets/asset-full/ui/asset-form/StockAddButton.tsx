@@ -13,6 +13,8 @@ import {
   useServerSearchResults,
 } from "@/shared/ds/searchable-list";
 import { useStockSearch } from "@/features/stock/model/useStockMaster";
+import { exchangeName } from "@/features/stock/lib/market-name";
+import { useTranslation } from "react-i18next";
 import { pickHoldingName, type HoldingType } from "@/entities/asset";
 import { nextHoldingKey } from "./form-lib";
 import { PICK_LIST, PickResults, PickerSurface } from "./PickerField";
@@ -126,6 +128,8 @@ function StockSearchList({
   }) => void;
   onAddManual: (name: string) => void;
 }) {
+  // 결과 줄의 시장 이름(나스닥 · 코스피 …)은 stocks 표 — 코드를 화면에 쓰지 않는다
+  const { t: ts } = useTranslation("stocks");
   const search = useServerSearch();
   const searchQ = useStockSearch(search.keyword);
   // 받는 동안은 이전 결과를 1초까지 두고, 그 뒤와 처음은 줄 스켈레톤(처음 0 ~ 1초 빈 자리) — 0건 안내는 실제로 0건일 때만
@@ -179,7 +183,7 @@ function StockSearchList({
                     key={`${s.marketCode}:${s.symbol}`}
                     value={`${s.marketCode}:${s.symbol}`}
                     title={pickHoldingName(s, language).name}
-                    detail={`${s.symbol} · ${s.marketCode}`}
+                    detail={`${s.symbol} · ${exchangeName(ts, s)}`}
                   />
                 ))}
               <SearchableListItem

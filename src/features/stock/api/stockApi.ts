@@ -19,8 +19,13 @@ export interface StockMasterItem {
   rowId: number;
   /** KR, US, CN, JP, HK, VN */
   countryCode: string;
-  /** KOSPI, KOSDAQ, KONEX, KRX_IDX, NAS, NYS, AMS, SHS, SHI, SZS, SZI, TSE, HKS, HNX, HSX, KRX_GOLD */
+  /** KOSPI, KOSDAQ, KONEX, KRX_IDX, US, SHS, SHI, SZS, SZI, TSE, HKS, HNX, HSX, ASX, GER, LSE, JKT, KRX_GOLD */
   marketCode: string;
+  /**
+   * 거래소 — 미국은 NASDAQ · NYSE · NYSE_AMERICAN · CBOE · OTC · TXSE, 그 밖은 `marketCode` 와 같은 값.
+   * 아직 못 채운 행은 null(다음 동기화가 채운다). 화면 표시는 이 값을 먼저 본다(`exchangeName`)
+   */
+  exchangeCode: string | null;
   symbol: string;
   standardCode: string | null;
   nameKr: string;
@@ -99,6 +104,8 @@ export interface WatchItem {
   stockMasterRowId: number;
   countryCode: string;
   marketCode: string;
+  /** 거래소 — `StockMasterItem.exchangeCode` 와 같은 뜻. 못 채운 행은 null */
+  exchangeCode: string | null;
   symbol: string;
   nameKr: string;
   nameEn: string | null;

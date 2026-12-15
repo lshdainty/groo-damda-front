@@ -68,7 +68,7 @@ describe("종목 이름 고르기 — 화면 언어를 따른다", () => {
       symbol: "AAPL",
       nameKr: "애플",
       nameEn: "Apple Inc.",
-      marketCode: "NAS",
+      marketCode: "US",
     };
     expect(pickHoldingName(kr, "ko")).toEqual({
       name: "숲빛전자",

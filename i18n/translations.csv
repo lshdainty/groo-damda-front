@@ -1710,9 +1710,13 @@ stocks,market.KOSPI,코스피,KOSPI
 stocks,market.KOSDAQ,코스닥,KOSDAQ
 stocks,market.KONEX,코넥스,KONEX
 stocks,market.KRX_IDX,KRX 지수,KRX index
-stocks,market.NAS,나스닥,NASDAQ
-stocks,market.NYS,뉴욕,NYSE
-stocks,market.AMS,아멕스,AMEX
+stocks,market.US,미국,US
+stocks,market.NASDAQ,나스닥,NASDAQ
+stocks,market.NYSE,뉴욕,NYSE
+stocks,market.NYSE_AMERICAN,NYSE 아메리칸,NYSE American
+stocks,market.CBOE,CBOE,Cboe
+stocks,market.OTC,장외,OTC
+stocks,market.TXSE,텍사스,TXSE
 stocks,market.SHS,상해,Shanghai
 stocks,market.SHI,상해지수,SSE index
 stocks,market.SZS,심천,Shenzhen
