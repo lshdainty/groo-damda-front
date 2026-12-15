@@ -460,7 +460,7 @@ asset,paymentDayLabel,{{day}}일 결제,Billed on day {{day}}
 asset,checkCardMonthLabel,이번 달 사용,Used this month
 asset,totalNetWorth,총 순자산,Total net worth
 asset,hideAmount,금액 가리기,Hide amounts
-asset,vsLastMonth,지난달 대비,vs last month
+asset,vsLastMonth,지난달 대비,vs. last month
 asset,noLastMonth,지난달 기록 없음,No record for last month
 asset,cardBalance,카드값,Card balance
 asset,show,보이기,Show
@@ -967,7 +967,7 @@ budget,edit.saveFailed,예산을 저장하지 못했어요.,Couldn't save the bu
 budget,pageTitle,예산,Budget
 budget,subtitle,카테고리별 한도 관리,Manage per-category limits
 budget,complianceRate,이행률,Compliance rate
-budget,vsLimit,한도 대비,vs limit
+budget,vsLimit,한도 대비,vs. limit
 budget,spent,지출,Spent
 budget,limit,한도,Limit
 budget,over,초과,Over
@@ -984,7 +984,7 @@ budget,recommendedDaily,남은 일 권장 지출,Recommended daily spend
 budget,status,예산 현황,Budget status
 budget,healthy,여유,Healthy
 budget,complianceTitle,최근 6개월 예산 이행률,Last 6 months compliance
-budget,vsLimitSpending,한도 대비 지출 %,Spending vs limit %
+budget,vsLimitSpending,한도 대비 지출 %,Spending vs. limit %
 budget,noComplianceData,아직 이행률 데이터가 없어요,No compliance data yet
 budget,categoryBudgets,카테고리별 예산,Category budgets
 budget,countSet,{{count}}개 설정됨,{{count}} set
@@ -1004,7 +1004,7 @@ budget,paceName,이번 달 지출 페이스,Spending pace this month
 budget,paceValue,{{used}} 사용 · 이번 달 {{elapsed}} 지남,{{used}} used · {{elapsed}} of the month passed
 budget,complianceName,최근 6개월 예산 이행률,Budget compliance over the last 6 months
 budget,complianceTable.month,달,Month
-budget,complianceTable.percent,한도 대비,Vs limit
+budget,complianceTable.percent,한도 대비,Vs. limit
 budget,emptyMonthTitle,{{month}}월 예산이 아직 없어요,No budget for {{monthName}} yet
 budget,emptyMonthDesc,예산을 정하면 쓴 돈과 남은 돈을 한눈에 볼 수 있어요.,Set a budget to see what you spent and what is left at a glance.
 budget,loadFailed.header,총 예산을 불러오지 못했어요,Couldn't load the total budget
@@ -1323,8 +1323,8 @@ expense,filter.period,기간,Period
 expense,filter.dateError,시작일이 종료일보다 늦을 수 없어요.,The start date cannot be later than the end date.
 expense,filter.txType,거래 종류,Transaction type
 expense,filter.amountRange,금액 범위,Amount range
-expense,filter.minAmount,최소 금액,Min amount
-expense,filter.maxAmount,최대 금액,Max amount
+expense,filter.minAmount,최소 금액,Min. amount
+expense,filter.maxAmount,최대 금액,Max. amount
 expense,filter.match,조건 맞추기,Condition matching
 expense,filter.matchAll,모두 일치,Match all
 expense,filter.matchAny,하나라도 일치,Match any
@@ -2076,14 +2076,14 @@ constellation,detail.notMet,아직 만나지 못한 별자리예요,A constellat
 stats,trend.savingsInsight,월 평균 수입의 {{pct}}를 저축하고 있어요,You're saving {{pct}} of your average income
 stats,trend.savingsNoIncome,수입이 없어 저축률을 낼 수 없어요,"No income, so there's no savings rate to show"
 stats,compare.weekdayTitle,요일별 지출 비교,Spending by weekday
-stats,compare.weekdayInsightDown,{{dow}}요일 지출이 {{prev}}보다 {{amt}} 줄었어요.,{{dow}} spending fell {{amt}} vs {{prev}}
+stats,compare.weekdayInsightDown,{{dow}}요일 지출이 {{prev}}보다 {{amt}} 줄었어요.,{{dow}} spending fell {{amt}} vs. {{prev}}
 stats,compare.weekdayInsightSame,{{prev}}{{josa}} 비슷해요.,Similar to {{prev}}.
-stats,compare.weekdayInsightUp,{{dow}}요일 지출이 {{prev}}보다 {{amt}} 늘었어요.,{{dow}} spending rose {{amt}} vs {{prev}}
+stats,compare.weekdayInsightUp,{{dow}}요일 지출이 {{prev}}보다 {{amt}} 늘었어요.,{{dow}} spending rose {{amt}} vs. {{prev}}
 stats,compare.vsLastPrefix,{{prev}}보다,You spent
 stats,compare.dirLess,덜,less
 stats,compare.dirMore,더,more
 stats,compare.spentSuffix,썼어요,than {{prev}}
-stats,compare.metricDailyAvg,하루 평균,Daily avg
+stats,compare.metricDailyAvg,하루 평균,Daily average
 stats,compare.metricTxCount,거래 건수,Transactions
 stats,compare.metricPerTx,건당 평균,Per transaction
 stats,compare.unitCount,건,
@@ -2220,8 +2220,8 @@ expense,filter.modeExclude,고른 것 빼고,All except selected
 expense,filter.amountUnit,원,KRW
 expense,filter.periodPick,기간 선택,Select period
 expense,filter.done,완료,Done
-expense,filter.chipMin,{{amount}} 이상,Min {{amount}}
-expense,filter.chipMax,{{amount}} 이하,Max {{amount}}
+expense,filter.chipMin,{{amount}} 이상,Min. {{amount}}
+expense,filter.chipMax,{{amount}} 이하,Max. {{amount}}
 todo,tdm.filter,필터,Filter
 todo,tdm.todayLeft,오늘 할 일 {{count}}개,{{count}} to do today
 todo,tdm.todayDone,오늘 할 일 끝!,All done today!
@@ -2363,7 +2363,7 @@ asset,trade.actionBuy,매수 기록,Record buy
 asset,trade.actionSell,매도 기록,Record sell
 asset,trade.holding,종목,Holding
 asset,trade.noHolding,보유 종목이 없어요,No holdings yet
-asset,trade.heldSummary,보유 {{qty}} · 평단가 {{avg}},Holding {{qty}} · avg {{avg}}
+asset,trade.heldSummary,보유 {{qty}} · 평단가 {{avg}},Holding {{qty}} · Avg. {{avg}}
 asset,trade.quantity,수량,Quantity
 asset,trade.amount,거래대금 (원),Trade amount (KRW)
 asset,trade.amountHelp,수수료를 뺀 금액이에요. 수수료는 아래에 따로 적어주세요.,Excluding fees. Enter fees separately below.
@@ -2412,7 +2412,7 @@ asset,trade.insufficientFx,{{name}}이 마이너스가 돼요. 그대로 기록�
 asset,trade.saveFxFailed,달러 결제를 처리하지 못했어요. 금액과 환율을 확인해주세요.,Couldn't process the USD payment. Check the amount and rate.
 asset,trade.settledWith,결제,Paid with
 asset,holdings.totalCost,매수원가,Cost basis
-asset,holdings.avgPriceInline,평단가 {{avg}}원,avg {{avg}}
+asset,holdings.avgPriceInline,평단가 {{avg}}원,Avg. {{avg}}
 asset,holdings.holdingBalance,평가금액,Holdings
 asset,holdings.emptySub,보유 종목 없음,No holdings
 asset,holdings.firstAndMore,{{name}} 외 {{n}}종목,{{name}} and {{n}} more
@@ -3194,8 +3194,8 @@ common,searchTypeIncome,수입,Income
 common,searchAdvanced,고급 필터,Advanced filter
 common,searchAdvancedOn,"고급 필터, 적용 중","Advanced filter, applied"
 common,searchAmountRange,금액 범위,Amount range
-common,searchMin,최소,Min
-common,searchMax,최대,Max
+common,searchMin,최소,Min.
+common,searchMax,최대,Max.
 common,searchWon,원,KRW
 common,searchPeriod,기간,Period
 common,searchPeriodPick,기간 선택,Select period
