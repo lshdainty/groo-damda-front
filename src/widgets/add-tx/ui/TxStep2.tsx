@@ -65,6 +65,8 @@ export function TxStep2({ f }: { f: TxForm }) {
   const isTransfer = f.type === "TRANSFER";
   const isIncome = f.type === "INCOME";
   const locked = f.moneyFieldsLocked;
+  // 할부 개월은 2 이상일 때만 보인다 — 1개월(문자 해석 · 옛 거래)은 일시불과 같아 "1 months" 대신 일시불로(앱 add_tx_sheet 의 installmentMonths > 1 과 같은 조건)
+  const installmentShown = Number(f.installmentMonths) > 1;
   const editLike = f.isEdit || f.isRewrite;
   const show = f.showErrors;
   const [today] = useState(() => new Date());
@@ -546,7 +548,7 @@ export function TxStep2({ f }: { f: TxForm }) {
                 title={t("addTx.installment")}
                 prefix={<CalendarDays />}
                 value={
-                  f.installmentMonths
+                  installmentShown
                     ? t("addTx.installmentMonths", {
                         months: f.installmentMonths,
                       })
@@ -558,7 +560,7 @@ export function TxStep2({ f }: { f: TxForm }) {
                 title={t("addTx.installment")}
                 prefix={<CalendarDays />}
                 value={
-                  f.installmentMonths
+                  installmentShown
                     ? `${t("addTx.installmentMonths", { months: f.installmentMonths })} · ${t("addTx.installmentHint", { perMonth: NUM(Math.round(f.amountNumber / Number(f.installmentMonths))), months: f.installmentMonths })}`
                     : t("addTx.lumpSum")
                 }

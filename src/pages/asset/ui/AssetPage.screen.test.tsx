@@ -614,7 +614,7 @@ describe("다가오는 결제 D-day 색(결정 1A — 며칠 남은 일은 warni
       '[aria-label="upcomingBills"]',
     )!.textContent!;
     expect(all).toContain("date:today ·");
-    // 영어 "in 1 day" · "in 10 days" 는 i18next 가 count(숫자)로 _one · _other 를 고른다
+    // 영어 "In 1 day" · "In 10 days" 는 i18next 가 count(숫자)로 _one · _other 를 고른다
     expect(all).toContain('date:daysLater{"count":1} ·');
     expect(all).toContain('date:daysLater{"count":10} ·');
   });

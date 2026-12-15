@@ -390,6 +390,27 @@ describe("새 카드 지출", () => {
   });
 });
 
+describe("할부 줄 — 개월은 2 이상일 때만(앱 installmentMonths > 1 과 같은 조건)", () => {
+  it("문자에서 1개월로 읽혀도 '1 months' 를 보이지 않고 일시불로 보인다", async () => {
+    st.smsInstallment = 1;
+    render();
+    await smsFill();
+
+    expect(bodyText()).not.toContain("addTx.installmentMonths");
+    expect(bodyText()).not.toContain("addTx.installmentHint");
+    expect(bodyText()).toContain("addTx.lumpSum");
+  });
+
+  it("2개월 이상이면 개월 · 매달 금액을 보인다", async () => {
+    st.smsInstallment = 3;
+    render();
+    await smsFill();
+
+    expect(bodyText()).toContain("addTx.installmentMonths");
+    expect(bodyText()).toContain("addTx.installmentHint");
+  });
+});
+
 /** 계좌·카드 줄을 눌러 고르기 시트에서 고른다 */
 async function pickAsset(_from: string, to: string) {
   const rowBtn = [...document.body.querySelectorAll("button")].find((b) =>

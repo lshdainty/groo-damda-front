@@ -1185,7 +1185,7 @@ expense,addTx.fee,수수료,Fee
 expense,addTx.interest,이자,Interest
 expense,transferPrincipal,원금,Principal
 expense,addTx.interestHint,상환액 중 이자 몫 — 부채는 이자를 뺀 만큼만 줄어들어요,The interest portion — debt decreases only by the rest
-expense,addTx.interestSplit,원금 {{principal}}원 · 이자 {{interest}}원,Principal {{principal}} · interest {{interest}}
+expense,addTx.interestSplit,원금 {{principal}}원 · 이자 {{interest}}원,Principal {{principal}} · Interest {{interest}}
 expense,transferFeePrefix,수수료,Fee
 expense,transferReceivedTag,받는 금액 {{amount}},Received {{amount}}
 expense,transferReceived,받는 금액,Amount received
@@ -1250,7 +1250,7 @@ expense,addTx.feeStepTitle,수수료,Fee
 expense,addTx.interestStepTitle,이자,Interest
 expense,addTx.splitDiffOver,{{diff}}원 넘쳐요.,{{diff}} over.
 expense,addTx.splitDiffShort,{{diff}}원 모자라요.,{{diff}} short.
-expense,addTx.splitMismatchBody,새 총액 {{total}}원 · 나눈 합계 {{sum}}원 — {{diffText}},New total {{total}} · split total {{sum}} — {{diffText}}
+expense,addTx.splitMismatchBody,새 총액 {{total}}원 · 나눈 합계 {{sum}}원 — {{diffText}},New total {{total}} · Split total {{sum}} — {{diffText}}
 expense,sms.label,결제 문자,Payment text
 expense,sms.help,카드사에서 온 결제 문자를 그대로 붙여넣어주세요. 읽은 금액 · 가맹점 · 시각이 칸에 채워져요.,"Paste the payment text from your card company as it is. The amount, merchant and time it finds are filled in."
 expense,savePreset.amountRow,금액,Amount
@@ -1297,7 +1297,7 @@ expense,txDetail.historyName,이전 거래,previous transactions
 expense,txDetail.relatedName,연결,links
 expense,txDetail.accountName,계좌 이름,account name
 expense,txDetail.splitLoadFailed,나눈 내역을 불러오지 못했어요,Couldn't load the split items
-expense,txDetail.refundDateToday,{{date}} · 오늘,{{date}} · today
+expense,txDetail.refundDateToday,{{date}} · 오늘,{{date}} · Today
 expense,txDetail.refundDateHint,거래한 날({{date}})부터 오늘까지 고를 수 있어요.,You can pick a day from the transaction day ({{date}}) to today.
 expense,txDetail.refundFailed,환불하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't mark it as refunded. Please try again in a moment.
 expense,txDetail.refundCancelFailed,환불을 취소하지 못했어요.,Couldn't undo the refund.
@@ -1378,7 +1378,11 @@ export,section.countGeon,{{count}}건,{{count}}
 export,section.maskSensitive,민감 정보 가리기 (잔액 · 금액 · 기관),"Mask sensitive info (balances, amounts, institutions)"
 export,section.noData,이 기간에 내보낼 데이터가 없어요.,No data to export for this period.
 export,section.previewEmptyTitle,미리볼 데이터가 없어요,Nothing to preview
-export,section.previewFooter,상위 {{rows}}행 미리보기 · 선택한 {{types}}종 합계 약 {{total}}건,"Top {{rows}} rows · {{types}} selected types, about {{total}} in total"
+export,section.previewFooter,상위 {{rows}}행 미리보기 · 선택한 {{types}}종 합계 약 {{total}}건,"{{rowsText}} · {{typesText}}, about {{total}} in total"
+export,section.previewRows_one,상위 {{countText}}행 미리보기,Top {{countText}} row
+export,section.previewRows_other,상위 {{countText}}행 미리보기,Top {{countText}} rows
+export,section.previewTypes_one,선택한 {{countText}}종,{{countText}} selected type
+export,section.previewTypes_other,선택한 {{countText}}종,{{countText}} selected types
 export,section.previewTabs,미리보기 데이터 종류,Preview data type
 export,section.period.thisMonth,이번 달,This month
 export,section.period.lastMonth,지난 달,Last month
@@ -1561,8 +1565,8 @@ settings,account.logout.confirmMessage,이 기기에서 로그아웃할까요?,L
 settings,account.withdraw.label,그루 담다 이용 해지,Stop using 그루 담다
 settings,account.withdraw.desc,복구할 수 없어요,Cannot be undone
 settings,account.comingSoon,다음 단계에서 구현,Coming in a future update
-settings,account.sub.proActiveBill,다음 결제 {{date}} · Pro 이용 중,Next billing {{date}} · on Pro
-settings,account.sub.proActiveUntil,{{date}}까지 이용 · Pro 이용 중,Access until {{date}} · on Pro
+settings,account.sub.proActiveBill,다음 결제 {{date}} · Pro 이용 중,Next billing {{date}} · On Pro
+settings,account.sub.proActiveUntil,{{date}}까지 이용 · Pro 이용 중,Access until {{date}} · On Pro
 settings,account.sub.proActive,Pro 이용 중,On Pro
 settings,account.sub.proPromo,증권 투자는 Pro 전용 · 지금 시작하기,Securities investing is Pro-only · start now
 settings,account.sub.perMonth,/ 월,/ mo
@@ -1948,7 +1952,7 @@ subscription,currentPlan,현재 플랜,Current plan
 subscription,freeDesc,기본 가계부 기능,Basic budget features
 subscription,perMonth,월,mo
 subscription,perYear,년,yr
-subscription,pricePerMonthNote,월 {{price}}원 꼴 · {{pct}}% 절약,≈ {{price}}/mo · save {{pct}}%
+subscription,pricePerMonthNote,월 {{price}}원 꼴 · {{pct}}% 절약,≈ {{price}}/mo · Save {{pct}}%
 subscription,monthlyBilling,월 단위 결제,Billed monthly
 subscription,yearlyBilling,연 단위 결제,Billed yearly
 subscription,comparisonTitle,기능 비교,Feature comparison
@@ -1973,7 +1977,7 @@ subscription,cycleAria,결제 주기,Billing cycle
 subscription,broker.title,증권사 연동,Securities links
 subscription,broker.pageDesc,본인 API 키를 등록하면 보유 주식 · 시세를 자동으로 가져와요. 키는 서버에 암호화되어 저장되고 본인만 사용해요.,Register your own API key to auto-import holdings and prices. Keys are stored encrypted on the server and used only by you.
 subscription,broker.primary,기본,Primary
-subscription,broker.rowConnected,연결됨 · {{date}} 확인,Connected · checked {{date}}
+subscription,broker.rowConnected,연결됨 · {{date}} 확인,Connected · Checked {{date}}
 subscription,broker.rowConnectedNoDate,연결됨,Connected
 subscription,broker.rowDisconnected,연결 안 됨,Not connected
 subscription,broker.verifiedOn,{{date}} 확인,Checked {{date}}
@@ -2038,8 +2042,8 @@ date,daysAgo,{{count}}일 전,{{count}} days ago
 date,yesterday,어제,Yesterday
 date,today,오늘,Today
 date,tomorrow,내일,Tomorrow
-date,daysLater_one,{{count}}일 후,in {{count}} day
-date,daysLater_other,{{count}}일 후,in {{count}} days
+date,daysLater_one,{{count}}일 후,In {{count}} day
+date,daysLater_other,{{count}}일 후,In {{count}} days
 date,dday,D-{{count}},D-{{count}}
 
 date,asOf,{{date}} 기준,As of {{date}}
@@ -2054,7 +2058,7 @@ constellation,hero.captionRemain_other,{{count}}별 남음,{{count}} stars to go
 constellation,hero.captionEmpty,할 일을 완료하면 별이 켜져요,Complete to-dos to light up the stars
 constellation,hero.streak,연속 관측 {{count}}일,{{count}}-day streak
 constellation,hero.label,오늘의 목표 별자리 {{name}} {{lit}}/{{goal}} 별빛,Today's constellation {{name}} {{lit}}/{{goal}} starlight
-constellation,hero.guardInfo,보호 {{count}} · 중요 +3 · 보통 +2 · 여유 +1,Guard {{count}} · high +3 · medium +2 · low +1
+constellation,hero.guardInfo,보호 {{count}} · 중요 +3 · 보통 +2 · 여유 +1,Guard {{count}} · High +3 · Medium +2 · Low +1
 constellation,mySky.title,나의 밤하늘,My night sky
 constellation,mySky.total,누적 {{count}}개,{{count}} collected
 constellation,mySky.subtitle,최근 2주 · 흐린 밤도 기록에 남아요,Last 2 weeks · cloudy nights count too
@@ -3307,7 +3311,7 @@ expense,preset.interestTooBig,이자는 금액보다 클 수 없어요.,Interest
 expense,splitStep.listTitle,나눈 내역 {{count}}개,Split into {{count}}
 expense,splitStep.nameLabel,이름,Name
 expense,splitStep.categoryPick,카테고리 선택,Select a category
-expense,splitStep.amountHelp,나머지 항목 합 {{rest}} · 총액 {{total}},Other items {{rest}} · total {{total}}
+expense,splitStep.amountHelp,나머지 항목 합 {{rest}} · 총액 {{total}},Other items {{rest}} · Total {{total}}
 expense,splitStep.removeItem,이 항목 지우기,Remove this item
 expense,splitStep.remaining,남은 금액,Remaining
 expense,splitStep.short,{{amount}} 모자라요,{{amount}} short
@@ -3317,7 +3321,7 @@ expense,splitStep.errRemain,남은 금액을 0원으로 맞춰주세요.,Make th
 expense,splitStep.errRow,모든 항목에 카테고리와 0원보다 큰 금액을 넣어주세요.,Give every item a category and an amount above ₩0.
 expense,splitStep.oldTotal,옛 총액 {{amount}},Previous total {{amount}}
 expense,splitStep.reconcileTitle,총액이 바뀌어 나눈 금액을 맞춰야 해요,"The total changed, so the split needs adjusting"
-expense,splitStep.reconcileBody,나눈 합계 {{sum}} · 새 총액 {{total}} — {{diffText}},Split total {{sum}} · new total {{total}} — {{diffText}}
+expense,splitStep.reconcileBody,나눈 합계 {{sum}} · 새 총액 {{total}} — {{diffText}},Split total {{sum}} · New total {{total}} — {{diffText}}
 expense,splitStep.diffOver,{{diff}} 넘쳐요.,{{diff}} over.
 expense,splitStep.diffShort,{{diff}} 모자라요.,{{diff}} short.
 expense,splitStep.removeAll,내역 분할 풀기,Remove split

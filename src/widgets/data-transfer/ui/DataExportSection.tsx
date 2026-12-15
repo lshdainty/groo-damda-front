@@ -522,6 +522,15 @@ function ExportPane({ mobile }: { mobile: boolean }) {
                   // 고른 종류 수 — 서버가 빈 종류의 표를 빼도 바뀌지 않는다(앱과 같은 셈). 합계는 고른 종류 건수 합(빈 종류 0)
                   types: selected.length.toLocaleString(),
                   total: totalSelectedCount.toLocaleString(),
+                  // 영어는 수가 둘이라 칸마다 따로 단 · 복수("Top 1 row" · "1 selected type") — 복수형은 count(숫자)로 고른다
+                  rowsText: t("section.previewRows", {
+                    count: activeTab.rows.length,
+                    countText: activeTab.rows.length.toLocaleString(),
+                  }),
+                  typesText: t("section.previewTypes", {
+                    count: selected.length,
+                    countText: selected.length.toLocaleString(),
+                  }),
                 })}
               </p>
             </Tabs>
