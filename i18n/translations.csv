@@ -1458,7 +1458,7 @@ settings,hideAmounts.card.asset.manage,계좌 · 카드 관리,Accounts & cards
 settings,hideAmounts.card.ledger.monthSummary,월 합계,Monthly total
 settings,hideAmounts.card.ledger.calendar,캘린더 금액,Calendar amounts
 settings,hideAmounts.card.ledger.txList,거래 목록,Transaction list
-settings,hideAmounts.card.ledger.txDetail,거래 상세,Transaction detail
+settings,hideAmounts.card.ledger.txDetail,거래 상세,Transaction details
 settings,hideAmounts.card.stats.category,카테고리 탭,Category tab
 settings,hideAmounts.card.stats.trend,추이 탭,Trends tab
 settings,hideAmounts.card.stats.compare,비교 탭,Compare tab
