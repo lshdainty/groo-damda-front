@@ -461,6 +461,7 @@ asset,checkCardMonthLabel,이번 달 사용,Used this month
 asset,totalNetWorth,총 순자산,Total net worth
 asset,hideAmount,금액 가리기,Hide amounts
 asset,vsLastMonth,지난달 대비,vs. last month
+asset,lastMonthBasis,지난달,last month
 asset,noLastMonth,지난달 기록 없음,No record for last month
 asset,cardBalance,카드값,Card balance
 asset,show,보이기,Show
@@ -1597,6 +1598,7 @@ stocks,summary.holdingsCount,보유 종목,Holdings
 stocks,summary.fxRate,환율(USD),FX rate (USD)
 stocks,invest.title,내 투자,My investments
 stocks,invest.vsPurchase,매입금액보다,vs. purchase amount
+stocks,invest.purchaseBasis,매입금액,purchase amount
 stocks,invest.failTitle,내 투자를 불러오지 못했어요,Couldn't load your investments
 stocks,segments.holdings,보유,Holdings
 stocks,segments.watch,관심,Watchlist
@@ -1885,6 +1887,7 @@ dashboard,budgetName,{{name}} 예산,{{name}} budget
 dashboard,allBudget,총 예산,Total budget
 dashboard,categoryEmptyNow,이번 달 지출이 없어요,No spending this month
 dashboard,lastMonthThan,지난달보다,vs. last month
+dashboard,lastMonthBasis,지난달,last month
 dashboard,todo.overdueSr,연체 {{count}}건,{{count}} overdue
 dashboard,loadFailed.netWorth,순자산을 불러오지 못했어요,Couldn't load net worth
 dashboard,loadFailed.month,이번 달 가계부를 불러오지 못했어요,Couldn't load this month's ledger
@@ -2822,9 +2825,13 @@ ds,tablePagination.sizeOption,{{count}}개,{{count}}
 ds,tablePagination.perPage,씩 보기,per page
 ds,tablePagination.range,표시 범위,Visible range
 ds,tablePagination.of,/ 총 {{total}}개,of {{total}}
-ds,card.sentenceUp,{{text}} {{value}} 늘었어요,Up {{value}} {{text}}
-ds,card.sentenceDown,{{text}} {{value}} 줄었어요,Down {{value}} {{text}}
-ds,card.sentenceFlat,{{text}} 변화가 없어요,No change {{text}}
+ds,card.sentenceUp,{{basis}}보다 {{value}} 늘었어요,Up {{value}} {{text}}
+ds,card.sentenceUpBare,{{value}} 늘었어요,Up {{value}}
+ds,card.sentenceDown,{{basis}}보다 {{value}} 줄었어요,Down {{value}} {{text}}
+ds,card.sentenceDownBare,{{value}} 줄었어요,Down {{value}}
+ds,card.sentenceFlat,{{basisWith}} 같아요,No change {{text}}
+ds,card.sentenceFlatBare,변화가 없어요,No change
+ds,card.sentenceAmount,{{sentence}}({{amount}}),{{sentence}} ({{amount}})
 ds,card.noChange,변화 없음,No change
 ds,colorSwatch.red,빨강,Red
 ds,colorSwatch.orange,주황,Orange

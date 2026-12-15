@@ -2,7 +2,7 @@ import { PriceFailBand } from "@/features/stock/ui/phone/price-fail-band";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Delta } from "@/shared/ds/card";
-import { Button } from "@/shared/ds/button";
+import { Button, ResponsivePair } from "@/shared/ds/button";
 import { List, ListButtonItem, ListItem } from "@/shared/ds/list";
 import { Skeleton } from "@/shared/ds/skeleton";
 import { withCommaBreaks } from "@/shared/ds/i18n";
@@ -148,11 +148,15 @@ export function HoldingRow({
             />
           )}
           {onTrade && (
-            <span className="-mr-x2 -mb-x1 flex">
+            // 짝 버튼(button.md "긴 라벨" · 앱 PResponsivePair 와 같은 부품) — 두 라벨이 한 줄에 안 들어가면(큰 글자 · 번역) 세로로
+            // 쌓는다(주 버튼이 위). 한 줄일 때 지금처럼 [매수] [매도] — 보조 = 매수 · 주 = 매도. 줄 뒤 기둥은 글자만큼 넓어지는 자리라
+            // 두 버튼 모두 글자만큼(data-fit="content")이고 오른쪽 끝에 붙는다
+            <ResponsivePair className="-mr-x2 -mb-x1 justify-end">
               <Button
                 type="button"
                 variant="ghost"
                 size="small"
+                data-fit="content"
                 onClick={() => onTrade("BUY")}
               >
                 {t("trade.entryBuy")}
@@ -161,11 +165,12 @@ export function HoldingRow({
                 type="button"
                 variant="ghost"
                 size="small"
+                data-fit="content"
                 onClick={() => onTrade("SELL")}
               >
                 {t("trade.entrySell")}
               </Button>
-            </span>
+            </ResponsivePair>
           )}
         </span>
       }

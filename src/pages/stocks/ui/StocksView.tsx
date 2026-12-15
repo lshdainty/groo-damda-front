@@ -196,6 +196,7 @@ export function StocksView({
           `${amountText(Math.abs(main.profitLoss), main.currency)} · ${pctOf(main.profitRatePct)}`,
         ),
         text: t("invest.vsPurchase"),
+        basis: t("invest.purchaseBasis"),
       },
     };
   })();

@@ -1,5 +1,6 @@
 // 홈 순자산 카드의 증감 — 보조 기술이 읽는 문장. 영어는 보이는 순서(▼ 11.78% vs. last month)와 같은 어순
-// "Down 11.78% vs. last month" 로 읽는다(옛 "vs. last month 11.78% decreased"). 한국어 문장은 그대로다.
+// "Down 11.78% vs. last month" 로 읽는다(옛 "vs. last month 11.78% decreased"). 한국어는 자연스러운 어순 "지난달보다 11.78% 줄었어요"
+// · 0 이면 "지난달과 같아요". 데스크톱이 보이는 변화액 "(₩114,000)" 은 따로 읽지 않고 문장 끝에 붙인다.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import i18next from "i18next";
@@ -104,7 +105,7 @@ describe("홈 순자산 증감 낭독 — 영어는 보이는 순서대로", () 
     expect(container.textContent).toContain("No record for last month");
   });
 
-  it("한국어 문장은 그대로다 — “지난달보다 11.78% 줄었어요”", async () => {
+  it("한국어는 “지난달보다 11.78% 줄었어요” · 0 이면 “지난달과 같아요”", async () => {
     await renderHero("ko", data());
     expect(spoken()).toBe("지난달보다 11.78% 줄었어요");
     await renderHero(
@@ -113,6 +114,59 @@ describe("홈 순자산 증감 낭독 — 영어는 보이는 순서대로", () 
     );
     expect(spoken()).toBe("지난달보다 11.78% 늘었어요");
     await renderHero("ko", data({ changePercent: 0, changeAmount: 0 }));
-    expect(spoken()).toBe("지난달보다 변화가 없어요");
+    expect(spoken()).toBe("지난달과 같아요");
+  });
+
+  /** 증감 줄에서 보조 기술이 읽는 조각 — aria-hidden 은 빼고, sr-only 문장 · 숨기지 않은 글은 하나씩 */
+  const readPieces = () => {
+    const line = container.querySelector("[data-slot=delta]")!.parentElement!;
+    const pieces: string[] = [];
+    const walk = (n: Node) => {
+      if (n instanceof Element && n.getAttribute("aria-hidden") === "true")
+        return;
+      if (
+        n instanceof Element &&
+        (n.classList.contains("sr-only") || n.children.length === 0)
+      ) {
+        const t = n.textContent?.trim();
+        if (t) pieces.push(t);
+        return;
+      }
+      if (n.nodeType === Node.TEXT_NODE) {
+        const t = n.textContent?.trim();
+        if (t) pieces.push(t);
+        return;
+      }
+      n.childNodes.forEach(walk);
+    };
+    walk(line);
+    return pieces;
+  };
+
+  it("변화액(데스크톱) — 영어 “Up 4.56% vs. last month (₩114,000)” 한 문장, 금액 글은 따로 읽지 않는다", async () => {
+    await renderHero(
+      "en",
+      data({
+        changePercent: 4.56,
+        changeAmount: 114_000,
+        showChangeAmount: true,
+      }),
+    );
+    expect(readPieces()).toEqual(["Up 4.56% vs. last month (₩114,000)"]);
+    // 보이는 금액 글은 그대로
+    expect(container.textContent).toContain("(₩114,000)");
+  });
+
+  it("변화액(데스크톱) — 한국어 “지난달보다 4.56% 늘었어요(114,000원)” 한 문장", async () => {
+    await renderHero(
+      "ko",
+      data({
+        changePercent: 4.56,
+        changeAmount: 114_000,
+        showChangeAmount: true,
+      }),
+    );
+    expect(readPieces()).toEqual(["지난달보다 4.56% 늘었어요(114,000원)"]);
+    expect(container.textContent).toContain("(114,000원)");
   });
 });

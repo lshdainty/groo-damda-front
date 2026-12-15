@@ -214,6 +214,7 @@ export function HeroCard({ data, band }: { data: HeroData; band?: boolean }) {
   const m = useMasked("home.netWorth");
   const dir =
     data.changeAmount > 0 ? "up" : data.changeAmount < 0 ? "down" : "flat";
+  const showAmount = data.showChangeAmount && data.changeAmount !== 0;
   return (
     <Card variant="hero" className={cn(band && "rounded-none")}>
       <div className="flex items-center justify-between gap-x2">
@@ -272,13 +273,18 @@ export function HeroCard({ data, band }: { data: HeroData; band?: boolean }) {
           <div className="mt-x1 flex flex-wrap items-baseline gap-x1_5 text-t3 text-static-white">
             {data.hasLastMonth ? (
               <>
+                {/* 변화액은 증감 문장 끝에 붙여 한 번에 읽는다("지난달보다 4.56% 늘었어요(114,000원)") — 보이는 금액 글은 낭독에서 숨긴다 */}
                 <Delta
                   direction={dir}
                   value={formatChangeRate(data.changePercent, { sign: "none" })}
                   text={t("lastMonthThan")}
+                  basis={t("lastMonthBasis")}
+                  amount={
+                    showAmount ? m(won(Math.abs(data.changeAmount))) : undefined
+                  }
                 />
-                {data.showChangeAmount && data.changeAmount !== 0 && (
-                  <span className="tabular-nums">
+                {showAmount && (
+                  <span aria-hidden className="tabular-nums">
                     ({m(won(Math.abs(data.changeAmount)))})
                   </span>
                 )}

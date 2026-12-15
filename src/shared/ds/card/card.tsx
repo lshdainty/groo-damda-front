@@ -393,7 +393,21 @@ export interface DeltaProps extends Omit<
   value?: React.ReactNode;
   /** 기준 — "지난달보다" */
   text?: React.ReactNode;
-  /** 보조 기술이 읽는 문장 — 기본 "{text} {value} 늘었어요 · 줄었어요"(flat 은 "{text} 변화가 없어요"), 영어는 보이는 순서대로 "Up · Down {value} {text}"(flat 은 "No change {text}"). 좋고 나쁨을 말하려면 준다("지난달보다 12% 더 썼어요") */
+  /**
+   * 읽는 문장의 기준 이름(명사) — "지난달" · "지난 분기" · "이전 기간". 한국어 문장이 "{기준}보다 {값} 늘었어요 · 줄었어요" ·
+   * "{기준}과 · 와 같아요"(flat) 로 쓴다 — 보이는 기준 글("지난달보다" · "지난달 대비")과 달라도 낭독은 이 짜임 하나다. 없으면 [text]
+   * 를 그대로 기준 이름으로 쓴다(이미 명사구인 기준 — "지난 달 120,000원"). 영어는 보이는 순서의 [text] 를 읽어 이 값을 쓰지 않는다
+   */
+  basis?: string;
+  /**
+   * 변화액 — 읽는 문장 끝에 괄호로 붙는다(한국어 "지난달보다 4.56% 늘었어요(114,000원)", 영어 "Up 4.56% vs. last month
+   * (₩114,000)"). 금액을 따로 한 번 더 읽지 않게 보이는 금액 글은 낭독에서 숨긴다 — [amountShown] 이면 값 뒤에 괄호로 보이고,
+   * 아니면 쓰는 쪽이 놓은 자리의 금액 글을 aria-hidden 으로 둔다
+   */
+  amount?: string;
+  /** 변화액을 값 뒤 괄호로 보인다("▲ 4.56% (114,000원)") */
+  amountShown?: boolean;
+  /** 보조 기술이 읽는 문장 — 기본은 한국어 "{기준}보다 {값} 늘었어요 · 줄었어요"(flat 은 "{기준}과 같아요", 기준이 없으면 "{값} 늘었어요" · "변화가 없어요"), 영어는 보이는 순서대로 "Up · Down {value} {text}"(flat 은 "No change {text}"). 좋고 나쁨을 말하려면 준다("지난달보다 12% 더 썼어요") */
   srText?: string;
 }
 
@@ -412,29 +426,84 @@ const plain = (node: React.ReactNode) =>
 const unsigned = (node: React.ReactNode) =>
   typeof node === "string" ? node.replace(/^[\s+\-−\u2060]+/, "") : node;
 
-// 읽는 문장의 틀 — 어순은 언어가 정한다. 한국어 "{기준} {값} 늘었어요"(지난달보다 12% 늘었어요), 영어는 보이는 순서(▼ 12% vs. last
-// month)와 같은 "Down {값} {기준}"(Down 12% vs. last month). 빈 기준 · 값이 남긴 겹 띄어쓰기는 하나로 접는다
+// 읽는 문장의 틀 — 어순은 언어가 정한다. 한국어는 자연스러운 어순 "{기준}보다 {값} 늘었어요"(지난달보다 12% 늘었어요) · flat
+// "{기준}과 같아요"(지난달과 같아요) — 보이는 순서(▲ 12% 지난달보다)와 달라도 된다. 영어는 보이는 순서(▼ 12% vs. last month)와 같은
+// "Down {값} {기준 글}". 기준이 없는 증감은 "{값} 늘었어요" · "변화가 없어요". 빈 값이 남긴 겹 띄어쓰기는 하나로 접는다
 const DELTA_SENTENCE: Record<DeltaDirection, string> = {
   up: "card.sentenceUp",
   down: "card.sentenceDown",
   flat: "card.sentenceFlat",
 };
+const DELTA_SENTENCE_BARE: Record<DeltaDirection, string> = {
+  up: "card.sentenceUpBare",
+  down: "card.sentenceDownBare",
+  flat: "card.sentenceFlatBare",
+};
 
-function deltaSentence(
-  direction: DeltaDirection,
-  value: React.ReactNode,
-  text: React.ReactNode,
-) {
-  return dsText(DELTA_SENTENCE[direction], {
-    text: plain(text),
-    value: direction === "flat" ? "" : plain(unsigned(value)),
-  })
+// 받침이 있는 숫자 — 영(0) · 일(1) · 삼(3) · 육(6) · 칠(7) · 팔(8)
+const BATCHIM_DIGITS = "013678";
+
+/** 한국어 "과 · 와" — 받침 있는 말 뒤 "과"(지난달과 · 작년과 · 이전 기간과), 없는 말 뒤 "와"(지난 분기와) */
+const withGwaWa = (word: string): string => {
+  const last = word.trimEnd().slice(-1);
+  if (!last) return word;
+  const code = last.charCodeAt(0);
+  const batchim =
+    code >= 0xac00 && code <= 0xd7a3
+      ? (code - 0xac00) % 28 !== 0
+      : /\d/.test(last)
+        ? BATCHIM_DIGITS.includes(last)
+        : true;
+  return `${word.trimEnd()}${batchim ? "과" : "와"}`;
+};
+
+const noJoiner = (s: string) => s.replace(/\u2060/g, "");
+
+function deltaSentence({
+  direction,
+  value,
+  text,
+  basis,
+  amount,
+}: {
+  direction: DeltaDirection;
+  value?: React.ReactNode;
+  text?: React.ReactNode;
+  basis?: string;
+  amount?: string;
+}) {
+  const name = (basis ?? plain(text)).trim();
+  const sentence = dsText(
+    (name ? DELTA_SENTENCE : DELTA_SENTENCE_BARE)[direction],
+    {
+      text: plain(text),
+      basis: name,
+      basisWith: name ? withGwaWa(name) : "",
+      value: direction === "flat" ? "" : noJoiner(plain(unsigned(value))),
+    },
+  )
     .replace(/ {2,}/g, " ")
     .replace(/^ +| +$/g, "");
+  return amount
+    ? dsText("card.sentenceAmount", { sentence, amount: noJoiner(amount) })
+    : sentence;
 }
 
 const Delta = React.forwardRef<HTMLSpanElement, DeltaProps>(
-  ({ direction, value, text, srText, className, ...props }, ref) => {
+  (
+    {
+      direction,
+      value,
+      text,
+      basis,
+      amount,
+      amountShown,
+      srText,
+      className,
+      ...props
+    },
+    ref,
+  ) => {
     const dsT = useDsText();
     const hero = React.useContext(CardContext)?.variant === "hero";
     const arrow = ARROW[direction];
@@ -457,6 +526,7 @@ const Delta = React.forwardRef<HTMLSpanElement, DeltaProps>(
           {arrow != null ? (
             <>
               {arrow} {unsigned(value)}
+              {amountShown && amount ? ` (${amount})` : null}
             </>
           ) : (
             dsT("card.noChange")
@@ -476,7 +546,7 @@ const Delta = React.forwardRef<HTMLSpanElement, DeltaProps>(
           </span>
         )}
         <span className="sr-only">
-          {srText ?? deltaSentence(direction, value, text)}
+          {srText ?? deltaSentence({ direction, value, text, basis, amount })}
         </span>
       </span>
     );
