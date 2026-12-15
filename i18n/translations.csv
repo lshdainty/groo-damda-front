@@ -1453,7 +1453,7 @@ settings,hideAmounts.card.asset.cards,카드,Cards
 settings,hideAmounts.card.asset.loans,대출,Loans
 settings,hideAmounts.card.asset.savingGoals,저축목표,Saving goals
 settings,hideAmounts.card.asset.upcoming,예정 결제,Upcoming payments
-settings,hideAmounts.card.asset.detail,자산 상세,Asset detail
+settings,hideAmounts.card.asset.detail,자산 상세,Asset details
 settings,hideAmounts.card.asset.manage,계좌 · 카드 관리,Accounts & cards
 settings,hideAmounts.card.ledger.monthSummary,월 합계,Monthly total
 settings,hideAmounts.card.ledger.calendar,캘린더 금액,Calendar amounts
@@ -1470,7 +1470,7 @@ settings,hideAmounts.card.budget.compliance,준수율,Compliance
 settings,hideAmounts.card.budget.manage,예산 관리,Budget settings
 settings,hideAmounts.card.stocks.summary,평가액 요약,Valuation summary
 settings,hideAmounts.card.stocks.holdings,보유 종목,Holdings
-settings,hideAmounts.card.stocks.detail,종목 상세,Stock detail
+settings,hideAmounts.card.stocks.detail,종목 상세,Stock details
 settings,hideAmounts.card.dutchpay.summary,더치페이 요약,Dutch pay summary
 settings,hideAmounts.card.dutchpay.sessions,정산 목록,Settlements
 settings,hideAmounts.card.etc.search,검색 결과,Search results
