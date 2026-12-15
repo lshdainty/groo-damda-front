@@ -1885,7 +1885,7 @@ dashboard,hideAmountsSettings,금액 가리기 설정,Hide amounts settings
 dashboard,budgetName,{{name}} 예산,{{name}} budget
 dashboard,allBudget,총 예산,Total budget
 dashboard,categoryEmptyNow,이번 달 지출이 없어요,No spending this month
-dashboard,lastMonthThan,지난달보다,than last month
+dashboard,lastMonthThan,지난달보다,vs. last month
 dashboard,todo.overdueSr,연체 {{count}}건,{{count}} overdue
 dashboard,loadFailed.netWorth,순자산을 불러오지 못했어요,Couldn't load net worth
 dashboard,loadFailed.month,이번 달 가계부를 불러오지 못했어요,Couldn't load this month's ledger
