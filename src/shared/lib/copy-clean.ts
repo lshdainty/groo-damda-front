@@ -2,7 +2,7 @@
  * 복사한 글에서 보이지 않는 줄바꿈 글자를 뺀다.
  *
  * 화면 줄바꿈을 맞추려고 글 속에 보이지 않는 글자를 넣는 자리가 있다 — 영어 부호 금액의 부호 뒤 U+2060 WORD JOINER
- * (`SIGN_JOINER`, shared/ds/i18n.ts — "−⁠₩13,900")와 끊을 자리를 여는 U+200B ZERO WIDTH SPACE(날짜 범위 등). 화면에서는
+ * (`SIGN_JOINER`, shared/ds/i18n.ts — "−₩13,900" 의 부호 뒤)와 끊을 자리를 여는 U+200B ZERO WIDTH SPACE(날짜 범위 등). 화면에서는
  * 맞는 글자지만 복사하면 그대로 따라가 붙여 넣은 곳(계산기 · 표 · 메모)에서 숫자로 읽히지 않는다(QA 실측).
  *
  * 그래서 문서의 `copy` 이벤트 하나에서 고른 글에 이 글자가 있을 때만 빼고 클립보드에 넣는다 — 글(text/plain)과 서식(text/html,
@@ -11,13 +11,14 @@
  */
 
 /** 복사에서 빼는 글자 — U+2060 WORD JOINER · U+200B ZERO WIDTH SPACE */
-const INVISIBLE_BREAK_CHARS = /[⁠​]/g;
+const INVISIBLE_BREAK_CHARS = /[\u2060\u200b]/g;
 
 /** 글에서 {@link INVISIBLE_BREAK_CHARS} 를 뺀다 — 복사 글 · 서식 둘 다 이 함수 하나로 */
 export const stripInvisibleBreaks = (text: string): string =>
   text.replace(INVISIBLE_BREAK_CHARS, "");
 
-const hasInvisibleBreaks = (text: string): boolean => /[⁠​]/.test(text);
+const hasInvisibleBreaks = (text: string): boolean =>
+  /[\u2060\u200b]/.test(text);
 
 const EDITABLE =
   'input, textarea, [contenteditable]:not([contenteditable="false"])';

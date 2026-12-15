@@ -1058,10 +1058,10 @@ describe("기간 단위 구(a month · a day · per year)는 U+00A0 으로 묶�
 
   it("할부 안내 · 하루 평균은 묶은 꼴이다", () => {
     expect(en.get("expense:addTx.installmentHint")).toBe(
-      "About {{perMonth}} a month",
+      "About {{perMonth}} a\u00a0month",
     );
     expect(en.get("dashboard:avg.daily")).toBe(
-      "You spent <b>{{amount}}</b> a day on average.",
+      "You spent <b>{{amount}}</b> a\u00a0day on average.",
     );
   });
 
@@ -1075,7 +1075,7 @@ describe("기간 단위 구(a month · a day · per year)는 U+00A0 으로 묶�
     expect(spacedPeriodRates("₩1,000 per year")).toEqual(["0 per year"]);
     expect(spacedPeriodRates("2 an hour")).toEqual(["2 an hour"]);
     for (const v of [
-      "About {{perMonth}} a month",
+      "About {{perMonth}} a\u00a0month",
       "You can pick a day from the transaction day",
       "tap a day to jump to it",
       "Day {{day}} each month",

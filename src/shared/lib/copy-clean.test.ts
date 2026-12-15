@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { installCopyClean, stripInvisibleBreaks } from "./copy-clean";
 
-// 영어 부호 금액 — 부호 뒤 U+2060(SIGN_JOINER) 이 든 화면 글 "−⁠₩13,900"
-const SIGNED = "−⁠₩13,900";
+// 영어 부호 금액 — 부호 뒤 U+2060(SIGN_JOINER) 이 든 화면 글 "−₩13,900"
+const SIGNED = "\u2212\u2060\u20a913,900";
 
 /** 붙여 넣은 금액을 숫자로 — −→- · ₩ · 쉼표를 걷고 Number(계산기 · 표가 하는 일) */
 const asNumber = (text: string) =>
@@ -50,21 +50,21 @@ afterEach(() => {
 describe("stripInvisibleBreaks — 복사에서 빼는 글자는 U+2060 · U+200B 둘", () => {
   it("두 글자만 빼고 나머지(U+00A0 · U+2212 · 쉼표)는 둔다", () => {
     expect(stripInvisibleBreaks(SIGNED)).toBe("−₩13,900");
-    expect(stripInvisibleBreaks("Oct 1 –​Oct 5")).toBe("Oct 1 –Oct 5");
-    expect(stripInvisibleBreaks("3 months")).toBe("3 months");
-    expect(stripInvisibleBreaks("⁠​⁠")).toBe("");
+    expect(stripInvisibleBreaks("Oct 1 –\u200bOct 5")).toBe("Oct 1 –Oct 5");
+    expect(stripInvisibleBreaks("3\u00a0months")).toBe("3\u00a0months");
+    expect(stripInvisibleBreaks("\u2060\u200b\u2060")).toBe("");
   });
 });
 
 describe("문서 copy — 고른 글에 이 글자가 있으면 빼고 클립보드에", () => {
-  it("“−⁠₩13,900” 을 고르면 text/plain 이 U+2060 없는 “−₩13,900” 이고 숫자로 읽힌다", () => {
+  it("“−(U+2060)₩13,900” 을 고르면 text/plain 이 U+2060 없는 “−₩13,900” 이고 숫자로 읽힌다", () => {
     const p = document.createElement("p");
     p.textContent = SIGNED;
     document.body.append(p);
     const { prevented, store } = copyFrom(p);
     expect(prevented).toBe(true);
     expect(store.get("text/plain")).toBe("−₩13,900");
-    expect(store.get("text/plain")).not.toContain("⁠");
+    expect(store.get("text/plain")).not.toContain("\u2060");
     expect(asNumber(store.get("text/plain")!)).toBe(-13900);
     // 그대로였다면 숫자로 읽히지 않는다(QA 실측)
     expect(asNumber(SIGNED)).toBeNaN();
@@ -72,12 +72,12 @@ describe("문서 copy — 고른 글에 이 글자가 있으면 빼고 클립보
 
   it("text/html 도 넣는다 — 고른 범위를 직렬화하고 같은 글자를 뺀다", () => {
     const p = document.createElement("p");
-    p.innerHTML = `<span data-amount-word="">${SIGNED}</span> left​`;
+    p.innerHTML = `<span data-amount-word="">${SIGNED}</span> left\u200b`;
     document.body.append(p);
     const { store } = copyFrom(p);
     const html = store.get("text/html")!;
     expect(html).toBe('<span data-amount-word="">−₩13,900</span> left');
-    expect(html).not.toMatch(/[⁠​]/);
+    expect(html).not.toMatch(/[\u2060\u200b]/);
     expect(store.get("text/plain")).toBe("−₩13,900 left");
   });
 
