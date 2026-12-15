@@ -989,11 +989,28 @@ describe("숫자와 낱말 단위는 끊기지 않는 띄어쓰기(U+00A0)로 �
     expect(gluedNumberUnits("{{n}}units")).toEqual(["{{n}}units"]);
     expect(gluedNumberUnits("{{n}}\u00a0units")).toEqual([]);
     expect(gluedNumberUnits("1st")).toEqual([]);
+    // g 는 한 글자라 숫자(자리) 바로 뒤 · 낱말 끝일 때만 잡는다 — "3.75g" 는 잡고 "2 gifts" · "4G" · "5 GB" · "{{n}}\u00a0g" 는 넘긴다
+    expect(gluedNumberUnits("3.75g")).toEqual(["5g"]);
+    expect(gluedNumberUnits("{{n}}g · live")).toEqual(["{{n}}g"]);
+    expect(spacedNumberUnits("{{n}} g · live")).toEqual(["{{n}} g"]);
+    for (const v of [
+      "{{n}}\u00a0g",
+      "Get 2 gifts",
+      "4G",
+      "5 GB",
+      "3 groups",
+      "1go",
+    ]) {
+      expect(gluedNumberUnits(v), v).toEqual([]);
+      expect(spacedNumberUnits(v), v).toEqual([]);
+    }
   });
 
   it("코인 수량은 수에 맞춰 낱말을 다 쓰고 띄운다 — 1 unit · 0.5 units", () => {
     expect(en.get("asset:holdings.unitsQty_one")).toBe("{{n}}\u00a0unit");
     expect(en.get("asset:holdings.unitsQty_other")).toBe("{{n}}\u00a0units");
     expect(en.get("asset:holdings.unitCount")).toBe("units");
+    // 금 수량은 g 기호를 숫자와 띄운다 — "3.75 g"(연동 금 줄 linkedGoldSub 와 같은 꼴)
+    expect(en.get("asset:holdings.gramsQty")).toBe("{{n}}\u00a0g");
   });
 });

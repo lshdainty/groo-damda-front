@@ -1,6 +1,7 @@
 // 자산 상세 거래 기록 · 수동 보유 줄의 주식 수량 — 진짜 번역(ko · en)으로 본다(디자인시스템 판정 2026-12-15).
 // 영어 "20sh" · "5sh" 는 줄임말이다(스펙은 줄임말을 쓰지 않고, sh 는 단위 기호 min · hr · K 에도 들지 않는다) — "20 shares" · "1 share".
-// 한국어는 그대로 "20주" · "1주". 금은 숫자 뒤 단위 그대로("3.75g").
+// 한국어는 그대로 "20주" · "1주" · 금 "3.75g". 영어 금은 "3.75 g" — g 는 측정 단위 기호라 숫자와 띄운다("5 min" · "2 hr" 과 같은 갈래,
+// 붙이는 것은 ₩ · $ · % 뿐 — 디자인시스템 판정 2026-12-15). 연동 금 줄("3.75 g · live at …")과 같은 꼴.
 // 영어 수와 낱말 단위 사이는 U+00A0(끊기지 않는 띄어쓰기) — "20 shares" 가 "20" / "shares" 로 갈리지 않는다. 코인은 "0.5 units" ·
 // "1 unit"(ko "0.5개") — 예전 en "0.5units"(단위 글을 숫자에 바로 붙였다)를 막는다(디자인시스템 판정 2026-12-15).
 import { act } from "react";
@@ -90,6 +91,16 @@ const manualStock: AssetHolding = {
   nameKr: null,
   nameEn: null,
 };
+const manualGold: AssetHolding = {
+  rowId: 4,
+  holdingType: "GOLD",
+  linked: false,
+  holdingName: "골드바",
+  quantity: "3.75",
+  holdingValue: 500_000,
+  nameKr: null,
+  nameEn: null,
+};
 
 let container: HTMLDivElement;
 let root: Root;
@@ -104,7 +115,7 @@ beforeEach(() => {
     trade(5, "0.50000000", "CRYPTO"),
     trade(6, "1.00000000", "CRYPTO"),
   ];
-  st.holdings = [manualStock];
+  st.holdings = [manualStock, manualGold];
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -138,17 +149,18 @@ const holdingDetails = () =>
   );
 
 describe("거래 기록 수량 — en 은 낱말을 다 쓰고 수에 맞춘다", () => {
-  it('"20 shares" · "1 share" · "0.5 shares", 금은 "3.75g" — "sh" 없음, 수와 단위 사이는 U+00A0', async () => {
+  it('"20 shares" · "1 share" · "0.5 shares", 금은 "3.75 g" — "sh" 없음, 수와 단위 사이는 U+00A0', async () => {
     await render("en");
     const text = tradesText();
     expect(text).toContain("20\u00a0shares");
     expect(text).toContain("1\u00a0share");
     expect(text).not.toContain("1\u00a0shares");
     expect(text).toContain("0.5\u00a0shares");
-    expect(text).toContain("3.75g");
+    expect(text).toContain("3.75\u00a0g");
+    expect(text).not.toMatch(/\dg\b/);
     expect(text).not.toMatch(/\dsh\b/);
     // 수와 낱말 단위 사이에 일반 띄어쓰기(줄바꿈 자리)가 없다
-    expect(text).not.toMatch(/\d (shares?|units?)\b/);
+    expect(text).not.toMatch(/\d (shares?|units?|g)\b/);
   });
 
   it('코인은 "0.5 units" · "1 unit" — 숫자에 붙은 "0.5units" 가 없다', async () => {
@@ -160,9 +172,10 @@ describe("거래 기록 수량 — en 은 낱말을 다 쓰고 수에 맞춘다"
     expect(text).not.toMatch(/\dunits?\b/);
   });
 
-  it('수동 보유 줄도 "1 share · Manual entry"', async () => {
+  it('수동 보유 줄도 "1 share · Manual entry" · 금 "3.75 g · Manual entry"', async () => {
     await render("en");
     expect(holdingDetails()).toContain("1\u00a0share · Manual entry");
+    expect(holdingDetails()).toContain("3.75\u00a0g · Manual entry");
   });
 });
 
@@ -178,5 +191,6 @@ describe("거래 기록 수량 — ko 는 그대로", () => {
     expect(text).toContain("1개");
     expect(text).not.toContain("\u00a0");
     expect(holdingDetails()).toContain("1주 · 직접 입력");
+    expect(holdingDetails()).toContain("3.75g · 직접 입력");
   });
 });

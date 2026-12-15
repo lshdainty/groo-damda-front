@@ -391,6 +391,18 @@ describe("Delta — 증감", () => {
     expect(slot("delta-value")!.textContent).toBe("▲ 12.5%");
   });
 
+  it('부호 뒤 잇기 글자(U+2060)도 함께 뗀다 — 영어 원화 "−⁠₩1,000" 이 "▼ ₩1,000"', () => {
+    for (const v of ["−\u2060₩1,000", "+\u2060₩1,000", "-\u2060$5.50"]) {
+      render(<Delta direction="down" value={v} text="vs. last month" />);
+      const shown = slot("delta-value")!.textContent!;
+      expect(shown).not.toContain("\u2060");
+      expect(shown).toMatch(/^▼ [₩$]/);
+      expect(
+        slot("delta")!.querySelector(".sr-only")!.textContent,
+      ).not.toContain("\u2060");
+    }
+  });
+
   it('flat 은 화살표도 기준 글도 없이 "변화 없음" 만 보인다', () => {
     render(<Delta direction="flat" text="지난달보다" />);
     expect(slot("delta-value")!.textContent).toBe("변화 없음");
