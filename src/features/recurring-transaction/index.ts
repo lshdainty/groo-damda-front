@@ -6,3 +6,4 @@ export {
   useDeleteRecurringTransaction,
   useToggleRecurringTransaction,
 } from "./model/useRecurringTransactions";
+export { useAssetDeleteRecurrings } from "./model/useAssetDeleteRecurrings";

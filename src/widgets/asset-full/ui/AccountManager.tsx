@@ -27,6 +27,7 @@ import { cn } from "@/shared/lib/cn";
 import { MINUS, joinWonSign } from "@/shared/lib/groo/format";
 import { won } from "@/shared/lib/groo/money-text";
 import { AlertConfirm } from "@/shared/ui/groo/alert-confirm";
+import { useAssetDeleteRecurrings } from "@/features/recurring-transaction";
 import { BandEmpty, BandFailure } from "@/shared/ui/groo/band-parts";
 import { ManagerHead } from "@/shared/ui/groo/manager-layout";
 import { groupAssets, useAssetMask } from "../lib/asset-groups";
@@ -81,6 +82,10 @@ export function AccountManager({
     navigate(`/desk/asset/${a.rowId}`, { state: { from: "accounts" } });
   const [editing, setEditing] = useState<EditingState>(null);
   const [confirmDelete, setConfirmDelete] = useState<Asset | null>(null);
+  // 확인창을 열기 전에 이 자산을 쓰는 켜 둔 반복을 받는다 — 지우면 함께 일시정지된다
+  const deleteRecurrings = useAssetDeleteRecurrings(
+    confirmDelete?.rowId ?? null,
+  );
 
   // 바깥(설정 폰 머리 "추가")이 올린 횟수가 바뀐 순간에만 폼 1단계를 연다. 렌더 중 조정이라 커밋을 한 번 더 태우지 않는다.
   const [seenAddRequest, setSeenAddRequest] = useState(addRequest);
@@ -391,13 +396,20 @@ export function AccountManager({
         />
       )}
 
-      {confirmDelete && (
+      {confirmDelete && !deleteRecurrings.pending && (
         <AlertConfirm
           title={deleteTitleOf(confirmDelete)}
-          message={t("deleteConfirm.messageDetail", {
-            name: confirmDelete.assetName,
-          })}
-          confirmLabel={t("deleteConfirm.confirm")}
+          message={[
+            t("deleteConfirm.messageDetail", {
+              name: confirmDelete.assetName,
+            }),
+            deleteRecurrings.sentence,
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          confirmLabel={
+            deleteRecurrings.confirmLabel ?? t("deleteConfirm.confirm")
+          }
           onConfirm={() => deleteAsset.mutateAsync(confirmDelete.rowId)}
           onError={(error) =>
             confirmFail({

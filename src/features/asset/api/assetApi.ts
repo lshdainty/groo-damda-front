@@ -76,11 +76,15 @@ export const assetApi = {
     return resp.data;
   },
 
+  /**
+   * 지운다 — 이 자산을 쓰는 켜 둔 반복도 함께 일시정지한다(`stopRecurrings`). 확인창이 그 반복을 먼저 보인다.
+   * 서버는 이 값 없이 그런 반복이 있는 자산을 지우지 않는다(409).
+   */
   deleteAsset: async (id: number, opts?: SilentOpts): Promise<void> => {
-    const resp: ApiResponse<void> = await apiClient.delete(
-      `/v1/asset/${id}`,
-      silentConfig(opts),
-    );
+    const resp: ApiResponse<void> = await apiClient.delete(`/v1/asset/${id}`, {
+      params: { stopRecurrings: true },
+      ...silentConfig(opts),
+    });
     return resp.data;
   },
 

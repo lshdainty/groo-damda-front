@@ -42,6 +42,10 @@ export interface RecurringTransaction {
   modifyAt: string;
   /** 고정 수입·지출 — 이 반복이 만든 거래가 표식을 물려받는다. 이체는 늘 false. 옛 서버면 없다. */
   isFixed?: boolean;
+  /** 보내는(결제) 계좌를 지웠다 — 이름(`assetName`)은 그대로 온다. 옛 서버면 없다. */
+  assetDeleted?: boolean;
+  /** 받는 계좌를 지웠다. 옛 서버면 없다. */
+  toAssetDeleted?: boolean;
 }
 
 export interface RecurringTransactionFormValues {

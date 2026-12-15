@@ -246,7 +246,7 @@ const ROWS: Row[] = [
   {
     file: ASSETS,
     hook: "useDeleteAsset",
-    change: "ledger",
+    change: "asset-delete",
     call: () => assets.useDeleteAsset(),
   },
   {
@@ -805,6 +805,16 @@ const EXPECTED_MAP: Record<ChangeKind, string[]> = {
     "dashboard",
   ],
   asset: ["assets"],
+  // 자산을 지우면 그 자산을 쓰던 반복이 함께 일시정지된다 — 반복 접두도 함께.
+  "asset-delete": [
+    "expenses",
+    "assets",
+    "cards",
+    "expense-splits",
+    "dutch-pay",
+    "dashboard",
+    "recurring-transactions",
+  ],
   todo: ["todos", "dashboard"],
   "todo-status": ["todos", "constellation", "dashboard"],
   "calendar-event": ["calendar", "dashboard"],

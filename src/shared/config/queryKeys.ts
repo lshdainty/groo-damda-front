@@ -137,6 +137,9 @@ export const recurringTransactionKeys = {
   all: ["recurring-transactions"] as const,
   list: (params?: { upcoming?: boolean; limit?: number }) =>
     [...recurringTransactionKeys.all, "list", params ?? {}] as const,
+  /** 이 자산을 쓰는 켜 둔 반복 — 자산 삭제 확인창이 연다 */
+  byAsset: (assetId: number) =>
+    [...recurringTransactionKeys.all, "by-asset", assetId] as const,
 };
 
 export const notificationKeys = {

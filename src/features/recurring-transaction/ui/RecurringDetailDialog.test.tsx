@@ -153,4 +153,35 @@ describe("반복 거래 상세", () => {
     act(() => b.dispatchEvent(new MouseEvent("click", { bubbles: true })));
     expect(toggle).toHaveBeenCalledTimes(1);
   });
+
+  // 반복이 지운 계좌를 가리킬 때 — 이름은 그대로, 옆에 "삭제됨" 배지(badge.md · warning · medium)
+  const badges = () =>
+    [...document.body.querySelectorAll('[data-slot="badge"]')].map(
+      (b) => b.textContent?.trim() ?? "",
+    );
+
+  it("지운 결제 계좌는 이름 옆에 '삭제됨' 배지 — 지우지 않은 계좌는 배지가 없다", () => {
+    show(item({ assetDeleted: true }));
+    expect(document.body.textContent).toContain("주거래");
+    expect(badges()).toEqual(["deletedAssetBadge"]);
+    show(item({ assetDeleted: false }));
+    expect(badges()).toEqual([]);
+  });
+
+  it("이체 — 지운 받는 계좌에만 배지가 붙는다", () => {
+    show(
+      item({
+        expenseType: "TRANSFER",
+        assetName: "주거래",
+        toAssetRowId: 4,
+        toAssetName: "적금",
+        toAssetDeleted: true,
+      }),
+    );
+    const row = [...document.body.querySelectorAll("li")].find((li) =>
+      li.textContent?.includes("적금"),
+    )!;
+    expect(row.textContent).toContain("deletedAssetBadge");
+    expect(badges()).toEqual(["deletedAssetBadge"]);
+  });
 });
