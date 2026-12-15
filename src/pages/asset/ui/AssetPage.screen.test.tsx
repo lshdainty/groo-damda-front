@@ -606,4 +606,16 @@ describe("다가오는 결제 D-day 색(결정 1A — 며칠 남은 일은 warni
     expect(list.querySelectorAll(".text-fg-warning")).toHaveLength(2);
     expect(list.querySelector(".text-fg-critical")).toBeNull();
   });
+
+  it("오늘(0일)은 '오늘', 1일 · 여러 날은 복수형 키에 숫자 count 를 넘긴다", () => {
+    state.recurring = q([bill(1, 0), bill(2, 1), bill(3, 10)]);
+    render();
+    const all = container.querySelector(
+      '[aria-label="upcomingBills"]',
+    )!.textContent!;
+    expect(all).toContain("date:today ·");
+    // 영어 "in 1 day" · "in 10 days" 는 i18next 가 count(숫자)로 _one · _other 를 고른다
+    expect(all).toContain('date:daysLater{"count":1} ·');
+    expect(all).toContain('date:daysLater{"count":10} ·');
+  });
 });
