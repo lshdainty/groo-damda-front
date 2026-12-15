@@ -659,3 +659,80 @@ describe("줄임말은 마침표(단위 기호는 그대로)", () => {
     expect(en.get("date:minutesAgo")).toBe("{{count}} min ago");
   });
 });
+
+/**
+ * 쓰지 않는 줄임말 — groo-design Writing(스펙: 줄임말을 쓰지 않음). 마침표를 찍어도 안 되고 낱말을 다 쓴다
+ * (qty → quantity). 앱 시험(groo-damda-app test/l10n/en_screen_names_test.dart 의 _unusedAbbreviations)도 이 목록을
+ * 글자 그대로 둔다 — 한쪽을 바꾸면 다른 쪽도 함께 바꾼다. 날짜 꼴(요일 Mon · Mo, 달 Jun 2026 · Sep 30)과
+ * 단위(/ mo · / yr · {{months}}-mo)는 줄임말 검사 대상이 아니다 — 두 검사기 모두 넘긴다.
+ */
+const UNUSED_ABBREVIATIONS = ["qty"];
+
+const UNUSED_ABBREV_RE = new RegExp(
+  `\\b(${UNUSED_ABBREVIATIONS.join("|")})\\b`,
+  "gi",
+);
+
+/** 값 안에서 쓴, 쓰지 않는 줄임말 — {{자리}} 이름({{qty}})은 화면 글이 아니라 보지 않는다 */
+const unusedAbbrevs = (value: string): string[] =>
+  [...value.replace(/\{\{[^}]*\}\}/g, "0").matchAll(UNUSED_ABBREV_RE)].map(
+    (m) => m[1]!,
+  );
+
+describe("쓰지 않는 줄임말은 낱말을 다 쓴다", () => {
+  it("영어 값에 qty 가 없다", () => {
+    const hits = [...en]
+      .filter(([, v]) => unusedAbbrevs(v).length > 0)
+      .map(([k, v]) => `${k}: ${v}`);
+    expect(hits).toEqual([]);
+  });
+
+  it("검사기가 qty 를 잡고 자리 이름 · quantity 는 넘긴다", () => {
+    expect(unusedAbbrevs("Price {{price}} × qty")).toEqual(["qty"]);
+    expect(unusedAbbrevs("Price {{price}} × qty.")).toEqual(["qty"]);
+    expect(unusedAbbrevs("Qty")).toEqual(["Qty"]);
+    expect(unusedAbbrevs("Live price × quantity")).toEqual([]);
+    expect(unusedAbbrevs("Holding {{qty}} · Avg. {{avg}}")).toEqual([]);
+  });
+
+  it("날짜 꼴 · 단위는 두 검사기 모두 넘긴다", () => {
+    for (const v of [
+      "Mon",
+      "Mo",
+      "Mon · Tue · Sun",
+      "Jun 2026",
+      "Sep 30",
+      "₩9,900 / mo",
+      "₩99,000 / yr",
+      "{{months}}-mo",
+    ]) {
+      expect(missingAbbrevPeriods(v), v).toEqual([]);
+      expect(unusedAbbrevs(v), v).toEqual([]);
+    }
+  });
+
+  it("연동 종목 편집 보조 줄 — quantity 를 다 쓴 그대로", () => {
+    expect(en.get("asset:holdings.editLinkedSub")).toBe(
+      "Live price × quantity",
+    );
+  });
+});
+
+/**
+ * 통계 비교의 요일 문장 — 웹 · 앱 같은 꼴(groo-design 규칙 ①). 앱 값(groo-damda-app lib/l10n/app_en.arb 의
+ * statsWeekdayInsightDown/Up/Same, 앱 시험 _weekdayInsight)을 자리 이름만 웹 관례({{dow}} · {{amt}} · {{prev}})로 바꿔
+ * 고정 목록으로 둔다 — 한쪽을 바꾸면 다른 쪽도 함께 바꾼다.
+ */
+const WEEKDAY_INSIGHT: Record<string, string> = {
+  "stats:compare.weekdayInsightDown":
+    "{{dow}} spending dropped by {{amt}} vs. {{prev}}.",
+  "stats:compare.weekdayInsightUp":
+    "{{dow}} spending rose by {{amt}} vs. {{prev}}.",
+  "stats:compare.weekdayInsightSame": "Similar to {{prev}}.",
+};
+
+describe("통계 비교 요일 문장은 웹 · 앱 같은 꼴", () => {
+  it.each(Object.entries(WEEKDAY_INSIGHT))("%s = %s", (key, value) => {
+    expect(en.get(key)).toBe(value);
+  });
+});
