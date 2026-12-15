@@ -5,6 +5,9 @@
 // - 연결이 없으면 상품을 골라도 직접 입력 금 줄(이름 = 상품 이름, 코드 없음 — 수동 금에 코드는 서버 400).
 // - "직접 입력" 줄은 지금까지의 빈 수동 금 줄.
 // - 이미 담은 연동 금 상품은 목록에서 빠진다.
+// - 연동 금 줄의 처음 수량은 1(연동 주식 · 앱 #694 와 같다) — 빈칸이면 0 으로 저장됐다.
+// - 증권사 자산에서도 금 추가가 선다(KRX 금시장은 증권사 계좌에서 산다) — 코인 추가는 열지 않고, 검색 "직접 추가" 줄은 계속 주식.
+// - 보유가 없을 때 안내 — 금거래소는 금 시세 연결이 있으면 시세 × g 안내, 없으면 직접 입력 안내.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -102,7 +105,10 @@ const mini = {
   nameEn: "Mini Gold 99.99_100g",
 };
 
-const investWith = (holdings: AssetHolding[]): Asset =>
+const investWith = (
+  holdings: AssetHolding[],
+  institution: string | null = null,
+): Asset =>
   ({
     rowId: 11,
     userRowId: 1,
@@ -114,7 +120,7 @@ const investWith = (holdings: AssetHolding[]): Asset =>
     currency: "KRW",
     exchangeRate: 1,
     // 기관이 없으면 금 · 코인 단추가 다 선다
-    institution: null,
+    institution,
     memo: null,
     color: null,
     sortOrder: 0,
@@ -169,6 +175,10 @@ const added = () =>
 const options = () => [
   ...document.body.querySelectorAll<HTMLElement>("[role=option]"),
 ];
+const hasButton = (text: string) =>
+  [...document.body.querySelectorAll("button")].some(
+    (b) => b.textContent?.trim() === text,
+  );
 const openGold = () => {
   click(lastButton("holdings.addGold"));
   return options();
@@ -203,6 +213,20 @@ describe("금 추가 — 금 시세 연결(나무)이 있으면 연동 금 줄",
       quantity: "3.75",
       holdingName: null,
       holdingValue: null,
+    });
+  });
+
+  it("연동 금 줄의 처음 수량은 1 — 손대지 않고 저장해도 0 이 아니다", () => {
+    draw(investWith([]));
+    const rows = openGold();
+    act(() => rows[1]!.click());
+    expect(fieldControl("holdings.quantity")!.value).toBe("1");
+    save();
+    expect(added()[0]).toMatchObject({
+      holdingType: "GOLD",
+      linked: true,
+      tossSymbol: "M04020100",
+      quantity: "1",
     });
   });
 
@@ -269,5 +293,81 @@ describe("금 추가 — 금 시세 연결이 없으면 직접 입력 금 줄", 
       linked: false,
       holdingName: "금반지",
     });
+  });
+});
+
+describe("기관마다 추가 단추 · 빈 보유 안내", () => {
+  it("증권사 — 종목 추가 · 금 추가가 서고 코인 추가는 없다", () => {
+    draw(investWith([], "삼성증권"));
+    expect(hasButton("holdings.addStock")).toBe(true);
+    expect(hasButton("holdings.addGold")).toBe(true);
+    expect(hasButton("holdings.addCrypto")).toBe(false);
+    expect(document.body.textContent).toContain("holdings.editEmptyHelp");
+    expect(document.body.textContent).not.toContain(
+      "holdings.editEmptyHelpGold",
+    );
+  });
+
+  it("증권사 — 금 상품을 고르면 연동 금 줄로 저장된다", () => {
+    draw(investWith([], "삼성증권"));
+    const rows = openGold();
+    act(() => rows[0]!.click());
+    save();
+    expect(added()[0]).toMatchObject({
+      holdingType: "GOLD",
+      linked: true,
+      marketCode: "KRX_GOLD",
+      tossSymbol: "M04020000",
+      quantity: "1",
+    });
+  });
+
+  it("증권사 — 종목 검색의 직접 추가 줄은 계속 주식이다(금 단추와 섞지 않는다)", async () => {
+    draw(investWith([], "삼성증권"));
+    click(lastButton("holdings.addStock"));
+    setInput(
+      document.querySelector<HTMLInputElement>(
+        "[role=combobox][aria-autocomplete]",
+      )!,
+      "비상장",
+    );
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 400));
+    });
+    const manual = options().find((o) =>
+      (o.textContent ?? "").includes("holdings.addManual"),
+    );
+    act(() => manual!.click());
+    save();
+    expect(added()[0]).toMatchObject({
+      holdingType: "STOCK",
+      linked: false,
+      holdingName: "비상장",
+    });
+  });
+
+  it("금거래소 + 금 시세 연결 — 금 추가만 서고 안내는 시세 × g", () => {
+    draw(investWith([], "KRX 금시장"));
+    expect(hasButton("holdings.addGold")).toBe(true);
+    expect(hasButton("holdings.addStock")).toBe(false);
+    expect(hasButton("holdings.addCrypto")).toBe(false);
+    expect(document.body.textContent).toContain("holdings.editEmptyHelpGold");
+  });
+
+  it("금거래소 + 금 시세 연결 없음 — 안내는 평가액 직접 입력", () => {
+    st.features = { features: ["SECURITIES"], connectedBrokers: ["TOSS"] };
+    draw(investWith([], "KRX 금시장"));
+    expect(document.body.textContent).toContain("holdings.editEmptyHelpManual");
+    expect(document.body.textContent).not.toContain(
+      "holdings.editEmptyHelpGold",
+    );
+  });
+
+  it("코인 거래소 — 코인 추가만 서고 안내는 평가액 직접 입력(금 연결이 있어도)", () => {
+    draw(investWith([], "업비트"));
+    expect(hasButton("holdings.addCrypto")).toBe(true);
+    expect(hasButton("holdings.addGold")).toBe(false);
+    expect(hasButton("holdings.addStock")).toBe(false);
+    expect(document.body.textContent).toContain("holdings.editEmptyHelpManual");
   });
 });

@@ -2429,6 +2429,7 @@ asset,holdings.addStockTitle,종목 추가,Add stock
 asset,holdings.addManual,'{{name}}' 직접 추가 — 평가액 입력,Add '{{name}}' manually — enter value
 asset,holdings.editEmptyHelp,검색으로 보유 종목을 더할 수 있어요. 연동 종목은 현재가 × 수량으로 평가액이 자동 계산돼요.,Add holdings via search. Linked items are valued automatically at live price × quantity.
 asset,holdings.editEmptyHelpManual,위 버튼으로 보유분을 더할 수 있어요. 시세 연동이 없어 평가액은 직접 입력해요.,Add your holdings with the button above. No live price — enter the value yourself.
+asset,holdings.editEmptyHelpGold,위 버튼으로 금 상품을 고르면 시세 × 수량(g)으로 평가액이 자동 계산돼요. 직접 입력한 금은 평가액을 직접 적어요.,Pick a gold product with the button above and it's valued automatically at live price × grams. Enter the value yourself for gold added manually.
 asset,holdings.linkedBadge,연동,Linked
 asset,holdings.editLinkedSub,현재가 × 수량 연동,Live price × quantity
 asset,holdings.sharesUnitShort,주,sh
