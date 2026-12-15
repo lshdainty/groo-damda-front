@@ -26,8 +26,8 @@ vi.mock("@/features/export/api/exportApi", () => {
       state.countsFail
         ? Promise.reject(new Error("x"))
         : Promise.resolve([
-            { type: "expense", displayName: "거래", count: 123456 },
-            { type: "asset", displayName: "자산", count: 3 },
+            { type: "expense", count: 123456 },
+            { type: "asset", count: 3 },
           ]),
     fetchExportPreview: () =>
       state.previewFail
@@ -379,9 +379,8 @@ describe("미리보기 바닥 글의 셈(재검수 B2)", () => {
     state.preview = [
       {
         type: "expense",
-        displayName: "거래 내역",
         totalCount: 123456,
-        headers: ["날짜"],
+        columns: [{ key: "date", kind: "text" }],
         rows: [["2026-10-01"]],
       },
     ];
@@ -404,9 +403,8 @@ describe("미리보기 바닥 글의 셈(재검수 B2)", () => {
     state.preview = [
       {
         type: "memo",
-        displayName: "메모",
         totalCount: 0,
-        headers: ["제목"],
+        columns: [{ key: "title", kind: "text" }],
         rows: [],
       },
     ];

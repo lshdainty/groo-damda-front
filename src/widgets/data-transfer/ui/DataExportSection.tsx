@@ -37,6 +37,7 @@ import { PeriodField } from "@/widgets/transaction-search/ui/PeriodField";
 import { DataImportSection } from "./DataImportSection";
 import { ActionBar, DataSection } from "./DataTransferParts";
 import { TYPE_SLUG, buildFilename, iso, resolveRange } from "./export-range";
+import { exportCellText } from "./export-cell";
 import {
   downloadExport,
   ExportStalledError,
@@ -67,6 +68,9 @@ const DATA_TYPES: {
   { v: "TODO", labelKey: "section.dataType.TODO", Icon: SquareCheckBig },
 ];
 const ALL_TYPES: ExportDataType[] = DATA_TYPES.map((dt) => dt.v);
+// 서버 미리보기 표의 type(slug) → 종류 이름 키 — 체크 목록과 같은 이름을 쓴다
+const typeLabelKey = (slug: string) =>
+  DATA_TYPES.find((dt) => TYPE_SLUG[dt.v] === slug)?.labelKey ?? slug;
 
 const FORMATS: {
   v: ExportFormat;
@@ -476,7 +480,8 @@ function ExportPane({ mobile }: { mobile: boolean }) {
               <TabsList layout="hug" aria-label={t("section.previewTabs")}>
                 {preview.map((tbl) => (
                   <TabsTrigger key={tbl.type} value={tbl.type}>
-                    {tbl.displayName} {tbl.totalCount.toLocaleString()}
+                    {t(typeLabelKey(tbl.type))}{" "}
+                    {tbl.totalCount.toLocaleString()}
                   </TabsTrigger>
                 ))}
               </TabsList>
@@ -484,12 +489,14 @@ function ExportPane({ mobile }: { mobile: boolean }) {
                 <TabsContent key={tbl.type} value={tbl.type}>
                   <Table
                     tableClassName={PREVIEW_TABLE}
-                    caption={`${t("preview")} ${tbl.displayName}`}
+                    caption={`${t("preview")} ${t(typeLabelKey(tbl.type))}`}
                   >
                     <TableHeader>
                       <TableRow>
-                        {tbl.headers.map((h) => (
-                          <TableHead key={h}>{h}</TableHead>
+                        {tbl.columns.map((c) => (
+                          <TableHead key={c.key}>
+                            {t(`section.column.${c.key}`)}
+                          </TableHead>
                         ))}
                       </TableRow>
                     </TableHeader>
@@ -507,7 +514,13 @@ function ExportPane({ mobile }: { mobile: boolean }) {
                         tbl.rows.map((row, ri) => (
                           <TableRow key={ri}>
                             {row.map((cell, ci) => (
-                              <TableCell key={ci}>{cell}</TableCell>
+                              <TableCell key={ci}>
+                                {exportCellText(
+                                  t,
+                                  tbl.columns[ci]?.kind ?? "text",
+                                  cell,
+                                )}
+                              </TableCell>
                             ))}
                           </TableRow>
                         ))

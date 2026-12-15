@@ -7,16 +7,28 @@ export type ExportPeriod =
 export type ExportDataType =
   "EXPENSE" | "ASSET" | "BUDGET" | "CATEGORY" | "MEMO" | "CALENDAR" | "TODO";
 
+/** 종류별 건수 — type 은 slug(expense …). 이름은 화면이 번역한다. */
 export interface ExportTypeCount {
   type: string;
-  displayName: string;
   count: number;
 }
 
+/**
+ * 미리보기 표의 한 열 — key 는 표 머리 번역 키, kind 는 셀 값 번역 종류
+ * (text 는 그대로, boolean 은 true · false, 나머지는 enum 이름 — 서버 ExportCellKind).
+ */
+export interface ExportPreviewColumn {
+  key: string;
+  kind: string;
+}
+
+/**
+ * 종류별 미리보기 표 — 서버는 화면 글을 주지 않는다.
+ * 탭 이름은 type(slug), 표 머리 · 셀 값은 columns(행 셀과 같은 순서)로 화면이 번역한다.
+ */
 export interface ExportPreviewTable {
   type: string;
-  displayName: string;
-  headers: string[];
+  columns: ExportPreviewColumn[];
   rows: string[][];
   totalCount: number;
 }
