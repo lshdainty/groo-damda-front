@@ -424,3 +424,54 @@ describe("문장 · 이름표 안 화면 · 탭 이름은 메뉴 · 탭 이름�
     expect(KNOWN_NAMES.has("Trends")).toBe(true);
   });
 });
+
+/**
+ * 통계 탭 이름표 — 한 가지는 웹 · 앱 어디서나 한 이름(groo-design 판정). 웹 탭 이름표가 기준이다.
+ * 앱 시험(groo-damda-app test/l10n/en_screen_names_test.dart 의 _statsTabLabels)도 이 목록을 글자 그대로 두고
+ * 앱 탭 이름표를 맞춰 본다 — 양쪽이 같은 목록을 본다. 한쪽을 바꾸면 다른 쪽 목록도 함께 바꾼다.
+ */
+const STATS_TAB_LABELS = [
+  "Category",
+  "Trends",
+  "Compare",
+  "Fixed vs. variable",
+];
+
+describe("통계 탭 이름표는 웹 · 앱 한 목록", () => {
+  it("웹 통계 탭 이름표가 공유 목록과 같다", () => {
+    expect(
+      ["category", "trend", "compare", "fixed"].map((t) =>
+        en.get(`stats:tab.${t}`),
+      ),
+    ).toEqual(STATS_TAB_LABELS);
+  });
+});
+
+/**
+ * 금액 가리기에서 화면을 고르는 줄(페이지 칸 · 화면 한 장을 통째로 가리는 카드)은 그 화면 이름표와 같은 글자다
+ * ("Asset detail" 이 아니라 화면 제목 그대로 "Asset details"). 금액 가리기 키 → 그 화면 이름표 키.
+ * 한 화면의 일부만 가리는 카드(Net worth · Holdings …)와 화면 이름이 하나로 정해지지 않은 줄(거래 상세 — 화면 제목이
+ * Income/Expense/Transfer details 로 갈림, 검색 결과 — 화면 Search 의 결과 목록)은 여기 두지 않는다.
+ */
+const HIDE_SCREEN_ROWS: Record<string, string> = {
+  "settings:hideAmounts.page.home": "layout:home",
+  "settings:hideAmounts.page.asset": "layout:asset",
+  "settings:hideAmounts.page.ledger": "layout:expense",
+  "settings:hideAmounts.page.stats": "layout:stats",
+  "settings:hideAmounts.page.budget": "layout:budget",
+  "settings:hideAmounts.page.stocks": "layout:stocks",
+  "settings:hideAmounts.page.dutchpay": "layout:dutchPay",
+  "settings:hideAmounts.card.asset.detail": "layout:assetDetail",
+  "settings:hideAmounts.card.asset.manage": "asset:manager.title",
+  "settings:hideAmounts.card.budget.manage": "budget:manager.title",
+  "settings:hideAmounts.card.stocks.detail": "layout:stockDetail",
+  "settings:hideAmounts.card.etc.recurring": "more:item.recurring",
+  "settings:hideAmounts.card.etc.preset": "more:item.presets",
+};
+
+describe("금액 가리기 화면 줄은 화면 이름표 그대로", () => {
+  it.each(Object.entries(HIDE_SCREEN_ROWS))("%s = %s", (row, screen) => {
+    expect(en.get(screen)).toBeTruthy();
+    expect(en.get(row)).toBe(en.get(screen));
+  });
+});
