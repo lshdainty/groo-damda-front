@@ -266,14 +266,20 @@ export function SummarySection({
   const isUp = g.changeAmount >= 0;
   const delta =
     g.changeAmount === 0 ? (
-      <Delta direction="flat" text={t("vsLastMonth")} />
+      <Delta
+        direction="flat"
+        text={t("vsLastMonth")}
+        basis={t("lastMonthBasis")}
+      />
     ) : (
+      // 변화액은 값 뒤 괄호로 보이고, 읽을 때는 문장 끝에 붙는다("지난달보다 4.56% 늘었어요(111,950원)")
       <Delta
         direction={isUp ? "up" : "down"}
-        value={`${formatChangeRate(g.changePercent, { sign: "none" })}${
-          hidden ? "" : ` (${won(Math.abs(g.changeAmount))})`
-        }`}
+        value={formatChangeRate(g.changePercent, { sign: "none" })}
+        amount={hidden ? undefined : won(Math.abs(g.changeAmount))}
+        amountShown
         text={t("vsLastMonth")}
+        basis={t("lastMonthBasis")}
       />
     );
   const stats: KeyValue[] = [

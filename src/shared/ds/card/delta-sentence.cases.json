@@ -1,0 +1,180 @@
+{
+  "_doc": "증감 낭독 문장 — 웹(groo-damda-front src/shared/ds/card/delta-sentence.cases.json) · 앱(groo-damda-app test/fixtures/delta_sentence_cases.json)이 같은 목록을 둔다. 한국어는 자연스러운 어순 '{기준}보다 {값} 늘었어요 · 줄었어요' · '{기준}과/와 같아요', 영어는 보이는 순서 'Up · Down {값} {기준 글}'. 변화액(amount)은 문장 끝 괄호. 한쪽만 고치지 말 것",
+  "cases": [
+    {
+      "key": "home.up.amount",
+      "lang": "ko",
+      "direction": "up",
+      "value": "4.56%",
+      "text": "지난달보다",
+      "basis": "지난달",
+      "amount": "114,000원",
+      "expected": "지난달보다 4.56% 늘었어요(114,000원)"
+    },
+    {
+      "key": "home.down",
+      "lang": "ko",
+      "direction": "down",
+      "value": "11.78%",
+      "text": "지난달보다",
+      "basis": "지난달",
+      "expected": "지난달보다 11.78% 줄었어요"
+    },
+    {
+      "key": "home.up",
+      "lang": "ko",
+      "direction": "up",
+      "value": "11.78%",
+      "text": "지난달 대비",
+      "basis": "지난달",
+      "expected": "지난달보다 11.78% 늘었어요"
+    },
+    {
+      "key": "home.flat",
+      "lang": "ko",
+      "direction": "flat",
+      "text": "지난달보다",
+      "basis": "지난달",
+      "expected": "지난달과 같아요"
+    },
+    {
+      "key": "assetSummary.down.amount",
+      "lang": "ko",
+      "direction": "down",
+      "value": "4.56%",
+      "text": "지난달 대비",
+      "basis": "지난달",
+      "amount": "111,950원",
+      "expected": "지난달보다 4.56% 줄었어요(111,950원)"
+    },
+    {
+      "key": "stats.quarter.up",
+      "lang": "ko",
+      "direction": "up",
+      "value": "3%",
+      "text": "지난 분기 대비",
+      "basis": "지난 분기",
+      "expected": "지난 분기보다 3% 늘었어요"
+    },
+    {
+      "key": "stats.quarter.flat",
+      "lang": "ko",
+      "direction": "flat",
+      "text": "지난 분기 대비",
+      "basis": "지난 분기",
+      "expected": "지난 분기와 같아요"
+    },
+    {
+      "key": "stats.year.flat",
+      "lang": "ko",
+      "direction": "flat",
+      "text": "작년 대비",
+      "basis": "작년",
+      "expected": "작년과 같아요"
+    },
+    {
+      "key": "stats.custom.down",
+      "lang": "ko",
+      "direction": "down",
+      "value": "5%",
+      "text": "이전 기간 대비",
+      "basis": "이전 기간",
+      "expected": "이전 기간보다 5% 줄었어요"
+    },
+    {
+      "key": "stats.named.flat",
+      "lang": "ko",
+      "direction": "flat",
+      "text": "2026년 3분기 대비",
+      "basis": "2026년 3분기",
+      "expected": "2026년 3분기와 같아요"
+    },
+    {
+      "key": "compare.metric.up",
+      "lang": "ko",
+      "direction": "up",
+      "value": "30,000원",
+      "text": "지난 달 120,000원",
+      "expected": "지난 달 120,000원보다 30,000원 늘었어요"
+    },
+    {
+      "key": "compare.metric.flat",
+      "lang": "ko",
+      "direction": "flat",
+      "value": "0원",
+      "text": "지난 달 120,000원",
+      "expected": "지난 달 120,000원과 같아요"
+    },
+    {
+      "key": "invest.purchase.down",
+      "lang": "ko",
+      "direction": "down",
+      "value": "12,000원 · 3.1%",
+      "text": "매입금액보다",
+      "basis": "매입금액",
+      "expected": "매입금액보다 12,000원 · 3.1% 줄었어요"
+    },
+    {
+      "key": "row.up.amount",
+      "lang": "ko",
+      "direction": "up",
+      "value": "1.2%",
+      "amount": "+1,000원",
+      "expected": "1.2% 늘었어요(+1,000원)"
+    },
+    {
+      "key": "bare.down",
+      "lang": "ko",
+      "direction": "down",
+      "value": "−2.5%",
+      "expected": "2.5% 줄었어요"
+    },
+    {
+      "key": "bare.flat",
+      "lang": "ko",
+      "direction": "flat",
+      "expected": "변화가 없어요"
+    },
+    {
+      "key": "home.up.amount",
+      "lang": "en",
+      "direction": "up",
+      "value": "4.56%",
+      "text": "vs. last month",
+      "basis": "last month",
+      "amount": "₩114,000",
+      "expected": "Up 4.56% vs. last month (₩114,000)"
+    },
+    {
+      "key": "home.down",
+      "lang": "en",
+      "direction": "down",
+      "value": "11.78%",
+      "text": "vs. last month",
+      "basis": "last month",
+      "expected": "Down 11.78% vs. last month"
+    },
+    {
+      "key": "home.flat",
+      "lang": "en",
+      "direction": "flat",
+      "text": "vs. last month",
+      "basis": "last month",
+      "expected": "No change vs. last month"
+    },
+    {
+      "key": "row.up.amount",
+      "lang": "en",
+      "direction": "up",
+      "value": "1.2%",
+      "amount": "+⁠₩1,000",
+      "expected": "Up 1.2% (+₩1,000)"
+    },
+    {
+      "key": "bare.flat",
+      "lang": "en",
+      "direction": "flat",
+      "expected": "No change"
+    }
+  ]
+}

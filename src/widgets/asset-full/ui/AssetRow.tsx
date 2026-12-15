@@ -190,12 +190,15 @@ export function AssetRow({
             value={
               hiddenNow
                 ? HIDE_AMOUNTS_MASK
-                : `${formatChangeRate(investVal.changePct, { sign: "none" })}${
-                    investVal.changeAmt != null
-                      ? ` (${plusOf(investVal.changeAmt)}${won(Math.abs(investVal.changeAmt))})`
-                      : ""
-                  }`
+                : formatChangeRate(investVal.changePct, { sign: "none" })
             }
+            // 변화액은 값 뒤 괄호로 보이고, 읽을 때는 문장 끝에 붙는다("1.2% 늘었어요(+1,000원)")
+            amount={
+              !hiddenNow && investVal.changeAmt != null
+                ? `${plusOf(investVal.changeAmt)}${won(Math.abs(investVal.changeAmt))}`
+                : undefined
+            }
+            amountShown
             className="text-t3"
           />
         )}

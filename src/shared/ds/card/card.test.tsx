@@ -411,20 +411,24 @@ describe("Delta — 증감", () => {
   });
 
   it("보조 기술에는 문장으로 읽힌다 — 화살표 · 값 조각은 숨긴다", () => {
-    render(<Delta direction="up" value="12%" text="지난달보다" />);
+    render(
+      <Delta direction="up" value="12%" text="지난달보다" basis="지난달" />,
+    );
     const box = slot("delta")!;
     expect(box.querySelector(".sr-only")!.textContent).toBe(
       "지난달보다 12% 늘었어요",
     );
     expect(slot("delta-value")!.getAttribute("aria-hidden")).toBe("true");
     expect(slot("delta-text")!.getAttribute("aria-hidden")).toBe("true");
-    render(<Delta direction="down" value="−3%" text="지난달보다" />);
+    render(
+      <Delta direction="down" value="−3%" text="지난달보다" basis="지난달" />,
+    );
     expect(slot("delta")!.querySelector(".sr-only")!.textContent).toBe(
       "지난달보다 3% 줄었어요",
     );
-    render(<Delta direction="flat" text="지난달보다" />);
+    render(<Delta direction="flat" text="지난달보다" basis="지난달" />);
     expect(slot("delta")!.querySelector(".sr-only")!.textContent).toBe(
-      "지난달보다 변화가 없어요",
+      "지난달과 같아요",
     );
   });
 

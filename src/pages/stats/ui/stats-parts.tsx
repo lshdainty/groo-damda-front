@@ -737,6 +737,7 @@ export function HighlightsSection({
         }
         value={m.dayRate}
         text={m.momText}
+        basis={m.periodPrevInline}
       />
     ) : m.prevRangeQ.isLoading ? (
       t("avgSub.momCalculating", { prev: m.periodPrevInline })
