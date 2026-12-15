@@ -69,7 +69,8 @@ export function GoldAddButton({ f }: { f: AssetForm }) {
                     linked: true,
                     marketCode: p.marketCode,
                     tossSymbol: p.symbol,
-                    quantity: "",
+                    // 연동 주식 · 앱(#694)처럼 1 로 시작한다 — 빈칸이면 0 으로 저장됐다
+                    quantity: "1",
                     nameKr: p.nameKr,
                     nameEn: p.nameEn ?? undefined,
                   }

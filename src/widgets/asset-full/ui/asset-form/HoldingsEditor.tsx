@@ -62,6 +62,7 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
     holdingsTotalUnknown,
     allowStock,
     manualAddTypes,
+    goldLiveEnabled,
     isForeign,
     holdingPricesFailed,
     holdingPricesRetrying,
@@ -111,7 +112,10 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
         holdings.length === 0
           ? allowStock
             ? t("holdings.editEmptyHelp")
-            : t("holdings.editEmptyHelpManual")
+            : // 금거래소 — 금 상품을 고르면 시세 × g 이다(금 시세 연결이 있을 때). 연결이 없거나 코인 거래소면 평가액을 손으로 적는다
+              manualAddTypes.includes("GOLD") && goldLiveEnabled
+              ? t("holdings.editEmptyHelpGold")
+              : t("holdings.editEmptyHelpManual")
           : undefined
       }
       // 외화 계좌로 바꿨는데 외화 예수금 줄이 남았다 — 서버가 막는다(AST_038). 줄은 지우지 않고 바로 말한다
@@ -132,7 +136,7 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
           />
         )}
         {/* 종목 추가 — 주식은 검색 시트, 금은 금 상품 시트(KRX 금시장 두 상품 + 직접 입력), 코인은 직접 추가로만 담는다(시세 미제공).
-          기관이 유형을 정하므로 증권사면 금 · 코인 단추가 없다. */}
+          기관이 유형을 정한다 — 증권사는 주식 · 금(KRX 금시장은 증권사 계좌에서 산다), 금거래소는 금, 코인 거래소는 코인. */}
         <div className="flex flex-wrap gap-x2">
           {allowStock && <StockAddButton f={f} />}
           {/* 금은 KRX 금시장 상품을 고른다(연동 — 시세 × g) · 그 시트 맨 아래 "직접 입력" 이 지금까지의 수동 금 줄 */}

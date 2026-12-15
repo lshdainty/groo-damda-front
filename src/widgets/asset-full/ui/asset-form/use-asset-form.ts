@@ -407,7 +407,7 @@ export function useAssetForm({ item, kind: kindArg = null }: UseAssetFormArgs) {
     () => getBrandColor(cardCompanyName),
     [cardCompanyName],
   );
-  // 기관이 보유 유형을 정한다 — 증권사에서 코인을, 금거래소에서 주식을 담을 일은 없다.
+  // 기관이 보유 유형을 정한다 — 증권사에서 코인을, 금거래소에서 주식을 담을 일은 없다(증권사의 금은 manualAddTypes 가 따로 연다).
   // 모르는 기관(직접 입력·구버전 데이터)이면 셋 다 열어 둔다.
   const brandHoldingType = useMemo<HoldingType | null>(() => {
     const cat = BANK_ENTRIES.find((e) => e.name === brand)?.category;
@@ -430,9 +430,16 @@ export function useAssetForm({ item, kind: kindArg = null }: UseAssetFormArgs) {
     const types = new Set(holdings.map((h) => h.holdingType));
     return types.size === 1 ? ([...types][0] ?? "STOCK") : "STOCK";
   }, [brandHoldingType, holdings]);
+  /**
+   * 종목 검색 밖에서 따로 단추로 더하는 보유 유형(금 추가 · 코인 추가).
+   *
+   * <p>상품거래소=금, 코인거래소=코인, 기관 없음=금 · 코인. 증권사는 금만 연다 — KRX 금시장 상품은 증권사 계좌(주식 앱)에서
+   * 사는 것이라서다(사용자 결정). 코인은 증권사에서 사지 않으니 열지 않는다. 검색 시트 "직접 추가" 줄의 유형
+   * (`manualHoldingType`)과는 따로다 — 증권사에서 그 줄은 계속 주식이다.
+   */
   const manualAddTypes = useMemo<HoldingType[]>(() => {
     if (brandHoldingType === null) return ["GOLD", "CRYPTO"];
-    return brandHoldingType === "STOCK" ? [] : [brandHoldingType];
+    return brandHoldingType === "STOCK" ? ["GOLD"] : [brandHoldingType];
   }, [brandHoldingType]);
 
   const brandColor = useMemo(() => {
