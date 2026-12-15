@@ -777,6 +777,23 @@ describe("통계 비교 카테고리 증감 머리는 웹 · 앱 한 목록", ()
 });
 
 /**
+ * 지난달 대비 — 웹 홈 순자산 카드 · 웹 자산 화면 · 앱 같은 자리(groo-design 규칙 ① 같은 것은 웹 · 앱 · 자리마다 같은 글,
+ * 줄임말 마침표). more/less 없는 "than last month" 는 영어 문장이 되지 않는다.
+ * 앱 시험(groo-damda-app test/l10n/en_screen_names_test.dart 의 _vsLastMonth)도 이 값을 글자 그대로 둔다 —
+ * 웹 · 앱 같은 값. 한쪽을 바꾸면 다른 쪽도 함께 바꾼다.
+ */
+const VS_LAST_MONTH = "vs. last month";
+
+describe("지난달 대비는 웹 · 앱 같은 글", () => {
+  it.each(["dashboard:lastMonthThan", "asset:vsLastMonth"])(
+    "%s = vs. last month",
+    (key) => {
+      expect(en.get(key)).toBe(VS_LAST_MONTH);
+    },
+  );
+});
+
+/**
  * 순자산의 영어 이름은 net worth 하나 — 이름표 · 줄 첫머리는 "Net worth", 문장 가운데는 "net worth".
  * 앱 시험(groo-damda-app test/l10n/en_screen_names_test.dart 의 순자산 검사)도 같은 검사를 한다.
  */
