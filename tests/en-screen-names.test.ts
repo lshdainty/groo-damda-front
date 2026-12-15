@@ -338,6 +338,7 @@ const META_LINE_KEYS = new Set<string>([
   "subscription:broker.rowConnected", // Connected · Checked {{date}} — 상태 칸 + 확인 날짜 칸(subscription:broker.verifiedOn)
   "subscription:pricePerMonthNote", // ≈ {{price}}/mo · Save {{pct}}% — 월 환산 칸 + 절약 칸(경계 줄, 앱 subYearlyPerMonth 와 같은 꼴)
   "constellation:hero.guardInfo", // Guard {{count}} · High +3 · Medium +2 · Low +1 — 칸마다 우선순위 이름표(todo:prio.HIGH · MEDIUM · LOW)
+  "asset:trade.heldSummary", // Holding {{qty}} · Avg. {{avg}} — 보유 수량 칸 + 평단가 칸(종목 코드 칸 뒤에 이어 붙는 보조 줄)
 ]);
 
 /** 가운뎃점 뒤 B(소문자)를 어긴 낱말 — 약어 · 고유명사는 넘긴다 */
@@ -558,5 +559,102 @@ describe("금액 가리기 상세 줄은 details 꼴", () => {
   });
   it.each(rows)("%s = %s", (_key, value) => {
     expect(value).toMatch(/\bdetails$/i);
+  });
+});
+
+/**
+ * 줄임말 마침표 — groo-design Writing(사용자 결정 "찍음"). 낱말을 줄인 줄임말은 마침표를 찍는다
+ * (Avg. · vs. · approx. · est. · Min. · Max. · etc. · e.g. · i.e.). 숫자 뒤 단위 기호는 마침표 없이 그대로 —
+ * "3 min ago" · "5 hr ago" · "≈ {{price}}/mo" · "1.2K" · "3M". min 은 숫자 · {{자리}} 바로 뒤면 시간 단위(분)라 넘기고,
+ * 그 밖의 min 은 최소(minimum) 줄임말이라 잡는다. 고유명사 · 약어(CSV · KRW · PIN …)는 목록에 없어 보지 않는다.
+ * 앱 시험(groo-damda-app test/l10n/en_screen_names_test.dart 의 _abbreviations)도 이 목록을 글자 그대로 둔다 —
+ * 웹 · 앱 같은 목록. 한쪽을 바꾸면 다른 쪽 목록도 함께 바꾼다.
+ */
+const ABBREVIATIONS = [
+  "avg",
+  "vs",
+  "approx",
+  "est",
+  "min",
+  "max",
+  "etc",
+  "e.g",
+  "i.e",
+];
+/** 숫자 바로 뒤에 오면 단위 기호로 읽는 줄임말(3 min = 3분) */
+const UNIT_AFTER_NUMBER = new Set(["min"]);
+/** 화면 글이 아니라 검색에 쓰는 낱말 묶음(아이콘 찾기 별칭 — 사용자가 치는 그대로 "etc" 로 맞춘다) */
+const NOT_DISPLAY_TEXT = new Set(["ds:categoryIcons.aliases.ellipsis"]);
+
+const ABBREV_RE = new RegExp(
+  `\\b(${ABBREVIATIONS.map((a) => a.replace(".", "\\.")).join("|")})\\b(?!\\.)`,
+  "gi",
+);
+
+/** 값 안에서 마침표 없이 쓴 줄임말 — {{자리}}는 숫자(0)로 본다 */
+const missingAbbrevPeriods = (value: string): string[] => {
+  const v = value.replace(/\{\{[^}]*\}\}/g, "0");
+  const bad: string[] = [];
+  for (const m of v.matchAll(ABBREV_RE)) {
+    const before = v.slice(0, m.index);
+    if (UNIT_AFTER_NUMBER.has(m[1]!.toLowerCase()) && /\d\s*$/.test(before))
+      continue;
+    bad.push(m[1]!);
+  }
+  return bad;
+};
+
+describe("줄임말은 마침표(단위 기호는 그대로)", () => {
+  it("영어 값에 마침표 없는 줄임말이 없다", () => {
+    const hits = [...en]
+      .filter(
+        ([k, v]) =>
+          !NOT_DISPLAY_TEXT.has(k) && missingAbbrevPeriods(v).length > 0,
+      )
+      .map(([k, v]) => `${k}: ${v}`);
+    expect(hits).toEqual([]);
+  });
+
+  it("검사기가 마침표 없는 줄임말을 잡고 단위 기호 · 마침표 찍은 줄임말은 넘긴다", () => {
+    expect(missingAbbrevPeriods("Avg income")).toEqual(["Avg"]);
+    expect(missingAbbrevPeriods("vs limit")).toEqual(["vs"]);
+    expect(missingAbbrevPeriods("Spending vs limit %")).toEqual(["vs"]);
+    expect(missingAbbrevPeriods("Holding {{qty}} · avg {{avg}}")).toEqual([
+      "avg",
+    ]);
+    expect(missingAbbrevPeriods("Min amount")).toEqual(["Min"]);
+    expect(missingAbbrevPeriods("Max")).toEqual(["Max"]);
+    expect(missingAbbrevPeriods("approx 3 days, est cost")).toEqual([
+      "approx",
+      "est",
+    ]);
+    expect(missingAbbrevPeriods("e.g Lunch")).toEqual(["e.g"]);
+    expect(missingAbbrevPeriods("Avg. income")).toEqual([]);
+    expect(missingAbbrevPeriods("vs. {{prev}}")).toEqual([]);
+    expect(missingAbbrevPeriods("Min. amount")).toEqual([]);
+    expect(missingAbbrevPeriods("e.g. Lunch")).toEqual([]);
+    // 단위 기호 — 숫자 · {{자리}} 뒤 min · hr · /mo · K · M 은 그대로
+    expect(missingAbbrevPeriods("3 min ago")).toEqual([]);
+    expect(missingAbbrevPeriods("{{count}} min ago")).toEqual([]);
+    expect(missingAbbrevPeriods("5 hr ago")).toEqual([]);
+    expect(missingAbbrevPeriods("≈ ₩2,500/mo")).toEqual([]);
+    expect(missingAbbrevPeriods("≈ {{price}}/mo · Save {{pct}}%")).toEqual([]);
+    expect(missingAbbrevPeriods("₩1.2K · ₩3M")).toEqual([]);
+    // {{min}} · {{max}} 자리는 줄임말이 아니다
+    expect(missingAbbrevPeriods("Set it between {{min}} and {{max}}")).toEqual(
+      [],
+    );
+  });
+
+  it("줄임말 대표 값 — 마침표 찍은 그대로", () => {
+    expect(en.get("stats:trend.avgIncome")).toBe("Avg. income");
+    expect(en.get("budget:vsLimit")).toBe("vs. limit");
+    expect(en.get("budget:vsLimitSpending")).toBe("Spending vs. limit %");
+    expect(en.get("asset:vsLastMonth")).toBe("vs. last month");
+    expect(en.get("asset:holdings.avgPriceInline")).toBe("Avg. {{avg}}");
+    expect(en.get("asset:trade.heldSummary")).toBe(
+      "Holding {{qty}} · Avg. {{avg}}",
+    );
+    expect(en.get("date:minutesAgo")).toBe("{{count}} min ago");
   });
 });
