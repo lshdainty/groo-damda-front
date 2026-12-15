@@ -389,7 +389,14 @@ describe("미리보기 바닥 글의 셈(재검수 B2)", () => {
     await click(btnExact("preview"));
     const text = container.textContent ?? "";
     expect(text).toContain(
-      'section.previewFooter{"rows":"1","types":"3","total":"123,459"}',
+      'section.previewFooter{"rows":"1","types":"3","total":"123,459",',
+    );
+    // 영어 조각 — 행 · 종류 수마다 따로 단 · 복수(count 는 숫자)
+    expect(text).toContain(
+      'section.previewRows{\\"count\\":1,\\"countText\\":\\"1\\"}',
+    );
+    expect(text).toContain(
+      'section.previewTypes{\\"count\\":3,\\"countText\\":\\"3\\"}',
     );
   });
 

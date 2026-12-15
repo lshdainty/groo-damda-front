@@ -162,9 +162,10 @@ describe("개수 — 영어는 1 이면 단수", () => {
   it("QA — 다가오는 결제 'in 1 days'(자산 화면 다가오는 청구 줄)", async () => {
     await i18n.changeLanguage("en");
     const t = tf("en");
-    expect(t("date:daysLater", { count: 1 })).toBe("in 1 day");
-    expect(t("date:daysLater", { count: 2 })).toBe("in 2 days");
-    expect(t("date:daysLater", { count: 10 })).toBe("in 10 days");
+    // 줄 첫머리라 대문자 — 같은 열 "Today · Dec 15" 와 같은 꼴(스펙 #300). 이 키는 그 줄 한 곳에서만 쓴다
+    expect(t("date:daysLater", { count: 1 })).toBe("In 1 day");
+    expect(t("date:daysLater", { count: 2 })).toBe("In 2 days");
+    expect(t("date:daysLater", { count: 10 })).toBe("In 10 days");
     // 0일(오늘)은 이 키를 부르지 않고 date:today 를 쓴다(asset-parts — daysLeft <= 0)
     expect(t("date:today")).toBe("Today");
     await i18n.changeLanguage("ko");
@@ -173,8 +174,50 @@ describe("개수 — 영어는 1 이면 단수", () => {
     expect(tf("ko")("date:today")).toBe("오늘");
   });
 
+  it("QA — 내보내기 미리보기 'Top 1 rows · 1 selected types' — 행 · 종류 수마다 따로 단 · 복수", async () => {
+    await i18n.changeLanguage("en");
+    const t = tf("en");
+    const footer = (rows: number, types: number, total: number) =>
+      t("export:section.previewFooter", {
+        rows: rows.toLocaleString(),
+        types: types.toLocaleString(),
+        total: total.toLocaleString(),
+        rowsText: t("export:section.previewRows", {
+          count: rows,
+          countText: rows.toLocaleString(),
+        }),
+        typesText: t("export:section.previewTypes", {
+          count: types,
+          countText: types.toLocaleString(),
+        }),
+      });
+    expect(footer(1, 1, 1)).toBe(
+      "Top 1 row · 1 selected type, about 1 in total",
+    );
+    expect(footer(2, 2, 30)).toBe(
+      "Top 2 rows · 2 selected types, about 30 in total",
+    );
+    expect(footer(1, 3, 1234)).toBe(
+      "Top 1 row · 3 selected types, about 1,234 in total",
+    );
+    expect(footer(5, 1, 5)).toBe(
+      "Top 5 rows · 1 selected type, about 5 in total",
+    );
+    // 한국어는 그대로(조각 키를 쓰지 않는다)
+    await i18n.changeLanguage("ko");
+    expect(
+      tf("ko")("export:section.previewFooter", {
+        rows: "1",
+        types: "3",
+        total: "1,234",
+        rowsText: "x",
+        typesText: "y",
+      }),
+    ).toBe("상위 1행 미리보기 · 선택한 3종 합계 약 1,234건");
+  });
+
   // 늘 2 이상인 자리 — 칩은 고른 게 둘 이상일 때만, "n days ago" 는 2 ~ 6일(International Design "지난 시간"),
-  // 할부는 2개월부터(INSTALLMENT_MONTHS), 상한 · 처음 n건은 고정 값.
+  // 할부는 2개월부터(INSTALLMENT_MONTHS — 1개월 이하는 TxStep2 가 숨기고 일시불로 보인다, TxStep2.installment.test), 상한 · 처음 n건은 고정 값.
   // "in n days"(date:daysLater)는 여기 두지 않는다 — 다가오는 결제가 내일이면 1일이라 복수형 키다(QA "in 1 days")
   const ALWAYS_MANY = new Set([
     "expense:filter.chipPeriods",
@@ -185,7 +228,7 @@ describe("개수 — 영어는 1 이면 단수", () => {
     "date:daysAgo",
     "recurring:errCountMax",
     "export:import.failuresCapped",
-    // 한 문장에 수가 둘(행 · 종류) — 복수형 하나로 못 맞춘다. 따로 다룬다
+    // 한 문장에 수가 둘(행 · 종류) — 영어는 조각 키 둘(section.previewRows · previewTypes, 복수형)을 이어 붙인다
     "export:section.previewFooter",
   ]);
 

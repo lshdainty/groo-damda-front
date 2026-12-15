@@ -318,23 +318,29 @@ describe("영어 화면 글은 문장 꼴(Sentence case)", () => {
 /**
  * 가운뎃점(·) 목록 — 첫 낱말만 대문자, 가운뎃점 뒤는 소문자("Goals · progress", groo-design Writing · 사용자 결정 B).
  * 가운뎃점 바로 뒤 낱말이 대문자로 시작해도 되는 것: 약어(CSV · KRW · US …, 모두 대문자) · 고유명사(위 PROPER_WORDS ·
- * PROPER_PHRASES 낱말 단위) · 메타 줄(아래 키 단위). {{자리}}는 보지 않는다.
+ * PROPER_PHRASES 낱말 단위). {{자리}}는 보지 않는다.
  *
- * 메타 줄 — B 는 한 덩어리로 쓴 설명 · 안내 줄에만 적용한다(사용자 결정 2026-12-15). 다른 자리에서도 따로 쓰이는
- * 이름표 · 값을 가운뎃점으로 이어 붙인 줄("Expense −₩… · Income ₩0")은 칸마다 제 표기라 가운뎃점 뒤가 대문자일 수 있다.
- * 검사기는 둘을 가르지 못하니 메타 줄을 키로 뺀다(괄호 안은 따로 쓰이는 그 이름표 키). 값은 지금 소문자 그대로 두고,
- * 대문자로 되돌릴지는 디자인시스템 판정 뒤 정한다.
+ * 메타 줄 — B 는 한 덩어리로 쓴 설명 · 안내 줄에만 적용한다. 다른 자리에서도 따로 쓰이는 이름표 · 값을 가운뎃점으로
+ * 이어 붙인 줄은 칸마다 제 표기라(groo-design 스펙 #300 "이어 붙인 메타 줄은 칸마다 제 표기" — 규칙 ① 같은 이름은
+ * 어디서나 같은 꼴 · ② 문장 꼴) 가운뎃점 뒤 각 칸의 첫 글자가 대문자다. 그 줄은 아래 키 목록으로 거꾸로 지킨다 —
+ * 가운뎃점 뒤 칸이 소문자로 시작하면 실패한다. 괄호 안은 그 칸이 따로 쓰이는 이름표 · 까닭.
+ * 대문자 경계 줄(이름표 + 값 칸 — "Split total {{sum}}" · "Save {{pct}}%")도 여기 둔다. 반대로 한 덩어리 목록인
+ * "Order book · trades" · "Account · card" · "Category · trends · compare" · "Upcoming payments · fixed expenses" 는 B(소문자)다.
  */
-const DOT_OK_KEYS = new Set<string>([
-  "expense:addTx.interestSplit", // Principal {{p}} · Interest {{i}} (expense:addTx.interest)
-  "expense:txDetail.refundDateToday", // {{date}} · Today (date:today)
-  "expense:splitStep.amountHelp", // Other items {{rest}} · Total {{total}} (expense:txDetail.splitSum)
-  "settings:account.sub.proActiveBill", // Next billing {{date}} · On Pro (settings:account.sub.proActive)
-  "settings:account.sub.proActiveUntil", // Access until {{date}} · On Pro (settings:account.sub.proActive)
-  "subscription:broker.rowConnected", // Connected · Checked {{date}} (subscription:broker.verifiedOn)
-  "constellation:hero.guardInfo", // Guard {{count}} · High · Medium · Low (todo:prio.HIGH · MEDIUM · LOW)
+const META_LINE_KEYS = new Set<string>([
+  "expense:addTx.interestSplit", // Principal {{p}} · Interest {{i}} — 이름표 + 값 칸(expense:addTx.interest "Interest")
+  "expense:txDetail.refundDateToday", // {{date}} · Today — 날짜 칸 + 오늘 칸(date:today "Today")
+  "expense:splitStep.amountHelp", // Other items {{rest}} · Total {{total}} — 이름표 + 값 칸 둘(expense:txDetail.splitSum)
+  "expense:splitStep.reconcileBody", // Split total {{sum}} · New total {{total}} — {{diff}} — 이름표 + 값 칸 둘(경계 줄)
+  "expense:addTx.splitMismatchBody", // New total {{total}} · Split total {{sum}} — {{diff}} — 위와 같은 두 칸, 순서만 반대(경계 줄)
+  "settings:account.sub.proActiveBill", // Next billing {{date}} · On Pro — 상태 칸(settings:account.sub.proActive "On Pro")
+  "settings:account.sub.proActiveUntil", // Access until {{date}} · On Pro — 상태 칸(settings:account.sub.proActive "On Pro")
+  "subscription:broker.rowConnected", // Connected · Checked {{date}} — 상태 칸 + 확인 날짜 칸(subscription:broker.verifiedOn)
+  "subscription:pricePerMonthNote", // ≈ {{price}}/mo · Save {{pct}}% — 월 환산 칸 + 절약 칸(경계 줄, 앱 subYearlyPerMonth 와 같은 꼴)
+  "constellation:hero.guardInfo", // Guard {{count}} · High +3 · Medium +2 · Low +1 — 칸마다 우선순위 이름표(todo:prio.HIGH · MEDIUM · LOW)
 ]);
 
+/** 가운뎃점 뒤 B(소문자)를 어긴 낱말 — 약어 · 고유명사는 넘긴다 */
 const afterDotCaps = (value: string): string[] => {
   let v = value.replace(/\{\{[^}]*\}\}/g, "x");
   for (const p of PROPER_PHRASES) v = v.split(p).join("x");
@@ -350,16 +356,58 @@ const afterDotCaps = (value: string): string[] => {
   return bad;
 };
 
+/** 메타 줄에서 가운뎃점 뒤 칸이 대문자로 시작하지 않는 낱말 — {{자리}}로 시작하는 칸은 보지 않는다 */
+const metaLineLower = (value: string): string[] => {
+  const bad: string[] = [];
+  for (const m of value.matchAll(/·\s*(\S+)/g)) {
+    const w = m[1]!;
+    if (w.startsWith("{{")) continue;
+    if (!/^[A-Z]/.test(w)) bad.push(w);
+  }
+  return bad;
+};
+
 describe("가운뎃점 목록은 첫 낱말만 대문자", () => {
-  it("영어 값의 가운뎃점 뒤에 대문자로 시작하는 낱말이 없다(약어 · 고유명사 · 허용 키만)", () => {
+  it("영어 값의 가운뎃점 뒤에 대문자로 시작하는 낱말이 없다(약어 · 고유명사만 — 메타 줄 키는 아래에서 따로)", () => {
     const hits = [...en]
-      .filter(([k, v]) => !DOT_OK_KEYS.has(k) && afterDotCaps(v).length > 0)
+      .filter(([k, v]) => !META_LINE_KEYS.has(k) && afterDotCaps(v).length > 0)
       .map(([k, v]) => `${k}: ${v}`);
     expect(hits).toEqual([]);
   });
 
-  it("메타 줄 예외 키는 모두 있는 키다(지운 키가 남지 않는다)", () => {
-    expect([...DOT_OK_KEYS].filter((k) => !en.has(k))).toEqual([]);
+  it("메타 줄은 가운뎃점 뒤 각 칸의 첫 글자가 대문자다(스펙 #300 — 칸마다 제 표기)", () => {
+    const hits = [...META_LINE_KEYS]
+      .filter((k) => metaLineLower(en.get(k) ?? "").length > 0)
+      .map((k) => `${k}: ${en.get(k)}`);
+    expect(hits).toEqual([]);
+  });
+
+  it("메타 줄 키는 모두 있는 키이고 가운뎃점이 든 값이다(지운 키가 남지 않는다)", () => {
+    expect(
+      [...META_LINE_KEYS].filter((k) => !(en.get(k) ?? "").includes("·")),
+    ).toEqual([]);
+  });
+
+  it("메타 줄 대표 값 — 대문자로 되돌린 그대로", () => {
+    expect(en.get("expense:txDetail.refundDateToday")).toBe("{{date}} · Today");
+    expect(en.get("settings:account.sub.proActiveBill")).toBe(
+      "Next billing {{date}} · On Pro",
+    );
+    expect(en.get("constellation:hero.guardInfo")).toBe(
+      "Guard {{count}} · High +3 · Medium +2 · Low +1",
+    );
+    expect(en.get("subscription:pricePerMonthNote")).toBe(
+      "≈ {{price}}/mo · Save {{pct}}%",
+    );
+  });
+
+  it("한 덩어리 목록 줄은 B(소문자) 그대로", () => {
+    expect(en.get("stocks:quotes.title")).toBe("Order book · trades");
+    expect(en.get("expense:accountCard")).toBe("Account · card");
+    expect(en.get("stats:page.subtitle")).toBe("Category · trends · compare");
+    expect(en.get("asset:upcomingBills")).toBe(
+      "Upcoming payments · fixed expenses",
+    );
   });
 
   it("검사기가 가운뎃점 뒤 대문자를 잡고 약어 · 고유명사는 넘긴다", () => {
@@ -370,6 +418,11 @@ describe("가운뎃점 목록은 첫 낱말만 대문자", () => {
     expect(afterDotCaps("Excel · Google Sheets")).toEqual([]);
     expect(afterDotCaps("Domestic (KRX · NXT)")).toEqual([]);
     expect(afterDotCaps("Next billing {{date}} · on Pro")).toEqual([]);
+    expect(metaLineLower("{{date}} · today")).toEqual(["today"]);
+    expect(metaLineLower("Guard {{count}} · High +3 · medium +2")).toEqual([
+      "medium",
+    ]);
+    expect(metaLineLower("Connected · Checked {{date}}")).toEqual([]);
   });
 
   it("원화 이름은 South Korean won", () => {
