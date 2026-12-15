@@ -115,11 +115,13 @@ describe("개수 — 영어는 1 이면 단수", () => {
   it("QA — 카테고리 · 사람", async () => {
     await i18n.changeLanguage("en");
     const t = tf("en");
-    expect(t("budget:categoryCount", { count: 1 })).toBe("1 category");
-    expect(t("budget:categoryCount", { count: 2 })).toBe("2 categories");
-    expect(t("dutchPay:memberCount", { count: 1 })).toBe("1 person");
-    expect(t("dutchPay:memberCount", { count: 2 })).toBe("2 people");
-    expect(t("dutchPay:receivableFrom", { count: 1 })).toBe("From 1 person");
+    expect(t("budget:categoryCount", { count: 1 })).toBe("1\u00a0category");
+    expect(t("budget:categoryCount", { count: 2 })).toBe("2\u00a0categories");
+    expect(t("dutchPay:memberCount", { count: 1 })).toBe("1\u00a0person");
+    expect(t("dutchPay:memberCount", { count: 2 })).toBe("2\u00a0people");
+    expect(t("dutchPay:receivableFrom", { count: 1 })).toBe(
+      "From 1\u00a0person",
+    );
     await i18n.changeLanguage("ko");
     expect(tf("ko")("budget:categoryCount", { count: 1 })).toBe("1 카테고리");
     expect(tf("ko")("dutchPay:memberCount", { count: 1 })).toBe("1명");
@@ -128,27 +130,27 @@ describe("개수 — 영어는 1 이면 단수", () => {
   it("대표 — 거래 · 주식 수 · 가져오기 · 반복 횟수 · 탈퇴 안내", async () => {
     await i18n.changeLanguage("en");
     const t = tf("en");
-    expect(t("expense:list.count", { count: 1 })).toBe("1 transaction");
-    expect(t("expense:list.count", { count: 3 })).toBe("3 transactions");
+    expect(t("expense:list.count", { count: 1 })).toBe("1\u00a0transaction");
+    expect(t("expense:list.count", { count: 3 })).toBe("3\u00a0transactions");
     // 보이는 수는 쉼표를 넣은 글(countText), 단 · 복수는 숫자 count 로 고른다
     expect(t("stocks:holding.sharesUnit", { count: 1, countText: "1" })).toBe(
-      "1 share",
+      "1\u00a0share",
     );
     expect(
       t("stocks:holding.sharesUnit", { count: 1234, countText: "1,234" }),
-    ).toBe("1,234 shares");
+    ).toBe("1,234\u00a0shares");
     expect(t("export:import.doneTitle", { count: 1, countText: "1" })).toBe(
-      "Imported 1 transaction",
+      "Imported 1\u00a0transaction",
     );
     expect(t("user:impact.calendarsOwned", { count: 1 })).toBe(
-      "1 calendar you created will be deleted",
+      "1\u00a0calendar you created will be deleted",
     );
     const it = {
       maxOccurrences: 1,
       executedCount: 0,
     } as unknown as RecurringTransaction;
     expect(endSentence(it, i18n.getFixedT("en", "recurring"))).toBe(
-      "repeats 1 time (0 done)",
+      "repeats 1\u00a0time (0 done)",
     );
     await i18n.changeLanguage("ko");
     expect(
@@ -163,9 +165,9 @@ describe("개수 — 영어는 1 이면 단수", () => {
     await i18n.changeLanguage("en");
     const t = tf("en");
     // 줄 첫머리라 대문자 — 같은 열 "Today · Dec 15" 와 같은 꼴(스펙 #300). 이 키는 그 줄 한 곳에서만 쓴다
-    expect(t("date:daysLater", { count: 1 })).toBe("In 1 day");
-    expect(t("date:daysLater", { count: 2 })).toBe("In 2 days");
-    expect(t("date:daysLater", { count: 10 })).toBe("In 10 days");
+    expect(t("date:daysLater", { count: 1 })).toBe("In 1\u00a0day");
+    expect(t("date:daysLater", { count: 2 })).toBe("In 2\u00a0days");
+    expect(t("date:daysLater", { count: 10 })).toBe("In 10\u00a0days");
     // 0일(오늘)은 이 키를 부르지 않고 date:today 를 쓴다(asset-parts — daysLeft <= 0)
     expect(t("date:today")).toBe("Today");
     await i18n.changeLanguage("ko");
@@ -192,16 +194,16 @@ describe("개수 — 영어는 1 이면 단수", () => {
         }),
       });
     expect(footer(1, 1, 1)).toBe(
-      "Top 1 row · 1 selected type, about 1 in total",
+      "Top 1\u00a0row · 1 selected type, about 1 in total",
     );
     expect(footer(2, 2, 30)).toBe(
-      "Top 2 rows · 2 selected types, about 30 in total",
+      "Top 2\u00a0rows · 2 selected types, about 30 in total",
     );
     expect(footer(1, 3, 1234)).toBe(
-      "Top 1 row · 3 selected types, about 1,234 in total",
+      "Top 1\u00a0row · 3 selected types, about 1,234 in total",
     );
     expect(footer(5, 1, 5)).toBe(
-      "Top 5 rows · 1 selected type, about 5 in total",
+      "Top 5\u00a0rows · 1 selected type, about 5 in total",
     );
     // 한국어는 그대로(조각 키를 쓰지 않는다)
     await i18n.changeLanguage("ko");

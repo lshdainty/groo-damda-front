@@ -678,7 +678,7 @@ describe("줄임말은 마침표(단위 기호는 그대로)", () => {
     expect(en.get("asset:trade.heldSummary")).toBe(
       "Holding {{qty}} · Avg. {{avg}}",
     );
-    expect(en.get("date:minutesAgo")).toBe("{{count}} min ago");
+    expect(en.get("date:minutesAgo")).toBe("{{count}}\u00a0min ago");
   });
 });
 
@@ -786,8 +786,8 @@ describe("수량 단위는 줄이지 않는다 — 20 shares", () => {
   });
 
   it("주식 수량은 수에 맞춰 다 쓴다 — 1 share · 20 shares", () => {
-    expect(en.get("asset:holdings.sharesQty_one")).toBe("{{n}} share");
-    expect(en.get("asset:holdings.sharesQty_other")).toBe("{{n}} shares");
+    expect(en.get("asset:holdings.sharesQty_one")).toBe("{{n}}\u00a0share");
+    expect(en.get("asset:holdings.sharesQty_other")).toBe("{{n}}\u00a0shares");
     expect(en.get("asset:holdings.unitShares")).toBe("shares");
   });
 });
@@ -866,5 +866,134 @@ describe("순자산은 net worth 한 이름", () => {
     expect(en.get("dashboard:loadFailed.netWorth")).toBe(
       "Couldn't load net worth",
     );
+  });
+});
+
+/**
+ * 숫자와 낱말 단위는 한 덩어리 — 영어 "20 shares" · "3 months" · "5 people" 의 띄어쓰기는 U+00A0(끊기지 않는 띄어쓰기)다
+ * (디자인시스템 판정 2026-12-15). 값 하나(수 + 단위)가 "20" / "shares" 로 두 줄에 갈리지 않는다 — 폰 375 에서 넘치는 줄은
+ * "Samsung Electronics" / "20 shares" 로 꺾인다. 문장 속("deleted 90 days after …")도 숫자와 단위 사이만 묶는다.
+ * 기호 단위(₩ · $ · %)는 원래 붙여 쓴다. CSV 에서 U+00A0 은 눈에 안 보이므로 이 검사가 지킨다.
+ *
+ * 낱말 단위 목록 · 숫자 아닌 자리 목록은 앱 시험(groo-damda-app test/l10n/en_screen_names_test.dart 의 _numberUnits ·
+ * _nonNumericSlots)과 글자 그대로 같은 목록이다 — 한쪽을 바꾸면 다른 쪽도 함께 바꾼다.
+ */
+const NUMBER_UNITS = [
+  "AM",
+  "PM",
+  "accounts?",
+  "benefits?",
+  "budgets?",
+  "calendars?",
+  "cards?",
+  "category",
+  "categories",
+  "characters?",
+  "days?",
+  "digits?",
+  "events?",
+  "failures?",
+  "files?",
+  "g",
+  "holdings?",
+  "hours?",
+  "hr",
+  "items?",
+  "members?",
+  "memos?",
+  "merchants?",
+  "messages?",
+  "min",
+  "minutes?",
+  "months?",
+  "participants?",
+  "people",
+  "periods?",
+  "person",
+  "photos?",
+  "presets?",
+  "questions?",
+  "results?",
+  "rows?",
+  "settlements?",
+  "shares?",
+  "stars?",
+  "stocks?",
+  "times?",
+  "tokens?",
+  "transactions?",
+  "units?",
+  "uses?",
+  "weeks?",
+  "years?",
+];
+
+/** 숫자가 아닌 자리 — "{{name}} budget" · "{{monthName}} charges" 는 수와 단위가 아니다 */
+const NON_NUMERIC_SLOTS = ["name", "monthName"];
+
+const UNIT_ALT = NUMBER_UNITS.join("|");
+
+/** 값 안에서 "숫자(또는 숫자 자리) + 띄어쓰기 + 낱말 단위" 가 U+0020 으로 띄어진 자리 */
+const spacedNumberUnits = (value: string): string[] =>
+  [
+    ...value.matchAll(
+      new RegExp(`(\\{\\{(\\w+)\\}\\}|\\d) (${UNIT_ALT})(?![\\w{])`, "g"),
+    ),
+  ]
+    .filter((m) => !NON_NUMERIC_SLOTS.includes(m[2] ?? ""))
+    .map((m) => m[0]);
+
+/** 값 안에서 숫자(또는 숫자 자리) 바로 뒤에 띄어쓰기 없이 붙은 낱말 단위("0.5units") */
+const gluedNumberUnits = (value: string): string[] =>
+  [
+    ...value.matchAll(
+      new RegExp(`(\\{\\{(\\w+)\\}\\}|\\d)(${UNIT_ALT})(?![\\w{])`, "g"),
+    ),
+  ]
+    .filter((m) => !NON_NUMERIC_SLOTS.includes(m[2] ?? ""))
+    .map((m) => m[0]);
+
+describe("숫자와 낱말 단위는 끊기지 않는 띄어쓰기(U+00A0)로 묶는다", () => {
+  it("영어 값에 숫자 + U+0020 + 낱말 단위가 없다", () => {
+    const hits = [...en]
+      .filter(([, v]) => spacedNumberUnits(v).length > 0)
+      .map(([k, v]) => `${k}: ${spacedNumberUnits(v).join(" | ")} ← ${v}`);
+    expect(hits).toEqual([]);
+  });
+
+  it("영어 값에 숫자 바로 뒤에 붙은 낱말 단위가 없다(0.5units 금지)", () => {
+    const hits = [...en]
+      .filter(([, v]) => gluedNumberUnits(v).length > 0)
+      .map(([k, v]) => `${k}: ${v}`);
+    expect(hits).toEqual([]);
+  });
+
+  it("검사기가 U+0020 · 붙은 꼴을 잡고 U+00A0 · 숫자 아닌 자리 · 낱말 속은 넘긴다", () => {
+    expect(spacedNumberUnits("{{n}} shares")).toEqual(["{{n}} shares"]);
+    expect(spacedNumberUnits("Last 3 months")).toEqual(["3 months"]);
+    expect(spacedNumberUnits("deleted 90 days after")).toEqual(["0 days"]);
+    expect(spacedNumberUnits("Every Monday at 9 AM")).toEqual(["9 AM"]);
+    expect(spacedNumberUnits("{{countText}} g")).toEqual(["{{countText}} g"]);
+    for (const v of [
+      "{{n}}\u00a0shares",
+      "Last 3\u00a0months",
+      "{{name}} budget",
+      "{{monthName}} charges",
+      "{{count}} more",
+      "On the 1st of each month",
+      "5 wrong tries",
+      "Get 2 gifts",
+    ])
+      expect(spacedNumberUnits(v), v).toEqual([]);
+    expect(gluedNumberUnits("0.5units")).toEqual(["5units"]);
+    expect(gluedNumberUnits("{{n}}units")).toEqual(["{{n}}units"]);
+    expect(gluedNumberUnits("{{n}}\u00a0units")).toEqual([]);
+    expect(gluedNumberUnits("1st")).toEqual([]);
+  });
+
+  it("코인 수량은 수에 맞춰 낱말을 다 쓰고 띄운다 — 1 unit · 0.5 units", () => {
+    expect(en.get("asset:holdings.unitsQty_one")).toBe("{{n}}\u00a0unit");
+    expect(en.get("asset:holdings.unitsQty_other")).toBe("{{n}}\u00a0units");
+    expect(en.get("asset:holdings.unitCount")).toBe("units");
   });
 });
