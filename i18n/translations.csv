@@ -2366,7 +2366,7 @@ asset,trade.actionBuy,매수 기록,Record buy
 asset,trade.actionSell,매도 기록,Record sell
 asset,trade.holding,종목,Holding
 asset,trade.noHolding,보유 종목이 없어요,No holdings yet
-asset,trade.heldSummary,보유 {{qty}} · 평단가 {{avg}},Holding {{qty}} · Avg. {{avg}}
+asset,trade.heldSummary,보유 {{qty}} · 평단가 {{avg}},Holding {{qtyUnit}} · Avg. {{avg}}
 asset,trade.quantity,수량,Quantity
 asset,trade.amount,거래대금 (원),Trade amount (KRW)
 asset,trade.amountHelp,수수료를 뺀 금액이에요. 수수료는 아래에 따로 적어주세요.,Excluding fees. Enter fees separately below.

@@ -31,6 +31,7 @@ import {
   qtyNumber,
   formatQty,
   holdingNameOf,
+  holdingQtyText,
   toKrw,
   FX_CASH_CURRENCIES,
   FX_CASH_LABEL_KEY,
@@ -500,7 +501,13 @@ export function AssetTradeDialog({
                 detail={`${holdingCode ? `${holdingCode} · ` : ""}${t(
                   "trade.heldSummary",
                   {
+                    // ko "보유 1" 은 수만, en "Holding 1 share" 는 단위까지(qtyUnit — holdingQtyText 의 수에 맞춘 단위)
                     qty: formatQty(
+                      holding.quantity,
+                      holding.holdingType ?? "STOCK",
+                    ),
+                    qtyUnit: holdingQtyText(
+                      t,
                       holding.quantity,
                       holding.holdingType ?? "STOCK",
                     ),
