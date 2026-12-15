@@ -475,3 +475,18 @@ describe("금액 가리기 화면 줄은 화면 이름표 그대로", () => {
     expect(en.get(row)).toBe(en.get(screen));
   });
 });
+
+// 금액 가리기 카드 줄 중 "…detail(s)" 로 끝나는 줄은 다른 상세 화면 줄(Asset details · Stock details)과
+// 같은 꼴 "details" — 한 낱말은 한 꼴(groo-design 판정). 단수 "detail" 0.
+describe("금액 가리기 상세 줄은 details 꼴", () => {
+  const rows = [...en.entries()].filter(
+    ([k, v]) =>
+      k.startsWith("settings:hideAmounts.card.") && /\bdetails?$/i.test(v),
+  );
+  it("상세 줄이 있다", () => {
+    expect(rows.length).toBeGreaterThan(0);
+  });
+  it.each(rows)("%s = %s", (_key, value) => {
+    expect(value).toMatch(/\bdetails$/i);
+  });
+});
