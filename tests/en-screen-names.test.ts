@@ -809,6 +809,27 @@ describe("매매 시트 보유 수량은 웹 · 앱 같은 꼴", () => {
 });
 
 /**
+ * 더치페이 비율 칸 이름 — 칸에는 숫자만 두고 단위를 붙이지 않는다(사용자 결정 2026-12-16 — en "shares" 가 칸 폭 96 을 넘어 수가
+ * 잘렸다). 칸이 무엇인지는 칸 이름이 알린다. 앱 시험(groo-damda-app test/l10n/en_screen_names_test.dart 의 _dutchRatioLabel)도
+ * 이 값을 자리 이름만 앱 관례({name})로 바꿔 글자 그대로 둔다 — 웹 `fromTx.ratioLabel`, 앱 `dutchRatioLabel`. 한쪽을 바꾸면
+ * 다른 쪽도 함께 바꾼다.
+ */
+const DUTCH_RATIO_LABEL = { ko: "{{name}} 몫", en: "{{name}}'s share" };
+
+describe("더치페이 비율 칸 이름은 웹 · 앱 같은 꼴", () => {
+  it("칸 이름은 하나 — {이름} 몫 · {name}'s share", () => {
+    expect(en.get("dutchPay:fromTx.ratioLabel")).toBe(DUTCH_RATIO_LABEL.en);
+  });
+
+  it("칸 뒤 단위 글(값이 소문자 share · shares 하나뿐인 키 — 목록 머리 Shares 는 이름)이 없다 — 칸에는 숫자만", () => {
+    const unitKeys = [...en]
+      .filter(([k, v]) => k.startsWith("dutchPay:") && /^shares?$/.test(v))
+      .map(([k]) => k);
+    expect(unitKeys).toEqual([]);
+  });
+});
+
+/**
  * 통계 비교의 요일 문장 — 웹 · 앱 같은 꼴(groo-design 규칙 ①). 앱 값(groo-damda-app lib/l10n/app_en.arb 의
  * statsWeekdayInsightDown/Up/Same, 앱 시험 _weekdayInsight)을 자리 이름만 웹 관례({{dow}} · {{amt}} · {{prev}})로 바꿔
  * 고정 목록으로 둔다 — 한쪽을 바꾸면 다른 쪽도 함께 바꾼다.
