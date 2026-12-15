@@ -758,3 +758,38 @@ describe("통계 비교 요일 문장은 웹 · 앱 같은 꼴", () => {
     expect(en.get(key)).toBe(value);
   });
 });
+
+/**
+ * 통계 비교 카테고리 증감 머리 — 제목 · 정렬 칩 이름(groo-design 규칙 ① 같은 것은 웹 · 앱 · 자리마다 같은 이름).
+ * 제목은 같은 묶음 제목 꼴 "~ by category", 정렬 칩은 다른 정렬 칩처럼 짧은 단수 꼴.
+ * 앱 시험(groo-damda-app test/l10n/en_screen_names_test.dart 의 _categoryDeltaHead)도 이 목록을 글자 그대로 둔다 —
+ * 웹 · 앱 같은 목록. 한쪽을 바꾸면 다른 쪽 목록도 함께 바꾼다.
+ */
+const CATEGORY_DELTA_HEAD = ["Change by category", "Largest change"];
+
+describe("통계 비교 카테고리 증감 머리는 웹 · 앱 한 목록", () => {
+  it("제목 · 정렬 칩이 공유 목록과 같다", () => {
+    expect([
+      en.get("stats:compare.categoryDeltaTitle"),
+      en.get("stats:compare.categoryDeltaSort"),
+    ]).toEqual(CATEGORY_DELTA_HEAD);
+  });
+});
+
+/**
+ * 순자산의 영어 이름은 net worth 하나 — 이름표 · 줄 첫머리는 "Net worth", 문장 가운데는 "net worth".
+ * 앱 시험(groo-damda-app test/l10n/en_screen_names_test.dart 의 순자산 검사)도 같은 검사를 한다.
+ */
+describe("순자산은 net worth 한 이름", () => {
+  it("영어 값에 net assets 가 없다", () => {
+    const bad = [...en].filter(([, v]) => /net\s+assets?\b/i.test(v));
+    expect(bad).toEqual([]);
+  });
+
+  it("순자산 대표 값 — 홈 카드 이름 · 불러오기 실패 글", () => {
+    expect(en.get("dashboard:asset.netAsset")).toBe("Net worth");
+    expect(en.get("dashboard:loadFailed.netWorth")).toBe(
+      "Couldn't load net worth",
+    );
+  });
+});
