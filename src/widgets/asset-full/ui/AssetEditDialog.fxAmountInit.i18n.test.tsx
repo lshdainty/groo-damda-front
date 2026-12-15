@@ -165,7 +165,7 @@ describe("보유 머리 합계가 음수일 때 — 공용 원화 꼴", () => {
   it("en: '−₩171,076' (₩ 뒤 빼기 '₩−' 가 아니다)", async () => {
     await draw("en", negative());
     // 부호와 ₩ 사이는 U+2060 으로 잇는다(줄이 그 사이에서 꺾이지 않게)
-    expect(bodyText()).toContain("1 holding · −\u2060₩171,076");
+    expect(bodyText()).toContain("1\u00a0holding · −\u2060₩171,076");
     expect(bodyText()).not.toMatch(/₩[−-]/);
   });
 
@@ -176,7 +176,7 @@ describe("보유 머리 합계가 음수일 때 — 공용 원화 꼴", () => {
 
   it("양수는 그대로 — en '₩100,000' · ko '100,000원'", async () => {
     await draw("en", assetWith("0"));
-    expect(bodyText()).toContain("1 holding · ₩100,000");
+    expect(bodyText()).toContain("1\u00a0holding · ₩100,000");
     await draw("ko", assetWith("0"));
     expect(bodyText()).toContain("1종목 · 100,000원");
   });

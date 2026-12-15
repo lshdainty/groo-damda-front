@@ -210,11 +210,11 @@ calendar,recurrence.daily,매일,Daily
 calendar,recurrence.weekly,매주,Weekly
 calendar,recurrence.monthly,매월,Monthly
 calendar,recurrence.yearly,매년,Yearly
-calendar,reminder.5min,5분 전,5 min before
-calendar,reminder.15min,15분 전,15 min before
-calendar,reminder.30min,30분 전,30 min before
-calendar,reminder.1hour,1시간 전,1 hour before
-calendar,reminder.1day,1일 전,1 day before
+calendar,reminder.5min,5분 전,5 min before
+calendar,reminder.15min,15분 전,15 min before
+calendar,reminder.30min,30분 전,30 min before
+calendar,reminder.1hour,1시간 전,1 hour before
+calendar,reminder.1day,1일 전,1 day before
 memo,title,메모,Memos
 memo,editMemo,메모 수정,Edit memo
 memo,newMemo,메모 추가,Add memo
@@ -356,7 +356,7 @@ asset,cardTypeShort.check,체크,Check
 asset,editDialog.annualFeeValue,연회비 {{amount}}원,Annual fee {{amount}}
 asset,editDialog.annualFeeFree,연회비 무료,No annual fee
 asset,editDialog.creditLimit,신용한도,Credit limit
-asset,editDialog.nameTooLong,별칭은 30자 이내로 입력해주세요.,Keep the alias to 30 characters or fewer.
+asset,editDialog.nameTooLong,별칭은 30자 이내로 입력해주세요.,Keep the alias to 30 characters or fewer.
 asset,editDialog.nameDuplicate,같은 이름의 계좌 · 카드가 이미 있어요.,An account or card with that name already exists.
 asset,editDialog.errName,별칭을 입력해주세요.,Enter an alias.
 asset,editDialog.errCard,카드 상품을 골라주세요.,Choose a card.
@@ -452,7 +452,7 @@ asset,savingGoal.firstContributeFailed,목표는 만들었지만 첫 납입을 �
 asset,savingGoal.errName,목표 이름을 입력해주세요.,Enter a goal name.
 asset,savingGoal.errAmount,목표 금액을 입력해주세요.,Enter a goal amount.
 asset,savingGoal.errCurrentExceeds,현재 모은 금액이 목표 금액보다 클 수 없어요.,The amount saved can't exceed the target amount.
-asset,savingGoal.errNameTooLong,목표 이름은 12자 이내로 입력해주세요.,Keep the goal name to 12 characters or fewer.
+asset,savingGoal.errNameTooLong,목표 이름은 12자 이내로 입력해주세요.,Keep the goal name to 12 characters or fewer.
 asset,savingGoal.errNameDuplicate,같은 이름의 목표가 이미 있어요.,A goal with that name already exists.
 asset,savingGoal.errAmountTooLarge,목표 금액은 100억원까지 입력할 수 있어요.,"Target amount can be up to ₩10,000,000,000."
 asset,subtitle,모든 계좌 · 카드 · 투자를 한 곳에서,"All accounts, cards, and investments in one place"
@@ -474,7 +474,7 @@ asset,debt,빚,Debt
 asset,assetTotal,자산 합계,Total assets
 asset,backToComposition,자산 구성으로,Back to composition
 asset,cardLimitName,{{name}} 한도,{{name}} limit
-asset,chart.netWorthName,최근 12개월 순자산 추이 — 이번 달 {{amount}},Net worth over the last 12 months — this month {{amount}}
+asset,chart.netWorthName,최근 12개월 순자산 추이 — 이번 달 {{amount}},Net worth over the last 12 months — this month {{amount}}
 asset,chart.compositionName,자산 구성 — {{label}} {{amount}},Asset composition — {{label}} {{amount}}
 asset,chart.tableMonth,달,Month
 asset,chart.tableGroup,구분,Group
@@ -541,9 +541,9 @@ asset,assetDetail.trendUsage,사용 추이,Usage trend
 asset,assetDetail.trendValuation,평가액 추이,Valuation trend
 asset,assetDetail.trendBalance,잔액 추이,Balance trend
 asset,assetDetail.recentTrend,최근 {{period}} {{label}},Last {{period}} {{label}}
-asset,assetDetail.period3m,3개월,3 months
-asset,assetDetail.period6m,6개월,6 months
-asset,assetDetail.period1y,1년,1 year
+asset,assetDetail.period3m,3개월,3 months
+asset,assetDetail.period6m,6개월,6 months
+asset,assetDetail.period1y,1년,1 year
 asset,assetDetail.noData,표시할 데이터가 없어요,No data to display
 asset,assetDetail.recentTx,최근 거래,Recent transactions
 asset,assetDetail.viewAll,전체 보기,View all
@@ -677,8 +677,8 @@ calendar,shareSection.loadFailed,캘린더를 불러오지 못했어요,Couldn't
 calendar,shareSection.membersLoadFailed,멤버를 불러오지 못했어요,Couldn't load members
 calendar,shareSection.joinDesc,공유받은 초대 코드를 넣으면 그 캘린더에 들어가요.,Enter an invite code to join a calendar.
 calendar,shareSection.onlyMe,나만 사용,Only me
-calendar,shareSection.memberCount_one,멤버 {{count}}명,{{count}} member
-calendar,shareSection.memberCount_other,멤버 {{count}}명,{{count}} members
+calendar,shareSection.memberCount_one,멤버 {{count}}명,{{count}} member
+calendar,shareSection.memberCount_other,멤버 {{count}}명,{{count}} members
 calendar,shareSection.deleteMessage,"""{{name}}"" 캘린더를 삭제할까요? 일정은 기본 캘린더로 옮겨져요. 삭제한 캘린더는 되돌릴 수 없어요.","Delete the ""{{name}}"" calendar? Events move to the default calendar. This action cannot be undone."
 calendar,shareSection.deleteHasMembers,멤버가 있는 캘린더는 삭제할 수 없어요. 소유자를 넘기고 나가주세요.,You can't delete a calendar that has members. Transfer ownership and leave instead.
 calendar,shareSection.transferAndLeave,소유자 넘기고 나가기,Transfer ownership & leave
@@ -752,7 +752,7 @@ calendar,labelsSection.deleteFailed,라벨을 삭제하지 못했어요.,Couldn'
 calendar,labelsSection.saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save. Please try again in a moment.
 calendar,labelsSection.namePlaceholder,"예: 중요, 마감일, 회의","e.g. Important, Deadline, Meeting"
 calendar,labelsSection.nameRequired,라벨 이름을 입력해주세요.,Please enter a label name.
-calendar,labelsSection.nameTooLong,이름은 12자 이내로 입력해주세요.,Name must be 12 characters or fewer.
+calendar,labelsSection.nameTooLong,이름은 12자 이내로 입력해주세요.,Name must be 12 characters or fewer.
 calendar,labelsSection.nameDuplicate,같은 이름의 라벨이 이미 있어요.,A label with that name already exists.
 dashboard,allDay,종일,All day
 dashboard,total,합계,Total
@@ -775,19 +775,19 @@ memo,tagEmptyHint,태그는 설정 › 메모 태그에서 만들어요.,Create 
 memo,tags.title,메모 태그,Memo tags
 memo,tags.desc,"메모에 붙이는 태그예요. 메모 화면의 거르기에 쓰여요. 태그를 지우면 그 메모는 ""태그 없음""으로 남아요.","Tags you attach to memos. They are used to filter the Memos screen. If you delete a tag, its memos stay as ""No tag""."
 memo,tags.new,태그 추가,Add tag
-memo,tags.usage_one,{{count}}건에 사용 중,Used by {{count}} memo
-memo,tags.usage_other,{{count}}건에 사용 중,Used by {{count}} memos
+memo,tags.usage_one,{{count}}건에 사용 중,Used by {{count}} memo
+memo,tags.usage_other,{{count}}건에 사용 중,Used by {{count}} memos
 memo,tags.empty,태그가 없어요,No tags yet
 memo,tags.emptyHint,{{label}} 버튼으로 첫 태그를 만들어보세요.,Create your first tag with {{label}}.
 memo,tags.deleteTitle,태그 삭제,Delete tag
-memo,tags.deleteMessage_one,"""{{name}}"" 태그를 삭제하면 이 태그를 쓰는 메모 {{count}}건은 태그 없음으로 남아요. 삭제한 태그는 되돌릴 수 없어요.","Deleting ""{{name}}"" will leave {{count}} memo untagged."
-memo,tags.deleteMessage_other,"""{{name}}"" 태그를 삭제하면 이 태그를 쓰는 메모 {{count}}건은 태그 없음으로 남아요. 삭제한 태그는 되돌릴 수 없어요.","Deleting ""{{name}}"" will leave {{count}} memos untagged."
+memo,tags.deleteMessage_one,"""{{name}}"" 태그를 삭제하면 이 태그를 쓰는 메모 {{count}}건은 태그 없음으로 남아요. 삭제한 태그는 되돌릴 수 없어요.","Deleting ""{{name}}"" will leave {{count}} memo untagged."
+memo,tags.deleteMessage_other,"""{{name}}"" 태그를 삭제하면 이 태그를 쓰는 메모 {{count}}건은 태그 없음으로 남아요. 삭제한 태그는 되돌릴 수 없어요.","Deleting ""{{name}}"" will leave {{count}} memos untagged."
 memo,tags.name,이름,Name
 memo,tags.namePlaceholder,예: 아이디어,e.g. Ideas
 memo,tags.color,색상,Color
 memo,tags.editTitle,태그 수정,Edit tag
 memo,tags.nameRequired,이름을 입력해주세요.,Please enter a name.
-memo,tags.nameTooLong,이름은 12자 이내로 입력해주세요.,Keep the name under 12 characters.
+memo,tags.nameTooLong,이름은 12자 이내로 입력해주세요.,Keep the name under 12 characters.
 memo,tags.nameDuplicate,같은 이름의 태그가 이미 있어요.,A tag with that name already exists.
 memo,tags.preview,미리보기,Preview
 memo,loadFailed,메모를 불러오지 못했어요,Couldn't load memos
@@ -821,11 +821,11 @@ notification,rows.autoRecord.desc,반복 거래가 자동으로 기록되었을 
 notification,rows.dutchPay.title,더치페이 알림,Dutch pay alerts
 notification,rows.dutchPay.desc,송금 요청 / 정산 완료 알림,Transfer requests and settlement completion
 notification,rows.calendar.title,일정 알림,Event alerts
-notification,rows.calendar.desc,캘린더 일정 시작 15분 전,15 minutes before a calendar event
+notification,rows.calendar.desc,캘린더 일정 시작 15분 전,15 minutes before a calendar event
 notification,rows.weeklyReport.title,주간 리포트,Weekly report
-notification,rows.weeklyReport.desc,매주 월요일 오전 9시,Every Monday at 9 AM
+notification,rows.weeklyReport.desc,매주 월요일 오전 9시,Every Monday at 9 AM
 notification,rows.monthlyReport.title,월간 리포트,Monthly report
-notification,rows.monthlyReport.desc,매월 1일 오전 9시,On the 1st of each month at 9 AM
+notification,rows.monthlyReport.desc,매월 1일 오전 9시,On the 1st of each month at 9 AM
 notification,threshold.title,예산 알림 기준,Budget alert threshold
 notification,threshold.label,경고로 표시할 사용률,Usage that shows as a warning
 notification,threshold.desc,이 값을 넘으면 경고로 표시되고 알림을 받아요. 100%를 넘으면 초과 알림이 따로 와요.,Over this value it shows as a warning and you get a notification. Over 100% you get a separate alert.
@@ -865,21 +865,21 @@ user,newPassword,새 비밀번호,New password
 user,confirmPassword,새 비밀번호 확인,Confirm new password
 user,passwordMismatch,새 비밀번호가 일치하지 않아요,New passwords do not match
 user,passwordMatched,새 비밀번호가 일치해요,New passwords match
-user,passwordRuleLength,8자 이상,At least 8 characters
+user,passwordRuleLength,8자 이상,At least 8 characters
 user,passwordRuleSpecial,특수문자 1자 이상,At least 1 special character
 user,passwordSameAsCurrent,현재 비밀번호와 다른 비밀번호를 입력해주세요,New password must be different from the current one
 user,passwordChangeSuccess,비밀번호를 바꿨어요.,Changed your password.
 user,passwordChangeError,비밀번호를 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't change your password. Please try again in a moment.
 user,withdraw.title,그루 담다 이용 해지,Stop using 그루 담다
 user,withdraw.intro,이용을 해지하면 바로 로그인이 막히고 되돌릴 수 없어요.,Stopping 그루 담다 signs you out immediately and cannot be undone.
-user,impact.calendarsOwned_one,내가 만든 캘린더 {{count}}개가 삭제돼요,{{count}} calendar you created will be deleted
-user,impact.calendarsOwned_other,내가 만든 캘린더 {{count}}개가 삭제돼요,{{count}} calendars you created will be deleted
-user,impact.calendarMemberships_one,참여 중인 캘린더 {{count}}개에서 빠져요,You will be removed from {{count}} calendar you joined
-user,impact.calendarMemberships_other,참여 중인 캘린더 {{count}}개에서 빠져요,You will be removed from {{count}} calendars you joined
-user,impact.dutchPaysOwned_one,내가 만든 정산 {{count}}개가 삭제돼요,{{count}} settlement you created will be deleted
-user,impact.dutchPaysOwned_other,내가 만든 정산 {{count}}개가 삭제돼요,{{count}} settlements you created will be deleted
-user,impact.dutchPayParticipations_one,참여 중인 정산 {{count}}개에 탈퇴한 사용자로 남아요,"You will appear as ""a former member"" in {{count}} settlement you joined"
-user,impact.dutchPayParticipations_other,참여 중인 정산 {{count}}개에 탈퇴한 사용자로 남아요,"You will appear as ""a former member"" in {{count}} settlements you joined"
+user,impact.calendarsOwned_one,내가 만든 캘린더 {{count}}개가 삭제돼요,{{count}} calendar you created will be deleted
+user,impact.calendarsOwned_other,내가 만든 캘린더 {{count}}개가 삭제돼요,{{count}} calendars you created will be deleted
+user,impact.calendarMemberships_one,참여 중인 캘린더 {{count}}개에서 빠져요,You will be removed from {{count}} calendar you joined
+user,impact.calendarMemberships_other,참여 중인 캘린더 {{count}}개에서 빠져요,You will be removed from {{count}} calendars you joined
+user,impact.dutchPaysOwned_one,내가 만든 정산 {{count}}개가 삭제돼요,{{count}} settlement you created will be deleted
+user,impact.dutchPaysOwned_other,내가 만든 정산 {{count}}개가 삭제돼요,{{count}} settlements you created will be deleted
+user,impact.dutchPayParticipations_one,참여 중인 정산 {{count}}개에 탈퇴한 사용자로 남아요,"You will appear as ""a former member"" in {{count}} settlement you joined"
+user,impact.dutchPayParticipations_other,참여 중인 정산 {{count}}개에 탈퇴한 사용자로 남아요,"You will appear as ""a former member"" in {{count}} settlements you joined"
 user,withdraw.irreversibleTitle,되돌릴 수 없어요,This cannot be undone
 user,withdraw.irreversibleRejoin,같은 아이디와 이메일로는 다시 가입할 수 없어요.,You cannot sign up again with the same ID or email address.
 user,withdraw.irreversibleData,해지한 뒤에는 기록을 다시 볼 수 없어요.,You will not be able to see your records again.
@@ -893,14 +893,14 @@ user,withdraw.reauthIntro,본인이 맞는지 한 번만 더 확인할게요.,"J
 user,withdraw.useEmailCode,비밀번호가 없다면 메일로 코드 받기,No password? Get a code by email
 user,withdraw.usePassword,비밀번호로 확인하기,Use my password instead
 user,withdraw.codeLabel,인증 코드,Verification code
-user,withdraw.codePlaceholder,6자리 숫자,6 digits
+user,withdraw.codePlaceholder,6자리 숫자,6 digits
 user,withdraw.codeHint,메일함에 코드가 안 보이면 스팸함도 확인해주세요.,"If you do not see it, check your spam folder."
 user,withdraw.codeSent,메일로 코드를 보냈어요.,We sent a code to your email.
-user,withdraw.codeRule,10분 안에 입력해주세요 · 5번 틀리면 다시 받아요.,"Enter it within 10 minutes · after 5 wrong tries, request a new code."
+user,withdraw.codeRule,10분 안에 입력해주세요 · 5번 틀리면 다시 받아요.,"Enter it within 10 minutes · after 5 wrong tries, request a new code."
 user,withdraw.codeIncomplete,인증 코드 6자리를 입력해주세요.,Enter the 6-digit verification code.
 user,withdraw.codeWrong,코드가 맞지 않거나 시간이 지났어요. 확인하거나 다시 받아주세요.,The code is wrong or has expired. Check it or request a new one.
 user,withdraw.passwordWrong,비밀번호가 맞지 않아요. 다시 확인해주세요.,That password doesn't match. Please check it again.
-user,withdraw.locked,5번 틀렸어요. 코드를 다시 받아주세요.,You got it wrong 5 times. Please request a new code.
+user,withdraw.locked,5번 틀렸어요. 코드를 다시 받아주세요.,You got it wrong 5 times. Please request a new code.
 user,withdraw.sendCodeFailed,코드를 보내지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't send the code. Please try again in a moment.
 user,withdraw.failed,해지하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't stop your 그루 담다 account. Please try again in a moment.
 user,withdraw.blockedSubscription,구독이 남아 있어 아직 해지할 수 없어요.,"You still have an active subscription, so you cannot stop using 그루 담다 yet."
@@ -939,14 +939,14 @@ budget,manager.categoryFallback,카테고리 #{{id}},Category #{{id}}
 budget,manager.overLimitAmt,한도 초과 {{amount}},Over limit by {{amount}}
 budget,deleteMessage,삭제한 예산은 되돌릴 수 없어요.,A deleted budget can't be restored.
 budget,copyTitle,지난달 예산을 복사할까요?,Copy last month's budget?
-budget,copyOverwriteMessage_one,이번 달 예산 {{count}}개가 지난달 예산으로 바뀌어요. 바꾼 뒤에는 되돌릴 수 없어요.,{{count}} budget this month will be replaced with last month's. This can't be undone once it's changed.
-budget,copyOverwriteMessage_other,이번 달 예산 {{count}}개가 지난달 예산으로 바뀌어요. 바꾼 뒤에는 되돌릴 수 없어요.,{{count}} budgets this month will be replaced with last month's. This can't be undone once it's changed.
-budget,copyPartial_one,가져오지 못한 예산이 {{count}}개 있어요.,1 budget couldn't be copied.
-budget,copyPartial_other,가져오지 못한 예산이 {{count}}개 있어요.,{{count}} budgets couldn't be copied.
+budget,copyOverwriteMessage_one,이번 달 예산 {{count}}개가 지난달 예산으로 바뀌어요. 바꾼 뒤에는 되돌릴 수 없어요.,{{count}} budget this month will be replaced with last month's. This can't be undone once it's changed.
+budget,copyOverwriteMessage_other,이번 달 예산 {{count}}개가 지난달 예산으로 바뀌어요. 바꾼 뒤에는 되돌릴 수 없어요.,{{count}} budgets this month will be replaced with last month's. This can't be undone once it's changed.
+budget,copyPartial_one,가져오지 못한 예산이 {{count}}개 있어요.,1 budget couldn't be copied.
+budget,copyPartial_other,가져오지 못한 예산이 {{count}}개 있어요.,{{count}} budgets couldn't be copied.
 budget,copiedDone,지난달 예산을 가져왔어요.,Last month's budget was copied.
 budget,copyUndo,되돌리기,Undo
-budget,copyUndoFailed_one,되돌리지 못한 예산이 {{count}}개 남았어요.,1 budget couldn't be undone.
-budget,copyUndoFailed_other,되돌리지 못한 예산이 {{count}}개 남았어요.,{{count}} budgets couldn't be undone.
+budget,copyUndoFailed_one,되돌리지 못한 예산이 {{count}}개 남았어요.,1 budget couldn't be undone.
+budget,copyUndoFailed_other,되돌리지 못한 예산이 {{count}}개 남았어요.,{{count}} budgets couldn't be undone.
 budget,deleteFailed,예산을 삭제하지 못했어요.,Couldn't delete the budget.
 budget,edit.addTitle,카테고리 예산 추가,Add category budget
 budget,edit.editTitle,카테고리 예산 수정,Edit category budget
@@ -983,7 +983,7 @@ budget,dailyAvg,일평균 지출,Daily average
 budget,recommendedDaily,남은 일 권장 지출,Recommended daily spend
 budget,status,예산 현황,Budget status
 budget,healthy,여유,Healthy
-budget,complianceTitle,최근 6개월 예산 이행률,Last 6 months compliance
+budget,complianceTitle,최근 6개월 예산 이행률,Last 6 months compliance
 budget,vsLimitSpending,한도 대비 지출 %,Spending vs. limit %
 budget,noComplianceData,아직 이행률 데이터가 없어요,No compliance data yet
 budget,categoryBudgets,카테고리별 예산,Category budgets
@@ -997,12 +997,12 @@ budget,manager.overCap,카테고리 한도 합이 총 예산을 {{amount}} 초�
 budget,usedPct,{{percent}} 사용,{{percent}} used
 budget,remainingAmt,남은 예산 {{amount}},{{amount}} left
 budget,overAmt,한도 {{amount}} 초과,Over the limit by {{amount}}
-budget,categoryCount_one,{{count}} 카테고리,{{count}} category
-budget,categoryCount_other,{{count}} 카테고리,{{count}} categories
+budget,categoryCount_one,{{count}} 카테고리,{{count}} category
+budget,categoryCount_other,{{count}} 카테고리,{{count}} categories
 budget,budgetName,{{name}} 예산,{{name}} budget
 budget,paceName,이번 달 지출 페이스,Spending pace this month
 budget,paceValue,{{used}} 사용 · 이번 달 {{elapsed}} 지남,{{used}} used · {{elapsed}} of the month passed
-budget,complianceName,최근 6개월 예산 이행률,Budget compliance over the last 6 months
+budget,complianceName,최근 6개월 예산 이행률,Budget compliance over the last 6 months
 budget,complianceTable.month,달,Month
 budget,complianceTable.percent,한도 대비,Vs. limit
 budget,emptyMonthTitle,{{month}}월 예산이 아직 없어요,No budget for {{monthName}} yet
@@ -1018,8 +1018,8 @@ budget,manager.deleteNamed,{{name}} 예산 삭제,Delete {{name}} budget
 card,benefit.headerTitle,카드 혜택,Card benefits
 card,benefit.headerSub,신용 · 체크 카드의 혜택을 한 번에,Credit & check card benefits in one place
 card,benefit.searchPlaceholder,"카드 이름, 카드사로 검색",Search by card name or issuer
-card,benefit.resultCount_one,총 {{countText}}장,{{countText}} card
-card,benefit.resultCount_other,총 {{countText}}장,{{countText}} cards
+card,benefit.resultCount_one,총 {{countText}}장,{{countText}} card
+card,benefit.resultCount_other,총 {{countText}}장,{{countText}} cards
 card,benefit.includeDiscontinued,단종 카드 포함,Include discontinued cards
 card,benefit.typeAll,전체,All
 card,benefit.emptyTitle,찾는 카드가 없어요,No cards found
@@ -1036,8 +1036,8 @@ card,benefit.performanceAtLeast,{{amount}}원 이상,₩{{amount}} or more
 card,benefit.statAnnualFee,연회비,Annual fee
 card,benefit.statPerformance,전월 실적,Prior-month spending
 card,benefit.topTagsTitle,주요 혜택 태그,Key benefit tags
-card,benefit.detailCount_one,혜택 {{count}}개,{{count}} benefit
-card,benefit.detailCount_other,혜택 {{count}}개,{{count}} benefits
+card,benefit.detailCount_one,혜택 {{count}}개,{{count}} benefit
+card,benefit.detailCount_other,혜택 {{count}}개,{{count}} benefits
 card,benefit.expandAll,모두 펼치기,Expand all
 card,benefit.collapseAll,모두 접기,Collapse all
 card,benefit.noBenefits,등록된 혜택이 없어요.,No registered benefits.
@@ -1071,7 +1071,7 @@ category,move,옮기기,Move
 category,addSub,하위 카테고리 추가,Add subcategory
 category,edit,수정,Edit
 category,nameRequired,이름을 입력해주세요.,Please enter a name.
-category,nameTooLong,이름은 12자 이내로 입력해주세요.,Name must be 12 characters or fewer.
+category,nameTooLong,이름은 12자 이내로 입력해주세요.,Name must be 12 characters or fewer.
 category,nameDuplicate,같은 자리에 같은 이름의 카테고리가 있어요.,A category with this name already exists in this spot.
 category,moveTx.entry,거래 옮기기,Move transactions
 category,moveTx.title,거래 옮기기,Move transactions
@@ -1081,8 +1081,8 @@ category,moveTx.targetPlaceholder,카테고리 고르기,Choose a category
 category,moveTx.hint,같은 종류의 맨 아래 카테고리만 고를 수 있어요.,Only bottom-level categories of the same type can be chosen.
 category,moveTx.noTarget,옮길 수 있는 카테고리가 없어요. 먼저 하나 만들어주세요.,No category to move to. Please create one first.
 category,moveTx.action,옮기기,Move
-category,moveTx.done_one,{{count}}건을 옮겼어요.,Moved {{count}} item.
-category,moveTx.done_other,{{count}}건을 옮겼어요.,Moved {{count}} items.
+category,moveTx.done_one,{{count}}건을 옮겼어요.,Moved {{count}} item.
+category,moveTx.done_other,{{count}}건을 옮겼어요.,Moved {{count}} items.
 category,moveTx.failed,거래를 옮기지 못했어요.,Couldn't move the transactions.
 category,saveFailed,카테고리를 저장하지 못했어요.,Couldn't save the category.
 category,deleteFailed,카테고리를 삭제하지 못했어요.,Couldn't delete the category.
@@ -1120,12 +1120,12 @@ dutchPay,fromTx.addNamePlaceholder,이름 입력 후 추가,Enter a name to add
 dutchPay,fromTx.add,추가,Add
 dutchPay,subtitle,"함께 쓴 돈, 깔끔하게 정산",Split shared expenses cleanly
 dutchPay,receivable,받을 돈,To receive
-dutchPay,receivableFrom_one,{{count}}명에게서,From {{count}} person
-dutchPay,receivableFrom_other,{{count}}명에게서,From {{count}} people
+dutchPay,receivableFrom_one,{{count}}명에게서,From {{count}} person
+dutchPay,receivableFrom_other,{{count}}명에게서,From {{count}} people
 dutchPay,receivableNone,받을 돈 없음,Nothing to receive
 dutchPay,payable,보낼 돈,To send
-dutchPay,payableTo_one,{{count}}명에게,To {{count}} person
-dutchPay,payableTo_other,{{count}}명에게,To {{count}} people
+dutchPay,payableTo_one,{{count}}명에게,To {{count}} person
+dutchPay,payableTo_other,{{count}}명에게,To {{count}} people
 dutchPay,done,완료,Done
 dutchPay,friends,친구,Friends
 dutchPay,emptyActive.title,진행 중인 정산이 없어요,No active settlements
@@ -1135,8 +1135,8 @@ dutchPay,emptyPast.title,완료된 정산이 없어요,No completed settlements
 dutchPay,emptyPast.desc,정산을 마치면 여기에 모여요.,Completed settlements appear here.
 dutchPay,emptyFriends.title,함께 정산한 친구가 없어요,No friends yet
 dutchPay,emptyFriends.desc,정산에 친구를 더하면 여기에 모여요.,Friends you settle with appear here.
-dutchPay,settledTogether_one,{{count}}회 함께 정산,Settled together {{count}} time
-dutchPay,settledTogether_other,{{count}}회 함께 정산,Settled together {{count}} times
+dutchPay,settledTogether_one,{{count}}회 함께 정산,Settled together {{count}} time
+dutchPay,settledTogether_other,{{count}}회 함께 정산,Settled together {{count}} times
 dutchPay,nameLabel,정산 이름,Settlement name
 dutchPay,namePlaceholder,예: 팀 저녁 회식,e.g. Team dinner
 dutchPay,nameRequired,정산 이름을 입력해주세요.,Please enter a settlement name.
@@ -1176,7 +1176,7 @@ expense,addTx.incomeMethod,수입 방식,Income method
 expense,addTx.depositAccount,입금 계좌,Deposit account
 expense,addTx.installment,할부,Installment
 expense,addTx.lumpSum,일시불,Lump sum
-expense,addTx.installmentMonths,{{months}}개월,{{months}} months
+expense,addTx.installmentMonths,{{months}}개월,{{months}} months
 expense,addTx.installmentHint,매달 약 {{perMonth}}원씩 {{months}}회 청구돼요,About {{perMonth}} a month
 expense,addTx.fxHint,{{original}} × {{rate}} = {{krw}}원,{{original}} × {{rate}} = ₩{{krw}}
 expense,txDetail.foreignPayment,해외 결제,Foreign payment
@@ -1334,9 +1334,9 @@ expense,filter.addAmountRange,구간 추가,Add range
 expense,filter.periodAlwaysAnd,기간은 항상 함께 적용돼요.,Periods always apply on top of the other conditions.
 expense,filter.removeRow,이 줄 지우기,Remove this row
 expense,filter.excluded,{{count}}개 빼고,{{count}} excluded
-expense,filter.chipPeriods,기간 {{count}},{{count}} periods
-expense,filter.chipCats,카테고리 {{count}},{{count}} categories
-expense,filter.chipAssets,계좌 · 카드 {{count}},{{count}} accounts
+expense,filter.chipPeriods,기간 {{count}},{{count}} periods
+expense,filter.chipCats,카테고리 {{count}},{{count}} categories
+expense,filter.chipAssets,계좌 · 카드 {{count}},{{count}} accounts
 expense,filter.chipExcludeOne,{{name}} 빼고,Excluding {{name}}
 expense,filter.chipAmountRanges_one,금액 {{count}}구간,{{count}} amount range
 expense,filter.chipAmountRanges_other,금액 {{count}}구간,{{count}} amount ranges
@@ -1354,7 +1354,7 @@ expense,preset.typeLabel,종류,Type
 expense,preset.deleteConfirmMessage,이미 기록된 거래는 그대로 남아요. 삭제한 프리셋은 되돌릴 수 없어요.,Transactions already recorded stay as they are. A deleted preset cannot be restored.
 expense,preset.edit,프리셋 수정,Edit preset
 expense,preset.namePlaceholder,예: 점심 도시락,e.g. Lunch box
-expense,preset.nameTooLong,프리셋 이름은 12자 이내로 입력해주세요.,Keep the preset name to 12 characters or fewer.
+expense,preset.nameTooLong,프리셋 이름은 12자 이내로 입력해주세요.,Keep the preset name to 12 characters or fewer.
 expense,preset.nameDuplicate,같은 이름의 프리셋이 이미 있어요.,A preset with that name already exists.
 expense,preset.defaultMerchant,기본 내역,Default details
 expense,preset.merchantPlaceholder,예: 회사 앞 도시락,e.g. Office lunch box
@@ -1379,14 +1379,14 @@ export,section.maskSensitive,민감 정보 가리기 (잔액 · 금액 · 기관
 export,section.noData,이 기간에 내보낼 데이터가 없어요.,No data to export for this period.
 export,section.previewEmptyTitle,미리볼 데이터가 없어요,Nothing to preview
 export,section.previewFooter,상위 {{rows}}행 미리보기 · 선택한 {{types}}종 합계 약 {{total}}건,"{{rowsText}} · {{typesText}}, about {{total}} in total"
-export,section.previewRows_one,상위 {{countText}}행 미리보기,Top {{countText}} row
-export,section.previewRows_other,상위 {{countText}}행 미리보기,Top {{countText}} rows
+export,section.previewRows_one,상위 {{countText}}행 미리보기,Top {{countText}} row
+export,section.previewRows_other,상위 {{countText}}행 미리보기,Top {{countText}} rows
 export,section.previewTypes_one,선택한 {{countText}}종,{{countText}} selected type
 export,section.previewTypes_other,선택한 {{countText}}종,{{countText}} selected types
 export,section.previewTabs,미리보기 데이터 종류,Preview data type
 export,section.period.thisMonth,이번 달,This month
 export,section.period.lastMonth,지난 달,Last month
-export,section.period.last3m,최근 3개월,Last 3 months
+export,section.period.last3m,최근 3개월,Last 3 months
 export,section.period.thisYear,올해,This year
 export,section.period.custom,사용자 지정,Custom
 export,section.dataType.EXPENSE,거래 내역,Transactions
@@ -1657,8 +1657,8 @@ stocks,discover.marketAria,순위 시장,Ranking market
 stocks,discover.failTitle,순위를 불러오지 못했어요,Couldn't load rankings
 stocks,portfolio.title,포트폴리오 구성,Portfolio breakdown
 stocks,unit.count,{{count}}개,{{count}}
-stocks,unit.stocksCount_one,{{count}}종목,{{count}} stock
-stocks,unit.stocksCount_other,{{count}}종목,{{count}} stocks
+stocks,unit.stocksCount_one,{{count}}종목,{{count}} stock
+stocks,unit.stocksCount_other,{{count}}종목,{{count}} stocks
 stocks,holding.title,내 보유,My holdings
 stocks,holding.marketValue,평가금액,Market value
 stocks,holding.profitLoss,평가손익,Profit/Loss
@@ -1669,11 +1669,11 @@ stocks,holding.avgPrice,평균단가,Avg. price
 stocks,holding.purchaseAmount,매입금액,Purchase amount
 stocks,holding.feesTax,수수료 · 세금,Fees & tax
 stocks,holding.sellable,매도가능,Sellable
-stocks,holding.sharesUnit_one,{{countText}}주,{{countText}} share
-stocks,holding.sharesUnit_other,{{countText}}주,{{countText}} shares
-stocks,holding.lineDesc_one,{{code}} · {{countText}}주,{{code}} · {{countText}} share
-stocks,holding.lineDesc_other,{{code}} · {{countText}}주,{{code}} · {{countText}} shares
-stocks,holding.lineDescGold,{{code}} · {{countText}}g,{{code}} · {{countText}} g
+stocks,holding.sharesUnit_one,{{countText}}주,{{countText}} share
+stocks,holding.sharesUnit_other,{{countText}}주,{{countText}} shares
+stocks,holding.lineDesc_one,{{code}} · {{countText}}주,{{code}} · {{countText}} share
+stocks,holding.lineDesc_other,{{code}} · {{countText}}주,{{code}} · {{countText}} shares
+stocks,holding.lineDescGold,{{code}} · {{countText}}g,{{code}} · {{countText}} g
 stocks,info.title,기본 정보,Basic info
 stocks,info.failTitle,기본 정보를 불러오지 못했어요,Couldn't load the basic info
 stocks,info.market,시장,Market
@@ -1749,8 +1749,8 @@ stocks,watch.groupEmpty,아직 담은 종목이 없어요,No stocks added yet
 stocks,watch.groupNameLabel,그룹 이름,Group name
 stocks,watch.groupRename,그룹 이름 바꾸기,Rename group
 stocks,watch.groupDelete,그룹 삭제,Delete group
-stocks,watch.groupDeleteConfirm_one,"""{{name}}"" 그룹과 담긴 종목 {{count}}개가 함께 삭제돼요. 삭제한 그룹은 되돌릴 수 없어요.","The ""{{name}}"" group and its {{count}} stock will be deleted."
-stocks,watch.groupDeleteConfirm_other,"""{{name}}"" 그룹과 담긴 종목 {{count}}개가 함께 삭제돼요. 삭제한 그룹은 되돌릴 수 없어요.","The ""{{name}}"" group and its {{count}} stocks will be deleted."
+stocks,watch.groupDeleteConfirm_one,"""{{name}}"" 그룹과 담긴 종목 {{count}}개가 함께 삭제돼요. 삭제한 그룹은 되돌릴 수 없어요.","The ""{{name}}"" group and its {{count}} stock will be deleted."
+stocks,watch.groupDeleteConfirm_other,"""{{name}}"" 그룹과 담긴 종목 {{count}}개가 함께 삭제돼요. 삭제한 그룹은 되돌릴 수 없어요.","The ""{{name}}"" group and its {{count}} stocks will be deleted."
 stocks,watch.groupDeleteConfirmEmpty,"""{{name}}"" 그룹을 삭제해요. 삭제한 그룹은 되돌릴 수 없어요.","The ""{{name}}"" group will be deleted."
 stocks,watch.groupSaveFail,그룹을 저장하지 못했어요.,Couldn't save the group.
 stocks,watch.groupDeleteFail,그룹을 삭제하지 못했어요.,Couldn't delete the group.
@@ -1805,9 +1805,9 @@ stats,empty.merchant,가맹점 데이터가 없어요.,No merchant data
 stats,empty.trend,추이 데이터가 없어요.,No trend data
 stats,empty.monthlyData,월별 데이터가 없어요.,No monthly data
 stats,empty.compare,비교할 데이터가 없어요.,No data to compare
-stats,merchant.title,많이 쓴 가맹점 TOP 5,Top 5 merchants
-stats,unit.times_one,{{count}}회,{{count}} time
-stats,unit.times_other,{{count}}회,{{count}} times
+stats,merchant.title,많이 쓴 가맹점 TOP 5,Top 5 merchants
+stats,unit.times_one,{{count}}회,{{count}} time
+stats,unit.times_other,{{count}}회,{{count}} times
 stats,heatmap.title,요일 · 시간대 지출 패턴,Spending by day & time
 stats,heatmap.subtitle,색이 진할수록 지출이 많은 시간대예요 (단위: 원),Darker means more spending (unit: KRW)
 stats,heatmap.empty,{{period}} 거래가 아직 적어요.,Too few transactions in {{period}}
@@ -1898,7 +1898,7 @@ dashboard,loadFailed.todoCard,할 일을 불러오지 못했어요,Couldn't load
 dashboard,loadFailedDesc,잠시 뒤 다시 시도해주세요.,Please try again in a moment.
 dashboard,loadFailed.trend,수입 · 지출 추이를 불러오지 못했어요,Couldn't load the income and expense trend
 dashboard,loadFailed.payment,예정된 결제를 불러오지 못했어요,Couldn't load upcoming payments
-dashboard,chart.incomeExpenseName,"{{month}}월까지 6개월 수입 · 지출",Income and expense for the 6 months through {{monthName}}
+dashboard,chart.incomeExpenseName,"{{month}}월까지 6개월 수입 · 지출",Income and expense for the 6 months through {{monthName}}
 dashboard,chart.categoryName,"{{month}}월 카테고리별 지출, 합계 {{total}}","{{monthName}} spending by category, total {{total}}"
 dashboard,chart.tableMonth,월,Month
 dashboard,chart.tablePercent,비율,Share
@@ -2014,8 +2014,8 @@ subscription,apiToken.lastUsed,마지막 사용 {{date}},Last used {{date}}
 subscription,apiToken.copyAskTitle,토큰을 복사하지 않았어요,You haven't copied the token
 subscription,apiToken.copyAskDesc,닫으면 이 토큰을 다시 볼 수 없어요.,You won't be able to see this token again once you close it.
 subscription,apiToken.copyAskClose,닫기,Close
-subscription,apiToken.count_one,{{count}}개,{{count}} token
-subscription,apiToken.count_other,{{count}}개,{{count}} tokens
+subscription,apiToken.count_one,{{count}}개,{{count}} token
+subscription,apiToken.count_other,{{count}}개,{{count}} tokens
 subscription,apiToken.countNone,없음,None
 subscription,apiToken.revokeAsk,{{name}} 토큰을 폐기할까요?,Revoke the token {{name}}?
 subscription,apiToken.revokeDesc,이 토큰을 쓰던 프로그램은 바로 시세를 불러오지 못해요. 되돌릴 수 없어요.,"Programs using this token will stop getting prices right away. This can't be undone."
@@ -2039,14 +2039,14 @@ subscription,gate.desc,"실시간 시세 · 종목 검색 · 관심종목은 Pro
 subscription,gate.action,구독 보기,See plans
 subscription,gate.loadError,증권 화면을 열지 못했어요,Couldn't open Stocks
 date,justNow,방금 전,Just now
-date,minutesAgo,{{count}}분 전,{{count}} min ago
-date,hoursAgo,{{count}}시간 전,{{count}} hr ago
-date,daysAgo,{{count}}일 전,{{count}} days ago
+date,minutesAgo,{{count}}분 전,{{count}} min ago
+date,hoursAgo,{{count}}시간 전,{{count}} hr ago
+date,daysAgo,{{count}}일 전,{{count}} days ago
 date,yesterday,어제,Yesterday
 date,today,오늘,Today
 date,tomorrow,내일,Tomorrow
-date,daysLater_one,{{count}}일 후,In {{count}} day
-date,daysLater_other,{{count}}일 후,In {{count}} days
+date,daysLater_one,{{count}}일 후,In {{count}} day
+date,daysLater_other,{{count}}일 후,In {{count}} days
 date,dday,D-{{count}},D-{{count}}
 
 date,asOf,{{date}} 기준,As of {{date}}
@@ -2056,15 +2056,15 @@ constellation,hero.starlightCount,{{lit}}/{{goal}} 별빛,{{lit}}/{{goal}} starl
 constellation,hero.captionDone,도감에 새겨졌어요 · 완료할수록 더 반짝여요,Etched in your collection · shines brighter as you complete more
 constellation,hero.captionProgress,오늘 {{count}}건 완료,{{count}} done today
 constellation,hero.captionMemo,메모 별빛 +{{count}},Memo starlight +{{count}}
-constellation,hero.captionRemain_one,{{count}}별 남음,{{count}} star to go
-constellation,hero.captionRemain_other,{{count}}별 남음,{{count}} stars to go
+constellation,hero.captionRemain_one,{{count}}별 남음,{{count}} star to go
+constellation,hero.captionRemain_other,{{count}}별 남음,{{count}} stars to go
 constellation,hero.captionEmpty,할 일을 완료하면 별이 켜져요,Complete to-dos to light up the stars
 constellation,hero.streak,연속 관측 {{count}}일,{{count}}-day streak
 constellation,hero.label,오늘의 목표 별자리 {{name}} {{lit}}/{{goal}} 별빛,Today's constellation {{name}} {{lit}}/{{goal}} starlight
 constellation,hero.guardInfo,보호 {{count}} · 중요 +3 · 보통 +2 · 여유 +1,Guard {{count}} · High +3 · Medium +2 · Low +1
 constellation,mySky.title,나의 밤하늘,My night sky
 constellation,mySky.total,누적 {{count}}개,{{count}} collected
-constellation,mySky.subtitle,최근 2주 · 흐린 밤도 기록에 남아요,Last 2 weeks · cloudy nights count too
+constellation,mySky.subtitle,최근 2주 · 흐린 밤도 기록에 남아요,Last 2 weeks · cloudy nights count too
 constellation,mySky.cellToday,"{{date}}, 오늘","{{date}}, today"
 constellation,mySky.cellCollected,"{{date}}, 수집 {{name}}","{{date}}, collected {{name}}"
 constellation,mySky.cellCloudy,"{{date}}, 흐린 밤","{{date}}, cloudy night"
@@ -2113,8 +2113,8 @@ export,import.analyzeNetwork,서버에 연결하지 못했어요. 잠시 뒤 다
 export,import.runFailed,거래를 가져오지 못했어요.,Couldn't import the transactions.
 export,import.notice,가져온 데이터는 기존 거래에 추가되며 덮어쓰지 않아요. 미리보기에서 중복 · 오류를 확인할 수 있어요.,Imported data is added to existing transactions without overwriting. Check duplicates and errors in the preview.
 export,import.fileTitle,가져올 파일,File to import
-export,import.rowsDetected_one,{{total}}개 행 · 유효 {{valid}}건,{{total}} row · {{valid}} valid
-export,import.rowsDetected_other,{{total}}개 행 · 유효 {{valid}}건,{{total}} rows · {{valid}} valid
+export,import.rowsDetected_one,{{total}}개 행 · 유효 {{valid}}건,{{total}} row · {{valid}} valid
+export,import.rowsDetected_other,{{total}}개 행 · 유효 {{valid}}건,{{total}} rows · {{valid}} valid
 export,import.change,변경,Change
 export,import.mapTitle,열 매핑,Column mapping
 export,import.mapDesc,파일의 열을 가계부 항목에 연결해요. 자동으로 찾은 값을 확인하고 바꿀 수 있어요.,Connect file columns to ledger fields. Review auto-detected values and adjust.
@@ -2138,16 +2138,16 @@ export,import.errorBadge,오류,Error
 export,import.statusCol,상태,Status
 export,import.optionsTitle,가져오기 옵션,Import options
 export,import.optDupSkip,중복 거래 건너뛰기,Skip duplicate transactions
-export,import.optDupSkipDesc_one,날짜 · 금액 · 내용이 같은 {{dup}}건을 제외해요.,"Excludes {{dup}} row with same date, amount & content."
-export,import.optDupSkipDesc_other,날짜 · 금액 · 내용이 같은 {{dup}}건을 제외해요.,"Excludes {{dup}} rows with same date, amount & content."
+export,import.optDupSkipDesc_one,날짜 · 금액 · 내용이 같은 {{dup}}건을 제외해요.,"Excludes {{dup}} row with same date, amount & content."
+export,import.optDupSkipDesc_other,날짜 · 금액 · 내용이 같은 {{dup}}건을 제외해요.,"Excludes {{dup}} rows with same date, amount & content."
 export,import.blockedTitle,{{names}} 카테고리에 거래가 직접 등록돼 있어 하위 분류를 만들 수 없어요,Cannot create subcategories under {{names}} — it already has transactions
 export,import.blockedDesc,해당 대분류를 쓰는 행은 저장에 실패해요. 그 카테고리의 거래를 하위로 옮기거나 파일의 분류를 바꿔주세요.,Rows using it will fail. Move its transactions into a subcategory or change the category in the file.
 export,import.optAutoCat,새 카테고리 자동 생성,Auto-create new categories
 export,import.optAutoCatDesc,없는 카테고리는 자동으로 만들어요.,Missing categories are created automatically.
 export,import.prev,이전,Back
 export,import.doImport,{{count}}건 가져오기,Import {{count}}
-export,import.doneTitle_one,{{countText}}건을 가져왔어요,Imported {{countText}} transaction
-export,import.doneTitle_other,{{countText}}건을 가져왔어요,Imported {{countText}} transactions
+export,import.doneTitle_one,{{countText}}건을 가져왔어요,Imported {{countText}} transaction
+export,import.doneTitle_other,{{countText}}건을 가져왔어요,Imported {{countText}} transactions
 export,import.doneDetail,건너뛴 거래 {{skipped}}건 · 못 가져온 거래 {{failed}}건.,{{skipped}} skipped · {{failed}} not imported.
 export,import.another,다른 파일 가져오기,Import another file
 export,import.toLedger,가계부로 가기,Go to Ledger
@@ -2157,16 +2157,16 @@ export,import.stepMapping,열 매핑,Map columns
 export,import.stepMeta,{{current}} / {{total}}단계,Step {{current}} of {{total}}
 export,import.stepUploadDesc,가져올 앱과 파일을 골라주세요.,Choose the app and the file to import.
 export,import.stepMappingDesc,열이 맞는지 확인하고 가져올 거래를 점검해주세요.,Check the columns and review the transactions before importing.
-export,import.newCatTitle_one,새로 만들 카테고리 {{countText}}개,{{countText}} category will be created
-export,import.newCatTitle_other,새로 만들 카테고리 {{countText}}개,{{countText}} categories will be created
+export,import.newCatTitle_one,새로 만들 카테고리 {{countText}}개,{{countText}} category will be created
+export,import.newCatTitle_other,새로 만들 카테고리 {{countText}}개,{{countText}} categories will be created
 export,import.newCatMore,외 {{count}}개,+{{count}} more
 export,import.newCatHint,자동 감지된 카테고리 열 기준이에요. 오타가 있으면 파일을 고치거나 위 옵션을 꺼서 미분류로 넣어주세요.,Based on the auto-detected category column. Fix the file or turn the option off to file them as Uncategorized.
-export,import.createdCatTitle_one,새로 만든 카테고리 {{countText}}개,{{countText}} category created
-export,import.createdCatTitle_other,새로 만든 카테고리 {{countText}}개,{{countText}} categories created
+export,import.createdCatTitle_one,새로 만든 카테고리 {{countText}}개,{{countText}} category created
+export,import.createdCatTitle_other,새로 만든 카테고리 {{countText}}개,{{countText}} categories created
 export,import.failuresTitle_one,실패한 행 {{countText}}건,{{countText}} failed row
 export,import.failuresTitle_other,실패한 행 {{countText}}건,{{countText}} failed rows
 export,import.failureLine,{{line}}행,Line {{line}}
-export,import.failuresCapped,실패 {{total}}건 중 앞의 {{shown}}건만 보여줘요.,Showing the first {{shown}} of {{total}} failures.
+export,import.failuresCapped,실패 {{total}}건 중 앞의 {{shown}}건만 보여줘요.,Showing the first {{shown}} of {{total}} failures.
 export,import.failReason.date,날짜를 읽을 수 없어요,Couldn't read the date
 export,import.failReason.amount,금액을 읽을 수 없어요,Couldn't read the amount
 export,import.failReason.type,수입 · 지출 구분을 읽을 수 없어요,Couldn't tell income from expense
@@ -2284,7 +2284,7 @@ todo,tags.namePlaceholder,예: 운동,e.g. Workout
 todo,tags.color,색상,Color
 todo,tags.editTitle,태그 수정,Edit tag
 todo,tags.nameRequired,이름을 입력해주세요.,Please enter a name.
-todo,tags.nameTooLong,이름은 12자 이내로 입력해주세요.,Keep the name under 12 characters.
+todo,tags.nameTooLong,이름은 12자 이내로 입력해주세요.,Keep the name under 12 characters.
 todo,tags.nameDuplicate,같은 이름의 태그가 이미 있어요.,A tag with that name already exists.
 todo,tags.preview,미리보기,Preview
 todo,tags.loadFailed,태그를 불러오지 못했어요,Couldn't load tags
@@ -2338,8 +2338,8 @@ constellation,detail.todayCount,{{lit}}/{{goal}} 별빛 · {{left}}별 남음,{{
 constellation,detail.starCountLabel,별 개수,Stars
 constellation,detail.starCountValue,{{count}}개,{{count}}
 constellation,detail.collectLabel,수집,Collected
-constellation,detail.collectValue_one,{{count}}번,{{count}} time
-constellation,detail.collectValue_other,{{count}}번,{{count}} times
+constellation,detail.collectValue_one,{{count}}번,{{count}} time
+constellation,detail.collectValue_other,{{count}}번,{{count}} times
 constellation,collection.badgeNew,NEW,NEW
 constellation,collection.viewOwned,감상하기,View
 constellation,collection.viewLocked,미리보기,Preview
@@ -2351,11 +2351,11 @@ settings,sections.memoTags.desc,메모 태그 이름 · 색 관리,Manage memo t
 settings,account.group.securities,증권 데이터 연동,Securities data
 settings,account.securities.label,증권사 연동,Securities links
 settings,account.securities.desc,토스 · 나무 등 증권사 API 키를 연결해요,"Connect API keys for Toss, NAMUH, and more"
-calendar,labels.usage_one,{{count}}건에 사용 중,Used by {{count}} event
-calendar,labels.usage_other,{{count}}건에 사용 중,Used by {{count}} events
+calendar,labels.usage_one,{{count}}건에 사용 중,Used by {{count}} event
+calendar,labels.usage_other,{{count}}건에 사용 중,Used by {{count}} events
 asset,holdings.sectionTitle,보유 종목,Holdings
-asset,holdings.countLabel_one,보유 {{count}}종목,{{count}} holding
-asset,holdings.countLabel_other,보유 {{count}}종목,{{count}} holdings
+asset,holdings.countLabel_one,보유 {{count}}종목,{{count}} holding
+asset,holdings.countLabel_other,보유 {{count}}종목,{{count}} holdings
 asset,holdings.cashBalance,예수금,Cash
 asset,holdings.krwInputHint,원화로 입력해요,Enter in KRW
 asset,fx.approxKrw,약 {{amount}},≈ {{amount}}
@@ -2419,18 +2419,18 @@ asset,holdings.avgPriceInline,평단가 {{avg}}원,Avg. {{avg}}
 asset,holdings.holdingBalance,평가금액,Holdings
 asset,holdings.emptySub,보유 종목 없음,No holdings
 asset,holdings.firstAndMore,{{name}} 외 {{n}}종목,{{name}} and {{n}} more
-asset,holdings.linkedSub_one,{{n}}주 · 현재가 {{price}} 연동,{{n}} share · live at {{price}}
-asset,holdings.linkedSub_other,{{n}}주 · 현재가 {{price}} 연동,{{n}} shares · live at {{price}}
-asset,holdings.linkedPending_one,{{n}}주 · 시세 연동 대기,{{n}} share · awaiting live price
-asset,holdings.linkedPending_other,{{n}}주 · 시세 연동 대기,{{n}} shares · awaiting live price
-asset,holdings.linkedGoldSub,{{n}}g · g당 {{price}} 연동,{{n}} g · live at {{price}}/g
-asset,holdings.linkedGoldPending,{{n}}g · 시세 연동 대기,{{n}} g · awaiting live price
+asset,holdings.linkedSub_one,{{n}}주 · 현재가 {{price}} 연동,{{n}} share · live at {{price}}
+asset,holdings.linkedSub_other,{{n}}주 · 현재가 {{price}} 연동,{{n}} shares · live at {{price}}
+asset,holdings.linkedPending_one,{{n}}주 · 시세 연동 대기,{{n}} share · awaiting live price
+asset,holdings.linkedPending_other,{{n}}주 · 시세 연동 대기,{{n}} shares · awaiting live price
+asset,holdings.linkedGoldSub,{{n}}g · g당 {{price}} 연동,{{n}} g · live at {{price}}/g
+asset,holdings.linkedGoldPending,{{n}}g · 시세 연동 대기,{{n}} g · awaiting live price
 asset,holdings.manualSub,직접 입력,Manual entry
 asset,holdings.todayChange,오늘 {{sign}}{{amount}}원,Today {{sign}}₩{{amount}}
-asset,holdings.editSummary_one,{{count}}종목 · {{total}},{{count}} holding · {{total}}
-asset,holdings.editSummary_other,{{count}}종목 · {{total}},{{count}} holdings · {{total}}
-asset,holdings.editSummaryUnknown_one,{{count}}종목 · —,{{count}} holding · —
-asset,holdings.editSummaryUnknown_other,{{count}}종목 · —,{{count}} holdings · —
+asset,holdings.editSummary_one,{{count}}종목 · {{total}},{{count}} holding · {{total}}
+asset,holdings.editSummary_other,{{count}}종목 · {{total}},{{count}} holdings · {{total}}
+asset,holdings.editSummaryUnknown_one,{{count}}종목 · —,{{count}} holding · —
+asset,holdings.editSummaryUnknown_other,{{count}}종목 · —,{{count}} holdings · —
 asset,holdings.searchPlaceholder,종목 이름이나 코드,Name or symbol
 asset,holdings.addStock,종목 추가,Add stock
 asset,holdings.addStockTitle,종목 추가,Add stock
@@ -2441,8 +2441,10 @@ asset,holdings.editEmptyHelpGold,위 버튼으로 금 상품을 고르면 시세
 asset,holdings.linkedBadge,연동,Linked
 asset,holdings.editLinkedSub,현재가 × 수량 연동,Live price × quantity
 asset,holdings.unitShares,주,shares
-asset,holdings.sharesQty_one,{{n}}주,{{n}} share
-asset,holdings.sharesQty_other,{{n}}주,{{n}} shares
+asset,holdings.sharesQty_one,{{n}}주,{{n}} share
+asset,holdings.sharesQty_other,{{n}}주,{{n}} shares
+asset,holdings.unitsQty_one,{{n}}개,{{n}} unit
+asset,holdings.unitsQty_other,{{n}}개,{{n}} units
 asset,holdings.typeStock,주식,Stocks
 asset,holdings.typeGold,금,Gold
 asset,holdings.typeCrypto,코인,Crypto
@@ -2478,7 +2480,7 @@ download,android.desc,"내려받아서 바로 설치하면 돼요. 스토어를 
 download,android.cta,APK 내려받기,Download APK
 download,android.note,기존에 깔려 있다면 지우지 않고 그대로 덮어써도 돼요. 데이터는 그대로 남아요.,"If it is already installed, you can install over it — your data stays."
 download,ios.title,iOS,iOS
-download,ios.warning,"이 파일은 서명이 없어 그대로는 설치되지 않아요. 컴퓨터에서 본인 Apple ID 로 서명해야 하고, 무료 계정이면 7일마다 다시 서명해야 해요.","This build is unsigned and will not install as is. You need to sign it with your own Apple ID on a computer, and a free account requires re-signing every 7 days."
+download,ios.warning,"이 파일은 서명이 없어 그대로는 설치되지 않아요. 컴퓨터에서 본인 Apple ID 로 서명해야 하고, 무료 계정이면 7일마다 다시 서명해야 해요.","This build is unsigned and will not install as is. You need to sign it with your own Apple ID on a computer, and a free account requires re-signing every 7 days."
 download,ios.altstoreDesc,"AltStore 를 쓰면 편해요. 아래 주소를 소스로 추가하면 새 버전을 AltStore 에서 바로 받을 수 있고, 컴퓨터를 켜 두면 7일 서명도 알아서 갱신돼요.","AltStore makes this easier. Add the address below as a source to get new versions right from AltStore, and if your computer stays on, the 7-day signature renews on its own."
 download,ios.copy,주소 복사,Copy
 download,ios.copiedToast,주소를 복사했어요.,Address copied.
@@ -2570,8 +2572,8 @@ recurring,rowPaused,쉬는 중,Paused
 recurring,rowFinished,끝남,Ended
 recurring,endSentenceNone,끝나는 날 없이 반복해요,repeats with no end date
 recurring,endSentenceDate,{{date}}까지 반복해요,repeats until {{date}}
-recurring,endSentenceCount_one,{{total}}번 반복해요({{done}}번 했어요),repeats {{count}} time ({{done}} done)
-recurring,endSentenceCount_other,{{total}}번 반복해요({{done}}번 했어요),repeats {{count}} times ({{done}} done)
+recurring,endSentenceCount_one,{{total}}번 반복해요({{done}}번 했어요),repeats {{count}} time ({{done}} done)
+recurring,endSentenceCount_other,{{total}}번 반복해요({{done}}번 했어요),repeats {{count}} times ({{done}} done)
 recurring,sentenceLead,"{{cycle}}, {{end}}.","{{cycle}}, {{end}}."
 recurring,sentenceNext,다음은 <b>{{next}}</b>예요.,Next is <b>{{next}}</b>.
 recurring,sentencePaused,지금은 쉬고 있어요. 다시 켜면 쉬는 동안 지난 회차는 건너뛰고 <b>다음 회차부터</b> 기록해요.,"It is paused. When you turn it back on, it skips the dates it missed and records <b>from the next date</b>."
@@ -2593,8 +2595,8 @@ recurring,endCountLabel,횟수,Times
 recurring,timesUnit,번,times
 recurring,endValueNone,없음,None
 recurring,endValueDate,{{date}}까지,Until {{date}}
-recurring,endValueCount_one,{{count}}번,{{count}} time
-recurring,endValueCount_other,{{count}}번,{{count}} times
+recurring,endValueCount_one,{{count}}번,{{count}} time
+recurring,endValueCount_other,{{count}}번,{{count}} times
 recurring,onWhichDay,며칠에,On which day
 recurring,onWhichWeekday,무슨 요일에,On which weekday
 recurring,atWhatTime,몇 시에,At what time
@@ -2613,7 +2615,7 @@ recurring,errCategory,카테고리를 골라주세요.,Choose a category.
 recurring,errFrom,보내는 계좌를 골라주세요.,Choose the account to send from.
 recurring,errTo,받는 계좌를 골라주세요.,Choose the account to receive.
 recurring,errEndBeforeStart,끝나는 날이 시작일보다 빨라요.,The end date is before the start date.
-recurring,errCountMax,{{max}}번까지 입력할 수 있어요.,You can enter up to {{max}} times.
+recurring,errCountMax,{{max}}번까지 입력할 수 있어요.,You can enter up to {{max}} times.
 recurring,errCountMin,1번 이상 입력해주세요.,Enter 1 or more.
 recurring,saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save. Please try again in a moment.
 recurring,errInterestOver,이자는 금액보다 클 수 없어요.,Interest can't be more than the amount.
@@ -2664,7 +2666,7 @@ stats,fixed.manage,거래를 고정으로 정리하기,Fixed item cleanup
 stats,fixed.manageHint,매달 같은 이름으로 나가는 돈은 한 번에 정리할 수 있어요,Items with the same name every month can be set in one go
 stats,fixed.trend.title,월별 고정 · 변동 추이,Monthly fixed vs. variable
 stats,fixed.trend.kindAria,지출 또는 수입,Spending or income
-stats,fixed.trend.recent,최근 6개월,Last 6 months
+stats,fixed.trend.recent,최근 6개월,Last 6 months
 stats,fixed.kind.expense,지출,Spending
 stats,fixed.kind.income,수입,Income
 stats,fixed.legend.fixed,고정,Fixed
@@ -2678,8 +2680,8 @@ stats,fixed.bulk.untitled,이름 없는 거래,Untitled
 stats,fixed.bulk.targetAria,바꿀 방향,Change to
 stats,fixed.bulk.toFixed,고정으로 표시,Mark as fixed
 stats,fixed.bulk.toVariable,변동으로 되돌리기,Back to variable
-stats,fixed.bulk.groupSub_one,{{count}}건,{{count}} item
-stats,fixed.bulk.groupSub_other,{{count}}건,{{count}} items
+stats,fixed.bulk.groupSub_one,{{count}}건,{{count}} item
+stats,fixed.bulk.groupSub_other,{{count}}건,{{count}} items
 stats,fixed.bulk.badgeAll,고정,Fixed
 stats,fixed.bulk.badgeSome,고정 {{fixed}}/{{count}},Fixed {{fixed}}/{{count}}
 stats,fixed.bulk.empty,이 기간에는 정리할 거래가 없어요,No transactions to organize in this period
@@ -2746,8 +2748,8 @@ ds,avatar.uploading,프로필 사진 올리는 중,Uploading profile photo
 ds,chartHeatmap.value,지출,Spending
 ds,chart.legend,범례,Legend
 ds,input.negative,음수,Negative
-ds,inputOtp.placeholder_one,{{count}}자리 숫자,{{count}} digit
-ds,inputOtp.placeholder_other,{{count}}자리 숫자,{{count}} digits
+ds,inputOtp.placeholder_one,{{count}}자리 숫자,{{count}} digit
+ds,inputOtp.placeholder_other,{{count}}자리 숫자,{{count}} digits
 ds,inputOtp.send,코드 받기,Get code
 ds,inputOtp.resendIn,다시 받기({{seconds}}초),Resend ({{seconds}}s)
 ds,inputOtp.resend,다시 받기,Resend
@@ -2777,10 +2779,10 @@ ds,datePicker.presets,빠른 기간,Quick ranges
 ds,datePicker.thisWeek,이번 주,This week
 ds,datePicker.thisMonth,이번 달,This month
 ds,datePicker.lastMonth,지난 달,Last month
-ds,datePicker.last7Days,최근 7일,Last 7 days
-ds,datePicker.last30Days,최근 30일,Last 30 days
-ds,datePicker.last3Months,최근 3개월,Last 3 months
-ds,datePicker.last6Months,최근 6개월,Last 6 months
+ds,datePicker.last7Days,최근 7일,Last 7 days
+ds,datePicker.last30Days,최근 30일,Last 30 days
+ds,datePicker.last3Months,최근 3개월,Last 3 months
+ds,datePicker.last6Months,최근 6개월,Last 6 months
 ds,datePicker.last1Year,최근 1년,Last year
 ds,datePicker.thisYear,올해,This year
 ds,datePicker.rangeSeparator,~,–
@@ -2840,8 +2842,8 @@ ds,progress.reached,달성,Reached
 ds,progress.label,{{label}} {{max}} 중 {{current}},{{label}}: {{current}} of {{max}}
 ds,skeleton.waiting,불러오는 중…,Loading…
 ds,skeleton.slow,평소보다 오래 걸리고 있어요.,This is taking longer than usual.
-ds,iconPicker.results_one,검색 결과 {{count}}개,{{count}} result
-ds,iconPicker.results_other,검색 결과 {{count}}개,{{count}} results
+ds,iconPicker.results_one,검색 결과 {{count}}개,{{count}} result
+ds,iconPicker.results_other,검색 결과 {{count}}개,{{count}} results
 ds,iconPicker.searchPlaceholder,아이콘 이름 검색,Search icon names
 ds,iconPicker.searchLabel,아이콘 검색,Search icons
 ds,iconPicker.emptyDescription,다른 말로 찾거나 묶음에서 골라주세요.,Try other words or browse the groups.
@@ -2860,12 +2862,12 @@ ds,attachment.previewFile,열기,Open
 ds,attachment.retryFor,{{name}} 다시 시도,Retry {{name}}
 ds,attachment.removeFor,{{name}} 지우기,Remove {{name}}
 ds,attachment.sortableRole,순서를 바꿀 수 있는 항목,reorderable item
-ds,attachment.addedPhotos_one,사진 {{count}}장을 붙였어요.,Added {{count}} photo.
-ds,attachment.addedPhotos_other,사진 {{count}}장을 붙였어요.,Added {{count}} photos.
-ds,attachment.addedFiles_one,파일 {{count}}개를 붙였어요.,Added {{count}} file.
-ds,attachment.addedFiles_other,파일 {{count}}개를 붙였어요.,Added {{count}} files.
-ds,attachment.addedItems_one,{{count}}개를 붙였어요.,Added {{count}} item.
-ds,attachment.addedItems_other,{{count}}개를 붙였어요.,Added {{count}} items.
+ds,attachment.addedPhotos_one,사진 {{count}}장을 붙였어요.,Added {{count}} photo.
+ds,attachment.addedPhotos_other,사진 {{count}}장을 붙였어요.,Added {{count}} photos.
+ds,attachment.addedFiles_one,파일 {{count}}개를 붙였어요.,Added {{count}} file.
+ds,attachment.addedFiles_other,파일 {{count}}개를 붙였어요.,Added {{count}} files.
+ds,attachment.addedItems_one,{{count}}개를 붙였어요.,Added {{count}} item.
+ds,attachment.addedItems_other,{{count}}개를 붙였어요.,Added {{count}} items.
 ds,attachment.uploaded,{{count}}개를 올렸어요.,{{count}} uploaded.
 ds,attachment.failedCount,{{count}}개는 올리지 못했어요.,{{count}} failed to upload.
 ds,attachment.dragLifted,{{position}}번째 항목을 들었어요.,Picked up item {{position}}.
@@ -3216,8 +3218,8 @@ expense,calendar.dayLabel,"{{date}}, 지출 {{amount}}","{{date}}, spent {{amoun
 expense,calendar.dayLabelNone,{{date}},{{date}}
 expense,calendar.legend,막대가 진할수록 많이 쓴 날 · 누르면 그 날로 옮겨요,Darker bars mean more spent · tap a day to jump to it
 expense,calendar.failedName,달력 지출,calendar spending
-expense,list.count_one,거래 {{count}}건,{{count}} transaction
-expense,list.count_other,거래 {{count}}건,{{count}} transactions
+expense,list.count_one,거래 {{count}}건,{{count}} transaction
+expense,list.count_other,거래 {{count}}건,{{count}} transactions
 expense,list.select,고르기,Select
 expense,list.selectDone,완료,Done
 expense,bulk.sum,합계,Total
@@ -3226,11 +3228,11 @@ expense,bulk.delete,삭제,Delete
 expense,bulk.limit,한 번에 500건까지 할 수 있어요,Up to 500 at a time
 expense,bulk.fixedDone,{{count}}건을 고정으로 바꿨어요.,Marked {{count}} as fixed.
 expense,bulk.fixedFailed,고정으로 표시하지 못했어요.,Couldn't mark them as fixed.
-expense,bulk.deleteTitle_one,거래 {{count}}건을 삭제할까요?,Delete {{count}} transaction?
-expense,bulk.deleteTitle_other,거래 {{count}}건을 삭제할까요?,Delete {{count}} transactions?
+expense,bulk.deleteTitle_one,거래 {{count}}건을 삭제할까요?,Delete {{count}} transaction?
+expense,bulk.deleteTitle_other,거래 {{count}}건을 삭제할까요?,Delete {{count}} transactions?
 expense,bulk.deleteMessage,삭제한 거래는 되돌릴 수 없어요. 합계 {{amount}}이 {{month}}에서 빠져요.,Deleted transactions can't be restored. The total {{amount}} will be removed from {{month}}.
-expense,bulk.deleted_one,{{count}}건을 삭제했어요.,Deleted {{count}} transaction.
-expense,bulk.deleted_other,{{count}}건을 삭제했어요.,Deleted {{count}} transactions.
+expense,bulk.deleted_one,{{count}}건을 삭제했어요.,Deleted {{count}} transaction.
+expense,bulk.deleted_other,{{count}}건을 삭제했어요.,Deleted {{count}} transactions.
 expense,bulk.deleteFailed,거래를 삭제하지 못했어요.,Couldn't delete the transactions.
 expense,bulk.refundTitle,미리 낸 돈이 돌아왔어요,Your advance payment came back
 expense,bulk.refundMessage,미리 낸 돈 중 {{amount}}이 계좌로 돌아왔어요.,{{amount}} of what you paid early went back to your account.
@@ -3242,18 +3244,18 @@ expense,filter.chipMore,{{first}} 외 {{count}}개,{{first}} +{{count}} more
 expense,filter.chipExcludeMore,{{first}} 외 {{count}}개 빼고,Excluding {{first}} +{{count}} more
 expense,filter.chipRange,{{min}}~{{max}},{{min}}–{{max}}
 expense,list.title,거래,Transactions
-calendar,sourceChipLabel_one,캘린더 {{count}}개 보는 중,Showing {{count}} calendar
-calendar,sourceChipLabel_other,캘린더 {{count}}개 보는 중,Showing {{count}} calendars
+calendar,sourceChipLabel_one,캘린더 {{count}}개 보는 중,Showing {{count}} calendar
+calendar,sourceChipLabel_other,캘린더 {{count}}개 보는 중,Showing {{count}} calendars
 calendar,header.prevWeek,이전 주,Previous week
 calendar,header.nextWeek,다음 주,Next week
 calendar,monthView.moreCount,+{{count}}개,+{{count}}
-calendar,monthView.cellLabel_one,"{{date}}, 일정 {{count}}개","{{date}}, {{count}} event"
-calendar,monthView.cellLabel_other,"{{date}}, 일정 {{count}}개","{{date}}, {{count}} events"
+calendar,monthView.cellLabel_one,"{{date}}, 일정 {{count}}개","{{date}}, {{count}} event"
+calendar,monthView.cellLabel_other,"{{date}}, 일정 {{count}}개","{{date}}, {{count}} events"
 calendar,monthView.cellLabelEmpty,"{{date}}, 일정 없음","{{date}}, no events"
 calendar,view.label,보기,View
 calendar,view.agenda,목록,List
-calendar,panel.count_one,일정 {{count}}개,{{count}} event
-calendar,panel.count_other,일정 {{count}}개,{{count}} events
+calendar,panel.count_one,일정 {{count}}개,{{count}} event
+calendar,panel.count_other,일정 {{count}}개,{{count}} events
 calendar,panel.today,오늘,Today
 calendar,panel.backToList,{{date}} 일정 목록으로,Back to events on {{date}}
 calendar,loadFailed,일정을 불러오지 못했어요,Couldn't load events
@@ -3277,17 +3279,17 @@ calendar,quickAdd.detail,자세히,Details
 calendar,form.saveFailed,일정을 저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save the event. Please try again in a moment.
 expense,presets,프리셋 관리,Presets
 expense,preset.manageDesc,자주 쓰는 내역을 저장해 두고 내역을 추가할 때 한 번 눌러 채워요.,Save frequent entries and fill them in with one tap when adding an entry.
-expense,preset.listTitle_one,프리셋 {{count}}개,{{count}} preset
-expense,preset.listTitle_other,프리셋 {{count}}개,{{count}} presets
-expense,preset.uses_one,{{count}}번,{{count}} use
-expense,preset.uses_other,{{count}}번,{{count}} uses
+expense,preset.listTitle_one,프리셋 {{count}}개,{{count}} preset
+expense,preset.listTitle_other,프리셋 {{count}}개,{{count}} presets
+expense,preset.uses_one,{{count}}번,{{count}} use
+expense,preset.uses_other,{{count}}번,{{count}} uses
 expense,preset.sortLabel,정렬,Sort
 expense,preset.loadFailed,프리셋을 불러오지 못했어요,Couldn't load presets
 expense,preset.deleteFailed,프리셋을 삭제하지 못했어요.,Couldn't delete the preset.
 expense,preset.deleteConfirmTitle,"""{{name}}"" 프리셋을 삭제할까요?","Delete the ""{{name}}"" preset?"
 expense,preset.noteFixed,고정 금액,Fixed amount
-expense,preset.noteUses_one,{{count}}번 썼어요,Used {{count}} time
-expense,preset.noteUses_other,{{count}}번 썼어요,Used {{count}} times
+expense,preset.noteUses_one,{{count}}번 썼어요,Used {{count}} time
+expense,preset.noteUses_other,{{count}}번 썼어요,Used {{count}} times
 expense,preset.noteUnused,아직 쓰지 않았어요,Not used yet
 expense,preset.noteLast,마지막 {{month}}월 {{day}}일,Last used {{monthDay}}
 expense,preset.fixedOn,켬,On
@@ -3365,8 +3367,8 @@ dutchPay,tab.friendsName,친구,Friends
 dutchPay,loadFailed,더치페이를 불러오지 못했어요,Couldn't load Dutch pay
 dutchPay,loadFailedDesc,잠시 뒤 다시 시도해주세요.,Please try again in a moment.
 dutchPay,createLabel,정산 만들기,Create settlement
-dutchPay,memberCount_one,{{count}}명,{{count}} person
-dutchPay,memberCount_other,{{count}}명,{{count}} people
+dutchPay,memberCount_one,{{count}}명,{{count}} person
+dutchPay,memberCount_other,{{count}}명,{{count}} people
 dutchPay,perPersonText,1인당 {{amount}},{{amount}} per person
 dutchPay,perPersonRest,1인당 {{amount}} · {{extra}}은 {{name}},{{amount}} per person · {{extra}} extra on {{name}}
 dutchPay,paidProgress,{{paid}}/{{total}}명 냈어요,{{paid}}/{{total}} paid
@@ -3380,12 +3382,12 @@ dutchPay,optional,선택,Optional
 dutchPay,dateLabel,날짜,Date
 dutchPay,totalRequired,총 금액을 입력해주세요.,Please enter the total amount.
 dutchPay,peopleNeeded,함께 정산할 사람을 한 명 이상 더해주세요.,Add at least one person to settle with.
-dutchPay,peopleSummary_one,{{count}}명 · 1인당 <b>{{amount}}</b>,{{count}} person · <b>{{amount}}</b> each
-dutchPay,peopleSummary_other,{{count}}명 · 1인당 <b>{{amount}}</b>,{{count}} people · <b>{{amount}}</b> each
-dutchPay,peopleSummaryRest_one,{{count}}명 · 1인당 <b>{{amount}}</b> · {{extra}}은 {{name}},{{count}} person · <b>{{amount}}</b> each · {{extra}} extra on {{name}}
-dutchPay,peopleSummaryRest_other,{{count}}명 · 1인당 <b>{{amount}}</b> · {{extra}}은 {{name}},{{count}} people · <b>{{amount}}</b> each · {{extra}} extra on {{name}}
-dutchPay,peopleOnly_one,{{count}}명,{{count}} person
-dutchPay,peopleOnly_other,{{count}}명,{{count}} people
+dutchPay,peopleSummary_one,{{count}}명 · 1인당 <b>{{amount}}</b>,{{count}} person · <b>{{amount}}</b> each
+dutchPay,peopleSummary_other,{{count}}명 · 1인당 <b>{{amount}}</b>,{{count}} people · <b>{{amount}}</b> each
+dutchPay,peopleSummaryRest_one,{{count}}명 · 1인당 <b>{{amount}}</b> · {{extra}}은 {{name}},{{count}} person · <b>{{amount}}</b> each · {{extra}} extra on {{name}}
+dutchPay,peopleSummaryRest_other,{{count}}명 · 1인당 <b>{{amount}}</b> · {{extra}}은 {{name}},{{count}} people · <b>{{amount}}</b> each · {{extra}} extra on {{name}}
+dutchPay,peopleOnly_one,{{count}}명,{{count}} person
+dutchPay,peopleOnly_other,{{count}}명,{{count}} people
 dutchPay,participantsLabel,참여자,Participants
 dutchPay,removeName,{{name}} 빼기,Remove {{name}}
 dutchPay,addButton,추가,Add
@@ -3410,7 +3412,7 @@ dutchPay,requestSoon,송금 요청은 곧 열려요.,Payment requests are coming
 dutchPay,addNameLabel,참여자 이름,Participant name
 dutchPay,monthKpi.created,이번 달 만든 정산,Settlements this month
 dutchPay,monthKpi.count,{{count}}건,{{count}}
-dutchPay,monthKpi.avg,평균 {{n}}명,Avg. {{n}} people
+dutchPay,monthKpi.avg,평균 {{n}}명,Avg. {{n}} people
 dutchPay,monthKpi.total,이번 달 정산 금액,Total this month
 dutchPay,monthKpi.sum,{{count}}건 합계,Total of {{count}}
 expense,splitStep.errCategory,카테고리를 골라주세요.,Select a category.
@@ -3464,7 +3466,7 @@ assistant,limit.saved,하루 요금 상한을 바꿨어요.,Daily cost limit upd
 assistant,consent.title,담다 챗봇을 켜기 전에,Before you turn on Damda chatbot
 assistant,consent.b1,"질문과, 답에 필요한 내 가계부 · 일정 기록이 Anthropic 으로 보내져요.",Your question and the records needed to answer it (ledger and schedule) are sent to Anthropic.
 assistant,consent.b2,요금은 내 Anthropic 키로 청구돼요. 하루 상한은 {{amount}} 이고 설정에서 바꿀 수 있어요.,Charges go to your own Anthropic key. The daily limit is {{amount}} and you can change it in Settings.
-assistant,consent.b3,"대화는 담다에 저장되고, 마지막으로 물은 날부터 90일 뒤 지워져요. 언제든 끄고 지울 수 있어요.",Chats are saved in Damda and deleted 90 days after your last question. You can turn it off and delete them anytime.
+assistant,consent.b3,"대화는 담다에 저장되고, 마지막으로 물은 날부터 90일 뒤 지워져요. 언제든 끄고 지울 수 있어요.",Chats are saved in Damda and deleted 90 days after your last question. You can turn it off and delete them anytime.
 assistant,consent.agree,동의하고 켜기,Agree and turn on
 assistant,consent.agreeAgain,동의하기,Agree
 assistant,consent.cancel,취소,Cancel
@@ -3494,7 +3496,7 @@ assistant,chat.deleteThis,이 대화 지우기,Delete this chat
 assistant,chat.inputLabel,질문,Question
 assistant,chat.placeholder,담다 챗봇에 묻기,Ask Damda chatbot
 assistant,chat.send,보내기,Send
-assistant,chat.tooLong,{{max}}자 안으로 줄여주세요,Keep it under {{max}} characters
+assistant,chat.tooLong,{{max}}자 안으로 줄여주세요,Keep it under {{max}} characters
 assistant,chat.emptyTitle,가계부에 대해 물어보세요,Ask about your budget
 assistant,chat.emptyDesc,지출 · 예산 · 일정을 읽고 답해요. 답은 내 Anthropic 키로 만들어요.,"I read your spending, budgets and schedule to answer. Answers are made with your own Anthropic key."
 assistant,chat.example1,이번 달 식비는?,How much on food this month?
@@ -3513,7 +3515,7 @@ assistant,progress.my_data,내 자료 읽는 중,Reading your records
 assistant,progress.tool,도구로 더 찾는 중,Looking up more
 assistant,progress.write,답 쓰는 중,Writing the answer
 assistant,progress.review,답 살피는 중,Reviewing the answer
-assistant,chat.closed.turns,한 대화에서 20번까지 물을 수 있어요. 새 대화에서는 앞 내용을 챗봇이 몰라요.,You can ask up to 20 questions in one chat. A new chat won't know what was said here.
+assistant,chat.closed.turns,한 대화에서 20번까지 물을 수 있어요. 새 대화에서는 앞 내용을 챗봇이 몰라요.,You can ask up to 20 questions in one chat. A new chat won't know what was said here.
 assistant,chat.closed.other,끝난 대화라 보기만 할 수 있어요. 새 대화에서는 앞 내용을 챗봇이 몰라요.,"This chat has ended, so you can only view it. A new chat won't know what was said here."
 assistant,chat.continueNew,이 주제로 새 대화,New chat on this topic
 assistant,chat.off.title,담다 챗봇이 꺼져 있어요,Damda chatbot is off
@@ -3531,18 +3533,18 @@ assistant,chat.error.ASSIST_011,지금은 열린 대화가 많아요. 잠시 뒤
 assistant,chat.error.too_many,너무 빨리 물었어요. 잠시 뒤 다시 물어봐주세요.,You're asking too quickly. Please try again in a moment.
 assistant,chat.error.busy,지금 담다 챗봇이 바빠요. 잠시 뒤 다시 물어봐주세요.,Damda chatbot is busy right now. Please try again in a moment.
 assistant,chat.error.conversation_busy,이 대화의 앞 답을 아직 만드는 중이에요. 답이 온 뒤 다시 물어봐주세요.,The previous answer in this chat is still on its way. Ask again once it arrives.
-assistant,chat.error.unknown_conversation,이 대화를 찾지 못했어요. 지웠거나 90일이 지났어요.,We couldn't find this chat. It was deleted or is more than 90 days old.
+assistant,chat.error.unknown_conversation,이 대화를 찾지 못했어요. 지웠거나 90일이 지났어요.,We couldn't find this chat. It was deleted or is more than 90 days old.
 assistant,chat.error.request,질문을 보내지 못했어요. 잠시 뒤 다시 시도해주세요.,We couldn't send your question. Please try again in a moment.
 assistant,chat.retry,다시 묻기,Ask again
 assistant,chat.reKey,키 다시 넣기,Add key again
 assistant,chat.goSettings,설정으로,Go to Settings
 assistant,history.deleteAll,전부 지우기,Delete all
-assistant,history.turns_one,{{count}}번 물음,{{count}} question
-assistant,history.turns_other,{{count}}번 물음,{{count}} questions
+assistant,history.turns_one,{{count}}번 물음,{{count}} question
+assistant,history.turns_other,{{count}}번 물음,{{count}} questions
 assistant,history.today,오늘,Today
 assistant,history.closed,보기만,View only
 assistant,history.empty,아직 대화가 없어요,No chats yet
-assistant,history.retention,대화는 마지막으로 물은 날부터 90일 뒤 지워져요,Chats are deleted 90 days after your last question
+assistant,history.retention,대화는 마지막으로 물은 날부터 90일 뒤 지워져요,Chats are deleted 90 days after your last question
 assistant,history.loadError,대화 목록을 불러오지 못했어요,Couldn't load your chats
 assistant,history.more,더 보기,Show more
 assistant,history.delete,지우기,Delete

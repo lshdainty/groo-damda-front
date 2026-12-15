@@ -78,24 +78,28 @@ describe("ds 글 — 영어", () => {
     expect(timePickerLabels().am).toBe("AM");
   });
   it("복수형 — 1 은 단수, 0 · 2 이상은 복수(inputOtp.placeholder · iconPicker.results · attachment.added*)", () => {
-    expect(dsText("inputOtp.placeholder", { count: 1 })).toBe("1 digit");
-    expect(dsText("inputOtp.placeholder", { count: 6 })).toBe("6 digits");
-    expect(dsText("iconPicker.results", { count: 1 })).toBe("1 result");
-    expect(dsText("iconPicker.results", { count: 0 })).toBe("0 results");
-    expect(dsText("iconPicker.results", { count: 2 })).toBe("2 results");
+    expect(dsText("inputOtp.placeholder", { count: 1 })).toBe("1\u00a0digit");
+    expect(dsText("inputOtp.placeholder", { count: 6 })).toBe("6\u00a0digits");
+    expect(dsText("iconPicker.results", { count: 1 })).toBe("1\u00a0result");
+    expect(dsText("iconPicker.results", { count: 0 })).toBe("0\u00a0results");
+    expect(dsText("iconPicker.results", { count: 2 })).toBe("2\u00a0results");
     expect(dsText("attachment.addedPhotos", { count: 1 })).toBe(
-      "Added 1 photo.",
+      "Added 1\u00a0photo.",
     );
     expect(dsText("attachment.addedPhotos", { count: 2 })).toBe(
-      "Added 2 photos.",
+      "Added 2\u00a0photos.",
     );
-    expect(dsText("attachment.addedFiles", { count: 1 })).toBe("Added 1 file.");
+    expect(dsText("attachment.addedFiles", { count: 1 })).toBe(
+      "Added 1\u00a0file.",
+    );
     expect(dsText("attachment.addedFiles", { count: 0 })).toBe(
-      "Added 0 files.",
+      "Added 0\u00a0files.",
     );
-    expect(dsText("attachment.addedItems", { count: 1 })).toBe("Added 1 item.");
+    expect(dsText("attachment.addedItems", { count: 1 })).toBe(
+      "Added 1\u00a0item.",
+    );
     expect(dsText("attachment.addedItems", { count: 3 })).toBe(
-      "Added 3 items.",
+      "Added 3\u00a0items.",
     );
   });
   it("돈은 ₩1,234,567, 시각은 3:00 PM, 날짜는 Thu, Oct 15", () => {
@@ -177,5 +181,19 @@ describe("금액 줄바꿈 — 쉼표 뒤에서만(03-D 결정 2 B)", () => {
       { text: "서울, ", amount: false },
       { text: "강남", amount: false },
     ]);
+  });
+  it("U+00A0 은 낱말을 가르지 않는다 — 영어 수와 단위(1,234 shares)는 금액 낱말 한 덩어리", () => {
+    expect(splitAmountWords("Buy 1,234\u00a0shares today")).toEqual([
+      { text: "Buy ", amount: false },
+      { text: "1,234\u00a0shares ", amount: true },
+      { text: "today", amount: false },
+    ]);
+    const el = document.createElement("span");
+    el.innerHTML = html(withCommaBreaks("Buy 1,234\u00a0shares today"));
+    // 단위가 금액 상자 안에 있다 — 상자와 단위 사이가 갈릴 수 없다
+    expect(el.querySelector("[data-amount-word]")?.textContent).toBe(
+      "1,234\u00a0shares",
+    );
+    expect(el.textContent).toBe("Buy 1,234\u00a0shares today");
   });
 });

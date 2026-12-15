@@ -79,11 +79,15 @@ export const joinSign = (sign: string): string =>
 export const joinWonSign = (sign: string): string =>
   dsLanguage().startsWith("en") ? joinSign(sign) : sign;
 
-/** 글을 공백 단위로 쪼갠다 — 금액 낱말(숫자,숫자 가 든 덩어리)만 amount 로 표시. 공백은 앞 글에 붙여 둔다 */
+/**
+ * 글을 공백 단위로 쪼갠다 — 금액 낱말(숫자,숫자 가 든 덩어리)만 amount 로 표시. 공백은 앞 글에 붙여 둔다.
+ * U+00A0(끊기지 않는 띄어쓰기 — 영어 "1,234 shares" 의 숫자와 단위 사이)은 낱말을 가르지 않는다 — 수와 단위가 한 덩어리다
+ * (앱 `keepAllFit` 도 U+0020 에서만 나눈다).
+ */
 export const splitAmountWords = (
   text: string,
 ): { text: string; amount: boolean }[] =>
-  (text.match(/\S+\s*|\s+/g) ?? []).map((w) => ({
+  (text.match(/(?:\S|\u00a0)+[^\S\u00a0]*|[^\S\u00a0]+/g) ?? []).map((w) => ({
     text: w,
     amount: /\d,\d/.test(w),
   }));

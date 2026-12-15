@@ -7,7 +7,7 @@ import type { HoldingType } from "./types";
 
 /**
  * 유형별 수량 단위 i18n 키 — 주식 주 / 금 g / 코인 개. 입력 칸 뒤 단위(ko "주" · en "shares")로 쓴다.
- * 수량과 함께 보일 때는 {@link holdingQtyText} — 영어 주식은 수에 맞춰 "1 share" · "20 shares" 로 띄어 쓴다.
+ * 수량과 함께 보일 때는 {@link holdingQtyText} — 영어 주식 · 코인은 수에 맞춰 "1 share" · "20 shares" · "0.5 units" 로 띄어 쓴다.
  */
 export const HOLDING_UNIT_KEY: Record<HoldingType, string> = {
   STOCK: "holdings.unitShares",
@@ -17,7 +17,9 @@ export const HOLDING_UNIT_KEY: Record<HoldingType, string> = {
 
 /**
  * 수량 + 단위 — 주식 ko "20주" · en "20 shares"(1 이면 "1 share" — i18next 복수형 `holdings.sharesQty_one` · `_other`),
- * 금 · 코인은 숫자 뒤에 단위("3.75g"). 영어 "20sh" 같은 줄임말을 쓰지 않는다(Writing — 줄임말 금지). `t` 는 `asset` 이름공간.
+ * 코인 ko "0.5개" · en "0.5 units"(1 이면 "1 unit" — `holdings.unitsQty_one` · `_other`), 금은 숫자 뒤에 단위("3.75g").
+ * 영어 낱말 단위는 숫자와 띄우되 그 띄어쓰기는 U+00A0(끊기지 않는 띄어쓰기) — 값 하나가 두 줄로 갈리지 않는다(글 값에 들어 있다).
+ * 영어 "20sh" 같은 줄임말을 쓰지 않는다(Writing — 줄임말 금지). `t` 는 `asset` 이름공간.
  */
 export function holdingQtyText(
   t: (key: string, options?: { count: number; n: string }) => string,
@@ -27,6 +29,8 @@ export function holdingQtyText(
   const n = formatQty(q, type);
   if (type === "STOCK")
     return t("holdings.sharesQty", { count: qtyNumber(q) ?? 0, n });
+  if (type === "CRYPTO")
+    return t("holdings.unitsQty", { count: qtyNumber(q) ?? 0, n });
   return `${n}${t(HOLDING_UNIT_KEY[type])}`;
 }
 
