@@ -1177,7 +1177,7 @@ expense,addTx.depositAccount,입금 계좌,Deposit account
 expense,addTx.installment,할부,Installment
 expense,addTx.lumpSum,일시불,Lump sum
 expense,addTx.installmentMonths,{{months}}개월,{{months}} months
-expense,addTx.installmentHint,매달 약 {{perMonth}}원씩 {{months}}회 청구돼요,About {{perMonth}} a month
+expense,addTx.installmentHint,매달 약 {{perMonth}}원씩 {{months}}회 청구돼요,About {{perMonth}} a month
 expense,addTx.fxHint,{{original}} × {{rate}} = {{krw}}원,{{original}} × {{rate}} = ₩{{krw}}
 expense,txDetail.foreignPayment,해외 결제,Foreign payment
 expense,addTx.fromAccount,보내는 계좌,From account
@@ -1876,7 +1876,7 @@ dashboard,calendar.empty,예정 일정이 없어요,No upcoming events
 dashboard,summary.monthExpenseBook,{{month}}월 가계부,Monthly expenses
 dashboard,summary.monthExpenseN,{{month}}월 지출,{{monthName}} expense
 dashboard,summary.monthIncomeExpense,{{month}}월 수입 · 지출,Monthly income & expense
-dashboard,avg.daily,하루 평균 <b>{{amount}}</b> 썼어요.,You spent <b>{{amount}}</b> a day on average.
+dashboard,avg.daily,하루 평균 <b>{{amount}}</b> 썼어요.,You spent <b>{{amount}}</b> a day on average.
 dashboard,avg.vsPrevLess,전월 대비 <b>{{rate}}</b> 절약 중이에요.,You spent <b>{{rate}}</b> less than last month.
 dashboard,avg.vsPrevMore,전월 대비 <b>{{rate}}</b> 더 썼어요.,You spent <b>{{rate}}</b> more than last month.
 dashboard,avg.vsPrevSame,전월과 같아요.,You spent the same as last month.
@@ -2822,9 +2822,9 @@ ds,tablePagination.sizeOption,{{count}}개,{{count}}
 ds,tablePagination.perPage,씩 보기,per page
 ds,tablePagination.range,표시 범위,Visible range
 ds,tablePagination.of,/ 총 {{total}}개,of {{total}}
-ds,card.noChangeSentence,변화가 없어요,No change
-ds,card.increased,늘었어요,increased
-ds,card.decreased,줄었어요,decreased
+ds,card.sentenceUp,{{text}} {{value}} 늘었어요,Up {{value}} {{text}}
+ds,card.sentenceDown,{{text}} {{value}} 줄었어요,Down {{value}} {{text}}
+ds,card.sentenceFlat,{{text}} 변화가 없어요,No change {{text}}
 ds,card.noChange,변화 없음,No change
 ds,colorSwatch.red,빨강,Red
 ds,colorSwatch.orange,주황,Orange
