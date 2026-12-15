@@ -57,6 +57,28 @@ export const dsMoney = (n: number) => {
     : `${v.toLocaleString("ko-KR")}원`;
 };
 
+/**
+ * 부호 잇기 — U+2060 WORD JOINER(보이지 않고 읽히지 않는 글자). 부호(− · +)와 통화 기호(영어 ₩ · 외화 $ € ¥)는 줄바꿈 규칙(UAX #14)에서
+ * 둘 다 앞붙이(PR)라 그 사이가 끊을 자리가 되어 "−" | "₩230,000" 으로 꺾인다. 스펙 돈 규칙("줄은 띄어쓰기에서 먼저 넘기고, 쉼표 뒤는
+ * 금액 낱말 하나가 칸보다 길 때만")에서 부호와 금액 사이는 끊을 자리가 아니다 — 부호 바로 뒤에 이 글자를 두어 한 덩어리로 묶는다.
+ * 부호 앞(띄어쓰기)은 그대로 끊을 수 있다. 부호 뒤가 숫자인 자리(`−1,000원`)는 원래 붙어 있어 보이는 것이 달라지지 않는다.
+ */
+export const SIGN_JOINER = "\u2060";
+
+/**
+ * 부호 뒤에 {@link SIGN_JOINER} — 바로 뒤에 통화 기호가 오는 자리(외화 `−$5.50` · 영어 원화 `−₩1,000`)에 쓴다. 빈 부호는 빈 글,
+ * 이미 이어 둔 부호(영어 [joinWonSign])는 그대로.
+ */
+export const joinSign = (sign: string): string =>
+  !sign || sign.endsWith(SIGN_JOINER) ? sign : `${sign}${SIGN_JOINER}`;
+
+/**
+ * 원화 금액 앞 부호 — 영어만 잇는다(영어 원화는 부호 뒤에 ₩ 가 온다 `−₩1,000`). 한국어는 부호 뒤가 숫자라(`−1,000원`) 줄바꿈 규칙이
+ * 이미 붙여 두어 글을 바꾸지 않는다. 원화 금액 앞에 부호를 붙이는 자리(`minusOf` · `plusOf` · `kindSign` · 손으로 붙이는 `MINUS`)는 이것을 거친다.
+ */
+export const joinWonSign = (sign: string): string =>
+  dsLanguage().startsWith("en") ? joinSign(sign) : sign;
+
 /** 글을 공백 단위로 쪼갠다 — 금액 낱말(숫자,숫자 가 든 덩어리)만 amount 로 표시. 공백은 앞 글에 붙여 둔다 */
 export const splitAmountWords = (
   text: string,

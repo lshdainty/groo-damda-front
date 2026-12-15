@@ -1,5 +1,6 @@
 export {
   HOLDING_UNIT_KEY,
+  holdingQtyText,
   HOLDING_TYPES,
   GOLD_MARKET_CODE,
   sanitizeQty,

@@ -34,6 +34,7 @@ import { cn } from "@/shared/lib/cn";
 import { formatDateSmart, formatMonthShort } from "@/shared/lib/date";
 import {
   MINUS,
+  joinWonSign,
   amountToneClass,
   formatChangeRate,
   formatPercent,
@@ -829,7 +830,7 @@ export function TodayTotal({ total }: { total: number }) {
   const m = useMasked("home.todaySpend");
   return (
     <span className="min-w-0 max-w-full text-t5 font-bold tabular-nums text-fg-neutral">
-      {withCommaBreaks(m(MINUS + dsMoney(total)))}
+      {withCommaBreaks(m(joinWonSign(MINUS) + dsMoney(total)))}
     </span>
   );
 }

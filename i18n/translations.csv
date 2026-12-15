@@ -1861,7 +1861,6 @@ dashboard,manage,관리,Manage
 dashboard,detail,자세히,Details
 dashboard,balance,잔액,Balance
 dashboard,hideAmount,금액 가리기,Hide amount
-dashboard,vsLastMonth,지난달 대비,vs. last month
 dashboard,noLastMonth,지난달 기록 없음,No record for last month
 dashboard,categoryTitle,카테고리,Category
 dashboard,budget.empty,등록된 예산이 없어요,No budget set
@@ -2441,7 +2440,9 @@ asset,holdings.editEmptyHelpManual,위 버튼으로 보유분을 더할 수 있�
 asset,holdings.editEmptyHelpGold,위 버튼으로 금 상품을 고르면 시세 × 수량(g)으로 평가액이 자동 계산돼요. 직접 입력한 금은 평가액을 직접 적어요.,Pick a gold product with the button above and it's valued automatically at live price × grams. Enter the value yourself for gold added manually.
 asset,holdings.linkedBadge,연동,Linked
 asset,holdings.editLinkedSub,현재가 × 수량 연동,Live price × quantity
-asset,holdings.sharesUnitShort,주,sh
+asset,holdings.unitShares,주,shares
+asset,holdings.sharesQty_one,{{n}}주,{{n}} share
+asset,holdings.sharesQty_other,{{n}}주,{{n}} shares
 asset,holdings.typeStock,주식,Stocks
 asset,holdings.typeGold,금,Gold
 asset,holdings.typeCrypto,코인,Crypto

@@ -13,7 +13,13 @@ import {
   formatAssetAmount,
   isForeignCurrency,
 } from "@/shared/lib/groo/currency";
-import { MINUS, formatChangeRate, plusOf } from "@/shared/lib/groo/format";
+import {
+  MINUS,
+  formatChangeRate,
+  plusOf,
+  joinSign,
+  joinWonSign,
+} from "@/shared/lib/groo/format";
 import type { HideCardKey } from "@/shared/lib/groo/hide-amounts-cards";
 import { HIDE_AMOUNTS_MASK } from "@/shared/lib/groo/hide-amounts-core";
 import { won } from "@/shared/lib/groo/money-text";
@@ -104,7 +110,7 @@ export function AssetRow({
   const foreign = isForeignCurrency(asset.currency);
   const cash = asset.cashBalance ?? asset.balance;
   const foreignCash =
-    (cash < 0 ? MINUS : "") +
+    joinSign(cash < 0 ? MINUS : "") +
     formatAssetAmount(Math.abs(cash), asset.currency, dsLocale());
 
   const tags: ReactNode[] = [];
@@ -162,7 +168,7 @@ export function AssetRow({
   const main =
     checkCardMonthly != null
       ? won(checkCardMonthly)
-      : (neg ? MINUS : "") + won(Math.abs(krw));
+      : joinWonSign(neg ? MINUS : "") + won(Math.abs(krw));
   const small = "text-t3 font-medium tabular-nums text-fg-neutral-subtle";
   const suffix = (
     <>

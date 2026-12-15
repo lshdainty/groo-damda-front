@@ -2,14 +2,33 @@
  * 보유종목 유형 표시 공용 규칙 — 편집 다이얼로그와 자산 상세가 같은 라벨·단위를 쓰게 한다.
  * (앱 `holding_format.dart` 미러)
  */
+import { joinSign } from "@/shared/ds/i18n";
 import type { HoldingType } from "./types";
 
-/** 유형별 수량 단위 i18n 키 — 주식 주 / 금 g / 코인 개. */
+/**
+ * 유형별 수량 단위 i18n 키 — 주식 주 / 금 g / 코인 개. 입력 칸 뒤 단위(ko "주" · en "shares")로 쓴다.
+ * 수량과 함께 보일 때는 {@link holdingQtyText} — 영어 주식은 수에 맞춰 "1 share" · "20 shares" 로 띄어 쓴다.
+ */
 export const HOLDING_UNIT_KEY: Record<HoldingType, string> = {
-  STOCK: "holdings.sharesUnitShort",
+  STOCK: "holdings.unitShares",
   GOLD: "holdings.unitGram",
   CRYPTO: "holdings.unitCount",
 };
+
+/**
+ * 수량 + 단위 — 주식 ko "20주" · en "20 shares"(1 이면 "1 share" — i18next 복수형 `holdings.sharesQty_one` · `_other`),
+ * 금 · 코인은 숫자 뒤에 단위("3.75g"). 영어 "20sh" 같은 줄임말을 쓰지 않는다(Writing — 줄임말 금지). `t` 는 `asset` 이름공간.
+ */
+export function holdingQtyText(
+  t: (key: string, options?: { count: number; n: string }) => string,
+  q: string | number | null | undefined,
+  type: HoldingType = "STOCK",
+): string {
+  const n = formatQty(q, type);
+  if (type === "STOCK")
+    return t("holdings.sharesQty", { count: qtyNumber(q) ?? 0, n });
+  return `${n}${t(HOLDING_UNIT_KEY[type])}`;
+}
 
 /** 유형 섹션 제목 i18n 키. 표시 순서도 이 배열을 따른다. */
 export const HOLDING_TYPES: { type: HoldingType; labelKey: string }[] = [
@@ -242,7 +261,8 @@ export function formatFxAmount(
   const frac = digits > 0 ? abs.slice(abs.length - digits) : "";
   const sym = opts?.symbol ?? (code === "USD" ? "$" : `${code} `);
   const sign = neg ? "−" : opts?.sign === "always" && fixed > 0n ? "+" : "";
-  return `${sign}${sym}${groupInt(int)}${frac ? `.${frac}` : ""}`;
+  // 부호와 통화 기호($ — 두 언어 모두 앞에 온다) 사이는 끊을 자리가 아니다 — 부호 뒤에 U+2060
+  return `${joinSign(sign)}${sym}${groupInt(int)}${frac ? `.${frac}` : ""}`;
 }
 
 /** 환율 표시 — 끝 0 을 떼고 정수부에 쉼표(`1385.500000` → `1,385.5`). */

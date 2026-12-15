@@ -18,7 +18,7 @@ import { dsLocale, withCommaBreaks } from "@/shared/ds/i18n";
 import { cn } from "@/shared/lib/cn";
 import { formatMonthDayDow } from "@/shared/lib/date";
 import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
-import { KRW, formatPercent, isEn } from "@/shared/lib/groo/format";
+import { KRW, formatPercent, isEn, joinSign } from "@/shared/lib/groo/format";
 import {
   formatAssetAmount,
   isForeignCurrency,
@@ -56,7 +56,8 @@ export function AmountText({
     return (
       <MaskAmount card={card} kind={kind}>
         {withCommaBreaks(
-          `${sign}${formatAssetAmount(Math.abs(amount), currency!, dsLocale())}`,
+          // 외화 기호는 언어와 상관없이 부호 뒤에 온다 — 부호와 기호 사이를 잇는다(`−$1,000.00`)
+          `${joinSign(sign)}${formatAssetAmount(Math.abs(amount), currency!, dsLocale())}`,
         )}
       </MaskAmount>
     );

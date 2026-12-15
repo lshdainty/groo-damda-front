@@ -5,7 +5,7 @@ import { Button, ResponsivePair } from "@/shared/ds/button";
 import { List, ListItem } from "@/shared/ds/list";
 import { KvRow } from "./KvRow";
 import { Skeleton } from "@/shared/ds/skeleton";
-import { MINUS, money } from "@/shared/lib/groo/format";
+import { MINUS, money, joinWonSign } from "@/shared/lib/groo/format";
 import { MaskAmount } from "@/shared/lib/groo/hide-amounts";
 import { won } from "@/shared/lib/groo/money-text";
 import { withCommaBreaks } from "@/shared/ds/i18n";
@@ -272,7 +272,9 @@ export function CardBilling({
                 title={t("assetDetail.alreadyPaidLabel")}
                 suffix={
                   <span className={VALUE}>
-                    {withCommaBreaks(m(`${MINUS}${money(st.alreadyPaid!)}`))}
+                    {withCommaBreaks(
+                      m(`${joinWonSign(MINUS)}${money(st.alreadyPaid!)}`),
+                    )}
                   </span>
                 }
               />

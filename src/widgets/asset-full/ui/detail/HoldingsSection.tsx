@@ -12,7 +12,7 @@ import { KRW, money, formatChangeRate, plusOf } from "@/shared/lib/groo/format";
 import { won } from "@/shared/lib/groo/money-text";
 import { formatDateSmart } from "@/shared/lib/date";
 import {
-  HOLDING_UNIT_KEY,
+  holdingQtyText,
   formatFxAmount,
   formatQty,
   holdingNameOf,
@@ -95,10 +95,10 @@ export function HoldingRow({
 
   // 수량 표기는 문자열을 그대로 다듬는다 — 코인은 8자리까지(0.00012345 BTC 가 0 으로 보이지 않게).
   const qtyLabel = formatQty(holding.quantity, holding.holdingType ?? "STOCK");
-  // 미연동도 수량을 적어뒀으면 함께 보여준다 — 단위는 유형을 따른다(주/g/개).
+  // 미연동도 수량을 적어뒀으면 함께 보여준다 — 단위는 유형을 따른다(주/g/개, 영어 주식은 "20 shares" · "1 share").
   const manualQty =
     !holding.linked && qty > 0
-      ? `${qtyLabel}${t(HOLDING_UNIT_KEY[holding.holdingType ?? "STOCK"])}`
+      ? holdingQtyText(t, holding.quantity, holding.holdingType ?? "STOCK")
       : null;
   // 연동 금은 g 이고 시세가 g 당 값이다 — "3.75g · g당 152,340원 연동"(주식 "주" 꼴을 빌리지 않는다)
   const gold = holding.holdingType === "GOLD";
