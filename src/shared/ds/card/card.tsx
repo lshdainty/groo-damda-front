@@ -393,7 +393,7 @@ export interface DeltaProps extends Omit<
   value?: React.ReactNode;
   /** 기준 — "지난달보다" */
   text?: React.ReactNode;
-  /** 보조 기술이 읽는 문장 — 기본 "{text} {value} 늘었어요 · 줄었어요"(flat 은 "{text} 변화가 없어요"). 좋고 나쁨을 말하려면 준다("지난달보다 12% 더 썼어요") */
+  /** 보조 기술이 읽는 문장 — 기본 "{text} {value} 늘었어요 · 줄었어요"(flat 은 "{text} 변화가 없어요"), 영어는 보이는 순서대로 "Up · Down {value} {text}"(flat 은 "No change {text}"). 좋고 나쁨을 말하려면 준다("지난달보다 12% 더 썼어요") */
   srText?: string;
 }
 
@@ -412,22 +412,25 @@ const plain = (node: React.ReactNode) =>
 const unsigned = (node: React.ReactNode) =>
   typeof node === "string" ? node.replace(/^[\s+\-−\u2060]+/, "") : node;
 
+// 읽는 문장의 틀 — 어순은 언어가 정한다. 한국어 "{기준} {값} 늘었어요"(지난달보다 12% 늘었어요), 영어는 보이는 순서(▼ 12% vs. last
+// month)와 같은 "Down {값} {기준}"(Down 12% vs. last month). 빈 기준 · 값이 남긴 겹 띄어쓰기는 하나로 접는다
+const DELTA_SENTENCE: Record<DeltaDirection, string> = {
+  up: "card.sentenceUp",
+  down: "card.sentenceDown",
+  flat: "card.sentenceFlat",
+};
+
 function deltaSentence(
   direction: DeltaDirection,
   value: React.ReactNode,
   text: React.ReactNode,
 ) {
-  const base = plain(text);
-  if (direction === "flat")
-    return [base, dsText("card.noChangeSentence")].filter(Boolean).join(" ");
-  const amount = plain(unsigned(value));
-  return [
-    base,
-    amount,
-    direction === "up" ? dsText("card.increased") : dsText("card.decreased"),
-  ]
-    .filter(Boolean)
-    .join(" ");
+  return dsText(DELTA_SENTENCE[direction], {
+    text: plain(text),
+    value: direction === "flat" ? "" : plain(unsigned(value)),
+  })
+    .replace(/ {2,}/g, " ")
+    .replace(/^ +| +$/g, "");
 }
 
 const Delta = React.forwardRef<HTMLSpanElement, DeltaProps>(

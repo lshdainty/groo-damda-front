@@ -75,21 +75,21 @@ const CASES = [
     lng: "en",
     name: "줄었음",
     pct: 12.3,
-    text: "You spent ₩2,106 a day on average. You spent 12.30% less than last month.",
+    text: "You spent ₩2,106 a\u00a0day on average. You spent 12.30% less than last month.",
     bold: ["₩2,106", "12.30%"],
   },
   {
     lng: "en",
     name: "늘었음",
     pct: -12.3,
-    text: "You spent ₩2,106 a day on average. You spent 12.30% more than last month.",
+    text: "You spent ₩2,106 a\u00a0day on average. You spent 12.30% more than last month.",
     bold: ["₩2,106", "12.30%"],
   },
   {
     lng: "en",
     name: "같음 — % 없음",
     pct: 0,
-    text: "You spent ₩2,106 a day on average. You spent the same as last month.",
+    text: "You spent ₩2,106 a\u00a0day on average. You spent the same as last month.",
     bold: ["₩2,106"],
   },
 ];
@@ -108,7 +108,7 @@ describe("홈 하루 평균 · 전월 대비 — 문장 둘 · 세 갈래", () =
     await i18n.changeLanguage("en");
     render(1_000_000, -0.004);
     expect(text()).toBe(
-      "You spent ₩2,106 a day on average. You spent the same as last month.",
+      "You spent ₩2,106 a\u00a0day on average. You spent the same as last month.",
     );
   });
 

@@ -402,7 +402,7 @@ describe("가운뎃점 목록은 첫 낱말만 대문자", () => {
       .map(([k]) => `${k}: ${en.get(k)}`);
     expect(hits).toEqual([]);
     expect(en.get("expense:addTx.installmentHint")).toBe(
-      "About {{perMonth}} a month",
+      "About {{perMonth}} a\u00a0month",
     );
   });
 
@@ -1024,5 +1024,76 @@ describe("숫자와 낱말 단위는 끊기지 않는 띄어쓰기(U+00A0)로 �
     expect(en.get("asset:holdings.unitCount")).toBe("units");
     // 금 수량은 g 기호를 숫자와 띄운다 — "3.75 g"(연동 금 줄 linkedGoldSub 와 같은 꼴)
     expect(en.get("asset:holdings.gramsQty")).toBe("{{n}}\u00a0g");
+  });
+});
+
+/*
+ * 기간 단위 구 — "About ₩1,666 a month" · "₩3,000 a day" 의 "a month" · "a day" 는 "/mo" 와 같은 기간 단위다(디자인시스템 판정
+ * 2026-12-15). 숫자 · 단위 묶기와 같은 갈래라 "a" 와 기간 낱말 사이를 U+00A0 으로 묶는다 — 꺾이면 "About ₩1,666" / "a month"
+ * 처럼 금액 뒤에서 넘어가고 "About ₩1,666 a" / "month" 가 되지 않는다. 금액과 "a" 사이(U+0020)는 그대로 끊을 자리다.
+ * 수(숫자 · 숫자 자리 · 그 자리를 감싼 태그 끝 `</b>`) 바로 뒤에 오는 "a · an · per + 기간 낱말" 만 본다 — "tap a day"(날 하나를
+ * 누르기) · "Day 5 each month"(날짜)는 기간 단위가 아니다.
+ *
+ * 관사 목록 · 기간 낱말 목록은 앱 시험(groo-damda-app test/l10n/en_screen_names_test.dart 의 _periodRateArticles ·
+ * _periodRateWords)과 글자 그대로 같은 목록이다 — 한쪽을 바꾸면 다른 쪽도 함께 바꾼다.
+ */
+const PERIOD_RATE_ARTICLES = ["a", "an", "per"];
+const PERIOD_RATE_WORDS = [
+  "second",
+  "minute",
+  "hour",
+  "day",
+  "week",
+  "month",
+  "quarter",
+  "year",
+];
+
+/** 값 안에서 "수 + 띄어쓰기 + a/an/per + U+0020 + 기간 낱말" — 관사와 기간 낱말 사이가 끊을 자리로 남은 곳 */
+const spacedPeriodRates = (value: string): string[] =>
+  [
+    ...value.matchAll(
+      new RegExp(
+        `(?:\\{\\{\\w+\\}\\}|\\d)(?:</\\w+>)?[ \\u00a0](?:${PERIOD_RATE_ARTICLES.join("|")}) (?:${PERIOD_RATE_WORDS.join("|")})(?![\\w{])`,
+        "g",
+      ),
+    ),
+  ].map((m) => m[0]);
+
+describe("기간 단위 구(a month · a day · per year)는 U+00A0 으로 묶는다", () => {
+  it("영어 값에 수 + a/an/per + U+0020 + 기간 낱말이 없다", () => {
+    const hits = [...en]
+      .filter(([, v]) => spacedPeriodRates(v).length > 0)
+      .map(([k, v]) => `${k}: ${spacedPeriodRates(v).join(" | ")} ← ${v}`);
+    expect(hits).toEqual([]);
+  });
+
+  it("할부 안내 · 하루 평균은 묶은 꼴이다", () => {
+    expect(en.get("expense:addTx.installmentHint")).toBe(
+      "About {{perMonth}} a\u00a0month",
+    );
+    expect(en.get("dashboard:avg.daily")).toBe(
+      "You spent <b>{{amount}}</b> a\u00a0day on average.",
+    );
+  });
+
+  it("검사기가 수 뒤 기간 단위 구만 잡고 묶은 꼴 · 수 아닌 자리는 넘긴다", () => {
+    expect(spacedPeriodRates("About {{perMonth}} a month")).toEqual([
+      "{{perMonth}} a month",
+    ]);
+    expect(spacedPeriodRates("<b>{{amount}}</b> a day")).toEqual([
+      "{{amount}}</b> a day",
+    ]);
+    expect(spacedPeriodRates("₩1,000 per year")).toEqual(["0 per year"]);
+    expect(spacedPeriodRates("2 an hour")).toEqual(["2 an hour"]);
+    for (const v of [
+      "About {{perMonth}} a\u00a0month",
+      "You can pick a day from the transaction day",
+      "tap a day to jump to it",
+      "Day {{day}} each month",
+      "{{n}} a monthly",
+      "3 a weekend",
+    ])
+      expect(spacedPeriodRates(v), v).toEqual([]);
   });
 });
