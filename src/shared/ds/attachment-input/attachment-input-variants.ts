@@ -1,3 +1,5 @@
+import { dsLanguage } from "@/shared/ds/i18n";
+
 import type {
   AttachmentEntry,
   AttachmentRejection,
@@ -11,13 +13,18 @@ import type {
  * (컴포넌트 파일은 컴포넌트만 내보낸다 — 빠른 새로 고침).
  */
 
-/** 파일 크기 글 — "512B" · "84KB" · "9.8MB"(MB · GB 는 소수 한 자리, 띄어 쓰지 않는다) */
+/**
+ * 파일 크기 글 — ko "512B" · "84KB" · "9.8MB"(붙여 쓴다), en "512 B" · "84 KB" · "9.8 MB"(숫자와 단위 사이 U+00A0 — 줄이
+ * 바뀌어도 "9.8" / "MB" 로 갈리지 않는다). MB · GB 는 소수 한 자리. 앱 formatFileSize 와 같다.
+ */
 export function formatFileSize(bytes: number): string {
+  const gap = dsLanguage().startsWith("en") ? "\u00a0" : "";
   const b = Math.max(0, Math.round(bytes));
-  if (b < 1024) return `${b}B`;
-  if (b < 1024 * 1024) return `${Math.max(1, Math.round(b / 1024))}KB`;
-  if (b < 1024 * 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(1)}MB`;
-  return `${(b / (1024 * 1024 * 1024)).toFixed(1)}GB`;
+  if (b < 1024) return `${b}${gap}B`;
+  if (b < 1024 * 1024) return `${Math.max(1, Math.round(b / 1024))}${gap}KB`;
+  if (b < 1024 * 1024 * 1024)
+    return `${(b / (1024 * 1024)).toFixed(1)}${gap}MB`;
+  return `${(b / (1024 * 1024 * 1024)).toFixed(1)}${gap}GB`;
 }
 
 // ── 검사 ─────────────────────────────────────────────────────

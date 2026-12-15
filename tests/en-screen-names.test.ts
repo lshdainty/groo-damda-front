@@ -30,14 +30,18 @@ const parse = (line: string): string[] => {
 };
 
 const en = new Map<string, string>();
+/** ko 값 — en 만 바꾸고 ko 는 그대로인 자리(파일 크기 "10MB")를 함께 지킨다 */
+const ko = new Map<string, string>();
 for (const line of readFileSync(
   path.join(__dirname, "../i18n/translations.csv"),
   "utf8",
 )
   .split("\n")
   .slice(1)) {
-  const [ns, key, , value] = parse(line);
+  const [ns, key, koValue, value] = parse(line);
   if (ns && key && value !== undefined) en.set(`${ns}:${key}`, value.trim());
+  if (ns && key && koValue !== undefined)
+    ko.set(`${ns}:${key}`, koValue.trim());
 }
 
 /**
@@ -892,6 +896,9 @@ describe("순자산은 net worth 한 이름", () => {
  */
 const NUMBER_UNITS = [
   "AM",
+  "GB",
+  "KB",
+  "MB",
   "PM",
   "accounts?",
   "benefits?",
@@ -1003,13 +1010,17 @@ describe("숫자와 낱말 단위는 끊기지 않는 띄어쓰기(U+00A0)로 �
     expect(gluedNumberUnits("1st")).toEqual([]);
     // g 는 한 글자라 숫자(자리) 바로 뒤 · 낱말 끝일 때만 잡는다 — "3.75g" 는 잡고 "2 gifts" · "4G" · "5 GB" · "{{n}}\u00a0g" 는 넘긴다
     expect(gluedNumberUnits("3.75g")).toEqual(["5g"]);
+    // 파일 크기 기호 KB · MB · GB 도 숫자와 띄운다 — "10MB" · "10 MB"(U+0020) 는 잡고 "10\u00a0MB" 는 넘긴다
+    expect(gluedNumberUnits("Up to 10MB.")).toEqual(["0MB"]);
+    expect(spacedNumberUnits("5 GB")).toEqual(["5 GB"]);
+    expect(spacedNumberUnits("Up to 10\u00a0MB.")).toEqual([]);
+    expect(gluedNumberUnits("84\u00a0KB")).toEqual([]);
     expect(gluedNumberUnits("{{n}}g · live")).toEqual(["{{n}}g"]);
     expect(spacedNumberUnits("{{n}} g · live")).toEqual(["{{n}} g"]);
     for (const v of [
       "{{n}}\u00a0g",
       "Get 2 gifts",
       "4G",
-      "5 GB",
       "3 groups",
       "1go",
     ]) {
@@ -1024,6 +1035,19 @@ describe("숫자와 낱말 단위는 끊기지 않는 띄어쓰기(U+00A0)로 �
     expect(en.get("asset:holdings.unitCount")).toBe("units");
     // 금 수량은 g 기호를 숫자와 띄운다 — "3.75 g"(연동 금 줄 linkedGoldSub 와 같은 꼴)
     expect(en.get("asset:holdings.gramsQty")).toBe("{{n}}\u00a0g");
+  });
+
+  it("불러오기 파일 크기 한도는 10 MB — ko 는 10MB 그대로", () => {
+    expect(en.get("export:import.uploadDesc")).toBe(
+      "Upload a CSV or Excel (.xlsx, .xls) file. Up to 10\u00a0MB.",
+    );
+    expect(en.get("export:import.errorSize")).toBe(
+      "Files up to 10\u00a0MB can be uploaded.",
+    );
+    expect(ko.get("export:import.uploadDesc")).toContain("최대 10MB.");
+    expect(ko.get("export:import.errorSize")).toBe(
+      "파일은 10MB까지 올릴 수 있어요.",
+    );
   });
 });
 
