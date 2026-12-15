@@ -676,7 +676,7 @@ describe("줄임말은 마침표(단위 기호는 그대로)", () => {
     expect(en.get("asset:vsLastMonth")).toBe("vs. last month");
     expect(en.get("asset:holdings.avgPriceInline")).toBe("Avg. {{avg}}");
     expect(en.get("asset:trade.heldSummary")).toBe(
-      "Holding {{qty}} · Avg. {{avg}}",
+      "Holding {{qtyUnit}} · Avg. {{avg}}",
     );
     expect(en.get("date:minutesAgo")).toBe("{{count}}\u00a0min ago");
   });
@@ -789,6 +789,18 @@ describe("수량 단위는 줄이지 않는다 — 20 shares", () => {
     expect(en.get("asset:holdings.sharesQty_one")).toBe("{{n}}\u00a0share");
     expect(en.get("asset:holdings.sharesQty_other")).toBe("{{n}}\u00a0shares");
     expect(en.get("asset:holdings.unitShares")).toBe("shares");
+  });
+});
+
+/**
+ * 매매 시트 종목 줄 "Holding {수량} · Avg. {평단가}" — en 수량은 단위까지(holdingQtyText — "1 share" · "0.5 units" · "3.75 g").
+ * 앱 시험(_tradeHeldSummary)도 같은 꼴을 자리 이름만 앱 관례({qtyUnit} · {avg})로 둔다. ko 는 수만("보유 1 · 평단가 …").
+ */
+const TRADE_HELD_SUMMARY = "Holding {{qtyUnit}} · Avg. {{avg}}";
+
+describe("매매 시트 보유 수량은 웹 · 앱 같은 꼴", () => {
+  it("매매 시트 보유 수량은 단위까지 — Holding 1 share", () => {
+    expect(en.get("asset:trade.heldSummary")).toBe(TRADE_HELD_SUMMARY);
   });
 });
 
