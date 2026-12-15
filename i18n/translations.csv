@@ -3353,8 +3353,7 @@ dutchPay,fromTx.sharesTitle,몫,Shares
 dutchPay,fromTx.sharesTotal,합계 {{amount}},Total {{amount}}
 dutchPay,fromTx.payerBadge,결제,Paid
 dutchPay,fromTx.restIncluded,남는 {{amount}} 포함,Includes {{amount}} left over
-dutchPay,fromTx.ratioLabel,{{name}} 몫,{{name}} share
-dutchPay,fromTx.ratioUnit,몫,share
+dutchPay,fromTx.ratioLabel,{{name}} 몫,{{name}}'s share
 dutchPay,fromTx.ratioInvalid,몫은 0보다 큰 수로 넣어주세요.,Enter a share above 0.
 dutchPay,fromTx.customLabel,{{name}} 금액,{{name}} amount
 dutchPay,fromTx.memoNone,없음,None

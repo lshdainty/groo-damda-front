@@ -540,7 +540,6 @@ export function useDutchStep(o: DutchStepOptions): TxEmbedParts {
                           aria-invalid={
                             showErrors && invalidRatio ? true : undefined
                           }
-                          suffix={t("fromTx.ratioUnit")}
                           value={p.ratio}
                           onChange={(e) => {
                             const v = e.target.value.replace(NUM_RE, "");
