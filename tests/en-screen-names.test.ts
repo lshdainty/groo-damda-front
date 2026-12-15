@@ -741,6 +741,58 @@ describe("쓰지 않는 줄임말은 낱말을 다 쓴다", () => {
 });
 
 /**
+ * 수량 단위 줄임말 — 주식 수량 "20sh" · "5sh" 는 줄임말이다(스펙은 줄임말을 쓰지 않고, sh 는 단위 기호 min · hr · K 에도 들지 않는다).
+ * "20 shares" · "1 share" 로 다 쓴다. 단위 값은 숫자 뒤에 붙는 글이라 값 "sh" 하나만 있어도 잡는다 — 숫자 · 띄어쓰기 · 자리({{n}}) 뒤나
+ * 값 맨 앞의 "sh" 낱말만 보고, 낱말 속 "sh"(Cash · Refresh · Fish)는 넘긴다. 앱 시험(groo-damda-app test/l10n/en_screen_names_test.dart
+ * 의 _qtyUnitAbbreviations)도 같은 목록 · 같은 꼴이다.
+ */
+const QTY_UNIT_ABBREVIATIONS = ["sh"];
+
+const QTY_UNIT_ABBREV_RE = new RegExp(
+  `(?<![A-Za-z])(${QTY_UNIT_ABBREVIATIONS.join("|")})\\b`,
+  "gi",
+);
+
+/** 값 안에서 쓴 수량 단위 줄임말 — {{자리}} 는 숫자 0 으로 보고 잰다("{{n}}sh" → "0sh") */
+const qtyUnitAbbrevs = (value: string): string[] =>
+  [...value.replace(/\{\{[^}]*\}\}/g, "0").matchAll(QTY_UNIT_ABBREV_RE)].map(
+    (m) => m[1]!,
+  );
+
+describe("수량 단위는 줄이지 않는다 — 20 shares", () => {
+  it("영어 값에 수량 줄임말 sh 가 없다", () => {
+    const hits = [...en]
+      .filter(([, v]) => qtyUnitAbbrevs(v).length > 0)
+      .map(([k, v]) => `${k}: ${v}`);
+    expect(hits).toEqual([]);
+  });
+
+  it("검사기가 숫자 뒤 · 홀로 선 sh 를 잡고 낱말 속 sh 는 넘긴다", () => {
+    expect(qtyUnitAbbrevs("sh")).toEqual(["sh"]);
+    expect(qtyUnitAbbrevs("20sh")).toEqual(["sh"]);
+    expect(qtyUnitAbbrevs("{{n}}sh")).toEqual(["sh"]);
+    expect(qtyUnitAbbrevs("{{n}} sh · live at {{price}}")).toEqual(["sh"]);
+    for (const v of [
+      "Cash",
+      "Brokerage cash",
+      "Refresh",
+      "Fish",
+      "Push notifications",
+      "{{n}} shares",
+      "1 share",
+      "Shares",
+    ])
+      expect(qtyUnitAbbrevs(v), v).toEqual([]);
+  });
+
+  it("주식 수량은 수에 맞춰 다 쓴다 — 1 share · 20 shares", () => {
+    expect(en.get("asset:holdings.sharesQty_one")).toBe("{{n}} share");
+    expect(en.get("asset:holdings.sharesQty_other")).toBe("{{n}} shares");
+    expect(en.get("asset:holdings.unitShares")).toBe("shares");
+  });
+});
+
+/**
  * 통계 비교의 요일 문장 — 웹 · 앱 같은 꼴(groo-design 규칙 ①). 앱 값(groo-damda-app lib/l10n/app_en.arb 의
  * statsWeekdayInsightDown/Up/Same, 앱 시험 _weekdayInsight)을 자리 이름만 웹 관례({{dow}} · {{amt}} · {{prev}})로 바꿔
  * 고정 목록으로 둔다 — 한쪽을 바꾸면 다른 쪽도 함께 바꾼다.
@@ -791,6 +843,12 @@ describe("지난달 대비는 웹 · 앱 같은 글", () => {
       expect(en.get(key)).toBe(VS_LAST_MONTH);
     },
   );
+
+  // 홈 순자산 카드는 dashboard:lastMonthThan 을 쓴다 — 같은 이름의 dashboard:vsLastMonth 는 쓰는 곳이 없어 지웠다
+  // (디자인시스템 판정 2026-12-15). asset:vsLastMonth 는 자산 화면(asset-parts, useTranslation("asset"))이 쓴다.
+  it("안 쓰는 dashboard:vsLastMonth 는 없다", () => {
+    expect(en.has("dashboard:vsLastMonth")).toBe(false);
+  });
 });
 
 /**

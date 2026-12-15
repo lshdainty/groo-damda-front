@@ -1,4 +1,4 @@
-import { dsMoney } from "@/shared/ds/i18n";
+import { dsMoney, joinWonSign } from "@/shared/ds/i18n";
 import { MINUS, minusOf, plusOf } from "@/shared/lib/groo/format";
 import {
   HIDE_AMOUNTS_MASK,
@@ -11,7 +11,8 @@ import type { HideCardKey } from "@/shared/lib/groo/hide-amounts-cards";
  */
 
 /** 원까지, 빼기는 U+2212 */
-export const won = (n: number) => (n < 0 ? MINUS : "") + dsMoney(Math.abs(n));
+export const won = (n: number) =>
+  joinWonSign(n < 0 ? MINUS : "") + dsMoney(Math.abs(n));
 /** 크기만 든 지출 값 — 0 은 부호 없이, 음수(선결제)는 "+" */
 export const wonOut = (n: number) => minusOf(n) + dsMoney(Math.abs(n));
 /** 크기만 든 수입 값 — 0 은 부호 없이 */

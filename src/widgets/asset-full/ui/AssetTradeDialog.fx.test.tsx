@@ -227,7 +227,7 @@ describe("매수 — 결제를 달러 예수금으로", () => {
     type(fieldControl("trade.quantity"), "10");
     type(fieldControl("trade.amountFx"), "1234.56");
     await settle();
-    expect(text()).toContain("$50.00 → −$1,185.79");
+    expect(text()).toContain("$50.00 → −\u2060$1,185.79");
     expect(text()).toContain("1,710,483");
     expect(text()).toContain("trade.feeKrwInline:");
     expect(text()).toContain("trade.insufficientFx");

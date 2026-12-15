@@ -86,13 +86,15 @@ describe("formatFxAmount — 통화 자릿수(센트)를 늘 보인다", () => {
     expect(formatFxAmount("0", "USD")).toBe("$0.00");
     expect(formatFxAmount("1234567.5", "USD")).toBe("$1,234,567.50");
   });
-  it("음수는 U+2212 가 기호 앞", () => {
-    expect(formatFxAmount(-1185.79, "USD")).toBe("−$1,185.79");
+  it("음수는 U+2212 가 기호 앞 — 부호와 기호 사이는 U+2060 으로 잇는다(줄이 그 사이에서 꺾이지 않게)", () => {
+    expect(formatFxAmount(-1185.79, "USD")).toBe("−\u2060$1,185.79");
     expect(formatFxAmount("-10.5", "USD")).not.toContain("-");
   });
   it("자릿수보다 길면 HALF_UP · sign always 는 양수에 +", () => {
     expect(formatFxAmount("1.005", "USD")).toBe("$1.01");
-    expect(formatFxAmount("12.5", "USD", { sign: "always" })).toBe("+$12.50");
+    expect(formatFxAmount("12.5", "USD", { sign: "always" })).toBe(
+      "+\u2060$12.50",
+    );
   });
   it("환율 · 입력 칸 글", () => {
     expect(formatFxRate(1385.5)).toBe("1,385.5");

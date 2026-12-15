@@ -24,7 +24,7 @@ import { ResultSection } from "@/shared/ds/result-section";
 import { Skeleton } from "@/shared/ds/skeleton";
 import { SwipeActions } from "@/shared/ds/swipe-actions";
 import { cn } from "@/shared/lib/cn";
-import { MINUS } from "@/shared/lib/groo/format";
+import { MINUS, joinWonSign } from "@/shared/lib/groo/format";
 import { won } from "@/shared/lib/groo/money-text";
 import { AlertConfirm } from "@/shared/ui/groo/alert-confirm";
 import { BandEmpty, BandFailure } from "@/shared/ui/groo/band-parts";
@@ -476,7 +476,11 @@ function ManageGroup({
             )}
           >
             {withCommaBreaks(
-              m(negative && total !== 0 ? MINUS + won(total) : won(total)),
+              m(
+                negative && total !== 0
+                  ? joinWonSign(MINUS) + won(total)
+                  : won(total),
+              ),
             )}
           </span>
         }

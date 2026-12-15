@@ -51,7 +51,13 @@ import type {
   AssetTradeFormValues,
   TradeType,
 } from "@/entities/asset";
-import { MINUS, money, plusOf } from "@/shared/lib/groo/format";
+import {
+  MINUS,
+  joinSign,
+  joinWonSign,
+  money,
+  plusOf,
+} from "@/shared/lib/groo/format";
 import {
   currencyUnit,
   formatAssetAmount,
@@ -321,7 +327,7 @@ export function AssetTradeDialog({
     signed = false,
   ) => {
     // 0 은 부호 없이(signed 여도 "+0" 이 아니다)
-    const sign = signed ? plusOf(n) : n < 0 ? MINUS : "";
+    const sign = signed ? plusOf(n) : joinWonSign(n < 0 ? MINUS : "");
     if (!isForeignCurrency(code))
       return { main: sign + money(Math.abs(n)), approx: null };
     const krw = toKrw(Math.abs(n), {
@@ -329,7 +335,8 @@ export function AssetTradeDialog({
       exchangeRate: rateOf.exchangeRate,
     });
     return {
-      main: sign + formatAssetAmount(Math.abs(n), code!, dsLocale()),
+      // 외화 기호는 언어와 상관없이 부호 뒤에 온다 — 부호와 기호 사이를 잇는다(`−$5`)
+      main: joinSign(sign) + formatAssetAmount(Math.abs(n), code!, dsLocale()),
       approx: t("fx.approxKrw", { amount: sign + money(krw) }),
     };
   };
