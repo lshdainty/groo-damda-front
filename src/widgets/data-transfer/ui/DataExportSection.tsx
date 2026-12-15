@@ -37,6 +37,7 @@ import { PeriodField } from "@/widgets/transaction-search/ui/PeriodField";
 import { DataImportSection } from "./DataImportSection";
 import { ActionBar, DataSection } from "./DataTransferParts";
 import { TYPE_SLUG, buildFilename, iso, resolveRange } from "./export-range";
+import { exportCellText } from "./export-cell";
 import {
   downloadExport,
   ExportStalledError,
@@ -493,8 +494,8 @@ function ExportPane({ mobile }: { mobile: boolean }) {
                     <TableHeader>
                       <TableRow>
                         {tbl.columns.map((c) => (
-                          <TableHead key={c}>
-                            {t(`section.column.${c}`)}
+                          <TableHead key={c.key}>
+                            {t(`section.column.${c.key}`)}
                           </TableHead>
                         ))}
                       </TableRow>
@@ -513,7 +514,13 @@ function ExportPane({ mobile }: { mobile: boolean }) {
                         tbl.rows.map((row, ri) => (
                           <TableRow key={ri}>
                             {row.map((cell, ci) => (
-                              <TableCell key={ci}>{cell}</TableCell>
+                              <TableCell key={ci}>
+                                {exportCellText(
+                                  t,
+                                  tbl.columns[ci]?.kind ?? "text",
+                                  cell,
+                                )}
+                              </TableCell>
                             ))}
                           </TableRow>
                         ))

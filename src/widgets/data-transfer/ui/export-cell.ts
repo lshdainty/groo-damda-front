@@ -1,0 +1,60 @@
+// 내보내기 미리보기 셀 값 — 서버는 예/아니오를 true · false, 유형 · 상태 · 우선순위를 enum 이름으로 준다.
+// 다른 화면이 이미 쓰는 이름을 그대로 쓴다(같은 것은 한 이름). 이름이 없던 것만 새 키다.
+import type { TFunction } from "i18next";
+
+/** 셀 종류 → 셀 키 → [네임스페이스, 키]. 서버 ExportCellKind.wire() 와 같은 종류 이름. */
+export const EXPORT_CELL_KEYS: Record<
+  string,
+  Record<string, readonly [string, string]>
+> = {
+  boolean: {
+    true: ["common", "yes"],
+    false: ["common", "no"],
+  },
+  expenseType: {
+    INCOME: ["expense", "income"],
+    EXPENSE: ["expense", "expense"],
+  },
+  // 자산 화면의 종류 이름(entities/asset assetTypeLabel 과 같은 키)
+  assetType: {
+    BANK_ACCOUNT: ["asset", "assetType.checking"],
+    SAVINGS: ["asset", "assetType.savings"],
+    CASH: ["asset", "assetType.cash"],
+    CREDIT_CARD: ["asset", "assetType.creditcard"],
+    CHECK_CARD: ["asset", "assetType.checkcard"],
+    INVESTMENT: ["asset", "assetType.investment"],
+    LOAN: ["asset", "assetType.loan"],
+  },
+  paymentMethod: {
+    CASH: ["expense", "form.paymentMethod.CASH"],
+    CARD: ["expense", "form.paymentMethod.CARD"],
+    OTHER: ["expense", "form.paymentMethod.OTHER"],
+    TRANSFER: ["expense", "paymentTransferFull"],
+  },
+  eventType: {
+    PERSONAL: ["calendar", "eventType.PERSONAL"],
+    WORK: ["calendar", "eventType.WORK"],
+    BIRTHDAY: ["calendar", "eventType.BIRTHDAY"],
+    HOLIDAY: ["calendar", "eventType.HOLIDAY"],
+  },
+  todoType: {
+    TASK: ["todo", "type.TASK"],
+    NOTE: ["todo", "memoTag"],
+  },
+  todoStatus: {
+    PENDING: ["todo", "status.PENDING"],
+    IN_PROGRESS: ["todo", "status.IN_PROGRESS"],
+    COMPLETED: ["todo", "status.COMPLETED"],
+  },
+  todoPriority: {
+    HIGH: ["todo", "prio.HIGH"],
+    MEDIUM: ["todo", "prio.MEDIUM"],
+    LOW: ["todo", "prio.LOW"],
+  },
+};
+
+/** 셀 값을 화면 언어로 — 글 칸(text)이나 모르는 값은 그대로 둔다(결제수단은 사용자가 고칠 수 있는 글이다). */
+export function exportCellText(t: TFunction, kind: string, value: string) {
+  const ref = EXPORT_CELL_KEYS[kind]?.[value];
+  return ref ? t(ref[1], { ns: ref[0] }) : value;
+}

@@ -380,7 +380,7 @@ describe("미리보기 바닥 글의 셈(재검수 B2)", () => {
       {
         type: "expense",
         totalCount: 123456,
-        columns: ["date"],
+        columns: [{ key: "date", kind: "text" }],
         rows: [["2026-10-01"]],
       },
     ];
@@ -404,7 +404,7 @@ describe("미리보기 바닥 글의 셈(재검수 B2)", () => {
       {
         type: "memo",
         totalCount: 0,
-        columns: ["title"],
+        columns: [{ key: "title", kind: "text" }],
         rows: [],
       },
     ];
