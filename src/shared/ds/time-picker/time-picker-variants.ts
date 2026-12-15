@@ -85,8 +85,8 @@ export function formatTimeValue(
   const minute = value instanceof Date ? value.getMinutes() : value.minute;
   const period = hour < 12 ? labels.am : labels.pm;
   const clock = `${hour % 12 === 0 ? 12 : hour % 12}:${pad2(minute)}`;
-  // 한국어 "오후 3:00" · 영어 "3:00 PM"(International Design v106)
+  // 한국어 "오후 3:00" · 영어 "3:00 PM"(International Design v106). 영어는 시각과 AM/PM 사이를 U+00A0 으로 묶는다(joinDayPeriod)
   return dsLanguage().startsWith("en")
-    ? `${clock} ${period}`
+    ? `${clock}\u00a0${period}`
     : `${period} ${clock}`;
 }

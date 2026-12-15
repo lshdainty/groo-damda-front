@@ -1,0 +1,266 @@
+// 영어 단위 · 시각 · 현재가 — 디자인시스템 판정(2026-12-16) 다섯 건의 가드.
+// ① 수수료 · 실현손익은 ko · en 모두 단위를 붙인다("수수료 1,000원" · "Fee ₩1,000" · "Realized P/L +₩152,000").
+// ② 연동 종목 줄은 ko 짜임(현재가 + 연동)을 따른다 — "3 shares · Current price ₩71,500 linked". 현재가의 en 이름은 current price 하나.
+// ③ 시간 줄임은 "5 min · 2 hr" 꼴 — "{h} hr {m} min" · "({seconds} sec)". 한 글자 줄임 h · m · s 는 쓰지 않는다.
+// ④ en 시각 "10:07 PM" 의 시각과 AM/PM 사이는 U+00A0.
+// ⑤ 달력 칸 낭독 — "No events" · "1 event" · "N events".
+// 앱 시험(groo-damda-app test/l10n/en_screen_names_test.dart)도 같은 값을 지킨다 — 한쪽을 바꾸면 다른 쪽도 함께 바꾼다.
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { formatTimeValue } from "@/shared/ds/time-picker";
+import { i18n } from "@/shared/i18n/config";
+import { formatDateDowTime } from "@/shared/lib/date";
+import { resetTimeText } from "@/features/assistant/lib/chat-failure";
+import { clockText } from "@/features/recurring-transaction/lib/recurring-format";
+import { timeLabel } from "@/widgets/expense-detail/lib/detail-format";
+import { eventLineDetail } from "@/widgets/calendar/lib/event-line";
+import type { IEvent } from "@/widgets/calendar/model/interfaces";
+
+// namespace,key,ko,en — 쉼표가 든 값은 큰따옴표로 감싼다
+const parse = (line: string): string[] => {
+  const out: string[] = [];
+  let cur = "";
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i]!;
+    if (c === '"') {
+      if (quoted && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else quoted = !quoted;
+    } else if (c === "," && !quoted) {
+      out.push(cur);
+      cur = "";
+    } else cur += c;
+  }
+  out.push(cur);
+  return out;
+};
+
+const rows = readFileSync(
+  path.join(__dirname, "../i18n/translations.csv"),
+  "utf8",
+)
+  .split("\n")
+  .slice(1)
+  .filter((l) => l.trim())
+  .map(parse);
+const en = new Map(rows.map((r) => [`${r[0]}:${r[1]}`, r[3] ?? ""]));
+const ko = new Map(rows.map((r) => [`${r[0]}:${r[1]}`, r[2] ?? ""]));
+
+const SRC = path.join(__dirname, "../src");
+const sourceFiles = (dir: string): string[] =>
+  readdirSync(dir).flatMap((name) => {
+    const p = path.join(dir, name);
+    if (statSync(p).isDirectory()) return sourceFiles(p);
+    return /\.(ts|tsx)$/.test(name) && !/\.(test|demo)\.tsx?$/.test(name)
+      ? [p]
+      : [];
+  });
+const files = sourceFiles(SRC).map((p) => ({
+  p: path.relative(SRC, p),
+  text: readFileSync(p, "utf8"),
+}));
+
+afterEach(async () => {
+  await i18n.changeLanguage("ko");
+});
+
+describe("① 수수료 · 실현손익은 단위를 붙인다", () => {
+  // 이름표 키 바로 뒤(같은 JSX 조각 · 같은 글 잇기)에서 금액을 KRW()(숫자만)로 내면 "수수료 1,000" · "Fee 1,000" 이 된다.
+  // money()(ko "1,000원" · en "₩1,000")를 쓴다. 가계부 달력 칸(숫자만 두기로 결정됨)은 이 이름표를 쓰지 않는다.
+  const LABELS = [
+    "transferFeePrefix",
+    "trade.realizedPreview",
+    "trade.feeKrwInline",
+  ];
+  const unitless = (text: string, label: string): number[] => {
+    const lines = text.split("\n");
+    const hits: number[] = [];
+    lines.forEach((line, i) => {
+      if (!line.includes(`"${label}"`)) return;
+      const window = lines.slice(i, i + 10).join("\n");
+      if (/[^\w.]KRW\(/.test(window)) hits.push(i + 1);
+    });
+    return hits;
+  };
+
+  it("수수료 · 실현손익 이름표 뒤에 숫자만 내는 KRW() 가 없다", () => {
+    const hits = files.flatMap(({ p, text }) =>
+      LABELS.flatMap((label) =>
+        unitless(text, label).map((line) => `${p}:${line} (${label})`),
+      ),
+    );
+    expect(hits).toEqual([]);
+  });
+
+  it("검사기가 이름표 뒤 KRW() 를 잡고 money() 는 넘긴다", () => {
+    expect(
+      unitless(
+        '{t("transferFeePrefix")}{" "}\n{KRW(fee, { abs: true })}',
+        "transferFeePrefix",
+      ),
+    ).toEqual([1]);
+    expect(
+      unitless(
+        '{t("transferFeePrefix")}{" "}\n{money(fee, { abs: true })}',
+        "transferFeePrefix",
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("② 현재가의 en 이름은 current price 하나 · 연동은 ko 처럼 따로", () => {
+  it("ko 에 현재가가 든 값은 en 에 current price 가 든다", () => {
+    const bad = [...ko]
+      .filter(([, v]) => v.includes("현재가"))
+      .filter(([k]) => !/current price/i.test(en.get(k) ?? ""))
+      .map(([k]) => `${k}: ${en.get(k)}`);
+    expect(bad).toEqual([]);
+  });
+
+  it("en 값에 'linked at' · 'live at' 이 없다", () => {
+    const bad = [...en]
+      .filter(([, v]) => /\b(linked|live) at\b/i.test(v))
+      .map(([k, v]) => `${k}: ${v}`);
+    expect(bad).toEqual([]);
+  });
+
+  it("연동 종목 줄 — 3 shares · Current price ₩71,500 linked", () => {
+    expect(en.get("asset:holdings.linkedSub_one")).toBe(
+      "{{n}}\u00a0share · Current price {{price}} linked",
+    );
+    expect(en.get("asset:holdings.linkedSub_other")).toBe(
+      "{{n}}\u00a0shares · Current price {{price}} linked",
+    );
+    expect(en.get("asset:holdings.linkedGoldSub")).toBe(
+      "{{n}}\u00a0g · {{price}}/g linked",
+    );
+    expect(en.get("asset:holdings.editLinkedSub")).toBe(
+      "Current price × quantity",
+    );
+    // ko 는 그대로
+    expect(ko.get("asset:holdings.linkedSub_other")).toBe(
+      "{{n}}주 · 현재가 {{price}} 연동",
+    );
+  });
+});
+
+/** 값 안에서 숫자(또는 숫자 자리) 뒤의 한 글자 시간 줄임 — "{{h}}h" · "5 m" · "({{seconds}}s)" */
+const letterTimeUnits = (value: string): string[] =>
+  [...value.matchAll(/(?:\{\{\w+\}\}|\d)[ \u00a0]?[hms](?![\w{])/g)].map(
+    (m) => m[0],
+  );
+
+describe("③ 시간 줄임은 hr · min · sec(숫자와 U+00A0)", () => {
+  it("영어 값에 한 글자 시간 줄임(h · m · s)이 없다", () => {
+    const hits = [...en]
+      .filter(([, v]) => letterTimeUnits(v).length > 0)
+      .map(([k, v]) => `${k}: ${v}`);
+    expect(hits).toEqual([]);
+  });
+
+  it("일정 길이 · 다시 받기 카운트다운", () => {
+    expect(en.get("calendar:detail.durationH")).toBe("{{h}}\u00a0hr");
+    expect(en.get("calendar:detail.durationHM")).toBe(
+      "{{h}}\u00a0hr {{m}}\u00a0min",
+    );
+    expect(en.get("calendar:detail.durationM")).toBe("{{m}}\u00a0min");
+    expect(en.get("ds:inputOtp.resendIn")).toBe(
+      "Resend ({{seconds}}\u00a0sec)",
+    );
+  });
+
+  it("검사기가 h · m · s 줄임을 잡고 낱말 · 단위 기호는 넘긴다", () => {
+    expect(letterTimeUnits("{{h}}h {{m}}m")).toEqual(["{{h}}h", "{{m}}m"]);
+    expect(letterTimeUnits("Resend ({{seconds}}s)")).toEqual(["{{seconds}}s"]);
+    for (const v of [
+      "{{h}}\u00a0hr",
+      "5\u00a0min before",
+      "1M",
+      "3 months",
+      "1st",
+      "{{n}}\u00a0shares",
+      "2 hours",
+    ])
+      expect(letterTimeUnits(v), v).toEqual([]);
+  });
+});
+
+describe("④ en 시각은 시각과 AM/PM 사이가 U+00A0", () => {
+  const noPlainSpace = (s: string) => {
+    expect(s).toMatch(/\u00a0(AM|PM)/);
+    expect(s).not.toMatch(/ (AM|PM)/);
+  };
+
+  it("시각 부품 · 상세 · 요일 시각 · 반복 시각 · 일정 줄 · 하루 상한", async () => {
+    await i18n.changeLanguage("en");
+    expect(formatTimeValue({ hour: 22, minute: 7 })).toBe("10:07\u00a0PM");
+    expect(timeLabel("19:40")).toBe("7:40\u00a0PM");
+    noPlainSpace(formatDateDowTime(new Date(2026, 10, 7, 9, 5)));
+    expect(clockText("09:00")).toBe("9\u00a0AM");
+    expect(clockText("09:30")).toBe("9:30\u00a0AM");
+    noPlainSpace(resetTimeText("en"));
+    const line = eventLineDetail(
+      {
+        startDate: "2026-11-05T10:00:00",
+        endDate: "2026-11-05T12:00:00",
+        isAllDay: false,
+      } as IEvent,
+      ((k: string) => k) as never,
+      "en",
+    );
+    expect(line).toContain("10:00\u00a0AM");
+    expect(line).not.toMatch(/ (AM|PM)/);
+  });
+
+  it("한국어는 그대로 '오후 10:07'", async () => {
+    await i18n.changeLanguage("ko");
+    expect(formatTimeValue({ hour: 22, minute: 7 })).toBe("오후 10:07");
+    expect(timeLabel("19:40")).toBe("오후 7:40");
+    expect(clockText("09:30")).toBe("오전 9:30");
+  });
+
+  it("코드에 AM/PM 앞이 U+0020 인 시각 꼴(date-fns 'h:mm a' · 'h a' · `${…} AM`)이 없다", () => {
+    const hits = files.flatMap(({ p, text }) =>
+      text
+        .split("\n")
+        // 주석은 보지 않는다 — 글로 적은 예("9:30 AM")는 화면 글이 아니다
+        .map((line, i) => ({
+          line: /^\s*(\*|\/\*)/.test(line)
+            ? ""
+            : line.replace(/\/\*.*?\*\/|\/\/.*$/g, ""),
+          i,
+        }))
+        .filter(
+          ({ line }) =>
+            /h(:mm)? a["'`]/.test(line) ||
+            /\} \$\{[^}]*["'](AM|PM)["']/.test(line) ||
+            /[\d}] (AM|PM)\b/.test(line),
+        )
+        .map(({ i }) => `${p}:${i + 1}`),
+    );
+    expect(hits).toEqual([]);
+  });
+});
+
+describe("⑤ 달력 칸 낭독 — No events · 1 event · N events", () => {
+  it("수에 맞는 꼴 · 숫자와 낱말 사이 U+00A0", () => {
+    expect(en.get("calendar:monthView.cellLabel_one")).toBe(
+      "{{date}}, {{count}}\u00a0event",
+    );
+    expect(en.get("calendar:monthView.cellLabel_other")).toBe(
+      "{{date}}, {{count}}\u00a0events",
+    );
+    expect(en.get("calendar:monthView.cellLabelEmpty")).toBe(
+      "{{date}}, No events",
+    );
+    // 복수형 없이 하나뿐인 키가 다시 생기지 않는다("1 events")
+    expect(en.has("calendar:monthView.cellLabel")).toBe(false);
+    expect(ko.get("calendar:monthView.cellLabelEmpty")).toBe(
+      "{{date}}, 일정 없음",
+    );
+  });
+});

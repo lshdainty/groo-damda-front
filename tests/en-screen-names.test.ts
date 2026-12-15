@@ -296,9 +296,16 @@ const isLabel = (v: string) =>
   !/[.?!…:]$/.test(v) &&
   v.split(/\s+/).length <= 6;
 
+/**
+ * 쉼표로 칸을 이은 낭독 글 — 날짜 칸 + 개수 칸("Tue, Dec 15, No events"). 개수 칸은 앱 calEventTotalCount 와 같은 글
+ * "No events · 1 event · N events" 라 칸마다 제 표기다(위 메타 줄 "{{date}} · Today" 와 같은 까닭, 디자인시스템 판정 2026-12-16).
+ */
+const COMMA_SLOT_KEYS = new Set<string>(["calendar:monthView.cellLabelEmpty"]);
+
 describe("영어 화면 글은 문장 꼴(Sentence case)", () => {
   it("짧은 이름 글에 낱말마다 대문자가 없다(고유명사 · 약어만)", () => {
     const hits = [...en]
+      .filter(([k]) => !COMMA_SLOT_KEYS.has(k))
       .filter(([, v]) => isLabel(v) && titleCaseWords(v).length > 0)
       .map(([k, v]) => `${k}: ${v}`);
     expect(hits).toEqual([]);
@@ -344,6 +351,8 @@ const META_LINE_KEYS = new Set<string>([
   "subscription:pricePerMonthNote", // ≈ {{price}}/mo · Save {{pct}}% — 월 환산 칸 + 절약 칸(경계 줄, 앱 subYearlyPerMonth 와 같은 꼴)
   "constellation:hero.guardInfo", // Guard {{count}} · High +3 · Medium +2 · Low +1 — 칸마다 우선순위 이름표(todo:prio.HIGH · MEDIUM · LOW)
   "asset:trade.heldSummary", // Holding {{qty}} · Avg. {{avg}} — 보유 수량 칸 + 평단가 칸(종목 코드 칸 뒤에 이어 붙는 보조 줄)
+  "asset:holdings.linkedSub_one", // {{n}} share · Current price {{price}} linked — 수량 칸 + 현재가 칸(ko 짜임 "현재가 … 연동", 판정 2026-12-16)
+  "asset:holdings.linkedSub_other", // {{n}} shares · Current price {{price}} linked — 위와 같은 두 칸
 ]);
 
 /**
@@ -737,9 +746,9 @@ describe("쓰지 않는 줄임말은 낱말을 다 쓴다", () => {
     }
   });
 
-  it("연동 종목 편집 보조 줄 — quantity 를 다 쓴 그대로", () => {
+  it("연동 종목 편집 보조 줄 — quantity 를 다 쓴 그대로 · 현재가는 Current price", () => {
     expect(en.get("asset:holdings.editLinkedSub")).toBe(
-      "Live price × quantity",
+      "Current price × quantity",
     );
   });
 });
@@ -955,6 +964,7 @@ const NUMBER_UNITS = [
   "questions?",
   "results?",
   "rows?",
+  "sec",
   "settlements?",
   "shares?",
   "stars?",

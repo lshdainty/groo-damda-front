@@ -45,6 +45,15 @@ export function useDsText() {
   return dsText;
 }
 
+/**
+ * 영어 12시간 시각의 시각과 AM/PM 사이 — U+00A0(끊기지 않는 띄어쓰기). "10:07" / "PM" 으로 두 줄에 갈리지 않게 한 덩어리로
+ * 묶는다(디자인시스템 판정 2026-12-16 — 숫자와 낱말 단위 "20 shares" 를 묶는 것과 같은 갈래). 한국어 "오후 10:07" 은 낱말이 수
+ * 앞에 와 이 규칙 밖이다(그대로 U+0020). 손으로 잇는 자리는 `\u00a0` 을 바로 쓰고, Intl 이 내는 글(U+0020 · 엔진에 따라 U+202F)은
+ * 이것으로 고른다. 앱 `core/format/date.dart` 의 `joinDayPeriod` 와 같다.
+ */
+export const joinDayPeriod = (text: string): string =>
+  text.replace(/(\d)[ \u202f](AM|PM)\b/g, "$1\u00a0$2");
+
 /** 숫자 · 날짜 포맷터의 로케일 — ko-KR / en-US */
 export const dsLocale = () =>
   dsLanguage().startsWith("en") ? "en-US" : "ko-KR";

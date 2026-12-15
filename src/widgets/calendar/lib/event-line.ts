@@ -26,7 +26,9 @@ export function eventLineDetail(
   const locale = isKo ? ko : enUS;
   const start = parseISO(event.startDate);
   const end = parseISO(event.endDate);
-  const clock = (d: Date) => format(d, isKo ? "a h:mm" : "h:mm a", { locale });
+  // 영어는 시각과 AM/PM 사이를 U+00A0 으로 묶는다("10:00 AM" 이 두 줄로 갈리지 않게)
+  const clock = (d: Date) =>
+    format(d, isKo ? "a h:mm" : "h:mm\u00a0a", { locale });
   const monthDay = (d: Date) =>
     format(d, isKo ? "M월 d일" : "MMM d", { locale });
 

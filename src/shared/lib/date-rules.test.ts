@@ -131,9 +131,9 @@ describe("날짜 규칙 — 기간 줄 · 월 눈금 · 점 연월 (웹 B3 가.5
       "2025년 11월 7일 (금) 오후 9:05",
     );
     await i18n.changeLanguage("en");
-    expect(formatDateDowTime(t, now)).toBe("Sat, Nov 7 at 9:05 AM");
+    expect(formatDateDowTime(t, now)).toBe("Sat, Nov 7 at 9:05\u00a0AM");
     expect(formatDateDowTime(new Date(2025, 10, 7, 21, 5), now)).toBe(
-      "Fri, Nov 7, 2025 at 9:05 PM",
+      "Fri, Nov 7, 2025 at 9:05\u00a0PM",
     );
   });
 

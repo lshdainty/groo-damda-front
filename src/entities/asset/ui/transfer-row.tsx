@@ -4,7 +4,7 @@ import { List, ListButtonItem, ListItem, ListTile } from "@/shared/ds/list";
 import { TagGroup, TagGroupItem } from "@/shared/ds/tag-group";
 import { cn } from "@/shared/lib/cn";
 import { useTallTitle } from "@/shared/lib/groo/use-tall-title";
-import { KRW, isEn, plusOf } from "@/shared/lib/groo/format";
+import { KRW, isEn, money, plusOf } from "@/shared/lib/groo/format";
 import {
   formatAssetAmount,
   isForeignCurrency,
@@ -105,11 +105,12 @@ export function TransferRow({
         <TagGroupItem shrink={0}>
           {t("transferFeePrefix")}{" "}
           {/* 수수료도 금액이다 — 위 이체 금액은 가려지는데 여기만 그대로 남아
-              있었다(2026-09-17 설계 조사). 같은 카드·같은 종류로 판정한다. */}
+              있었다(2026-09-17 설계 조사). 같은 카드·같은 종류로 판정한다.
+              단위까지 붙인다 — ko "수수료 1,000원" · en "Fee ₩1,000"(디자인시스템 판정 2026-12-16) */}
           <MaskAmount card="ledger.txList" kind="transfer">
             {isForeignCurrency(fromCurrency)
               ? foreignText(fee, fromCurrency)
-              : KRW(fee, { abs: true })}
+              : money(fee, { abs: true })}
           </MaskAmount>
         </TagGroupItem>
       )}

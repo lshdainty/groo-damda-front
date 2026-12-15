@@ -17,7 +17,8 @@ export function timeLabel(hhmm: string): string {
   const h = Number(hhmm.slice(0, 2));
   const m = hhmm.slice(3, 5);
   const h12 = h % 12 === 0 ? 12 : h % 12;
-  if (isEn()) return `${h12}:${m} ${h < 12 ? "AM" : "PM"}`;
+  // 영어는 시각과 AM/PM 사이를 U+00A0 으로 묶는다
+  if (isEn()) return `${h12}:${m}\u00a0${h < 12 ? "AM" : "PM"}`;
   return `${h < 12 ? "오전" : "오후"} ${h12}:${m}`;
 }
 

@@ -9,6 +9,7 @@ import {
   parseLocalDate,
 } from "@/shared/lib/date";
 import { amountToneClass, isEn, kindSign } from "@/shared/lib/groo/format";
+import { joinDayPeriod } from "@/shared/ds/i18n";
 import { isFinished } from "./recurring-schedule";
 
 /*
@@ -99,11 +100,14 @@ export function clockText(hhmm: string): string {
   const h = Number(hhmm.slice(0, 2));
   const m = Number(hhmm.slice(3, 5));
   const d = new Date(2000, 0, 1, h, m);
-  return new Intl.DateTimeFormat(isEn() ? "en-US" : "ko-KR", {
-    hour: "numeric",
-    minute: m === 0 ? undefined : "2-digit",
-    hour12: true,
-  }).format(d);
+  // 영어는 시각과 AM/PM 사이를 U+00A0 으로 묶는다("9 AM")
+  return joinDayPeriod(
+    new Intl.DateTimeFormat(isEn() ? "en-US" : "ko-KR", {
+      hour: "numeric",
+      minute: m === 0 ? undefined : "2-digit",
+      hour12: true,
+    }).format(d),
+  );
 }
 
 /** "{M월 D일} {오전 9시}" — 상세 문장의 다음 회차 */
