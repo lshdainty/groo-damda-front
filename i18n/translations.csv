@@ -635,7 +635,7 @@ dashboard,cancel,취소,Cancel
 dashboard,todo.overdueBadge,연체 {{count}},Overdue {{count}}
 dashboard,expense.budget,예산,Budget
 dashboard,expense.actual,지출,Actual
-dashboard,asset.netAsset,순자산,Net assets
+dashboard,asset.netAsset,순자산,Net worth
 dashboard,asset.assetTab,자산,Assets
 dashboard,asset.debtTab,부채,Debts
 calendar,form.calendar,캘린더,Calendar
@@ -1851,7 +1851,7 @@ stats,avgSub.rangeTotal,{{days}}일 합계,{{days}}-day total
 stats,avgSub.momCalculating,{{prev}} 대비 계산 중…,Calculating vs. {{prev}}…
 stats,avgSub.momUnavailable,{{prev}} 비교 불가,No comparison with {{prev}}
 stats,compare.periodExpense,{{period}} 지출,{{period}} spending
-stats,compare.categoryDeltaTitle,카테고리별 증감,Category changes
+stats,compare.categoryDeltaTitle,카테고리별 증감,Change by category
 stats,compare.categoryDeltaSort,변화 큰 순,Largest change
 stats,picker.title,기간 선택,Select period
 stats,picker.reset,초기화,Reset
@@ -1887,7 +1887,7 @@ dashboard,allBudget,총 예산,Total budget
 dashboard,categoryEmptyNow,이번 달 지출이 없어요,No spending this month
 dashboard,lastMonthThan,지난달보다,than last month
 dashboard,todo.overdueSr,연체 {{count}}건,{{count}} overdue
-dashboard,loadFailed.netWorth,순자산을 불러오지 못했어요,Couldn't load net assets
+dashboard,loadFailed.netWorth,순자산을 불러오지 못했어요,Couldn't load net worth
 dashboard,loadFailed.month,이번 달 가계부를 불러오지 못했어요,Couldn't load this month's ledger
 dashboard,loadFailed.category,카테고리를 불러오지 못했어요,Couldn't load categories
 dashboard,loadFailed.budget,예산을 불러오지 못했어요,Couldn't load budgets
