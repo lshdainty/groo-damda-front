@@ -1397,6 +1397,42 @@ export,section.dataType.CATEGORY,카테고리,Categories
 export,section.dataType.MEMO,메모,Memos
 export,section.dataType.CALENDAR,캘린더 일정,Calendar events
 export,section.dataType.TODO,할 일,To-dos
+export,section.column.date,날짜,Date
+export,section.column.type,유형,Type
+export,section.column.category,카테고리,Category
+export,section.column.asset,자산,Asset
+export,section.column.amount,금액,Amount
+export,section.column.description,설명,Description
+export,section.column.merchant,거래처,Merchant
+export,section.column.paymentMethod,결제수단,Payment method
+export,section.column.refunded,환불,Refunded
+export,section.column.assetName,자산명,Asset name
+export,section.column.balance,잔액,Balance
+export,section.column.currency,통화,Currency
+export,section.column.institution,기관,Institution
+export,section.column.memo,메모,Memo
+export,section.column.includedInTotal,총자산 포함,Include in total assets
+export,section.column.amountHidden,금액 숨김,Amount hidden
+export,section.column.year,연도,Year
+export,section.column.month,월,Month
+export,section.column.budgetAmount,예산액,Budget amount
+export,section.column.categoryName,카테고리명,Category name
+export,section.column.parentCategory,상위 카테고리,Parent category
+export,section.column.sortOrder,정렬순서,Sort order
+export,section.column.title,제목,Title
+export,section.column.content,내용,Content
+export,section.column.pinned,고정,Pinned
+export,section.column.createdAt,생성일,Created at
+export,section.column.start,시작,Start
+export,section.column.end,종료,End
+export,section.column.allDay,종일,All day
+export,section.column.label,라벨,Label
+export,section.column.calendar,캘린더,Calendar
+export,section.column.location,장소,Location
+export,section.column.status,상태,Status
+export,section.column.priority,우선순위,Priority
+export,section.column.dueDate,마감일,Due date
+export,section.column.completedAt,완료일,Completed at
 export,section.format.csv.desc,엑셀 · 구글 시트,Excel · Google Sheets
 export,section.format.excel.desc,Microsoft Excel,Microsoft Excel
 export,section.format.json.desc,개발자 · 백업,Developer · backup
