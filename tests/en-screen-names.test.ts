@@ -1017,13 +1017,7 @@ describe("숫자와 낱말 단위는 끊기지 않는 띄어쓰기(U+00A0)로 �
     expect(gluedNumberUnits("84\u00a0KB")).toEqual([]);
     expect(gluedNumberUnits("{{n}}g · live")).toEqual(["{{n}}g"]);
     expect(spacedNumberUnits("{{n}} g · live")).toEqual(["{{n}} g"]);
-    for (const v of [
-      "{{n}}\u00a0g",
-      "Get 2 gifts",
-      "4G",
-      "3 groups",
-      "1go",
-    ]) {
+    for (const v of ["{{n}}\u00a0g", "Get 2 gifts", "4G", "3 groups", "1go"]) {
       expect(gluedNumberUnits(v), v).toEqual([]);
       expect(spacedNumberUnits(v), v).toEqual([]);
     }
