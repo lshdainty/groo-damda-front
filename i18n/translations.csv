@@ -1177,7 +1177,7 @@ expense,addTx.depositAccount,입금 계좌,Deposit account
 expense,addTx.installment,할부,Installment
 expense,addTx.lumpSum,일시불,Lump sum
 expense,addTx.installmentMonths,{{months}}개월,{{months}} months
-expense,addTx.installmentHint,매달 약 {{perMonth}}원씩 {{months}}회 청구돼요,About {{perMonth}} per month for {{months}} months
+expense,addTx.installmentHint,매달 약 {{perMonth}}원씩 {{months}}회 청구돼요,About {{perMonth}} a month
 expense,addTx.fxHint,{{original}} × {{rate}} = {{krw}}원,{{original}} × {{rate}} = ₩{{krw}}
 expense,txDetail.foreignPayment,해외 결제,Foreign payment
 expense,addTx.fromAccount,보내는 계좌,From account

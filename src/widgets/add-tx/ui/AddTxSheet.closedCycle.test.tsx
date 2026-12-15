@@ -12,6 +12,8 @@
 //   (4) 할부가 닫힌 회차와 열린 회차에 걸치면 "지난 회차분만" 으로 말한다
 //   (5) 저장 응답에 미리 낸 돈의 환급이 실리면 토스트 훅으로 넘긴다(D4)
 //   (6) 시트 제목이 빈 채로 그려지지 않는다(a262255 회귀)
+//   (7) 할부 줄 영어 글 — 돈은 ₩ 를 붙이고 개월 수는 한 번만("3 months · About ₩1,833 a month", 앱 txfInstallmentValue 와 같은 꼴)
+import { readFileSync } from "node:fs";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -38,10 +40,51 @@ const st = vi.hoisted(() => ({
   closedThrough: "2026-08-31" as string | null,
   /** 수정 저장 요청이 실패한다 */
   updateFail: false,
+  /** 문자에서 읽은 금액 */
+  smsAmount: 5500,
+  /** 영어 글(CSV en)로 그린다 — 기본은 키 이름 그대로 */
+  en: false,
 }));
 
+/** CSV 의 en 글 — `ns:key` → 글 */
+function enCopy(): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const line of readFileSync("i18n/translations.csv", "utf-8").split(
+    "\n",
+  )) {
+    const cells: string[] = [];
+    let cur = "";
+    let quoted = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (c === '"') {
+        if (quoted && line[i + 1] === '"') {
+          cur += '"';
+          i++;
+        } else quoted = !quoted;
+      } else if (c === "," && !quoted) {
+        cells.push(cur);
+        cur = "";
+      } else cur += c;
+    }
+    cells.push(cur);
+    const [ns, key, , en] = cells;
+    if (ns && key) out[`${ns}:${key}`] = en ?? "";
+  }
+  return out;
+}
+const EN = enCopy();
+
 vi.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (k: string) => k }),
+  useTranslation: (ns?: string) => ({
+    t: (k: string, opts?: Record<string, unknown>) => {
+      const raw = st.en ? EN[`${ns ?? "common"}:${k}`] : undefined;
+      if (raw == null) return k;
+      return raw.replace(/\{\{(\w+)\}\}/g, (_m, name: string) =>
+        String(opts?.[name] ?? ""),
+      );
+    },
+  }),
   initReactI18next: { type: "3rdParty", init: () => {} },
 }));
 vi.mock("@/shared/ds/snackbar", async (importOriginal) => ({
@@ -117,7 +160,7 @@ vi.mock("@/features/sms", () => ({
     matched: true,
     confidence: "HIGH",
     cancel: false,
-    amount: 5500,
+    amount: st.smsAmount,
     merchant: "스타벅스",
     expenseDate: st.smsDate,
     installmentMonths: st.smsInstallment,
@@ -232,6 +275,7 @@ const cardExpense: Expense = {
 };
 
 const { AddTxSheet } = await import("./AddTxSheet");
+const { i18n } = await import("@/shared/i18n/config");
 
 let container: HTMLDivElement;
 let root: Root;
@@ -249,6 +293,8 @@ beforeEach(() => {
   st.smsInstallment = null;
   st.closedThrough = "2026-08-31";
   st.updateFail = false;
+  st.smsAmount = 5500;
+  st.en = false;
   // Radix Select 는 포인터 캡처·스크롤 API 를 쓴다 — jsdom 엔 없어서 채워 준다.
   const proto = window.HTMLElement.prototype as unknown as Record<
     string,
@@ -270,9 +316,10 @@ beforeEach(() => {
   root = createRoot(container);
 });
 
-afterEach(() => {
+afterEach(async () => {
   act(() => root.unmount());
   container.remove();
+  await i18n.changeLanguage("ko");
 });
 
 function render(expense: Expense | null = null) {
@@ -408,6 +455,42 @@ describe("할부 줄 — 개월은 2 이상일 때만(앱 installmentMonths > 1 
 
     expect(bodyText()).toContain("addTx.installmentMonths");
     expect(bodyText()).toContain("addTx.installmentHint");
+  });
+
+  /** 문자로 채운 뒤 영어로 다시 그린 할부 줄 글 — "About" 이 든 가장 안쪽 요소 */
+  async function enInstallmentRow(): Promise<string> {
+    render();
+    await smsFill();
+    st.en = true;
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
+    render();
+    const rows = [...document.body.querySelectorAll("*")].filter(
+      (el) =>
+        el.textContent?.includes("About") &&
+        ![...el.children].some((c) => c.textContent?.includes("About")),
+    );
+    expect(rows).toHaveLength(1);
+    return rows[0]!.textContent!;
+  }
+
+  it("영어 — 한 달 몫에 ₩ 를 붙이고 개월 수는 한 번만(3 months · About ₩1,833 a month)", async () => {
+    st.smsInstallment = 3;
+    const row = await enInstallmentRow();
+
+    expect(row).toContain("₩");
+    expect(row).toContain("About ₩");
+    expect(row).toBe("3 months · About ₩1,833 a month");
+    expect(row.match(/months/g)).toHaveLength(1);
+  });
+
+  it("영어 — 한 달 몫은 원 단위 버림(앱 amountInt ~/ 개월과 같은 셈 — 5,000 ÷ 3 = 1,666)", async () => {
+    st.smsInstallment = 3;
+    st.smsAmount = 5000;
+    const row = await enInstallmentRow();
+
+    expect(row).toBe("3 months · About ₩1,666 a month");
   });
 });
 

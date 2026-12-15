@@ -224,7 +224,6 @@ describe("개수 — 영어는 1 이면 단수", () => {
     "expense:filter.chipCats",
     "expense:filter.chipAssets",
     "expense:addTx.installmentMonths",
-    "expense:addTx.installmentHint",
     "date:daysAgo",
     "recurring:errCountMax",
     "export:import.failuresCapped",
