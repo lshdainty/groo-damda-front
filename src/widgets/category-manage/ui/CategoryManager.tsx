@@ -37,7 +37,7 @@ import {
   useRangeSummary,
 } from "@/features/expense";
 import { useRecurringTransactions } from "@/features/recurring-transaction";
-import { KRW } from "@/shared/lib/groo/format";
+import { KRW, wonPrefix } from "@/shared/lib/groo/format";
 import type {
   ExpenseCategory,
   ExpenseCategoryFormValues,
@@ -556,7 +556,7 @@ export function CategoryManager({
             <AlertDialogDescription>
               {t("overBudgetMessage", {
                 parent: pendingMove.parentName,
-                amount: KRW(pendingMove.over),
+                amount: `${wonPrefix()}${KRW(pendingMove.over)}`,
               })}
             </AlertDialogDescription>
             <AlertDialogFooter>

@@ -32,7 +32,7 @@ import {
   parseLocalDate,
   todayLocalKey,
 } from "@/shared/lib/date";
-import { KRW } from "@/shared/lib/groo/format";
+import { KRW, money, wonPrefix } from "@/shared/lib/groo/format";
 import { useExpenseCategories } from "@/features/expense";
 import { useAssets } from "@/features/asset";
 import {
@@ -839,11 +839,7 @@ export function useRecurringForm({
                 <StepRow
                   prefix={<Banknote />}
                   title={t("feeRow")}
-                  value={
-                    Number(f.fee) > 0
-                      ? `${KRW(Number(f.fee))}${tc("searchWon")}`
-                      : ""
-                  }
+                  value={Number(f.fee) > 0 ? money(Number(f.fee)) : ""}
                   placeholder={t("noneValue")}
                   onClick={() => enterText("fee")}
                 />
@@ -852,9 +848,7 @@ export function useRecurringForm({
                     prefix={<Percent />}
                     title={t("interestRow")}
                     value={
-                      Number(f.interest) > 0
-                        ? `${KRW(Number(f.interest))}${tc("searchWon")}`
-                        : ""
+                      Number(f.interest) > 0 ? money(Number(f.interest)) : ""
                     }
                     placeholder={t("noneValue")}
                     onClick={() => enterText("interest")}
@@ -975,10 +969,8 @@ export function useRecurringForm({
             <p className="m-0 font-sans text-t3 text-fg-neutral-subtle">
               {draftText && amountNumber > 0
                 ? te("addTx.interestSplit", {
-                    principal: KRW(
-                      Math.max(0, amountNumber - Number(draftText)),
-                    ),
-                    interest: KRW(Number(draftText)),
+                    principal: `${wonPrefix()}${KRW(Math.max(0, amountNumber - Number(draftText)))}`,
+                    interest: `${wonPrefix()}${KRW(Number(draftText))}`,
                   })
                 : te("addTx.interestHint")}
             </p>

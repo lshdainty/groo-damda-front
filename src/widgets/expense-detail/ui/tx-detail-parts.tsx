@@ -318,6 +318,7 @@ export function SplitSection({
           <span className="text-t4 font-bold">
             {t("txDetail.splitSum")}{" "}
             <MaskAmount card="ledger.txDetail" kind={kind}>
+              {wonPre()}
               {withCommaBreaks(KRW(total))}
             </MaskAmount>
             <HideUnit card="ledger.txDetail" kind={kind}>
@@ -389,6 +390,7 @@ export function SplitSection({
                 <span className="whitespace-nowrap font-bold tabular-nums text-fg-neutral">
                   <MaskAmount card="ledger.txDetail" kind={kind}>
                     {sign}
+                    {wonPre()}
                     {withCommaBreaks(KRW(s.amount))}
                   </MaskAmount>
                   <HideUnit card="ledger.txDetail" kind={kind}>

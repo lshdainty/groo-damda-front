@@ -26,7 +26,7 @@ import {
 } from "@/shared/ds/list";
 import { formatTimeValue } from "@/shared/ds/time-picker";
 import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
-import { money } from "@/shared/lib/groo/format";
+import { KRW, money, wonPrefix } from "@/shared/lib/groo/format";
 import {
   DayPickSurface,
   TimePickSurface,
@@ -67,6 +67,13 @@ export function TxStep2({ f }: { f: TxForm }) {
   const locked = f.moneyFieldsLocked;
   // 할부 개월은 2 이상일 때만 보인다 — 1개월(문자 해석 · 옛 거래)은 일시불과 같아 "1 months" 대신 일시불로(앱 add_tx_sheet 의 installmentMonths > 1 과 같은 조건)
   const installmentShown = Number(f.installmentMonths) > 1;
+  // 할부 한 달 몫 — 원 단위 버림(정수 몫, 앱 add_tx_sheet 의 amountInt ~/ installmentMonths 와 같은 셈). 금액이 0 이면 개월만 보인다(앱과 같다)
+  const installmentMonthsN = Number(f.installmentMonths);
+  const installmentPerMonth =
+    installmentShown && f.amountNumber > 0
+      ? (f.amountNumber - (f.amountNumber % installmentMonthsN)) /
+        installmentMonthsN
+      : null;
   const editLike = f.isEdit || f.isRewrite;
   const show = f.showErrors;
   const [today] = useState(() => new Date());
@@ -174,8 +181,8 @@ export function TxStep2({ f }: { f: TxForm }) {
   const excess = f.splitSum - f.amountNumber;
   const diffText =
     excess > 0
-      ? t("addTx.splitDiffOver", { diff: NUM(excess) })
-      : t("addTx.splitDiffShort", { diff: NUM(-excess) });
+      ? t("addTx.splitDiffOver", { diff: `${wonPrefix()}${KRW(excess)}` })
+      : t("addTx.splitDiffShort", { diff: `${wonPrefix()}${KRW(-excess)}` });
 
   return (
     <>
@@ -274,8 +281,8 @@ export function TxStep2({ f }: { f: TxForm }) {
                 }}
               >
                 {t("addTx.splitMismatchBody", {
-                  total: NUM(f.amountNumber),
-                  sum: NUM(f.splitSum),
+                  total: `${wonPrefix()}${KRW(f.amountNumber)}`,
+                  sum: `${wonPrefix()}${KRW(f.splitSum)}`,
                   diffText,
                 })}
               </Callout>
@@ -561,7 +568,11 @@ export function TxStep2({ f }: { f: TxForm }) {
                 prefix={<CalendarDays />}
                 value={
                   installmentShown
-                    ? `${t("addTx.installmentMonths", { months: f.installmentMonths })} · ${t("addTx.installmentHint", { perMonth: NUM(Math.round(f.amountNumber / Number(f.installmentMonths))), months: f.installmentMonths })}`
+                    ? installmentPerMonth != null
+                      ? `${t("addTx.installmentMonths", { months: f.installmentMonths })} · ${t("addTx.installmentHint", { perMonth: `${wonPrefix()}${KRW(installmentPerMonth)}`, months: f.installmentMonths })}`
+                      : t("addTx.installmentMonths", {
+                          months: f.installmentMonths,
+                        })
                     : t("addTx.lumpSum")
                 }
               >

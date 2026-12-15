@@ -589,6 +589,16 @@ describe("B 11 — 나눈 내역 묶음은 접지 않고 처음부터 다 보인
     expect(sec.textContent).toContain("66.7%");
   });
 
+  it("영어 — 나눔 합계 · 줄 금액에 ₩ 를 붙인다(한국어는 뒤에 원)", async () => {
+    await appI18n.changeLanguage("en");
+    api.splits = [split(1, 1000), split(2, 2000)];
+    render();
+    const sec = document.querySelector("[data-slot=tx-detail-splits]")!;
+    expect(sec.textContent).toContain("₩1,000");
+    expect(sec.textContent).toContain("₩2,000");
+    expect(document.body.textContent).toMatch(/txDetail\.splitSum ₩[\d,]+/);
+  });
+
   it("나눈 것이 없으면 묶음이 없다", () => {
     render();
     expect(document.querySelector("[data-slot=tx-detail-splits]")).toBeNull();

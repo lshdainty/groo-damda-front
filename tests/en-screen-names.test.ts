@@ -342,6 +342,15 @@ const META_LINE_KEYS = new Set<string>([
   "asset:trade.heldSummary", // Holding {{qty}} · Avg. {{avg}} — 보유 수량 칸 + 평단가 칸(종목 코드 칸 뒤에 이어 붙는 보조 줄)
 ]);
 
+/**
+ * 메타 줄의 뒤 칸을 따로 든 키 — 코드가 앞 칸과 가운뎃점으로 이어 붙인다(글 자체엔 가운뎃점이 없어 위 목록에 둘 수 없다).
+ * 이어 붙으면 가운뎃점 뒤 칸이라 첫 글자가 대문자다(스펙 #300). 앞 칸이 이미 든 값(개월 수 등)은 뒤 칸에서 다시 쓰지 않는다.
+ */
+const META_LINE_TAIL_KEYS: Record<string, string> = {
+  // {{months}} months · About {{perMonth}} a month — TxStep2 가 addTx.installmentMonths 뒤에 붙인다(앱 txfInstallmentValue 와 같은 꼴)
+  "expense:addTx.installmentHint": "{{months}}",
+};
+
 /** 가운뎃점 뒤 B(소문자)를 어긴 낱말 — 약어 · 고유명사는 넘긴다 */
 const afterDotCaps = (value: string): string[] => {
   let v = value.replace(/\{\{[^}]*\}\}/g, "x");
@@ -382,6 +391,19 @@ describe("가운뎃점 목록은 첫 낱말만 대문자", () => {
       .filter((k) => metaLineLower(en.get(k) ?? "").length > 0)
       .map((k) => `${k}: ${en.get(k)}`);
     expect(hits).toEqual([]);
+  });
+
+  it("메타 줄 뒤 칸 키는 있는 키이고 첫 글자가 대문자 · 앞 칸 값을 다시 쓰지 않는다", () => {
+    const hits = Object.entries(META_LINE_TAIL_KEYS)
+      .filter(([k, head]) => {
+        const v = en.get(k) ?? "";
+        return !/^[A-Z]/.test(v) || v.includes(head);
+      })
+      .map(([k]) => `${k}: ${en.get(k)}`);
+    expect(hits).toEqual([]);
+    expect(en.get("expense:addTx.installmentHint")).toBe(
+      "About {{perMonth}} a month",
+    );
   });
 
   it("메타 줄 키는 모두 있는 키이고 가운뎃점이 든 값이다(지운 키가 남지 않는다)", () => {
