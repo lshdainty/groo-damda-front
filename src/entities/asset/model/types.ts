@@ -33,7 +33,7 @@ export interface AssetHolding {
   holdingType?: HoldingType;
   linked: boolean;
   /**
-   * 종목 마스터 기준 시장코드(NAS·KOSPI …) — 선택.
+   * 종목 마스터 기준 시장코드(US·KOSPI …) — 선택.
    *
    * 같은 티커가 여러 시장에 걸린다(SPY·IVV·JEPI·SOXL). 종목 검색 응답이 이미 들고 있으니
    * 저장할 때 그대로 돌려보내면 서버가 종목을 확정한다. 안 보내면 서버가 심볼로 해석하고,
@@ -45,6 +45,11 @@ export interface AssetHolding {
    * 수동 줄 저장은 Patch 다: 키 없음 · null = 유지, `""` = 해제(시장코드도 함께 뗀다), 값 = 설정.
    */
   tossSymbol?: string | null;
+  /**
+   * 종목 마스터 거래소(NASDAQ · NYSE · KOSPI …) — 서버가 (시장, 심볼)로 찾아 싣는 읽기 전용 칸.
+   * 못 찾으면 null · 옛 서버면 없다. 저장할 때 돌려보내지 않는다
+   */
+  exchangeCode?: string | null;
   /**
    * 코인 0.05·금 3.75g 등 소수 허용. 미연동도 기록 가능(선택).
    * 서버는 decimal(28,8)/BigDecimal 이고 JS number 는 십진 소수를 정확히 담지 못한다 —
@@ -124,6 +129,8 @@ export interface AssetTrade {
   tossSymbol?: string | null;
   /** 이 매매가 가리키는 보유의 별칭(지워진 보유 포함) — 없으면 null · 옛 서버면 없다 */
   holdingAlias?: string | null;
+  /** 종목 마스터 거래소 — 보유의 `exchangeCode` 와 같은 뜻. 못 찾으면 null · 옛 서버면 없다 */
+  exchangeCode?: string | null;
   linked: boolean;
   /** 소수 허용이라 문자열로 주고받는다(AssetHolding.quantity 와 같은 이유). */
   quantity: string;

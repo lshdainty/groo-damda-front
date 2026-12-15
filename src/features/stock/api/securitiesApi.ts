@@ -59,6 +59,8 @@ export interface PriceQuote {
   /** 전일 종가. 못 구하면 null — 등락 표시에만 쓰인다(토스도 서버가 채운다) */
   previousClose: number | null;
   marketCode: string | null;
+  /** 종목 마스터 거래소 — 미국은 NASDAQ · NYSE …, 그 밖은 시장코드와 같은 값. 모르면 null */
+  exchangeCode: string | null;
   marketState: SecuritiesMarketState | null;
   /** 서버가 상류에서 받은 시각(오프셋 ISO-8601) */
   asOf: string | null;
@@ -118,6 +120,8 @@ export interface Orderbook {
 export interface QuoteDetail {
   symbol: string;
   marketCode: string | null;
+  /** 종목 마스터 거래소 — 미국은 NASDAQ · NYSE …, 그 밖은 시장코드와 같은 값. 모르면 null */
+  exchangeCode: string | null;
   name: string | null;
   currency: string;
   price: string | null;
@@ -183,6 +187,8 @@ export interface InstrumentWarning {
 export interface InstrumentInfo {
   symbol: string;
   marketCode: string | null;
+  /** 종목 마스터 거래소 — 미국은 NASDAQ · NYSE …, 그 밖은 시장코드와 같은 값. 모르면 null */
+  exchangeCode: string | null;
   name: string | null;
   securityType: string | null;
   currency: string | null;

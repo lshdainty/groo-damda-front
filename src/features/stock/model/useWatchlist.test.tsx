@@ -98,6 +98,7 @@ const group = (rowId: number, name: string, symbols: string[]): WatchGroup => ({
     stockMasterRowId: i,
     countryCode: "KR",
     marketCode: "KOSPI",
+    exchangeCode: "KOSPI",
     symbol,
     nameKr: symbol,
     nameEn: null,

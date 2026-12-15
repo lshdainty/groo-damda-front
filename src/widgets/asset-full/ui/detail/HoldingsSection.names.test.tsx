@@ -168,7 +168,7 @@ describe("코드 · 별칭(결정 D) — 보유 줄 · 거래 기록", () => {
     rowId: 3,
     holdingType: "STOCK",
     linked: false,
-    marketCode: "NAS",
+    marketCode: "US",
     tossSymbol: "AAPL",
     holdingName: "애플",
     holdingAlias: "내 애플",

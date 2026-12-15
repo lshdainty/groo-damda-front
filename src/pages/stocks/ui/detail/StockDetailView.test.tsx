@@ -38,6 +38,8 @@ const st = vi.hoisted(() => ({
   infoExtra: false,
   /** 종목 마스터 */
   masterMarket: "KOSPI",
+  /** 종목 마스터 거래소 — 미국은 NASDAQ · NYSE …, 그 밖은 시장과 같은 값. 아직 못 채운 행은 null */
+  masterExchange: "KOSPI" as string | null,
   masterCountry: "KR",
   masterNoCurrency: false,
   /** 시세 · 정보 · 마스터가 아직 안 왔다 — 통화를 모르는 첫 렌더(D1) */
@@ -75,7 +77,8 @@ vi.mock("react-i18next", () => ({
     t: (k: string, o?: Record<string, unknown>) => {
       // 시장 이름 표(market.*) 만 진짜 글 — 모르는 코드는 원문(defaultValue)
       const names: Record<string, string> = {
-        "market.NAS": "나스닥",
+        "market.US": "미국",
+        "market.NASDAQ": "나스닥",
         "market.KOSPI": "코스피",
       };
       if (k in names) return names[k]!;
@@ -103,6 +106,7 @@ vi.mock("@/features/stock/model/useStockMaster", () => ({
           nameEn: st.masterNameEn,
           countryCode: st.masterCountry,
           marketCode: st.masterMarket,
+          exchangeCode: st.masterExchange,
           securityType: "STOCK",
           // 마스터가 늘 통화를 돌려주면 "통화를 어디서도 모른다" 를 만들 수 없다 — 코드는 마스터 통화도 쓴다(T1)
           currency: st.masterNoCurrency
@@ -163,6 +167,7 @@ vi.mock("@/features/stock/model/useSecurities", () => {
     return {
       symbol: "A1",
       marketCode: st.masterMarket,
+      exchangeCode: st.masterExchange,
       name: st.broker === "NAMU" ? "숲길전자" : null,
       // 통화는 늘 차서 온다 — 시험이 "시세가 통화를 모른다" 를 만들 때만 비운다
       currency: st.priceCurrency as string,
@@ -219,6 +224,7 @@ vi.mock("@/features/stock/model/useSecurities", () => {
               {
                 symbol: "A1",
                 marketCode: st.masterMarket,
+                exchangeCode: st.masterExchange,
                 name: "숲길전자",
                 securityType: "STOCK",
                 currency: st.priceCurrency ?? "KRW",
@@ -372,6 +378,7 @@ beforeEach(() => {
     tradingSuspended: false,
     infoExtra: false,
     masterMarket: "KOSPI",
+    masterExchange: "KOSPI",
     masterCountry: "KR",
     masterNoCurrency: false,
     currencyPending: false,
@@ -439,7 +446,8 @@ const namu = () => {
 /** 미국 종목 */
 const us = () => {
   st.masterCountry = "US";
-  st.masterMarket = "NAS";
+  st.masterMarket = "US";
+  st.masterExchange = "NASDAQ";
   st.priceCurrency = "USD";
   st.tradingSuspended = null;
 };
@@ -760,11 +768,19 @@ describe("기본 정보 — 모르는 값을 '정상' 으로 말하지 않는다
     render();
     expect(section("info")!.textContent).not.toContain("info.tradingStatus");
   });
-  it("시장 코드(NAS)는 사용자 말 '나스닥' — 코드 그대로 보이지 않는다", () => {
+  it("미국은 시장(US)이 아니라 거래소(NASDAQ)를 사용자 말 '나스닥' 으로 — 코드 그대로 보이지 않는다", () => {
     us();
     render();
     const rows = [...section("info")!.querySelectorAll("[data-slot=kv-value]")];
     expect(rows[0]!.textContent).toBe("나스닥");
+    expect(document.body.textContent).toContain("A1 · 나스닥");
+  });
+  it("거래소를 아직 못 채운 종목(null)은 시장 '미국' 으로", () => {
+    us();
+    st.masterExchange = null;
+    render();
+    const rows = [...section("info")!.querySelectorAll("[data-slot=kv-value]")];
+    expect(rows[0]!.textContent).toBe("미국");
   });
   it("상장일은 표준 날짜 '2010년 1월 4일' — 2010-01-04 를 그대로 보이지 않는다", () => {
     render();

@@ -73,7 +73,7 @@ const { AssetEditDialog } = await import("./AssetEditDialog");
 
 const apple = {
   symbol: "AAPL",
-  marketCode: "NAS",
+  marketCode: "US",
   nameKr: "애플",
   nameEn: "Apple Inc.",
 };
@@ -90,7 +90,7 @@ const codedManual: AssetHolding = {
   rowId: 2,
   holdingType: "STOCK",
   linked: false,
-  marketCode: "NAS",
+  marketCode: "US",
   tossSymbol: "AAPL",
   holdingName: "애플",
   holdingAlias: "내 애플",
@@ -199,7 +199,7 @@ describe("종목 검색으로 고른 수동 줄(비구독)", () => {
     expect(added).toMatchObject({
       holdingType: "STOCK",
       linked: false,
-      marketCode: "NAS",
+      marketCode: "US",
       tossSymbol: "AAPL",
       holdingName: "애플",
     });
@@ -232,7 +232,7 @@ describe("종목 검색으로 고른 수동 줄(비구독)", () => {
     expect(sentHoldings().find((h) => h.rowId == null)).toMatchObject({
       linked: true,
       tossSymbol: "AAPL",
-      marketCode: "NAS",
+      marketCode: "US",
     });
   });
 });
@@ -254,7 +254,7 @@ describe("코드 있는 수동 줄 — 이름 칸은 별칭", () => {
     const row = sentRow(2)!;
     expect(row).toMatchObject({
       linked: false,
-      marketCode: "NAS",
+      marketCode: "US",
       tossSymbol: "AAPL",
       holdingName: "애플",
     });
