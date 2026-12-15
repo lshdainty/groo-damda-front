@@ -2445,6 +2445,7 @@ asset,holdings.sharesQty_one,{{n}}주,{{n}} share
 asset,holdings.sharesQty_other,{{n}}주,{{n}} shares
 asset,holdings.unitsQty_one,{{n}}개,{{n}} unit
 asset,holdings.unitsQty_other,{{n}}개,{{n}} units
+asset,holdings.gramsQty,{{n}}g,{{n}} g
 asset,holdings.typeStock,주식,Stocks
 asset,holdings.typeGold,금,Gold
 asset,holdings.typeCrypto,코인,Crypto

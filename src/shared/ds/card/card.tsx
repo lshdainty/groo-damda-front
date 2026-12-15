@@ -407,9 +407,10 @@ const plain = (node: React.ReactNode) =>
   typeof node === "string" || typeof node === "number"
     ? String(node).trim()
     : "";
-// 앞의 부호를 떼어 낸다 — "+12%" · "−12%" · "+-12.5%" 를 화살표와 겹쳐 쓰지 않는다
+// 앞의 부호를 떼어 낸다 — "+12%" · "−12%" · "+-12.5%" 를 화살표와 겹쳐 쓰지 않는다. 부호 뒤 잇기 글자(U+2060 `SIGN_JOINER` —
+// 영어 원화 "−⁠₩1,000")도 함께 뗀다 — 남기면 "▲ ⁠₩1,000" 처럼 화살표 뒤에 보이지 않는 글자가 붙어 남는다
 const unsigned = (node: React.ReactNode) =>
-  typeof node === "string" ? node.replace(/^[\s+\-−]+/, "") : node;
+  typeof node === "string" ? node.replace(/^[\s+\-−\u2060]+/, "") : node;
 
 function deltaSentence(
   direction: DeltaDirection,
