@@ -119,7 +119,7 @@ import { dsText, useDsText } from "@/shared/ds/i18n";
  *                            읽기 전용은 타일 · × · 순서 바꾸기가 막히고 붙인 것은 그대로 보이며 값은 낸다(흐리게 하지 않는다)
  *     name                   고른 파일(entries 의 file)을 숨은 <input type="file"> 에 맞춰 폼에 낸다
  *     triggerLabel           타일 이름의 앞 — 기본은 Field 라벨("영수증" → "영수증 첨부, 3/10")
- *   AttachmentEntry · AttachmentRejection · formatFileSize(bytes) — "9.8MB"(B · KB · MB, MB 는 소수 한 자리, 띄어 쓰지 않는다)
+ *   AttachmentEntry · AttachmentRejection · formatFileSize(bytes) — ko "9.8MB"(붙여 쓴다) · en "9.8 MB"(U+00A0). B · KB · MB, MB 는 소수 한 자리
  *
  * 항목의 모양은 파일 종류가 정한다 — 사진(image/*)은 80 썸네일, 그 밖은 160 × 80 파일 카드이고 한 줄에 섞인다.
  *   사진은 그림 위에 투명 윤곽 1px stroke-neutral-overlay(v118), 파일 카드는 1px stroke-neutral-weak + 썸네일 칸 48(bg-neutral-weak ·

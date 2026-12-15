@@ -15,6 +15,7 @@ import {
 } from "vitest";
 
 import { Field } from "@/shared/ds/field";
+import { i18n } from "@/shared/i18n/config";
 
 import {
   AttachmentInput,
@@ -172,12 +173,26 @@ const dragEvent = (type: string, files: File[]) => {
 };
 
 describe("formatFileSize", () => {
-  it("B · KB · MB(소수 한 자리) · GB, 띄어 쓰지 않는다", () => {
+  it("ko 는 B · KB · MB(소수 한 자리) · GB, 띄어 쓰지 않는다", () => {
     expect(formatFileSize(0)).toBe("0B");
     expect(formatFileSize(512)).toBe("512B");
     expect(formatFileSize(84 * 1024)).toBe("84KB");
     expect(formatFileSize(9.8 * MB)).toBe("9.8MB");
     expect(formatFileSize(1024 * MB)).toBe("1.0GB");
+  });
+
+  it("en 은 숫자와 단위를 U+00A0 으로 띄운다 — 9.8 MB", async () => {
+    const before = i18n.language;
+    try {
+      await i18n.changeLanguage("en");
+      expect(formatFileSize(0)).toBe("0\u00a0B");
+      expect(formatFileSize(512)).toBe("512\u00a0B");
+      expect(formatFileSize(84 * 1024)).toBe("84\u00a0KB");
+      expect(formatFileSize(9.8 * MB)).toBe("9.8\u00a0MB");
+      expect(formatFileSize(1024 * MB)).toBe("1.0\u00a0GB");
+    } finally {
+      await i18n.changeLanguage(before);
+    }
   });
 });
 

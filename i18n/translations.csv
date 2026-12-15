@@ -2104,9 +2104,9 @@ export,import.source.tossDesc,거래내역,Transaction history
 export,import.source.custom,직접 매핑,Custom
 export,import.source.customDesc,CSV · Excel 직접 연결,Map CSV / Excel yourself
 export,import.uploadTitle,파일 업로드,Upload file
-export,import.uploadDesc,"CSV 또는 Excel(.xlsx, .xls) 파일을 올려주세요. 최대 10MB.","Upload a CSV or Excel (.xlsx, .xls) file. Up to 10MB."
+export,import.uploadDesc,"CSV 또는 Excel(.xlsx, .xls) 파일을 올려주세요. 최대 10MB.","Upload a CSV or Excel (.xlsx, .xls) file. Up to 10 MB."
 export,import.errorType,CSV 또는 Excel 파일만 올릴 수 있어요.,Only CSV or Excel files can be uploaded.
-export,import.errorSize,파일은 10MB까지 올릴 수 있어요.,Files up to 10MB can be uploaded.
+export,import.errorSize,파일은 10MB까지 올릴 수 있어요.,Files up to 10 MB can be uploaded.
 export,import.analyzeFailed,파일을 읽지 못했어요.,Couldn't read the file.
 export,import.analyzeOffline,인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.,You're offline. Check your connection and try again.
 export,import.analyzeNetwork,서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't connect to the server. Please try again in a moment.
