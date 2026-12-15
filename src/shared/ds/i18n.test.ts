@@ -104,7 +104,7 @@ describe("ds 글 — 영어", () => {
   });
   it("돈은 ₩1,234,567, 시각은 3:00 PM, 날짜는 Thu, Oct 15", () => {
     expect(dsMoney(1234567)).toBe("₩1,234,567");
-    expect(formatTimeValue({ hour: 15, minute: 0 })).toBe("3:00 PM");
+    expect(formatTimeValue({ hour: 15, minute: 0 })).toBe("3:00\u00a0PM");
     expect(formatDateValue(d(2026, 10, 15), TODAY)).toBe("Thu, Oct 15");
     expect(formatDateValue(d(2027, 1, 3), TODAY)).toBe("Sun, Jan 3, 2027");
   });

@@ -256,7 +256,7 @@ const CalendarTimeline = ({
 }) => {
   const { i18n } = useTranslation();
   const locale = i18n.language.startsWith("ko") ? ko : enUS;
-  const timeFormat = i18n.language.startsWith("ko") ? "a h:mm" : "h:mm a";
+  const timeFormat = i18n.language.startsWith("ko") ? "a h:mm" : "h:mm\u00a0a";
 
   const now = new Date();
   const currentHour = now.getHours();
@@ -297,7 +297,7 @@ const EventBlock = ({
 }) => {
   const { i18n } = useTranslation();
   const locale = i18n.language.startsWith("ko") ? ko : enUS;
-  const timeFormat = i18n.language.startsWith("ko") ? "a h:mm" : "h:mm a";
+  const timeFormat = i18n.language.startsWith("ko") ? "a h:mm" : "h:mm\u00a0a";
 
   const start = parseISO(event.startDate);
   const end = parseISO(event.endDate);
@@ -347,7 +347,8 @@ const CalendarWeekView = ({
 
   const locale = i18n.language.startsWith("ko") ? ko : enUS;
   // 날짜 · 시각 규칙 — 시각에 0 을 붙이지 않는다("오전 1시")
-  const hourFormat = i18n.language.startsWith("ko") ? "a h시" : "h a";
+  // 영어 "9 AM" — 시각과 AM/PM 사이는 U+00A0
+  const hourFormat = i18n.language.startsWith("ko") ? "a h시" : "h\u00a0a";
   const { hours, earliestEventHour, latestEventHour } = getVisibleHours(
     visibleHours,
     singleDayEvents,

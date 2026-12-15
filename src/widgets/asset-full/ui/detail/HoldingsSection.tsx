@@ -8,7 +8,7 @@ import { Skeleton } from "@/shared/ds/skeleton";
 import { withCommaBreaks } from "@/shared/ds/i18n";
 import { ConfirmDialog } from "@/shared/ui/groo/dialogs";
 import { BandFailure, ListTitle } from "@/shared/ui/groo/band-parts";
-import { KRW, money, formatChangeRate, plusOf } from "@/shared/lib/groo/format";
+import { money, formatChangeRate, plusOf } from "@/shared/lib/groo/format";
 import { won } from "@/shared/lib/groo/money-text";
 import { formatDateSmart } from "@/shared/lib/date";
 import {
@@ -266,7 +266,7 @@ function TradeRow({
             <>
               {" · "}
               {t("trade.realizedPreview")}{" "}
-              {m(`${plusOf(tr.realizedPl)}${KRW(Math.abs(tr.realizedPl))}`)}
+              {m(`${plusOf(tr.realizedPl)}${money(Math.abs(tr.realizedPl))}`)}
             </>
           )}
         </>

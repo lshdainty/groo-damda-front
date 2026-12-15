@@ -246,7 +246,10 @@ export const formatDateDowTime = (
     const otherYear = input.getFullYear() !== now.getFullYear();
     return format(
       input,
-      otherYear ? "EEE, MMM d, yyyy 'at' h:mm a" : "EEE, MMM d 'at' h:mm a",
+      // 시각과 AM/PM 사이는 U+00A0(joinDayPeriod 와 같은 묶음)
+      otherYear
+        ? "EEE, MMM d, yyyy 'at' h:mm\u00a0a"
+        : "EEE, MMM d 'at' h:mm\u00a0a",
       { locale: enUS },
     );
   }

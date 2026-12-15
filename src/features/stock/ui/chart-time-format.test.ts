@@ -50,8 +50,8 @@ describe("증권 차트 시각 표기 — 12시간, 0 을 채우지 않는다", 
   it("영어는 'Nov 5, 9:05 AM'(날짜 뒤 쉼표)", async () => {
     await i18n.changeLanguage("en");
     expect(fmtCrosshairTime(sec(year, 11, 5, 9, 5), "1m")).toBe(
-      "Nov 5, 9:05 AM",
+      "Nov 5, 9:05\u00a0AM",
     );
-    expect(fmtTick(sec(year, 11, 5, 9, 0), "1m")).toBe("9:00 AM");
+    expect(fmtTick(sec(year, 11, 5, 9, 0), "1m")).toBe("9:00\u00a0AM");
   });
 });

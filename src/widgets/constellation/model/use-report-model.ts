@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { progressPercentValue } from "@/shared/lib/percent";
 import { useTranslation } from "react-i18next";
 import { formatDateRange, formatMonthDayDow } from "@/shared/lib/date";
+import { joinDayPeriod } from "@/shared/ds/i18n";
 import {
   constellationName,
   useConstellationCollection,
@@ -133,10 +134,13 @@ export function useReportModel() {
   // 날짜 규칙: 올해는 줄임 · 요일은 괄호 — "11월 6일 (금)", 기간 "11월 2일~11월 8일"(다른 해가 끼면 두 끝 모두 연도)
   const dateLabel = formatMonthDayDow(sel);
   const rangeLabel = formatDateRange(weekStart, days[6] ?? weekStart);
-  const asOf = new Date().toLocaleTimeString(ko ? "ko-KR" : "en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  // 영어는 시각과 AM/PM 사이를 U+00A0 으로 묶는다
+  const asOf = joinDayPeriod(
+    new Date().toLocaleTimeString(ko ? "ko-KR" : "en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+    }),
+  );
 
   return {
     todayQ,

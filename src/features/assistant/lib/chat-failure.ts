@@ -1,4 +1,5 @@
 import { COST_DEFAULT, dollars } from "./cost-limit";
+import { joinDayPeriod } from "@/shared/ds/i18n";
 import { CUT_CODE, NETWORK_CODE, OFFLINE_CODE } from "./chat-stream";
 
 /*
@@ -67,11 +68,14 @@ export function resetTimeText(locale: string, now: Date = new Date()): string {
   const next = new Date(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1),
   );
-  return new Intl.DateTimeFormat(locale.startsWith("en") ? "en-US" : "ko-KR", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  }).format(next);
+  // 영어는 시각과 AM/PM 사이를 U+00A0 으로 묶는다("9:00 AM")
+  return joinDayPeriod(
+    new Intl.DateTimeFormat(locale.startsWith("en") ? "en-US" : "ko-KR", {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    }).format(next),
+  );
 }
 
 export function failureView(

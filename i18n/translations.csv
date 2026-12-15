@@ -2180,9 +2180,9 @@ export,import.failReason.unknown,알 수 없는 이유로 가져오지 못했어
 calendar,detail.dday,D-DAY,D-DAY
 calendar,detail.ddayLeft,D-{{n}},D-{{n}}
 calendar,detail.ddayPast,{{n}}일 지남,{{n}}d ago
-calendar,detail.durationH,{{h}}시간,{{h}}h
-calendar,detail.durationHM,{{h}}시간 {{m}}분,{{h}}h {{m}}m
-calendar,detail.durationM,{{m}}분,{{m}}m
+calendar,detail.durationH,{{h}}시간,{{h}} hr
+calendar,detail.durationHM,{{h}}시간 {{m}}분,{{h}} hr {{m}} min
+calendar,detail.durationM,{{m}}분,{{m}} min
 category,reorderEdit,순서 바꾸기,Reorder
 category,reorderDone,완료,Done
 category,reorderHint,"손잡이를 끌어 순서를 바꿔요. 상위는 상위끼리, 하위는 같은 상위 안에서 옮겨요.",Drag the handle to reorder. Parents move among parents; subcategories move within their parent.
@@ -2422,11 +2422,11 @@ asset,holdings.avgPriceInline,평단가 {{avg}}원,Avg. {{avg}}
 asset,holdings.holdingBalance,평가금액,Holdings
 asset,holdings.emptySub,보유 종목 없음,No holdings
 asset,holdings.firstAndMore,{{name}} 외 {{n}}종목,{{name}} and {{n}} more
-asset,holdings.linkedSub_one,{{n}}주 · 현재가 {{price}} 연동,{{n}} share · live at {{price}}
-asset,holdings.linkedSub_other,{{n}}주 · 현재가 {{price}} 연동,{{n}} shares · live at {{price}}
+asset,holdings.linkedSub_one,{{n}}주 · 현재가 {{price}} 연동,{{n}} share · Current price {{price}} linked
+asset,holdings.linkedSub_other,{{n}}주 · 현재가 {{price}} 연동,{{n}} shares · Current price {{price}} linked
 asset,holdings.linkedPending_one,{{n}}주 · 시세 연동 대기,{{n}} share · awaiting live price
 asset,holdings.linkedPending_other,{{n}}주 · 시세 연동 대기,{{n}} shares · awaiting live price
-asset,holdings.linkedGoldSub,{{n}}g · g당 {{price}} 연동,{{n}} g · live at {{price}}/g
+asset,holdings.linkedGoldSub,{{n}}g · g당 {{price}} 연동,{{n}} g · {{price}}/g linked
 asset,holdings.linkedGoldPending,{{n}}g · 시세 연동 대기,{{n}} g · awaiting live price
 asset,holdings.manualSub,직접 입력,Manual entry
 asset,holdings.todayChange,오늘 {{sign}}{{amount}}원,Today {{sign}}₩{{amount}}
@@ -2438,11 +2438,11 @@ asset,holdings.searchPlaceholder,종목 이름이나 코드,Name or symbol
 asset,holdings.addStock,종목 추가,Add stock
 asset,holdings.addStockTitle,종목 추가,Add stock
 asset,holdings.addManual,'{{name}}' 직접 추가 — 평가액 입력,Add '{{name}}' manually — enter value
-asset,holdings.editEmptyHelp,검색으로 보유 종목을 더할 수 있어요. 연동 종목은 현재가 × 수량으로 평가액이 자동 계산돼요.,Add holdings via search. Linked items are valued automatically at live price × quantity.
+asset,holdings.editEmptyHelp,검색으로 보유 종목을 더할 수 있어요. 연동 종목은 현재가 × 수량으로 평가액이 자동 계산돼요.,Add holdings via search. Linked items are valued automatically at current price × quantity.
 asset,holdings.editEmptyHelpManual,위 버튼으로 보유분을 더할 수 있어요. 시세 연동이 없어 평가액은 직접 입력해요.,Add your holdings with the button above. No live price — enter the value yourself.
 asset,holdings.editEmptyHelpGold,위 버튼으로 금 상품을 고르면 시세 × 수량(g)으로 평가액이 자동 계산돼요. 직접 입력한 금은 평가액을 직접 적어요.,Pick a gold product with the button above and it's valued automatically at live price × grams. Enter the value yourself for gold added manually.
 asset,holdings.linkedBadge,연동,Linked
-asset,holdings.editLinkedSub,현재가 × 수량 연동,Live price × quantity
+asset,holdings.editLinkedSub,현재가 × 수량 연동,Current price × quantity
 asset,holdings.unitShares,주,shares
 asset,holdings.sharesQty_one,{{n}}주,{{n}} share
 asset,holdings.sharesQty_other,{{n}}주,{{n}} shares
@@ -2755,7 +2755,7 @@ ds,input.negative,음수,Negative
 ds,inputOtp.placeholder_one,{{count}}자리 숫자,{{count}} digit
 ds,inputOtp.placeholder_other,{{count}}자리 숫자,{{count}} digits
 ds,inputOtp.send,코드 받기,Get code
-ds,inputOtp.resendIn,다시 받기({{seconds}}초),Resend ({{seconds}}s)
+ds,inputOtp.resendIn,다시 받기({{seconds}}초),Resend ({{seconds}} sec)
 ds,inputOtp.resend,다시 받기,Resend
 ds,pagination.label,페이지 탐색,Pagination
 ds,pagination.status,"{{current}}페이지, 전체 {{total}}페이지",Page {{current}} of {{total}}
@@ -3259,7 +3259,7 @@ calendar,header.nextWeek,다음 주,Next week
 calendar,monthView.moreCount,+{{count}}개,+{{count}}
 calendar,monthView.cellLabel_one,"{{date}}, 일정 {{count}}개","{{date}}, {{count}} event"
 calendar,monthView.cellLabel_other,"{{date}}, 일정 {{count}}개","{{date}}, {{count}} events"
-calendar,monthView.cellLabelEmpty,"{{date}}, 일정 없음","{{date}}, no events"
+calendar,monthView.cellLabelEmpty,"{{date}}, 일정 없음","{{date}}, No events"
 calendar,view.label,보기,View
 calendar,view.agenda,목록,List
 calendar,panel.count_one,일정 {{count}}개,{{count}} event
