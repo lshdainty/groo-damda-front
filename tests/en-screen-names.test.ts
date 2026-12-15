@@ -318,9 +318,22 @@ describe("영어 화면 글은 문장 꼴(Sentence case)", () => {
 /**
  * 가운뎃점(·) 목록 — 첫 낱말만 대문자, 가운뎃점 뒤는 소문자("Goals · progress", groo-design Writing · 사용자 결정 B).
  * 가운뎃점 바로 뒤 낱말이 대문자로 시작해도 되는 것: 약어(CSV · KRW · US …, 모두 대문자) · 고유명사(위 PROPER_WORDS ·
- * PROPER_PHRASES 낱말 단위) · 화면 이름(아래 키 단위 — 지금은 없음). {{자리}}는 보지 않는다.
+ * PROPER_PHRASES 낱말 단위) · 메타 줄(아래 키 단위). {{자리}}는 보지 않는다.
+ *
+ * 메타 줄 — B 는 한 덩어리로 쓴 설명 · 안내 줄에만 적용한다(사용자 결정 2026-12-15). 다른 자리에서도 따로 쓰이는
+ * 이름표 · 값을 가운뎃점으로 이어 붙인 줄("Expense −₩… · Income ₩0")은 칸마다 제 표기라 가운뎃점 뒤가 대문자일 수 있다.
+ * 검사기는 둘을 가르지 못하니 메타 줄을 키로 뺀다(괄호 안은 따로 쓰이는 그 이름표 키). 값은 지금 소문자 그대로 두고,
+ * 대문자로 되돌릴지는 디자인시스템 판정 뒤 정한다.
  */
-const DOT_OK_KEYS = new Set<string>([]);
+const DOT_OK_KEYS = new Set<string>([
+  "expense:addTx.interestSplit", // Principal {{p}} · Interest {{i}} (expense:addTx.interest)
+  "expense:txDetail.refundDateToday", // {{date}} · Today (date:today)
+  "expense:splitStep.amountHelp", // Other items {{rest}} · Total {{total}} (expense:txDetail.splitSum)
+  "settings:account.sub.proActiveBill", // Next billing {{date}} · On Pro (settings:account.sub.proActive)
+  "settings:account.sub.proActiveUntil", // Access until {{date}} · On Pro (settings:account.sub.proActive)
+  "subscription:broker.rowConnected", // Connected · Checked {{date}} (subscription:broker.verifiedOn)
+  "constellation:hero.guardInfo", // Guard {{count}} · High · Medium · Low (todo:prio.HIGH · MEDIUM · LOW)
+]);
 
 const afterDotCaps = (value: string): string[] => {
   let v = value.replace(/\{\{[^}]*\}\}/g, "x");
@@ -343,6 +356,10 @@ describe("가운뎃점 목록은 첫 낱말만 대문자", () => {
       .filter(([k, v]) => !DOT_OK_KEYS.has(k) && afterDotCaps(v).length > 0)
       .map(([k, v]) => `${k}: ${v}`);
     expect(hits).toEqual([]);
+  });
+
+  it("메타 줄 예외 키는 모두 있는 키다(지운 키가 남지 않는다)", () => {
+    expect([...DOT_OK_KEYS].filter((k) => !en.has(k))).toEqual([]);
   });
 
   it("검사기가 가운뎃점 뒤 대문자를 잡고 약어 · 고유명사는 넘긴다", () => {

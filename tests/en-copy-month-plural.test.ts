@@ -159,8 +159,23 @@ describe("개수 — 영어는 1 이면 단수", () => {
     ).toBe("1,234건을 가져왔어요");
   });
 
+  it("QA — 다가오는 결제 'in 1 days'(자산 화면 다가오는 청구 줄)", async () => {
+    await i18n.changeLanguage("en");
+    const t = tf("en");
+    expect(t("date:daysLater", { count: 1 })).toBe("in 1 day");
+    expect(t("date:daysLater", { count: 2 })).toBe("in 2 days");
+    expect(t("date:daysLater", { count: 10 })).toBe("in 10 days");
+    // 0일(오늘)은 이 키를 부르지 않고 date:today 를 쓴다(asset-parts — daysLeft <= 0)
+    expect(t("date:today")).toBe("Today");
+    await i18n.changeLanguage("ko");
+    expect(tf("ko")("date:daysLater", { count: 1 })).toBe("1일 후");
+    expect(tf("ko")("date:daysLater", { count: 10 })).toBe("10일 후");
+    expect(tf("ko")("date:today")).toBe("오늘");
+  });
+
   // 늘 2 이상인 자리 — 칩은 고른 게 둘 이상일 때만, "n days ago" 는 2 ~ 6일(International Design "지난 시간"),
-  // 할부는 2개월부터(INSTALLMENT_MONTHS), 상한 · 처음 n건은 고정 값
+  // 할부는 2개월부터(INSTALLMENT_MONTHS), 상한 · 처음 n건은 고정 값.
+  // "in n days"(date:daysLater)는 여기 두지 않는다 — 다가오는 결제가 내일이면 1일이라 복수형 키다(QA "in 1 days")
   const ALWAYS_MANY = new Set([
     "expense:filter.chipPeriods",
     "expense:filter.chipCats",
@@ -168,7 +183,6 @@ describe("개수 — 영어는 1 이면 단수", () => {
     "expense:addTx.installmentMonths",
     "expense:addTx.installmentHint",
     "date:daysAgo",
-    "date:daysLater",
     "recurring:errCountMax",
     "export:import.failuresCapped",
     // 한 문장에 수가 둘(행 · 종류) — 복수형 하나로 못 맞춘다. 따로 다룬다
