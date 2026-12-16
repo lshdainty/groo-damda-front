@@ -59,6 +59,19 @@ export const INVALIDATION_MAP = {
     dutchPayKeys.all,
     dashboardKeys.all,
   ],
+  /**
+   * 자산을 지운다 — 가계부(`ledger`)에 더해 반복 거래도 늙는다. 그 자산을 쓰는 켜 둔 반복을 서버가 함께
+   * 일시정지하고, 남은 반복은 그 계좌를 "삭제됨" 으로 싣는다.
+   */
+  "asset-delete": [
+    expenseKeys.all,
+    assetKeys.all,
+    cardKeys.all,
+    expenseSplitKeys.all,
+    dutchPayKeys.all,
+    dashboardKeys.all,
+    recurringTransactionKeys.all,
+  ],
   /** 자산 자체만 바뀐다 — 추가·수정·정렬. 거래는 그대로다. */
   asset: [assetKeys.all],
   /** 할 일이 바뀐다. 홈 위젯이 할 일 개수·최근 목록을 들고 있다. */

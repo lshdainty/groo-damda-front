@@ -112,8 +112,8 @@ export const useDeleteAsset = () => {
   return useMutation({
     // silent — 실패는 호출처가 확인창 뒤 스낵바(useConfirmFail)로 말한다
     mutationFn: (id: number) => assetApi.deleteAsset(id, { silent: true }),
-    // 자산만 사라지는 게 아니다 — 그 자산의 거래도 함께 사라진다.
-    onSuccess: () => invalidateFor(queryClient, "ledger"),
+    // 자산만 사라지는 게 아니다 — 그 자산의 거래도 함께 사라지고, 그 자산을 쓰던 반복은 멈춘다.
+    onSuccess: () => invalidateFor(queryClient, "asset-delete"),
   });
 };
 

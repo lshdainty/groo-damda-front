@@ -39,6 +39,7 @@ import {
 import { PageHead } from "@/shared/ui/groo/page-head";
 import { ParentLink } from "@/shared/ui/groo/parent-link";
 import { ConfirmDialog } from "@/shared/ui/groo/dialogs";
+import { useAssetDeleteRecurrings } from "@/features/recurring-transaction";
 import { BandFailure } from "@/shared/ui/groo/band-parts";
 import { useAssets, useDeleteAsset, useUpdateAsset } from "@/features/asset";
 import {
@@ -186,6 +187,10 @@ function Loaded({
   }, []);
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // 확인창을 열기 전에 이 자산을 쓰는 켜 둔 반복을 받는다 — 지우면 함께 일시정지된다
+  const deleteRecurrings = useAssetDeleteRecurrings(
+    confirmDelete ? asset.rowId : null,
+  );
   const [unlockOpen, setUnlockOpen] = useState(false);
   const description = useAssetDescription(asset);
   const assetHidden = asset.isAmountHidden === "Y";
@@ -351,11 +356,18 @@ function Loaded({
           saveError={updateAsset.error}
         />
       )}
-      {confirmDelete && (
+      {confirmDelete && !deleteRecurrings.pending && (
         <ConfirmDialog
           title={deleteTitle}
-          message={t("deleteConfirm.messageDetail", { name: asset.assetName })}
-          confirmLabel={t("deleteConfirm.confirm")}
+          message={[
+            t("deleteConfirm.messageDetail", { name: asset.assetName }),
+            deleteRecurrings.sentence,
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          confirmLabel={
+            deleteRecurrings.confirmLabel ?? t("deleteConfirm.confirm")
+          }
           danger
           loading={deleteAsset.isPending}
           onCancel={() => {

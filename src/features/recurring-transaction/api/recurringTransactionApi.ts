@@ -41,6 +41,19 @@ export const recurringTransactionApi = {
     return resp.data;
   },
 
+  /** 이 자산을 보내는(결제) · 받는 계좌로 쓰는 켜 둔 반복 — 자산 삭제 확인창이 개수 · 이름을 보인다 */
+  getActiveByAsset: async (
+    assetId: number,
+    options?: ApiOptions,
+  ): Promise<RecurringTransaction[]> => {
+    const resp: ApiResponse<{ recurringTransactions: RecurringTransaction[] }> =
+      await apiClient.get(
+        `/v1/asset/${assetId}/recurring-transactions`,
+        quiet(options),
+      );
+    return resp.data.recurringTransactions;
+  },
+
   updateRecurring: async (
     id: number,
     data: RecurringTransactionFormValues,

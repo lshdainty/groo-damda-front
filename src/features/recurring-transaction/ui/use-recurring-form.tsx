@@ -165,14 +165,18 @@ export function recurringInitialState(
     merchant: recurring?.merchant ?? expense?.merchant ?? "",
     paymentMethod: recurring?.paymentMethod ?? expense?.paymentMethod ?? "",
     categoryRowId: recurring?.categoryRowId ?? expense?.categoryRowId ?? null,
-    assetRowId:
-      recurring?.assetRowId ??
-      expense?.assetRowId ??
-      seed?.fromAssetRowId ??
-      null,
+    // 지운 계좌는 처음부터 비운다 — 목록이 오기 전에 저장해도 지운 계좌를 싣지 않게. 칸은 "다시 골라주세요" 로 알린다
+    assetRowId: recurring?.assetDeleted
+      ? null
+      : (recurring?.assetRowId ??
+        expense?.assetRowId ??
+        seed?.fromAssetRowId ??
+        null),
     description:
       recurring?.description ?? expense?.description ?? seed?.description ?? "",
-    toAssetRowId: recurring?.toAssetRowId ?? seed?.toAssetRowId ?? null,
+    toAssetRowId: recurring?.toAssetDeleted
+      ? null
+      : (recurring?.toAssetRowId ?? seed?.toAssetRowId ?? null),
     fee:
       (recurring?.fee ?? seed?.fee) ? String(recurring?.fee ?? seed?.fee) : "",
     interest:
@@ -270,6 +274,11 @@ export function useRecurringForm({
     count?: string;
   }>({});
   const [showErrors, setShowErrors] = useState(false);
+  // 지운 계좌를 가리키던 칸 — 열자마자 칸 오류 자리에 "삭제된 계좌예요" 를 보이고, 사람이 그 칸을 만지면(다시 고르기 · 없음) 내린다
+  const [deletedPick, setDeletedPick] = useState(() => ({
+    from: !!recurring?.assetDeleted,
+    to: !!recurring?.toAssetDeleted,
+  }));
   const [saveError, setSaveError] = useState(false);
   const [assetsFailed, setAssetsFailed] = useState(false);
   const amountRef = useRef<HTMLInputElement>(null);
@@ -298,6 +307,10 @@ export function useRecurringForm({
     });
     setStepErrors({});
     setShowErrors(false);
+    setDeletedPick({
+      from: !!recurring?.assetDeleted,
+      to: !!recurring?.toAssetDeleted,
+    });
     setSaveError(false);
     setAssetsFailed(false);
   }
@@ -413,6 +426,12 @@ export function useRecurringForm({
     isTransfer && (f.toAssetRowId == null || f.toAssetRowId === f.assetRowId)
       ? t("errTo")
       : null;
+  // 지운 계좌 안내 — 누르기 전부터 보인다(값이 사라진 이유가 보여야 한다). 고르면 내려가고 그 칸의 원래 검증이 이어 받는다
+  const deletedFromText =
+    deletedPick.from && f.assetRowId == null ? t("errAssetDeleted") : null;
+  const deletedToText =
+    deletedPick.to && f.toAssetRowId == null ? t("errAssetDeleted") : null;
+  const pickFrom = () => setDeletedPick((d) => ({ ...d, from: false }));
   const errEnd =
     f.endMode === "DATE" && f.endDate < f.startDate
       ? t("errEndBeforeStart")
@@ -782,9 +801,16 @@ export function useRecurringForm({
                 assets={filteredAssets}
                 valueAssets={assets}
                 value={f.assetRowId}
-                onChange={(id) => set("assetRowId", id)}
-                onClear={() => set("assetRowId", null)}
+                onChange={(id) => {
+                  pickFrom();
+                  set("assetRowId", id);
+                }}
+                onClear={() => {
+                  pickFrom();
+                  set("assetRowId", null);
+                }}
                 clearLabel={t("clearValue")}
+                errorMessage={deletedFromText}
                 emptyText={
                   f.type === "INCOME"
                     ? te("addTx.noPickableDepositAsset")
@@ -807,16 +833,19 @@ export function useRecurringForm({
                   surfaceTitle={te("addTx.fromAccount")}
                   assets={eligible}
                   value={f.assetRowId}
-                  onChange={(id) =>
+                  onChange={(id) => {
+                    pickFrom();
                     setF((s) => ({
                       ...s,
                       assetRowId: id,
                       // 보내는 계좌와 같은 받는 계좌는 비운다
                       toAssetRowId:
                         s.toAssetRowId === id ? null : s.toAssetRowId,
-                    }))
+                    }));
+                  }}
+                  errorMessage={
+                    deletedFromText ?? (showErrors ? errFrom : null)
                   }
-                  errorMessage={showErrors ? errFrom : null}
                   emptyText={t("noAssets")}
                 />
                 <AssetPickRow
@@ -832,8 +861,11 @@ export function useRecurringForm({
                   surfaceTitle={te("preset.toAccount")}
                   assets={eligible.filter((a) => a.rowId !== f.assetRowId)}
                   value={f.toAssetRowId}
-                  onChange={(id) => set("toAssetRowId", id)}
-                  errorMessage={showErrors ? errTo : null}
+                  onChange={(id) => {
+                    setDeletedPick((d) => ({ ...d, to: false }));
+                    set("toAssetRowId", id);
+                  }}
+                  errorMessage={deletedToText ?? (showErrors ? errTo : null)}
                   emptyText={t("noAssets")}
                 />
                 <StepRow

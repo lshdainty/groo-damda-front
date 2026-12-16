@@ -37,6 +37,17 @@ vi.mock("react-i18next", () => ({
   }),
   initReactI18next: { type: "3rdParty", init: () => {} },
 }));
+// 지울 자산을 쓰는 반복 조회는 이 시험 밖 — 반복 없음으로 둔다(QueryClient 없이 그린다)
+vi.mock("@/features/recurring-transaction", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/features/recurring-transaction")
+  >()),
+  useAssetDeleteRecurrings: () => ({
+    pending: false,
+    sentence: null,
+    confirmLabel: undefined,
+  }),
+}));
 vi.mock("@/features/asset", () => ({
   useAssets: () => ({
     data: { assets: st.assets },

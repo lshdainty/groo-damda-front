@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 
+import { Badge } from "@/shared/ds/badge";
 import { Button } from "@/shared/ds/button";
 import { useWideSurface } from "@/shared/ds/overlay";
 import { SnackbarAvoidOverlap } from "@/shared/ds/snackbar";
@@ -99,14 +100,26 @@ export function RecurringDetailDialog({
 
   const cycle = cycleSentence(item, t);
 
-  const rows: { key: string; name: string; value: string }[] = [];
-  const add = (key: string, label: string, value?: string | null) => {
-    if (value != null && value !== "") rows.push({ key, name: label, value });
+  // deleted — 지운 계좌다. 이름 옆에 "삭제됨" 배지(badge.md: 상태 한 낱말 · warning "빠진 것" · 이름 옆 medium)
+  const rows: {
+    key: string;
+    name: string;
+    value: string;
+    deleted?: boolean;
+  }[] = [];
+  const add = (
+    key: string,
+    label: string,
+    value?: string | null,
+    deleted?: boolean,
+  ) => {
+    if (value != null && value !== "")
+      rows.push({ key, name: label, value, deleted });
   };
   const yesNo = (on: boolean) => (on ? t("on") : t("off"));
   if (isTransfer) {
-    add("from", te("addTx.fromAccount"), item.assetName);
-    add("to", te("preset.toAccount"), item.toAssetName);
+    add("from", te("addTx.fromAccount"), item.assetName, item.assetDeleted);
+    add("to", te("preset.toAccount"), item.toAssetName, item.toAssetDeleted);
     add("fee", t("feeRow"), item.fee ? money(item.fee) : null);
     add(
       "interest",
@@ -132,6 +145,7 @@ export function RecurringDetailDialog({
         ? te("addTx.depositAccount")
         : te("accountCard"),
       item.assetName,
+      item.assetDeleted,
     );
   }
   add("memo", te("memo"), item.description);
@@ -303,9 +317,20 @@ export function RecurringDetailDialog({
                   title={r.name}
                   suffixText
                   suffix={
-                    <span className="text-end font-bold tabular-nums text-fg-neutral">
-                      {r.value}
-                    </span>
+                    r.deleted ? (
+                      <span className="inline-flex min-w-0 items-center justify-end gap-x1_5">
+                        <span className="min-w-0 text-end font-bold tabular-nums text-fg-neutral">
+                          {r.value}
+                        </span>
+                        <Badge tone="warning" className="shrink-0">
+                          {t("deletedAssetBadge")}
+                        </Badge>
+                      </span>
+                    ) : (
+                      <span className="text-end font-bold tabular-nums text-fg-neutral">
+                        {r.value}
+                      </span>
+                    )
                   }
                 />
               ))}

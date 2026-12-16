@@ -2662,6 +2662,13 @@ recurring,errAmount,금액을 입력해주세요.,Enter an amount.
 recurring,errCategory,카테고리를 골라주세요.,Choose a category.
 recurring,errFrom,보내는 계좌를 골라주세요.,Choose the account to send from.
 recurring,errTo,받는 계좌를 골라주세요.,Choose the account to receive.
+recurring,errAssetDeleted,삭제된 계좌예요. 다시 골라주세요.,This account was deleted. Choose another one.
+recurring,deletedAssetBadge,삭제됨,Deleted
+recurring,assetDelete.stop_one,이 자산을 쓰는 반복 거래 {{count}}개({{names}})도 함께 일시정지돼요.,The recurring transaction using this asset ({{names}}) will also be paused.
+recurring,assetDelete.stop_other,이 자산을 쓰는 반복 거래 {{count}}개({{names}})도 함께 일시정지돼요.,The {{count}} recurring transactions using this asset ({{names}}) will also be paused.
+recurring,assetDelete.more,{{names}} 외 {{count}}개,{{names}} and {{count}} more
+recurring,assetDelete.unknown,이 자산을 쓰는 반복 거래가 있으면 함께 일시정지돼요.,Any recurring transactions using this asset will also be paused.
+recurring,assetDelete.confirm,삭제하고 일시정지,Delete and pause
 recurring,errEndBeforeStart,끝나는 날이 시작일보다 빨라요.,The end date is before the start date.
 recurring,errCountMax,{{max}}번까지 입력할 수 있어요.,You can enter up to {{max}} times.
 recurring,errCountMin,1번 이상 입력해주세요.,Enter 1 or more.
