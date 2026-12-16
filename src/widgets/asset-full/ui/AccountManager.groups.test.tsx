@@ -194,11 +194,11 @@ describe("묶음 한 목록(I-17 25 · 27)", () => {
 });
 
 describe("줄 설명 · 실패 호출 (I-17 후속)", () => {
-  it("예금 · 적금은 둘 다 SAVINGS 라 종류 이름을 '예적금' 으로 쓴다(정기예금에 '적금' 이라 쓰지 않는다)", () => {
+  it("예금 · 적금은 둘 다 SAVINGS 라 종류 이름을 유형 이름 '예적금' 으로 쓴다(정기예금에 '적금' 이라 쓰지 않는다)", () => {
     state.assets = [asset(2, "SAVINGS", "정기예금", 10_000_000)];
     render(true);
-    expect(text()).toContain("assetType.savingsDeposit");
-    expect(text()).not.toContain("assetType.savings\n");
+    expect(text()).toContain("예적금");
+    expect(text()).not.toMatch(/(?<!예)적금/);
   });
 
   it("신용카드 결제일은 한 번만 — '{d}일 결제' 하나(매월 문구와 겹치지 않는다)", () => {
