@@ -534,9 +534,12 @@ export function useDutchStep(o: DutchStepOptions): TxEmbedParts {
                           rootClassName={RATIO_FIELD}
                           className="text-right"
                           inputMode="decimal"
-                          aria-label={t("fromTx.ratioLabel", {
-                            name: shown(p),
-                          })}
+                          // 내 칸은 "내 몫" · "Your share" — "{이름} 몫" 에 "나" 를 넣으면 "나 몫" · "Me's share" 가 된다
+                          aria-label={
+                            isMe
+                              ? t("fromTx.ratioLabelMe")
+                              : t("fromTx.ratioLabel", { name: shown(p) })
+                          }
                           aria-invalid={
                             showErrors && invalidRatio ? true : undefined
                           }

@@ -46,6 +46,7 @@ import {
 } from "@/features/recurring-transaction/lib/recurring-schedule";
 import { RecurringAddDialog } from "@/features/recurring-transaction/ui/RecurringAddDialog";
 import { RecurringDetailDialog } from "@/features/recurring-transaction/ui/RecurringDetailDialog";
+import { isRecurringDeletedAssetError } from "@/features/recurring-transaction/lib/recurring-errors";
 
 /*
  * 빈 배열 상수 — `data ?? []` 는 로딩 중 매 렌더 **새 배열**이 되어 참조가 흔들린다. 상수를 돌려주면 참조가 고정된다.
@@ -117,7 +118,23 @@ export function RecurringManager({
       // 응답을 못 받았으면(뒤집혔을 수 있다) [다시 시도] 없이 다시 받은 서버 값 + "바뀌었는지 확인하지 못했어요."(판단 ②).
       // 그 밖의 실패는 [다시 시도] 를 남긴다 — 앱(recurring_actions.dart _toggleBody)과 같게 다시 시도는 먼저 서버 상태를 받아
       // 이미 목표 상태면 보내지 않는다(뒤집기 API 라도 두 번 뒤집히지 않는다)
-      onError: (error) =>
+      onError: (error) => {
+        // 지운 계좌를 쓰는 반복(서버 400 EXP_052)은 다시 해도 같은 400 이다 — [다시 시도] 대신 해결법 글 + [수정](앱과 같다).
+        // 액션은 동작 이름 한 마디(snackbar.md ⓔ) — 같은 일을 할 다른 길(상세의 [수정])도 있다
+        if (!wasActive && isRecurringDeletedAssetError(error)) {
+          snackbar.show({
+            message: t("resumeBlockedDeletedAsset"),
+            tone: "critical",
+            action: {
+              label: tc("edit"),
+              onClick: () => {
+                setDetailId(null);
+                setEditing(it);
+              },
+            },
+          });
+          return;
+        }
         confirmFail({
           error,
           unconfirmedKind: "toggle",
@@ -129,7 +146,8 @@ export function RecurringManager({
             await toggleMut.mutateAsync(it.rowId);
           },
           onRetried: done,
-        }),
+        });
+      },
     });
   };
 

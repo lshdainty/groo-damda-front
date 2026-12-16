@@ -1868,17 +1868,17 @@ stats,dow.fri,금,Fri
 stats,dow.sat,토,Sat
 stats,dow.sun,일,Sun
 stats,heatRow.morning,아침,Morning
-stats,heatRow.morningSub,06~10시,6–10am
+stats,heatRow.morningSub,06~10시,6–10 AM
 stats,heatRow.lunch,점심,Lunch
-stats,heatRow.lunchSub,10~14시,10am–2pm
+stats,heatRow.lunchSub,10~14시,10 AM–2 PM
 stats,heatRow.afternoon,오후,Afternoon
-stats,heatRow.afternoonSub,14~18시,2–6pm
+stats,heatRow.afternoonSub,14~18시,2–6 PM
 stats,heatRow.evening,저녁,Evening
-stats,heatRow.eveningSub,18~22시,6–10pm
+stats,heatRow.eveningSub,18~22시,6–10 PM
 stats,heatRow.night,심야,Late night
-stats,heatRow.nightSub,22~02시,10pm–2am
+stats,heatRow.nightSub,22~02시,10 PM–2 AM
 stats,heatRow.dawn,새벽,Dawn
-stats,heatRow.dawnSub,02~06시,2–6am
+stats,heatRow.dawnSub,02~06시,2–6 AM
 stats,trend.title,수입 · 지출 추이,Income & expense trend
 stats,trend.savings,순저축,Net savings
 stats,trend.avgIncome,평균 수입,Avg. income
@@ -2691,6 +2691,7 @@ recurring,emptyTitle,반복 거래가 없어요,No recurring transactions
 recurring,emptyDesc,구독 · 월세처럼 정해진 날 오가는 돈을 등록해 두면 그날 저절로 기록해요.,"Register money that moves on set days, like subscriptions or rent, and it records itself that day."
 recurring,pauseFailed,반복 설정을 멈추지 못했어요.,Couldn't pause the recurring setting.
 recurring,resumeFailed,반복 설정을 다시 켜지 못했어요.,Couldn't turn the recurring setting back on.
+recurring,resumeBlockedDeletedAsset,삭제된 계좌를 쓰는 반복이에요. 수정에서 계좌를 다시 골라주세요.,This recurring transaction uses a deleted account. Edit it and choose another account.
 recurring,deleteFailed,반복 설정을 삭제하지 못했어요.,Couldn't delete the recurring setting.
 recurring,deleteMessage,"""{{name}}"" 반복 설정을 삭제할까요? 이미 기록된 거래는 그대로 남아요. 삭제한 반복 설정은 되돌릴 수 없어요.","Delete the ""{{name}}"" recurring setting? Transactions already recorded stay as they are. A deleted recurring setting cannot be restored."
 expense,preset.fixedTitle.expense,고정 지출로 기록,Record as fixed expense
@@ -3405,6 +3406,7 @@ dutchPay,fromTx.sharesTotal,합계 {{amount}},Total {{amount}}
 dutchPay,fromTx.payerBadge,결제,Paid
 dutchPay,fromTx.restIncluded,남는 {{amount}} 포함,Includes {{amount}} left over
 dutchPay,fromTx.ratioLabel,{{name}} 몫,{{name}}'s share
+dutchPay,fromTx.ratioLabelMe,내 몫,Your share
 dutchPay,fromTx.ratioInvalid,몫은 0보다 큰 수로 넣어주세요.,Enter a share above 0.
 dutchPay,fromTx.customLabel,{{name}} 금액,{{name}} amount
 dutchPay,fromTx.memoNone,없음,None

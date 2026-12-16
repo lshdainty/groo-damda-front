@@ -218,6 +218,19 @@ export function isFinished(it: RecurringTransaction): boolean {
   return false;
 }
 
+/**
+ * 지운 계좌에 막힘 — 켜 둔(끝나지 않은) 반복이 지운 계좌(보내는 · 받는)를 가리킨다. 서버는 이 반복을 실행하지 않고 다시 켜기도
+ * 400 EXP_052 로 거절해 다음 실행 날짜가 지난 날로 멈춰 있다 — 상세 · 목록은 그 날짜를 "다음 실행" 으로 보이지 않는다(앱
+ * `isBlockedByDeletedAsset` 과 같다).
+ */
+export function isBlockedByDeletedAsset(it: RecurringTransaction): boolean {
+  return (
+    it.isActive === "Y" &&
+    !isFinished(it) &&
+    (!!it.assetDeleted || !!it.toAssetDeleted)
+  );
+}
+
 function monthBounds(year: number, month: number) {
   const mm = String(month).padStart(2, "0");
   const last = String(lengthOfMonth(year, month - 1)).padStart(2, "0");

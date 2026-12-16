@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { CompareBar } from "./compare-bar";
 import { Sparkles } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import { Card, CardStat } from "@/shared/ds/card";
+import { Card, CardStat, Delta } from "@/shared/ds/card";
 import {
   Chart,
   ChartDataTable,
@@ -332,14 +332,16 @@ export function CompareCategorySection({
                 {plusOf(r.diff)}
                 {mask(won(Math.abs(r.diff)))}
               </span>
+              {/* 증감률은 ds 증감 줄 — 읽기는 "404.29% 늘었어요" · "Up 404.29%" 한 문장(화살표 기호를 읽지 않는다, 앱 PDelta 와
+                  같은 문장 · delta-sentence.cases.json). 지난 기간이 0 이면 비율이 없다 — "—" 는 보이기만 */}
               <span className="block text-t3 tabular-nums text-fg-neutral-subtle">
                 {r.prev > 0 ? (
-                  <>
-                    {up ? "▲" : r.diff < 0 ? "▼" : ""}{" "}
-                    {formatChangeRate(r.pct, { sign: "none" })}
-                  </>
+                  <Delta
+                    direction={up ? "up" : r.diff < 0 ? "down" : "flat"}
+                    value={formatChangeRate(r.pct, { sign: "none" })}
+                  />
                 ) : (
-                  "—"
+                  <span aria-hidden>—</span>
                 )}
               </span>
             </span>

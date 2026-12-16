@@ -46,6 +46,7 @@ const ZERO_RATE = formatChangeRate(0, { sign: "none" });
 import {
   HEAT_COLS,
   HEAT_ROWS,
+  heatSubText,
   colorDonut,
   type StatsModel,
 } from "./stats-model";
@@ -626,7 +627,7 @@ export function HeatmapSection({
           rows={HEAT_ROWS.map((r) => ({
             key: r.labelKey,
             label: t(r.labelKey),
-            sub: t(r.subKey),
+            sub: heatSubText(t, r.subKey),
           }))}
           columns={HEAT_COLS.map((c) => ({
             key: String(c.dow),
@@ -669,7 +670,7 @@ export function HeatmapSection({
             ...HEAT_COLS.map((c) => t(c.labelKey)),
           ]}
           rows={HEAT_ROWS.map((r, ri) => [
-            `${t(r.labelKey)} ${t(r.subKey)}`,
+            `${t(r.labelKey)} ${heatSubText(t, r.subKey)}`,
             ...HEAT_COLS.map((_, ci) =>
               mask(won(m.heatmapMatrix[ri]?.[ci] ?? 0)),
             ),

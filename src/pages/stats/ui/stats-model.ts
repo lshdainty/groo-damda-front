@@ -6,6 +6,7 @@ import {
 } from "@/shared/lib/groo/fixed-bulk-path";
 import { useTranslation } from "react-i18next";
 import { formatChangeRate } from "@/shared/lib/groo/format";
+import { joinDayPeriod } from "@/shared/ds/i18n";
 import {
   dailyAverage,
   dailyAverageDays,
@@ -96,6 +97,13 @@ export const HEAT_ROWS: {
     hours: [2, 3, 4, 5],
   },
 ];
+
+/**
+ * 시간대 구간 글 — ko "10~14시", en "10 AM–2 PM". 영어는 시각과 AM/PM 사이를 공용 `joinDayPeriod` 로 U+00A0 으로 묶는다
+ * (다른 en 시각 "10:07 PM" 과 같은 꼴 · 앱 stats_model.dart `heatSub` 와 같은 글)
+ */
+export const heatSubText = (t: (key: string) => string, subKey: string) =>
+  joinDayPeriod(t(subKey));
 
 // 열(요일) — Java DayOfWeek: 1=월 ~ 7=일
 export const HEAT_COLS: { labelKey: string; dow: number }[] = [

@@ -175,6 +175,48 @@
       "lang": "en",
       "direction": "flat",
       "expected": "No change"
+    },
+    {
+      "key": "stats.categoryDelta.up",
+      "lang": "ko",
+      "direction": "up",
+      "value": "404.29%",
+      "expected": "404.29% 늘었어요"
+    },
+    {
+      "key": "stats.categoryDelta.down",
+      "lang": "ko",
+      "direction": "down",
+      "value": "25.00%",
+      "expected": "25.00% 줄었어요"
+    },
+    {
+      "key": "stats.categoryDelta.flat",
+      "lang": "ko",
+      "direction": "flat",
+      "value": "0.00%",
+      "expected": "변화가 없어요"
+    },
+    {
+      "key": "stats.categoryDelta.up",
+      "lang": "en",
+      "direction": "up",
+      "value": "404.29%",
+      "expected": "Up 404.29%"
+    },
+    {
+      "key": "stats.categoryDelta.down",
+      "lang": "en",
+      "direction": "down",
+      "value": "25.00%",
+      "expected": "Down 25.00%"
+    },
+    {
+      "key": "stats.categoryDelta.flat",
+      "lang": "en",
+      "direction": "flat",
+      "value": "0.00%",
+      "expected": "No change"
     }
   ]
 }

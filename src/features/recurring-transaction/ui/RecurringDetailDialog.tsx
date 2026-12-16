@@ -42,7 +42,11 @@ import {
   nextMoment,
   recurringAmountTone,
 } from "../lib/recurring-format";
-import { isFinished, upcomingDates } from "../lib/recurring-schedule";
+import {
+  isBlockedByDeletedAsset,
+  isFinished,
+  upcomingDates,
+} from "../lib/recurring-schedule";
 
 const PAYMENT_KEYS: Record<string, string> = {
   CASH: "form.paymentMethod.CASH",
@@ -86,17 +90,21 @@ export function RecurringDetailDialog({
   const finished = isFinished(item);
   // 끝남은 서버가 isActive 를 N 으로 바꿔도 "쉬는 중" 이 아니다(isFinished 가 먼저)
   const isActive = item.isActive === "Y" && !finished;
+  // 지운 계좌에 막힌 반복 — 서버가 실행하지 않아 다음 날짜가 지난 날로 멈춰 있다. "다음은 …예요" 와 다음 날짜 목록을 보이지 않는다
+  const blocked = isBlockedByDeletedAsset(item);
   const cat = categories.find((c) => c.rowId === item.categoryRowId);
   const palette = getPaletteByColor(cat?.color);
   const name = displayTitle(item, t);
 
-  const dates = upcomingDates(
-    item,
-    item.nextExecutionDate,
-    item.executedCount,
-    3,
-    isActive && !finished,
-  );
+  const dates = blocked
+    ? []
+    : upcomingDates(
+        item,
+        item.nextExecutionDate,
+        item.executedCount,
+        3,
+        isActive && !finished,
+      );
 
   const cycle = cycleSentence(item, t);
 
@@ -300,13 +308,18 @@ export function RecurringDetailDialog({
                 />
               ) : (
                 <>
-                  {t("sentenceLead", { cycle, end: endSentence(item, t) })}{" "}
-                  <Trans
-                    t={t}
-                    i18nKey="sentenceNext"
-                    values={{ next: nextMoment(item) }}
-                    components={{ b: <strong className="font-bold" /> }}
-                  />
+                  {t("sentenceLead", { cycle, end: endSentence(item, t) })}
+                  {!blocked && (
+                    <>
+                      {" "}
+                      <Trans
+                        t={t}
+                        i18nKey="sentenceNext"
+                        values={{ next: nextMoment(item) }}
+                        components={{ b: <strong className="font-bold" /> }}
+                      />
+                    </>
+                  )}
                 </>
               )}
             </p>
