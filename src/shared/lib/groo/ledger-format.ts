@@ -1,3 +1,5 @@
+import { dsLanguage } from "@/shared/ds/i18n";
+import { formatTimeValue } from "@/shared/ds/time-picker";
 import { formatMonthDayDow } from "@/shared/lib/date";
 
 /*
@@ -8,13 +10,18 @@ import { formatMonthDayDow } from "@/shared/lib/date";
  */
 
 /**
- * expenseDate 의 시각 부분만 표시 ("HH:mm").
+ * expenseDate 의 시각 부분만 표시 — ko "18:05" 그대로, en "6:05 PM"(다른 en 시각처럼 12시간, 숫자와 PM 사이 U+00A0 —
+ * 공용 formatTimeValue · 디자인시스템 판정 2026-12-16).
  * day-head 가 이미 날짜를 보여주므로 행에서는 시각 정보만 (시각이 00:00 이면 표시 안 함).
  */
 export function txTimeLabel(raw: string): string | null {
   const time = raw.length >= 16 ? raw.slice(11, 16) : "";
-  if (time && time !== "00:00") return time;
-  return null;
+  if (!time || time === "00:00") return null;
+  if (!dsLanguage().startsWith("en")) return time;
+  return formatTimeValue({
+    hour: Number(time.slice(0, 2)),
+    minute: Number(time.slice(3, 5)),
+  });
 }
 
 /**

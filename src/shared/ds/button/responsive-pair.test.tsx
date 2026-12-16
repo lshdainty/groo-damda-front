@@ -1,4 +1,7 @@
 // ResponsivePair — 판정(반 폭을 넘으면 세로)은 브라우저 배치라 jsdom 에서 재지 않는다. 클래스 계약과 순서만 고정한다
+// (2026-12-16 크로미움 실측 — 짝 폭 327 · 279 · 139.5(375 의 200% 확대)에서 라벨을 한 글자씩 늘린 306 경우가 앱 PResponsivePair.fitsInRow
+// "라벨이 (폭 − 8) / 2 를 넘으면 쌓는다" 와 모두 같았고, 쌓인 경우는 모두 주 버튼이 위였다. 반 폭 바탕 + 자동 최소(라벨 한 줄 폭) +
+// wrap-reverse 가 그 판정이다 — 아래 클래스 중 하나라도 빠지면 판정이 달라진다)
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";

@@ -326,7 +326,7 @@ asset,excludedFromTotal,총액 제외,Excluded from total
 asset,deleteConfirm.titleAccount,계좌 삭제,Delete account
 asset,deleteConfirm.titleCard,카드 삭제,Delete card
 asset,deleteConfirm.titleInvest,투자 삭제,Delete investment
-asset,deleteConfirm.messageDetail,"""{{name}}""을(를) 목록에서 삭제해요. 연결된 거래 내역은 그대로 남아요. 삭제한 자산은 되돌릴 수 없어요.","""{{name}}"" will be removed from the list. Linked transactions are kept."
+asset,deleteConfirm.messageDetail,"""{{name}}""을(를) 목록에서 삭제해요. 연결된 거래 내역은 그대로 남아요. 삭제한 자산은 되돌릴 수 없어요.","""{{name}}"" will be removed from the list. Linked transactions are kept. This can't be undone."
 asset,editDialog.firstTitle,무엇을 추가할까요?,What would you like to add?
 asset,editDialog.pickKindError,추가할 종류를 골라주세요.,Choose what to add.
 asset,editDialog.titleAddKind,{{kind}} 추가,Add {{kind}}
@@ -788,8 +788,8 @@ memo,tags.usage_other,{{count}}건에 사용 중,Used by {{count}} memos
 memo,tags.empty,태그가 없어요,No tags yet
 memo,tags.emptyHint,{{label}} 버튼으로 첫 태그를 만들어보세요.,Create your first tag with {{label}}.
 memo,tags.deleteTitle,태그 삭제,Delete tag
-memo,tags.deleteMessage_one,"""{{name}}"" 태그를 삭제하면 이 태그를 쓰는 메모 {{count}}건은 태그 없음으로 남아요. 삭제한 태그는 되돌릴 수 없어요.","Deleting ""{{name}}"" will leave {{count}} memo untagged."
-memo,tags.deleteMessage_other,"""{{name}}"" 태그를 삭제하면 이 태그를 쓰는 메모 {{count}}건은 태그 없음으로 남아요. 삭제한 태그는 되돌릴 수 없어요.","Deleting ""{{name}}"" will leave {{count}} memos untagged."
+memo,tags.deleteMessage_one,"""{{name}}"" 태그를 삭제하면 이 태그를 쓰는 메모 {{count}}건은 태그 없음으로 남아요. 삭제한 태그는 되돌릴 수 없어요.","Deleting ""{{name}}"" will leave {{count}} memo untagged. This can't be undone."
+memo,tags.deleteMessage_other,"""{{name}}"" 태그를 삭제하면 이 태그를 쓰는 메모 {{count}}건은 태그 없음으로 남아요. 삭제한 태그는 되돌릴 수 없어요.","Deleting ""{{name}}"" will leave {{count}} memos untagged. This can't be undone."
 memo,tags.name,이름,Name
 memo,tags.namePlaceholder,예: 아이디어,e.g. Ideas
 memo,tags.color,색상,Color
@@ -1294,7 +1294,7 @@ expense,txDetail.refundCancelConfirm,환불 표시를 지울까요? 이 거래�
 expense,txDetail.refundCancelConfirmTransfer,"환불 표시를 지울까요? 이 거래가 합계에 다시 들어가고, 환급된 금액도 되돌아가요.","Remove the refund mark? This transaction counts in your totals again, and any refunded amount is reversed."
 expense,txDetail.countCases,{{count}}건,{{count}}
 expense,txDetail.sumLabel,합계,Total
-expense,txDetail.deleteMessage,"""{{name}}"" 거래를 삭제할까요? 연결된 자산 잔액이 함께 바뀌어요. 삭제한 거래는 되돌릴 수 없어요.","Delete the ""{{name}}"" transaction? The linked asset balance will be adjusted too."
+expense,txDetail.deleteMessage,"""{{name}}"" 거래를 삭제할까요? 연결된 자산 잔액이 함께 바뀌어요. 삭제한 거래는 되돌릴 수 없어요.","Delete the ""{{name}}"" transaction? The linked asset balance will be adjusted too. This can't be undone."
 expense,txDetail.moreTitle,더 하기,More
 expense,txDetail.splitValue,{{count}}개로 나눔,Split into {{count}}
 expense,txDetail.splitHeader,내역 분할 {{count}}개,Split into {{count}}
@@ -1794,9 +1794,9 @@ stocks,watch.groupEmpty,아직 담은 종목이 없어요,No stocks added yet
 stocks,watch.groupNameLabel,그룹 이름,Group name
 stocks,watch.groupRename,그룹 이름 바꾸기,Rename group
 stocks,watch.groupDelete,그룹 삭제,Delete group
-stocks,watch.groupDeleteConfirm_one,"""{{name}}"" 그룹과 담긴 종목 {{count}}개가 함께 삭제돼요. 삭제한 그룹은 되돌릴 수 없어요.","The ""{{name}}"" group and its {{count}} stock will be deleted."
-stocks,watch.groupDeleteConfirm_other,"""{{name}}"" 그룹과 담긴 종목 {{count}}개가 함께 삭제돼요. 삭제한 그룹은 되돌릴 수 없어요.","The ""{{name}}"" group and its {{count}} stocks will be deleted."
-stocks,watch.groupDeleteConfirmEmpty,"""{{name}}"" 그룹을 삭제해요. 삭제한 그룹은 되돌릴 수 없어요.","The ""{{name}}"" group will be deleted."
+stocks,watch.groupDeleteConfirm_one,"""{{name}}"" 그룹과 담긴 종목 {{count}}개가 함께 삭제돼요. 삭제한 그룹은 되돌릴 수 없어요.","The ""{{name}}"" group and its {{count}} stock will be deleted. This can't be undone."
+stocks,watch.groupDeleteConfirm_other,"""{{name}}"" 그룹과 담긴 종목 {{count}}개가 함께 삭제돼요. 삭제한 그룹은 되돌릴 수 없어요.","The ""{{name}}"" group and its {{count}} stocks will be deleted. This can't be undone."
+stocks,watch.groupDeleteConfirmEmpty,"""{{name}}"" 그룹을 삭제해요. 삭제한 그룹은 되돌릴 수 없어요.","The ""{{name}}"" group will be deleted. This can't be undone."
 stocks,watch.groupSaveFail,그룹을 저장하지 못했어요.,Couldn't save the group.
 stocks,watch.groupDeleteFail,그룹을 삭제하지 못했어요.,Couldn't delete the group.
 stocks,watch.removeFail,관심 종목에서 빼지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't remove it from your watchlist. Please try again in a moment.
@@ -2323,8 +2323,8 @@ todo,tags.usage_other,{{count}}건에 사용 중,Used by {{count}} to-dos
 todo,tags.empty,태그가 없어요,No tags yet
 todo,tags.emptyHint,{{label}} 버튼으로 첫 태그를 만들어보세요.,Create your first tag with {{label}}.
 todo,tags.deleteTitle,태그 삭제,Delete tag
-todo,tags.deleteMessage_one,"""{{name}}"" 태그를 삭제하면 이 태그를 쓰는 할 일 {{count}}건은 태그 없음으로 남아요. 삭제한 태그는 되돌릴 수 없어요.","Deleting ""{{name}}"" will leave {{count}} to-do using it untagged."
-todo,tags.deleteMessage_other,"""{{name}}"" 태그를 삭제하면 이 태그를 쓰는 할 일 {{count}}건은 태그 없음으로 남아요. 삭제한 태그는 되돌릴 수 없어요.","Deleting ""{{name}}"" will leave {{count}} to-dos using it untagged."
+todo,tags.deleteMessage_one,"""{{name}}"" 태그를 삭제하면 이 태그를 쓰는 할 일 {{count}}건은 태그 없음으로 남아요. 삭제한 태그는 되돌릴 수 없어요.","Deleting ""{{name}}"" will leave {{count}} to-do using it untagged. This can't be undone."
+todo,tags.deleteMessage_other,"""{{name}}"" 태그를 삭제하면 이 태그를 쓰는 할 일 {{count}}건은 태그 없음으로 남아요. 삭제한 태그는 되돌릴 수 없어요.","Deleting ""{{name}}"" will leave {{count}} to-dos using it untagged. This can't be undone."
 todo,tags.name,이름,Name
 todo,tags.namePlaceholder,예: 운동,e.g. Workout
 todo,tags.color,색상,Color
@@ -2465,11 +2465,11 @@ asset,holdings.avgPriceInline,평단가 {{avg}}원,Avg. {{avg}}
 asset,holdings.holdingBalance,평가금액,Holdings
 asset,holdings.emptySub,보유 종목 없음,No holdings
 asset,holdings.firstAndMore,{{name}} 외 {{n}}종목,{{name}} and {{n}} more
-asset,holdings.linkedSub_one,{{n}}주 · 현재가 {{price}} 연동,{{n}} share · Current price {{price}} linked
-asset,holdings.linkedSub_other,{{n}}주 · 현재가 {{price}} 연동,{{n}} shares · Current price {{price}} linked
+asset,holdings.linkedSub_one,{{n}}주 · 현재가 {{price}} 연동,{{n}} share · Current price {{price}} (linked)
+asset,holdings.linkedSub_other,{{n}}주 · 현재가 {{price}} 연동,{{n}} shares · Current price {{price}} (linked)
 asset,holdings.linkedPending_one,{{n}}주 · 시세 연동 대기,{{n}} share · awaiting live price
 asset,holdings.linkedPending_other,{{n}}주 · 시세 연동 대기,{{n}} shares · awaiting live price
-asset,holdings.linkedGoldSub,{{n}}g · g당 {{price}} 연동,{{n}} g · {{price}}/g linked
+asset,holdings.linkedGoldSub,{{n}}g · g당 {{price}} 연동,{{n}} g · {{price}}/g (linked)
 asset,holdings.linkedGoldPending,{{n}}g · 시세 연동 대기,{{n}} g · awaiting live price
 asset,holdings.manualSub,직접 입력,Manual entry
 asset,holdings.todayChange,오늘 {{sign}}{{amount}}원,Today {{sign}}₩{{amount}}
