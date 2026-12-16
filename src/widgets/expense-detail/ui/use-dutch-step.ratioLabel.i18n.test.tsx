@@ -130,13 +130,17 @@ const suffixText = (input: HTMLInputElement) =>
 describe.each(["en", "ko"] as const)(
   "더치페이 비율 칸(%s) — 숫자만, 칸 이름이 뜻",
   (lang) => {
-    it("칸 이름은 {이름} 몫 · {name}'s share 하나, 단위 붙이개 · 단위 설명이 없다", async () => {
+    it("칸 이름은 {이름} 몫 · {name}'s share(내 칸은 내 몫 · Your share) 하나, 단위 붙이개 · 단위 설명이 없다", async () => {
       await mount(lang);
       const [me, jiho] = ratioFields();
       expect(me).toBeDefined();
       expect(jiho).toBeDefined();
       const name = lang === "en" ? "Jiho's share" : "Jiho 몫";
       expect(jiho!.getAttribute("aria-label")).toBe(name);
+      // 내 칸은 "내 몫" · "Your share" — "{이름} 몫" 에 "나" · "Me" 를 넣은 "나 몫" · "Me's share" 가 아니다(QA254)
+      expect(me!.getAttribute("aria-label")).toBe(
+        lang === "en" ? "Your share" : "내 몫",
+      );
       for (const v of ["1", "2", "10", "12.5", "100", ""]) {
         setValue(jiho!, v);
         expect(jiho!.value, v).toBe(v);

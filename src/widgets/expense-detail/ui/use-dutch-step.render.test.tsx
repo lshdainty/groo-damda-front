@@ -138,8 +138,9 @@ describe("더치페이 참여자 줄 렌더", () => {
   it("비율 — 모든 줄(나 포함)에 비율 칸이 이름이 담긴 aria-label 로 있고, 칸 root 는 96px 이다", () => {
     addPerson("서연");
     pickMethod("RATIO");
-    for (const who of ["fromTx.me", "서연"]) {
-      const input = field(`fromTx.ratioLabel:${who}`)!;
+    // 내 칸은 "내 몫"(fromTx.ratioLabelMe) — "{이름} 몫" 에 "나" 를 넣지 않는다
+    for (const label of ["fromTx.ratioLabelMe", "fromTx.ratioLabel:서연"]) {
+      const input = field(label)!;
       expect(input).not.toBeNull();
       expect(input.getAttribute("inputmode")).toBe("decimal");
       const r = rootOf(input);
@@ -183,7 +184,7 @@ describe("더치페이 참여자 줄 렌더", () => {
     });
     expect(input.getAttribute("aria-invalid")).toBe("true");
     expect(
-      field("fromTx.ratioLabel:fromTx.me")!.getAttribute("aria-invalid"),
+      field("fromTx.ratioLabelMe")!.getAttribute("aria-invalid"),
     ).toBeNull();
   });
 

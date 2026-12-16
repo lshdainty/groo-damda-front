@@ -23,7 +23,7 @@ const state = vi.hoisted(() => ({
   snack: [] as Array<{
     message: string;
     tone?: string;
-    action?: { onClick: () => void };
+    action?: { label?: string; onClick: () => void };
   }>,
 }));
 
@@ -79,7 +79,11 @@ vi.mock("@/shared/ds/snackbar", async (importOriginal) => ({
 }));
 // 추가·상세 다이얼로그는 자체 쿼리를 여럿 건다 — 여기선 목록만 본다.
 vi.mock("@/features/recurring-transaction/ui/RecurringAddDialog", () => ({
-  RecurringAddDialog: () => null,
+  // 수정으로 열렸는지만 본다(추가는 그리지 않는다)
+  RecurringAddDialog: (p: { recurring?: { rowId: number } }) =>
+    p.recurring ? (
+      <div data-testid="recurring-edit" data-id={p.recurring.rowId} />
+    ) : null,
 }));
 vi.mock("@/features/recurring-transaction/ui/RecurringDetailDialog", () => ({
   // 열렸는지만 본다 — 안의 내용은 이 다이얼로그의 자기 테스트가 본다.
@@ -407,5 +411,62 @@ describe("켜기/멈추기 실패", () => {
       message: "query.unconfirmedToggle",
       tone: "critical",
     });
+  });
+});
+
+/**
+ * 지운 계좌를 쓰는 반복 다시 켜기 — 서버 400 EXP_052 는 다시 해도 같다(QA254). [다시 시도] 대신 해결법 글 + [수정],
+ * [수정] 은 상세를 닫고 수정 창을 연다. 다른 실패는 그대로 "다시 켜지 못했어요" + [다시 시도].
+ */
+describe("다시 켜기 — 지운 계좌(EXP_052)", () => {
+  const openAndResume = async () => {
+    state.items = [named(1, { isActive: "N", assetDeleted: true })];
+    render(false);
+    act(() =>
+      [...container.querySelectorAll<HTMLElement>("button, [role=button]")]
+        .find((b) => b.textContent?.includes("구독"))!
+        .click(),
+    );
+    await act(async () => {
+      container.querySelector<HTMLElement>("[data-testid=toggle]")!.click();
+      await new Promise((r) => setTimeout(r, 0));
+    });
+  };
+  const http400 = (code: string) =>
+    Object.assign(new Error("400"), {
+      response: { status: 400, data: { success: false, code, message: "x" } },
+    });
+
+  it("EXP_052 면 해결법 글 + [수정] — [다시 시도] 가 없다", async () => {
+    state.toggleError = http400("EXP_052");
+    await openAndResume();
+    const last = state.snack[state.snack.length - 1]!;
+    expect(last.message).toBe("resumeBlockedDeletedAsset");
+    expect(last.tone).toBe("critical");
+    expect(last.action?.label).toBe("edit");
+    expect(state.snack.some((x) => x.action?.label === "retry")).toBe(false);
+  });
+
+  it("[수정] 을 누르면 상세가 닫히고 그 반복의 수정 창이 열린다 — 다시 보내지 않는다", async () => {
+    state.toggleError = http400("EXP_052");
+    await openAndResume();
+    act(() => state.snack[state.snack.length - 1]!.action!.onClick());
+    expect(
+      container.querySelector("[data-testid=recurring-detail]"),
+    ).toBeNull();
+    expect(
+      container
+        .querySelector("[data-testid=recurring-edit]")
+        ?.getAttribute("data-id"),
+    ).toBe("1");
+    expect(state.toggles).toBe(1);
+  });
+
+  it("다른 400 은 그대로 — 다시 켜지 못했어요 + [다시 시도]", async () => {
+    state.toggleError = http400("EXP_001");
+    await openAndResume();
+    const last = state.snack[state.snack.length - 1]!;
+    expect(last.message).toBe("resumeFailed");
+    expect(last.action?.label).toBe("retry");
   });
 });

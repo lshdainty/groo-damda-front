@@ -185,3 +185,42 @@ describe("반복 거래 상세", () => {
     expect(badges()).toEqual(["deletedAssetBadge"]);
   });
 });
+
+// QA254 — 지운 계좌를 쓰는 켜 둔 반복은 서버가 실행하지 않아 다음 날짜가 지난 날로 멈춰 있다. 그 날짜를 "다음 실행" 으로 보이지
+// 않는다 — 문장은 주기 · 끝까지만, 다음 날짜 목록은 없다. 쉬는 중 · 끝남 · 지우지 않은 계좌는 그대로.
+describe("지운 계좌에 막힌 반복 — 지난 날짜를 다음 실행으로 보이지 않는다", () => {
+  const stale = { nextExecutionDate: "2026-10-25" };
+  const sentence = () =>
+    document.body.querySelector('[data-slot="recurring-sentence"]')
+      ?.textContent ?? "";
+  const nextDates = () =>
+    document.body.querySelector('[data-slot="recurring-next-dates"]');
+
+  for (const o of [
+    { assetDeleted: true },
+    {
+      expenseType: "TRANSFER" as const,
+      toAssetRowId: 4,
+      toAssetName: "적금",
+      toAssetDeleted: true,
+    },
+  ]) {
+    it(`켜 둠 + ${"assetDeleted" in o ? "보내는" : "받는"} 계좌 지움 — sentenceNext · 다음 날짜 목록이 없다`, () => {
+      show(item({ ...stale, ...o }));
+      expect(sentence()).toContain("sentenceLead");
+      expect(sentence()).not.toContain("sentenceNext");
+      expect(nextDates()).toBeNull();
+    });
+  }
+
+  it("지우지 않은 계좌는 그대로 — sentenceNext · 다음 날짜 목록", () => {
+    show(item({ ...stale, assetDeleted: false }));
+    expect(sentence()).toContain("sentenceNext");
+    expect(nextDates()).not.toBeNull();
+  });
+
+  it("쉬는 중이면 그대로 쉬는 중 문장", () => {
+    show(item({ ...stale, assetDeleted: true, isActive: "N" }));
+    expect(sentence()).toContain("sentencePaused");
+  });
+});

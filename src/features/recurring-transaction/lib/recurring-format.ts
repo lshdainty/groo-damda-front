@@ -10,7 +10,7 @@ import {
 } from "@/shared/lib/date";
 import { amountToneClass, isEn, kindSign } from "@/shared/lib/groo/format";
 import { joinDayPeriod } from "@/shared/ds/i18n";
-import { isFinished } from "./recurring-schedule";
+import { isBlockedByDeletedAsset, isFinished } from "./recurring-schedule";
 
 /*
  * 반복 거래 표시 문구 — 목록 줄 · 상세 · 폼이 같은 문장을 쓴다(I-20 D 22 · 24 · 27).
@@ -86,13 +86,16 @@ export function rowDetailParts(
   it: RecurringTransaction,
   t: TFunction,
 ): string[] {
+  const end = endPiece(it, t);
+  const rest = [cycleSentence(it, t), ...(end ? [end] : [])];
+  // 지운 계좌에 막힌 반복은 다음 날짜가 지난 날로 멈춰 있다 — "다음 {날짜}" 조각을 빼고 주기부터(바로 옆 "삭제됨" 은 상세가 말한다)
+  if (isBlockedByDeletedAsset(it)) return rest;
   const lead = isFinished(it)
     ? t("rowFinished")
     : it.isActive !== "Y"
       ? t("rowPaused")
       : t("rowNext", { date: nextDateText(it.nextExecutionDate) });
-  const end = endPiece(it, t);
-  return [lead, cycleSentence(it, t), ...(end ? [end] : [])];
+  return [lead, ...rest];
 }
 
 /** 'HH:mm(:ss)' → "오전 9시" · "오전 9:30" (영어 "9 AM" · "9:30 AM") */
