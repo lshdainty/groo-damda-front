@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
 import { ChevronRight } from "lucide-react";
 import { Badge } from "@/shared/ds/badge";
 import { Delta } from "@/shared/ds/card";
@@ -55,15 +54,6 @@ function InvestHoldingsSub({ asset }: { asset: Asset }) {
         : label}
     </>
   );
-}
-
-/**
- * 관리 줄 설명의 종류 이름 — 예금 · 적금은 둘 다 SAVINGS 라 구분할 수 없어 "예적금"(I-17 :180). 정기예금 줄에 "적금" 이라 쓰면 틀린 말이다.
- */
-function kindLabelOf(asset: Asset, t: TFunction<"asset">): string {
-  return asset.assetType === "SAVINGS"
-    ? t("assetType.savingsDeposit")
-    : assetTypeLabel(asset.assetType, asset.balance);
 }
 
 /**
@@ -125,7 +115,8 @@ export function AssetRow({
   if (describe === "kind") {
     tags.push(
       <TagGroupItem key="kind" shrink={0}>
-        {kindLabelOf(asset, t)}
+        {/* 유형 이름 하나(규칙 ①) — 예금 · 적금은 둘 다 SAVINGS 라 "예적금"(I-17 :180) */}
+        {assetTypeLabel(asset.assetType, asset.balance)}
       </TagGroupItem>,
     );
     const held = holdingsOf(asset).length;

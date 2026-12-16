@@ -13,7 +13,7 @@ const ASSET_TYPE_KEY: Record<AssetType, string> = {
 };
 
 /**
- * assetType → 로케일 라벨 (프리뷰 메타 표시용). ko 는 기존과 동일(입출금/적금/현금/…).
+ * assetType → 로케일 라벨. 웹 · 앱 한 표(tests/asset-type-names.test.ts) — 입출금/예적금/현금/….
  *
  * 잔액을 함께 받는다 — 마이너스통장은 별도 `AssetType` 이 아니라 **잔액이 음수인
  * `BANK_ACCOUNT`** 라(QA #17) 타입만으로는 입출금과 구별되지 않는다.

@@ -288,8 +288,7 @@ asset,loading,로딩 중...,Loading...
 asset,assetType.creditcard,신용카드,Credit card
 asset,assetType.checkcard,체크카드,Check card
 asset,assetType.cash,현금,Cash
-asset,assetType.savings,적금,Savings
-asset,assetType.savingsDeposit,예적금,Savings / deposit
+asset,assetType.savings,예적금,Savings
 asset,assetType.loan,대출,Loan
 asset,assetType.investment,투자,Investment
 asset,assetType.checking,입출금,Checking
@@ -400,7 +399,7 @@ asset,editDialog.pickInstitutionTitle,기관 고르기,Choose institution
 asset,editDialog.pickBrokerTitle,증권사 고르기,Choose brokerage
 asset,accountSub.checking,입출금,Checking
 asset,accountSub.overdraft,마이너스 통장,Overdraft account
-asset,accountSub.savings,적금,Savings
+asset,accountSub.installmentSavings,적금,Installment savings
 asset,accountSub.deposit,예금,Deposit
 asset,accountSub.cash,현금,Cash
 asset,accountSub.loan,대출,Loan

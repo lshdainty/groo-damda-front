@@ -44,7 +44,7 @@ export const KIND_GROUPS: KindGroup[] = [
 export const KIND_LABEL_KEY: Record<AssetKind, string> = {
   입출금: "accountSub.checking",
   예금: "accountSub.deposit",
-  적금: "accountSub.savings",
+  적금: "accountSub.installmentSavings",
   마이너스통장: "accountSub.overdraft",
   현금: "accountSub.cash",
   대출: "accountSub.loan",
