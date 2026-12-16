@@ -1,6 +1,6 @@
 // 영어 단위 · 시각 · 현재가 — 디자인시스템 판정(2026-12-16) 다섯 건의 가드.
 // ① 수수료 · 실현손익은 ko · en 모두 단위를 붙인다("수수료 1,000원" · "Fee ₩1,000" · "Realized P/L +₩152,000").
-// ② 연동 종목 줄은 ko 짜임(현재가 + 연동)을 따른다 — "3 shares · Current price ₩71,500 linked". 현재가의 en 이름은 current price 하나.
+// ② 연동 종목 줄은 ko 짜임(현재가 + 연동)을 따른다 — "3 shares · Current price ₩71,500 (linked)"(연동은 괄호 — 디자인시스템 판정 2026-12-16). 현재가의 en 이름은 current price 하나.
 // ③ 시간 줄임은 "5 min · 2 hr" 꼴 — "{h} hr {m} min" · "({seconds} sec)". 한 글자 줄임 h · m · s 는 쓰지 않는다.
 // ④ en 시각 "10:07 PM" 의 시각과 AM/PM 사이는 U+00A0.
 // ⑤ 달력 칸 낭독 — "No events" · "1 event" · "N events".
@@ -128,15 +128,15 @@ describe("② 현재가의 en 이름은 current price 하나 · 연동은 ko 처
     expect(bad).toEqual([]);
   });
 
-  it("연동 종목 줄 — 3 shares · Current price ₩71,500 linked", () => {
+  it("연동 종목 줄 — 3 shares · Current price ₩71,500 (linked)", () => {
     expect(en.get("asset:holdings.linkedSub_one")).toBe(
-      "{{n}}\u00a0share · Current price {{price}} linked",
+      "{{n}}\u00a0share · Current price {{price}} (linked)",
     );
     expect(en.get("asset:holdings.linkedSub_other")).toBe(
-      "{{n}}\u00a0shares · Current price {{price}} linked",
+      "{{n}}\u00a0shares · Current price {{price}} (linked)",
     );
     expect(en.get("asset:holdings.linkedGoldSub")).toBe(
-      "{{n}}\u00a0g · {{price}}/g linked",
+      "{{n}}\u00a0g · {{price}}/g (linked)",
     );
     expect(en.get("asset:holdings.editLinkedSub")).toBe(
       "Current price × quantity",
