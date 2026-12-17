@@ -1356,11 +1356,11 @@ describe("ChartHeatmap", () => {
       expect(cell.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("왼쪽 시간대 라벨 열 56 + 요일 칸 — 격자, 칸은 정사각형 · 모서리 4 · 사이 6", async () => {
+  it("왼쪽 시간대 라벨 열(최소 56) + 요일 칸 — 격자, 칸은 정사각형 · 모서리 4 · 사이 6", async () => {
     await render(heat());
     const box = q("[data-slot=chart-heatmap]")!;
     expect(box.style.gridTemplateColumns).toBe(
-      "56px repeat(3, minmax(0, 1fr))",
+      "minmax(56px, max-content) repeat(3, minmax(0, 1fr))",
     );
     expect(box.className).toContain("gap-x1_5");
     const cell = q("[data-slot=chart-heatmap-cell]")!;
@@ -1369,6 +1369,37 @@ describe("ChartHeatmap", () => {
     expect(qa("[data-slot=chart-heatmap-cell]")).toHaveLength(6);
   });
 
+  // 영어에서 라벨 열이 56 고정이라 "Afternoon" 이 "Afternoo / n" 으로, "10 AM–2 PM" 이 "10 AM– / 2 PM" 으로 꺾였다(chart.md 히트맵 라벨 열).
+  // 열 폭은 언어마다 숫자를 두지 않는다 — 최소 56, 그 언어의 가장 긴 라벨(이름 · 시간 한 줄)이 더 넓으면 그 폭(max-content, 브라우저가 잰다).
+  it("라벨 열은 최소 56 · 가장 긴 라벨 폭에 맞춘다 — 라벨은 줄을 바꾸지 않고 말줄임하지 않는다(ko · en 같은 규칙)", async () => {
+    for (const labels of [
+      rows,
+      [
+        { key: "aft", label: "Afternoon", sub: "2–6\u00a0PM" },
+        { key: "lunch", label: "Lunch", sub: "10\u00a0AM–2\u00a0PM" },
+      ],
+    ]) {
+      await render(heat({ rows: labels }));
+      const box = q("[data-slot=chart-heatmap]")!;
+      // 언어마다 숫자를 박지 않는다 — 같은 틀에서 글 폭이 열을 정한다
+      expect(box.style.gridTemplateColumns).toBe(
+        "minmax(56px, max-content) repeat(3, minmax(0, 1fr))",
+      );
+      const heads = qa("[data-slot=chart-heatmap-row]");
+      expect(heads).toHaveLength(labels.length);
+      for (const head of heads) {
+        expect(head.className.split(/\s+/)).toContain("whitespace-nowrap");
+        for (const el of [head, ...head.querySelectorAll("span")]) {
+          expect(el.className).not.toMatch(
+            /\b(truncate|text-ellipsis|line-clamp-\d+|break-all|break-words|whitespace-normal)\b/,
+          );
+        }
+      }
+      expect(heads.map((h) => h.textContent)).toEqual(
+        labels.map((r) => `${r.label}${r.sub}`),
+      );
+    }
+  });
   it("세기 단계가 칸에 붙고 값이 없는 칸은 bg-neutral-weak", async () => {
     await render(heat());
     const cells = qa("[data-slot=chart-heatmap-cell]");
