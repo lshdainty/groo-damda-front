@@ -22,7 +22,8 @@ import { useWeekdayNarrow, WeekdayProbe } from "@/shared/ds/date-picker";
  * Groo Chart 의 열지도 — 요일 × 시간 같은 두 축의 세기. 수치 원본은 groo-design specs/components/chart.yaml 의 heatmapCell · heatmapValue.
  * groo-design recipes/shadcn/components/ui/chart.tsx 의 ChartHeatmap 을 파일로 나눴다(chart.tsx 는 컴포넌트가 많다).
  *
- * 왼쪽 시간대 라벨 열 56(이름 13 · 700 + 시간 11 · fg-neutral-subtle) + 요일 칸, 위 요일 머리 12 · fg-neutral-subtle. 칸은 정사각형 · 모서리 4 · 사이 6.
+ * 왼쪽 시간대 라벨 열(이름 13 · 700 + 시간 11 · fg-neutral-subtle) — 최소 56, 그 언어의 가장 긴 라벨이 더 넓으면 그 폭
+ * (`minmax(56px, max-content)` — 글 폭은 브라우저가 실제 글꼴로 잰다, chart.md 히트맵 라벨 열). 라벨은 줄을 바꾸지 않고 말줄임하지 않는다. 그 옆 요일 칸, 위 요일 머리 12 · fg-neutral-subtle. 칸은 정사각형 · 모서리 4 · 사이 6.
  * 세기 다섯 — bg-brand-solid 를 카드 면에 18 · 35 · 55 · 76 · 100% 섞는다(가장 큰 값의 8 · 22 · 45 · 75% 에서 끊는다), 값이 없으면 bg-neutral-weak.
  * 가장 큰 칸에 고리를 두르지 않는다(사용자 결정 22A — 포커스 링과 헷갈린다).
  * 칸 폭(ResizeObserver 로 잰다)이 textMinCellWidth(112) 이상일 때만 칸에 원까지(11 / 15 · 700 · 고정폭 숫자, 빈 칸은 "—" fg-neutral-subtle),
@@ -249,7 +250,7 @@ const ChartHeatmap = React.forwardRef<HTMLDivElement, ChartHeatmapProps>(
           className,
         )}
         style={{
-          gridTemplateColumns: `${HEAT_LABEL_COLUMN}px repeat(${columns.length}, minmax(0, 1fr))`,
+          gridTemplateColumns: `minmax(${HEAT_LABEL_COLUMN}px, max-content) repeat(${columns.length}, minmax(0, 1fr))`,
         }}
         onKeyDown={(e) => {
           onKeyDown?.(e);
@@ -319,7 +320,7 @@ const ChartHeatmap = React.forwardRef<HTMLDivElement, ChartHeatmapProps>(
             <span
               aria-hidden
               data-slot="chart-heatmap-row"
-              className="flex min-w-0 flex-col justify-center"
+              className="flex min-w-0 flex-col justify-center whitespace-nowrap"
             >
               <span className="text-t3-static font-bold text-fg-neutral">
                 {row.label}

@@ -5,7 +5,7 @@
 /** 칸 폭이 이 값 이상일 때만 칸에 금액을 적는다(px) — "99,999,999,999원" 이 107 이라 999억까지 들어간다 */
 export const HEAT_TEXT_MIN_CELL_WIDTH = 112;
 
-/** 왼쪽 시간대 라벨 열 폭(px) */
+/** 왼쪽 시간대 라벨 열의 최소 폭(px) — 그 언어의 가장 긴 라벨이 더 넓으면 그 폭(`minmax(56px, max-content)`) */
 export const HEAT_LABEL_COLUMN = 56;
 
 // 세기 다섯 — bg-brand-solid 를 카드 면에 섞은 비율(18 · 35 · 55 · 76 · 100%). 넷째는 75% 였다 — 그루 초록에서 어느 글자도 4.5 에 못 미쳐
