@@ -109,6 +109,9 @@ describe("통계 열지도 — 기다리는 동안 라벨 · 요일은 실제 �
       heat()!.querySelectorAll("[data-slot=chart-heatmap-cell]"),
     ).toHaveLength(0);
     expect(heat()!.getAttribute("aria-hidden")).toBe("true");
+    // 기다리는 영역 — aria-busy(skeleton.md "알리기"), 다 오면 푼다
+    const region = heat()!.closest("[data-slot=loading-region]");
+    expect(region?.getAttribute("aria-busy")).toBe("true");
 
     show(false);
     const loaded = frame();
@@ -118,5 +121,6 @@ describe("통계 열지도 — 기다리는 동안 라벨 · 요일은 실제 �
       heat()!.querySelectorAll("[data-slot=chart-heatmap-cell]"),
     ).toHaveLength(42);
     expect(heat()!.getAttribute("role")).toBe("img");
+    expect(container.querySelector("[aria-busy]")).toBeNull();
   });
 });

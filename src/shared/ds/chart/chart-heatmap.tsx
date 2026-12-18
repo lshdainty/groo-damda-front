@@ -79,7 +79,7 @@ export interface ChartHeatmapProps extends Omit<
   textMinCellWidth?: number;
   /**
    * 값을 기다리는 동안 — 시간대 라벨 · 요일 머리는 고정 글이라 그대로 그리고(라벨 열 폭이 처음부터 값이 온 뒤와 같다) 칸만 Skeleton(모서리 4)으로 둔다.
-   * [values] 는 읽지 않고, 그림 이름 · Tab · 툴팁이 없다(보조 기술에 숨긴다 — 기다림은 스켈레톤이 알린다)
+   * [values] 는 읽지 않고, 그림 이름 · Tab · 툴팁이 없다(보조 기술에 숨긴다 — 기다림은 감싼 LoadingRegion 의 aria-busy · 상태 글이 알린다, skeleton.md "알리기")
    */
   loading?: boolean;
   /** 툴팁 머리 — 기본 "{요일} {시간대} {시간}" */

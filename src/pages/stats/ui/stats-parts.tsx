@@ -595,13 +595,18 @@ export function HeatmapSection({
         {head}
         <Body place={place}>
           <Desc className="mb-x3">{t("heatmap.subtitle")}</Desc>
-          {/* 칸만 스켈레톤 — 라벨 · 요일은 실제 글 */}
-          <ChartHeatmap
-            loading
-            label={t("heatmap.title")}
-            rows={heatRows}
-            columns={heatCols}
-            values={[]}
+          {/* 기다리는 영역(aria-busy · 상태 글 · 시간표, skeleton.md "알리기") — 칸만 스켈레톤, 라벨 · 요일은 실제 글 */}
+          <LoadingRegion
+            pending
+            fallback={
+              <ChartHeatmap
+                loading
+                label={t("heatmap.title")}
+                rows={heatRows}
+                columns={heatCols}
+                values={[]}
+              />
+            }
           />
         </Body>
       </>
