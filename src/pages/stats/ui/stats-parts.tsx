@@ -566,6 +566,17 @@ export function HeatmapSection({
   // 요일 머리 — ds 요일 글(영어 두 글자 · 칸에 들지 않으면 한 글자, groo-design #256). HEAT_COLS 의 dow 는 1=월 ~ 7=일, ds 글은 일요일부터
   const weekday = useWeekdayLabels();
   const head = <BandHead title={t("heatmap.title")} band={place === "band"} />;
+  // 시간대 라벨 · 요일 머리 — 서버 값이 아닌 고정 글이라 기다리는 동안에도 같은 글로 그린다(라벨 열 폭이 값이 온 뒤와 같다)
+  const heatRows = HEAT_ROWS.map((r) => ({
+    key: r.labelKey,
+    label: t(r.labelKey),
+    sub: heatSubText(t, r.subKey),
+  }));
+  const heatCols = HEAT_COLS.map((c) => ({
+    key: String(c.dow),
+    label: weekday.weekdays[c.dow % 7],
+    narrowLabel: weekday.weekdaysNarrow[c.dow % 7],
+  }));
   if (m.heatmapQ.isError && !m.heatmapQ.data) {
     return (
       <>
@@ -584,19 +595,19 @@ export function HeatmapSection({
         {head}
         <Body place={place}>
           <Desc className="mb-x3">{t("heatmap.subtitle")}</Desc>
-          <div
-            aria-hidden
-            className="grid gap-x1_5"
-            style={{ gridTemplateColumns: "56px repeat(7, minmax(0, 1fr))" }}
-          >
-            <span />
-            {HEAT_COLS.map((c) => (
-              <Skeleton key={c.dow} text="t2" className="mx-auto w-x3" />
-            ))}
-            {HEAT_ROWS.map((r) => (
-              <HeatSkeletonRow key={r.labelKey} />
-            ))}
-          </div>
+          {/* 기다리는 영역(aria-busy · 상태 글 · 시간표, skeleton.md "알리기") — 칸만 스켈레톤, 라벨 · 요일은 실제 글 */}
+          <LoadingRegion
+            pending
+            fallback={
+              <ChartHeatmap
+                loading
+                label={t("heatmap.title")}
+                rows={heatRows}
+                columns={heatCols}
+                values={[]}
+              />
+            }
+          />
         </Body>
       </>
     );
@@ -624,16 +635,8 @@ export function HeatmapSection({
         <Desc className="mb-x3">{t("heatmap.subtitle")}</Desc>
         <ChartHeatmap
           label={name}
-          rows={HEAT_ROWS.map((r) => ({
-            key: r.labelKey,
-            label: t(r.labelKey),
-            sub: heatSubText(t, r.subKey),
-          }))}
-          columns={HEAT_COLS.map((c) => ({
-            key: String(c.dow),
-            label: weekday.weekdays[c.dow % 7],
-            narrowLabel: weekday.weekdaysNarrow[c.dow % 7],
-          }))}
+          rows={heatRows}
+          columns={heatCols}
           values={m.heatmapMatrix}
           formatValue={(v) => mask(won(v))}
           valueLabel={t("chart.heatValue")}
@@ -677,20 +680,6 @@ export function HeatmapSection({
           ])}
         />
       </Body>
-    </>
-  );
-}
-
-function HeatSkeletonRow() {
-  return (
-    <>
-      <span>
-        <Skeleton text="t3" className="w-x8" />
-        <Skeleton text="t1" className="mt-x0_5 w-x12" />
-      </span>
-      {HEAT_COLS.map((c) => (
-        <Skeleton key={c.dow} radius="4" className="aspect-square w-full" />
-      ))}
     </>
   );
 }
