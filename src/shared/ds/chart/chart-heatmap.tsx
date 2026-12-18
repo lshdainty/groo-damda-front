@@ -16,6 +16,7 @@ import {
 import { TOOLTIP_SURFACE, formatWon } from "./chart-variants";
 import { useEscapeFirst } from "./use-escape-first";
 import { useDsText } from "@/shared/ds/i18n";
+import { Skeleton } from "@/shared/ds/skeleton";
 import { useWeekdayNarrow, WeekdayProbe } from "@/shared/ds/date-picker";
 
 /*
@@ -31,6 +32,8 @@ import { useWeekdayNarrow, WeekdayProbe } from "@/shared/ds/date-picker";
  * 칸 글자색은 단계마다 한 번 정한다 — 그 단계 바탕 위 fg-neutral 이 4.5 를 넘으면 fg-neutral, 아니면 static-white.
  * 툴팁(머리 tooltipLabel · 줄 "■ {valueLabel} 값", 네모는 그 칸의 세기 색)은 가리키면(마우스) · 누르면(터치 — 다른 곳을 누를 때까지) ·
  * 키보드로 옮기면 뜬다 — 글이 보이는 넓은 칸에서도.
+ * 값을 기다리는 동안(loading)은 시간대 라벨 · 요일 머리를 그대로 그리고 칸만 Skeleton(모서리 4) — 라벨 · 요일은 서버 값이 아닌 고정 글이라
+ * 라벨 열 폭이 처음부터 값이 온 뒤와 같다(스켈레톤은 서버 데이터 자리에만).
  * 열지도의 글(시간대 라벨 · 요일 머리 · 칸 값)은 글자 크기 설정을 따르지 않는다(`-static` — chart.md "글자 크기", groo-design #260).
  * 툴팁 · 표로 보기는 커지고, 값은 그 자리에서 크게 읽는다. 키보드: 상자(Tab 한 칸)에서 ← → 요일 · ↑ ↓ 시간대(처음 누르면 첫 칸), 지금 칸에
  * 바깥 2px 링(띄움 2), Esc · 떠나면 닫는다. 툴팁은 화면 위 떠 있는 층(z-floating 200, 포털)이라 카드 모서리에 잘리지 않는다.
@@ -74,6 +77,11 @@ export interface ChartHeatmapProps extends Omit<
   valueLabel?: string;
   /** 칸 폭이 이보다 좁으면 칸에 글을 두지 않는다 — 기본 112 */
   textMinCellWidth?: number;
+  /**
+   * 값을 기다리는 동안 — 시간대 라벨 · 요일 머리는 고정 글이라 그대로 그리고(라벨 열 폭이 처음부터 값이 온 뒤와 같다) 칸만 Skeleton(모서리 4)으로 둔다.
+   * [values] 는 읽지 않고, 그림 이름 · Tab · 툴팁이 없다(보조 기술에 숨긴다 — 기다림은 스켈레톤이 알린다)
+   */
+  loading?: boolean;
   /** 툴팁 머리 — 기본 "{요일} {시간대} {시간}" */
   tooltipLabel?: (
     row: ChartHeatmapRow,
@@ -103,6 +111,7 @@ const ChartHeatmap = React.forwardRef<HTMLDivElement, ChartHeatmapProps>(
       valueLabel: valueLabelProp,
       textMinCellWidth = HEAT_TEXT_MIN_CELL_WIDTH,
       tooltipLabel,
+      loading = false,
       className,
       onKeyDown,
       onBlur,
@@ -138,7 +147,7 @@ const ChartHeatmap = React.forwardRef<HTMLDivElement, ChartHeatmapProps>(
       );
       observer.observe(cell);
       return () => observer.disconnect();
-    }, [columns.length, rows.length]);
+    }, [columns.length, rows.length, loading]);
 
     // 칸 글자색 — 브랜드 · 모드(문서의 class · data-theme · 색 모드)가 바뀔 때 다섯 단계만 다시 정해 CSS 변수에 쓴다
     React.useLayoutEffect(() => {
@@ -240,10 +249,12 @@ const ChartHeatmap = React.forwardRef<HTMLDivElement, ChartHeatmapProps>(
           if (typeof ref === "function") ref(node);
           else if (ref) ref.current = node;
         }}
-        role="img"
-        aria-label={label}
-        tabIndex={0}
+        role={loading ? undefined : "img"}
+        aria-label={loading ? undefined : label}
+        aria-hidden={loading || undefined}
+        tabIndex={loading ? undefined : 0}
         data-slot="chart-heatmap"
+        data-loading={loading || undefined}
         className={cn(
           "relative grid w-full gap-x1_5 rounded-r2 font-sans",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focus-ring",
@@ -254,7 +265,8 @@ const ChartHeatmap = React.forwardRef<HTMLDivElement, ChartHeatmapProps>(
         }}
         onKeyDown={(e) => {
           onKeyDown?.(e);
-          if (e.defaultPrevented || e.target !== e.currentTarget) return;
+          if (loading || e.defaultPrevented || e.target !== e.currentTarget)
+            return;
           const moves: Record<string, [number, number]> = {
             ArrowLeft: [0, -1],
             ArrowRight: [0, 1],
@@ -332,6 +344,16 @@ const ChartHeatmap = React.forwardRef<HTMLDivElement, ChartHeatmapProps>(
               )}
             </span>
             {columns.map((column, c) => {
+              if (loading)
+                return (
+                  <Skeleton
+                    key={column.key}
+                    radius="4"
+                    data-row={r}
+                    data-col={c}
+                    className="aspect-square w-full min-w-0"
+                  />
+                );
               const value = values[r]?.[c];
               const step = heatStep(value, max);
               const isActive = active?.row === r && active.col === c;
