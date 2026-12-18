@@ -73,7 +73,9 @@ describe("TradeDetailSurface", () => {
     expect(t).toContain("70,000원"); // 단가 = 금액 ÷ 수량
     expect(t).toContain("2,100,000원");
     expect(t).toContain("+250,000원");
-    expect(t).toContain("2026-10-09 10:00");
+    // 거래 일시 — 요일 · 시각 12시간(다른 해면 앞에 "2026년 " 이 붙는다)
+    expect(t).toContain("10월 9일 (금) 오전 10:00");
+    expect(t).not.toContain("2026-10-09");
     // 수수료 0 은 줄을 그리지 않는다
     expect(t).not.toContain("trade.feeLabel");
   });

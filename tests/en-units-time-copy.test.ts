@@ -295,7 +295,7 @@ describe("⑥ en 시각은 12시간 — 24시간 꼴이 남지 않는다", () =>
     expect(hits).toEqual([]);
   });
 
-  it("매매 상세 거래 일시 — en 은 거래 상세 머리와 같은 'Sat, Dec 5 at 6:05 PM', ko 는 그대로", async () => {
+  it("매매 상세 거래 일시 — en 은 거래 상세 머리와 같은 'Sat, Dec 5 at 6:05 PM'(ko 는 ko-datetime-copy.test.ts ①)", async () => {
     const iso = `${y}-12-05T18:05:00`;
     await i18n.changeLanguage("en");
     const day = new Date(y, 11, 5).toLocaleDateString("en-US", {
@@ -317,7 +317,7 @@ describe("⑥ en 시각은 12시간 — 24시간 꼴이 남지 않는다", () =>
       `${prev}, Dec 5, ${y - 1} at 9:05\u00a0AM`,
     );
     await i18n.changeLanguage("ko");
-    expect(tradeDateLabel(iso)).toBe(`${y}-12-05 18:05`);
+    expect(tradeDateLabel(iso)).toBe(dateTimeLabel(iso));
     expect(dateTimeLabel(iso)).toMatch(/^12월 5일 \(.\) 오후 6:05$/);
   });
 
