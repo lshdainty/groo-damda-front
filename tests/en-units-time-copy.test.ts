@@ -4,6 +4,7 @@
 // ③ 시간 줄임은 "5 min · 2 hr" 꼴 — "{h} hr {m} min" · "({seconds} sec)". 한 글자 줄임 h · m · s 는 쓰지 않는다.
 // ④ en 시각 "10:07 PM" 의 시각과 AM/PM 사이는 U+00A0.
 // ⑤ 달력 칸 낭독 — "No events" · "1 event" · "N events".
+// ⑥ en 시각은 12시간 — 24시간 꼴("18:05")이 en 문구 · 날짜+시각 포매터 · 화면 코드에 남지 않는다(QA web4b 매매 상세 "2026-12-05 18:05").
 // 앱 시험(groo-damda-app test/l10n/en_screen_names_test.dart)도 같은 값을 지킨다 — 한쪽을 바꾸면 다른 쪽도 함께 바꾼다.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
@@ -12,9 +13,14 @@ import { afterEach, describe, expect, it } from "vitest";
 import { formatTimeValue } from "@/shared/ds/time-picker";
 import { i18n } from "@/shared/i18n/config";
 import { formatDateDowTime } from "@/shared/lib/date";
+import { txTimeLabel } from "@/shared/lib/groo/ledger-format";
+import { tradeDateLabel } from "@/widgets/asset-full/lib/trade-date-label";
 import { resetTimeText } from "@/features/assistant/lib/chat-failure";
 import { clockText } from "@/features/recurring-transaction/lib/recurring-format";
-import { timeLabel } from "@/widgets/expense-detail/lib/detail-format";
+import {
+  dateTimeLabel,
+  timeLabel,
+} from "@/widgets/expense-detail/lib/detail-format";
 import { eventLineDetail } from "@/widgets/calendar/lib/event-line";
 import type { IEvent } from "@/widgets/calendar/model/interfaces";
 
@@ -246,6 +252,88 @@ describe("④ en 시각은 시각과 AM/PM 사이가 U+00A0", () => {
         )
         .map(({ i }) => `${p}:${i + 1}`),
     );
+    expect(hits).toEqual([]);
+  });
+});
+
+/** 24시간 꼴 시각 — 12시간으로 읽히지 않는 시(0 · 13~23)의 "HH:MM", 뒤에 AM/PM 이 없는 것 */
+const clock24 = (s: string): string[] =>
+  [
+    ...s.matchAll(
+      /(?<![\d.:])(0\d|1[3-9]|2[0-3]):[0-5]\d(?![\d\u00a0 ]*(AM|PM))/g,
+    ),
+  ].map((m) => m[0]);
+
+describe("⑥ en 시각은 12시간 — 24시간 꼴이 남지 않는다", () => {
+  const y = new Date().getFullYear();
+
+  it("검사기가 24시간 꼴을 잡고 12시간 · 날짜 · 금액은 넘긴다", () => {
+    expect(clock24("2026-12-05 18:05")).toEqual(["18:05"]);
+    expect(clock24("Trade date 09:30")).toEqual(["09:30"]);
+    for (const v of [
+      "6:05\u00a0PM",
+      "12:10\u00a0PM",
+      "Sat, Dec 5 6:05\u00a0PM",
+      "₩18,050",
+      "1:30",
+      "2026-12-05",
+    ])
+      expect(clock24(v), v).toEqual([]);
+  });
+
+  it("en 번역 값에 24시간 꼴 시각이 없다", () => {
+    const hits = [...en]
+      .filter(([, v]) => clock24(v).length > 0)
+      .map(([k, v]) => `${k}: ${v}`);
+    expect(hits).toEqual([]);
+  });
+
+  it("매매 상세 거래 일시 — en 은 거래 상세 머리와 같은 'Sat, Dec 5 6:05 PM', ko 는 그대로", async () => {
+    const iso = `${y}-12-05T18:05:00`;
+    await i18n.changeLanguage("en");
+    const day = new Date(y, 11, 5).toLocaleDateString("en-US", {
+      weekday: "short",
+    });
+    expect(tradeDateLabel(iso)).toBe(`${day}, Dec 5 6:05\u00a0PM`);
+    // 거래 상세 머리(dateTimeLabel)와 같은 꼴
+    expect(tradeDateLabel(iso)).toBe(dateTimeLabel(iso));
+    expect(tradeDateLabel(`${y - 1}-12-05T09:05:00`)).toMatch(
+      new RegExp(`, Dec 5, ${y - 1} 9:05\u00a0AM$`),
+    );
+    await i18n.changeLanguage("ko");
+    expect(tradeDateLabel(iso)).toBe(`${y}-12-05 18:05`);
+  });
+
+  it("en 날짜+시각 · 시각 포매터는 오후 6:05 를 12시간으로 낸다", async () => {
+    await i18n.changeLanguage("en");
+    const iso = `${y}-12-05T18:05:00`;
+    const outs = {
+      tradeDateLabel: tradeDateLabel(iso),
+      dateTimeLabel: dateTimeLabel(iso),
+      timeLabel: timeLabel("18:05"),
+      txTimeLabel: txTimeLabel(iso) ?? "",
+      formatTimeValue: formatTimeValue({ hour: 18, minute: 5 }),
+      formatDateDowTime: formatDateDowTime(new Date(y, 11, 5, 18, 5)),
+      clockText: clockText("18:05"),
+    };
+    for (const [name, out] of Object.entries(outs)) {
+      expect(out, name).toContain("6:05\u00a0PM");
+      expect(clock24(out), name).toEqual([]);
+    }
+  });
+
+  it('화면 코드(.tsx)가 ISO 일시를 \'T\' 만 바꿔 그대로 내지 않는다(slice + replace("T", " "))', () => {
+    const hits = files
+      .filter(({ p }) => p.endsWith(".tsx"))
+      .flatMap(({ p, text }) =>
+        text
+          .split("\n")
+          .map((line, i) => ({ line, i }))
+          .filter(({ line }) =>
+            /\.replace\(\s*["'`]T["'`]\s*,\s*["'`] ["'`]\s*\)/.test(line),
+          )
+          .map(({ i }) => `${p}:${i + 1}`),
+      );
     expect(hits).toEqual([]);
   });
 });
