@@ -25,6 +25,7 @@ import {
   type AssetTrade,
   type FxCashCurrency,
 } from "@/entities/asset";
+import { tradeDateLabel } from "../../lib/trade-date-label";
 import { KvRow } from "./KvRow";
 
 /**
@@ -106,10 +107,7 @@ export function TradeDetailSurface({
             : null
         }
       />
-      <KvRow
-        label={t("trade.date")}
-        value={trade.tradeDate.slice(0, 16).replace("T", " ")}
-      />
+      <KvRow label={t("trade.date")} value={tradeDateLabel(trade.tradeDate)} />
     </List>
   );
   // 바닥 왼쪽 ghost + critical(button.md 모달 footer). flush 는 ghostColor 를 덮어 빨강이 사라지므로 쓰지 않는다.
