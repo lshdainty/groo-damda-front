@@ -1625,6 +1625,66 @@ describe("ChartHeatmap", () => {
     act(() => darkRoot.unmount());
   });
 
+  // 열지도 loading(groo-design #305) — 칸만 Skeleton(모서리 4), 라벨 · 요일 머리는 실제 글(라벨 열 폭이 값이 온 뒤와 같다).
+  // 기다리는 열지도는 보조 기술에 숨기고(aria-hidden) role="img" · 이름 · Tab 칸을 뺀다 — 기다림은 둘러싼 LoadingRegion 이 알린다
+  it("loading — 칸만 Skeleton(모서리 4) · 라벨 · 요일은 그대로 · 보조 기술에 숨기고 role · 이름 · Tab 칸이 없다", async () => {
+    await render(heat());
+    const loadedGrid = q("[data-slot=chart-heatmap]")!.style
+      .gridTemplateColumns;
+    const loadedRows = qa("[data-slot=chart-heatmap-row]").map(
+      (r) => r.outerHTML,
+    );
+    await render(heat({ loading: true, values: [] }));
+    const box = q("[data-slot=chart-heatmap]")!;
+    expect(box.getAttribute("aria-hidden")).toBe("true");
+    expect(box.hasAttribute("role")).toBe(false);
+    expect(box.hasAttribute("aria-label")).toBe(false);
+    expect(box.hasAttribute("tabindex")).toBe(false);
+    expect(box.tabIndex).toBe(-1);
+    // 칸 여섯(2 × 3)은 스켈레톤 — 값 칸은 없다
+    expect(qa("[data-slot=chart-heatmap-cell]")).toHaveLength(0);
+    const skels = Array.from(box.querySelectorAll("[data-slot=skeleton]"));
+    expect(skels).toHaveLength(6);
+    for (const s of skels) expect(s.getAttribute("data-radius")).toBe("4");
+    // 라벨 · 요일 머리는 실제 글, 열 틀 · 라벨은 값이 온 뒤와 같다
+    expect(box.style.gridTemplateColumns).toBe(loadedGrid);
+    expect(qa("[data-slot=chart-heatmap-row]").map((r) => r.outerHTML)).toEqual(
+      loadedRows,
+    );
+    expect(
+      qa("[data-slot=chart-heatmap-column]").map((c) => c.textContent),
+    ).toEqual(["월", "수", "토"]);
+    // 키보드로 칸을 옮겨도 툴팁이 없다
+    await key(box, "ArrowRight");
+    expect(
+      document.querySelector("[data-slot=chart-heatmap-tooltip]"),
+    ).toBeNull();
+  });
+
+  it("값이 온 뒤 → 다시 기다림(재조회)이면 떠 있던 툴팁을 닫는다 — 가리킴 · 키보드", async () => {
+    const tip = () =>
+      document.querySelector("[data-slot=chart-heatmap-tooltip]");
+    // 가리켜 띄운 툴팁
+    await render(heat());
+    await pointer(qa("[data-slot=chart-heatmap-cell]")[3]!, "pointermove");
+    expect(tip()).not.toBeNull();
+    await render(heat({ loading: true, values: [] }));
+    expect(tip()).toBeNull();
+    // 다시 값이 와도 저절로 뜨지 않는다
+    await render(heat());
+    expect(tip()).toBeNull();
+    // 키보드로 띄운 툴팁 · 링
+    await key(q("[data-slot=chart-heatmap]")!, "ArrowRight");
+    expect(tip()).not.toBeNull();
+    await render(heat({ loading: true, values: [] }));
+    expect(tip()).toBeNull();
+    await render(heat());
+    expect(tip()).toBeNull();
+    expect(
+      qa("[data-slot=chart-heatmap-cell]").some((c) => c.dataset.active),
+    ).toBe(false);
+  });
+
   it("빈 · 한 칸 · 모두 0 이어도 깨지지 않는다", async () => {
     await render(heat({ rows: [], columns: [], values: [] }));
     expect(qa("[data-slot=chart-heatmap-cell]")).toHaveLength(0);

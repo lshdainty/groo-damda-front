@@ -126,6 +126,8 @@ const ChartHeatmap = React.forwardRef<HTMLDivElement, ChartHeatmapProps>(
     const tipRef = React.useRef<HTMLDivElement>(null);
     const [cellWidth, setCellWidth] = React.useState(0);
     const [active, setActive] = React.useState<HeatActive | null>(null);
+    // 값이 온 뒤 → 다시 기다림(재조회)으로 돌아가면 떠 있던 툴팁 · 키보드 칸을 닫는다 — 기다리는 칸에는 가리킴 · 누름 · 키보드 · 툴팁이 없다
+    if (loading && active) setActive(null);
     const max = Math.max(
       0,
       ...values.flat().map((v) => (typeof v === "number" && v > 0 ? v : 0)),
