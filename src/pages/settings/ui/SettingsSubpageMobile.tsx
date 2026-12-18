@@ -6,6 +6,7 @@ import {
   TopNavigationTextButton,
   TopNavigationTitle,
 } from "@/shared/ds/top-navigation";
+import { SETTINGS_SUBPAGE_TITLE_ID } from "@/shared/ui/groo/settings-frame-context";
 import { useExpenseCategories, useExpenseTemplates } from "@/features/expense";
 import { useRecurringTransactions } from "@/features/recurring-transaction";
 import {
@@ -82,7 +83,7 @@ export const SettingsSubpageMobile = ({
           fallbackHref="/desk/settings"
           onClick={goBack}
         />
-        <TopNavigationTitle>
+        <TopNavigationTitle id={SETTINGS_SUBPAGE_TITLE_ID}>
           {title ?? (activeSection ? t(activeSection.labelKey) : "")}
         </TopNavigationTitle>
         {id === "recurring" ? (

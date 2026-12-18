@@ -2,7 +2,7 @@ import {
   chartValueIntervals,
   niceValueAxis,
 } from "@/shared/lib/groo/axisWidth";
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { CompareBar } from "./compare-bar";
 import { Sparkles } from "lucide-react";
@@ -250,8 +250,11 @@ export function CompareCategorySection({
 }) {
   const { t } = useTranslation("stats");
   const mask = useMasked("stats.compare");
+  // 목록 이름은 바로 위 구역 머리 — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
+  const headId = useId();
   const head = (
     <BandHead
+      id={headId}
       title={t("compare.categoryDeltaTitle")}
       band={place === "band"}
       list
@@ -314,7 +317,7 @@ export function CompareCategorySection({
     <>
       {head}
       <List
-        aria-label={t("compare.categoryDeltaTitle")}
+        aria-labelledby={headId}
         className={place === "band" ? "pb-x3" : undefined}
       >
         {m.deltaRows.map((r) => {

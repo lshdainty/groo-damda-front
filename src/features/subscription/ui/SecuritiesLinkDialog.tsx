@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, KeyRound } from "lucide-react";
 import { loadFailed } from "@/shared/api";
@@ -135,6 +135,8 @@ export function SecuritiesLinkDialog({
   // 입력 폼 — 연결 전 키 입력 · 토큰 만들기. 조회(첫 단계 · 연결됨 · 발급 직후)는 머리 ✕ 가 닫는다
   const form = (kind === "broker" && !brokerStep?.connected) || tokenFormShown;
 
+  // 첫 단계 증권사 목록의 이름은 대화상자 제목("증권사 연결") — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
+  const titleId = useId();
   const title =
     kind === "broker"
       ? (brokerStep?.displayName ?? "")
@@ -158,7 +160,7 @@ export function SecuritiesLinkDialog({
       >
         <ResponsiveDialogContent
           ref={contentRef}
-          title={title}
+          title={<span id={titleId}>{title}</span>}
           onBack={
             kind === "list"
               ? undefined
@@ -169,6 +171,7 @@ export function SecuritiesLinkDialog({
           {kind === "list" ? (
             <ListStep
               flow={flow}
+              titleId={titleId}
               loading={connectionsQ.isLoading}
               failed={loadFailed({
                 isError: connectionsQ.isError,
@@ -286,6 +289,7 @@ export function SecuritiesLinkDialog({
 /** 첫 단계 — 안내 글 + 증권사 줄 + (웹만) 내 프로그램에서 쓰기 › API 토큰 */
 function ListStep({
   flow,
+  titleId,
   loading,
   failed,
   retrying,
@@ -295,6 +299,8 @@ function ListStep({
   onOpenRow,
 }: {
   flow: SecuritiesLinkFlow;
+  /** 대화상자 제목 id — 증권사 목록의 이름 */
+  titleId: string;
   loading: boolean;
   failed: boolean;
   retrying: boolean;
@@ -343,7 +349,7 @@ function ListStep({
 
       {connections && (
         <>
-          <List aria-label={t("broker.title")}>
+          <List aria-labelledby={titleId}>
             {connections.map((c) => {
               const date = verifiedDate(c.verifiedAt);
               return (

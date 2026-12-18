@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Search, SearchX } from "lucide-react";
@@ -75,6 +75,8 @@ function RowsSkeleton({ count }: { count: number }) {
 
 export const CardBenefitPage = () => {
   const { t } = useTranslation("card");
+  // 카드 목록의 이름은 화면 제목(폰 상단 바 · 768 이상 머리) — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
+  const titleId = useId();
   const dsT = useDsText();
   const { mobile } = useOutletContext<OutletCtx>();
   const wide = useWideSurface();
@@ -251,7 +253,7 @@ export const CardBenefitPage = () => {
   } else {
     body = (
       <>
-        <List aria-label={t("benefit.headerTitle")}>
+        <List aria-labelledby={titleId}>
           {cards.map((c) => (
             <CardRow
               key={c.rowId}
@@ -302,7 +304,9 @@ export const CardBenefitPage = () => {
         <>
           <TopNavigation type="standard">
             <TopNavigationBackButton fallbackHref="/desk/more" />
-            <TopNavigationTitle>{t("benefit.headerTitle")}</TopNavigationTitle>
+            <TopNavigationTitle id={titleId}>
+              {t("benefit.headerTitle")}
+            </TopNavigationTitle>
           </TopNavigation>
           {/* 세로 flex — 결과(실패 · 비어 있음)가 남은 자리의 가운데에 선다(groo-design result-section.md "놓인 자리의 가운데") */}
           <div className="flex flex-1 flex-col bg-bg-layer-default pb-screen-bottom">
@@ -345,6 +349,7 @@ export const CardBenefitPage = () => {
         <div className="mx-auto w-full max-w-[var(--layout-max-low)] lg:max-w-[var(--layout-max-medium)]">
           <PageHead
             title={t("benefit.headerTitle")}
+            titleId={titleId}
             description={t("benefit.headerSub")}
             style={{ marginBottom: "var(--spacing-x6)" }}
           />

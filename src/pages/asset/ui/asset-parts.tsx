@@ -1,6 +1,6 @@
 import { PriceStaleCallout } from "@/features/stock/ui/phone/price-fail-band";
 import { loadFailed } from "@/shared/api";
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Landmark, Target } from "lucide-react";
@@ -731,8 +731,10 @@ export function UpcomingBillsSection() {
     if (rowId) params.set("recurringId", String(rowId));
     navigate(`/desk/expense?${params.toString()}`);
   };
+  const headId = useId();
   const head = (
     <BandHead
+      id={headId}
       title={t("upcomingBills")}
       band={false}
       list
@@ -790,7 +792,7 @@ export function UpcomingBillsSection() {
   return (
     <>
       {head}
-      <List aria-label={t("upcomingBills")}>
+      <List aria-labelledby={headId}>
         {items.map((it) => (
           <ListButtonItem
             key={it.rowId}
@@ -843,8 +845,11 @@ export function GroupSection({
   const { t } = useTranslation("asset");
   const m = useAssetMask(card);
   const band = place === "band";
+  // 목록 이름은 바로 위 구역 머리 — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
+  const headId = useId();
   const head = (
     <BandHead
+      id={headId}
       title={title}
       band={band}
       list
@@ -910,7 +915,7 @@ export function GroupSection({
           className={band ? "pb-x2" : "px-x6 pb-x2"}
         />
       )}
-      <List aria-label={title} className={band ? "pb-x3" : undefined}>
+      <List aria-labelledby={headId} className={band ? "pb-x3" : undefined}>
         {assets.map((a) => (
           <AssetRow
             key={a.rowId}
@@ -1005,8 +1010,10 @@ export function SavingGoalsSection({ place }: { place: Placement }) {
   const goalsQ = useSavingGoals();
   const band = place === "band";
   const goals = goalsQ.data?.goals ?? [];
+  const headId = useId();
   const head = (
     <BandHead
+      id={headId}
       title={t("savingGoals")}
       band={band}
       list
@@ -1075,10 +1082,7 @@ export function SavingGoalsSection({ place }: { place: Placement }) {
   return (
     <>
       {head}
-      <List
-        aria-label={t("savingGoals")}
-        className={band ? "pb-x3" : undefined}
-      >
+      <List aria-labelledby={headId} className={band ? "pb-x3" : undefined}>
         {goals.map((goal) => (
           <SavingGoalItem key={goal.rowId} goal={goal} />
         ))}

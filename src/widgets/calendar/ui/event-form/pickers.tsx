@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -202,13 +202,18 @@ export function ChoiceSheet<V extends string | number | undefined>({
   footnote?: string;
 }) {
   const [open, setOpen] = useState(false);
+  // 고르는 목록의 이름은 시트 제목 — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
+  const titleId = useId();
   return (
     <BottomSheet open={open} onOpenChange={setOpen}>
       {trigger({ open, onClick: () => setOpen(true) })}
-      <BottomSheetContent title={title} aria-describedby={undefined}>
+      <BottomSheetContent
+        title={<span id={titleId}>{title}</span>}
+        aria-describedby={undefined}
+      >
         <BottomSheetBody scrollFog>
           <div className="-mx-x6">
-            <List role="radiogroup" aria-label={title}>
+            <List role="radiogroup" aria-labelledby={titleId}>
               {items.map((it) => {
                 const on = it.value === selected;
                 return (
@@ -273,6 +278,8 @@ export function MultiChoiceSheet({
   const { t: tc } = useTranslation("common");
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<number[]>(selected);
+  // 체크 묶음의 이름은 시트 제목 — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
+  const titleId = useId();
   return (
     <BottomSheet open={open} onOpenChange={setOpen}>
       {trigger({
@@ -282,10 +289,13 @@ export function MultiChoiceSheet({
           setOpen(true);
         },
       })}
-      <BottomSheetContent title={title} aria-describedby={undefined}>
+      <BottomSheetContent
+        title={<span id={titleId}>{title}</span>}
+        aria-describedby={undefined}
+      >
         <BottomSheetBody scrollFog>
           <div className="-mx-x6">
-            <ListCheckGroup aria-label={title}>
+            <ListCheckGroup aria-labelledby={titleId}>
               {items.map((it) => (
                 <ListCheckItem
                   key={it.value}

@@ -27,6 +27,7 @@ import { useAssetBalanceTrend } from "@/features/asset";
 import type { Asset } from "@/entities/asset";
 import { useAssetHidden } from "../../lib/asset-groups";
 import type { AssetDetailModel } from "./use-asset-detail";
+import { lowerFirst } from "@/shared/ds/i18n";
 
 type Period = "3m" | "6m" | "1y";
 const WEEKS: Record<Period, number> = { "3m": 12, "6m": 24, "1y": 52 };
@@ -75,7 +76,7 @@ export function TrendSection({
   const titleId = `asset-trend-${asset.rowId}`;
   const title = t("assetDetail.recentTrend", {
     period: t("assetDetail.weekLabel", { n: weeks }),
-    label: kindLabel,
+    label: lowerFirst(kindLabel),
   });
 
   let body;

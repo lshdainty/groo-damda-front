@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Lock } from "lucide-react";
 import { Badge } from "@/shared/ds/badge";
@@ -45,10 +45,13 @@ export function CollectionSection({
   const { t, i18n } = useTranslation("constellation");
   const [detail, setDetail] = useState<CollectionEntry | null>(null);
   const newestKey = newestKeyOf(collection?.entries ?? []);
+  // 87줄 목록의 이름은 바로 위 머리 "별자리 도감" — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
+  const headId = useId();
 
   const head = (
     <SectionHead
       place={place}
+      id={headId}
       tight
       title={t("collection.title")}
       aside={
@@ -88,7 +91,7 @@ export function CollectionSection({
           ))}
         </div>
       ) : (
-        <List aria-label={t("collection.title")}>
+        <List aria-labelledby={headId}>
           {collection.entries.map((entry) => {
             const key = entry.constellation.constellationKey;
             const owned = entry.collectCount > 0;

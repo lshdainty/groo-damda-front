@@ -48,6 +48,7 @@ import {
   type Placement,
 } from "./stats-parts";
 import { trendNeedsDots, type StatsModel } from "./stats-model";
+import { lowerFirst } from "@/shared/ds/i18n";
 
 /*
  * 통계 · 추이 탭 구역(I-08 36) — 수입 · 지출 추이(ds 선 이중 축 + 지표 타일) · 저축률(고리 게이지는 화면 그림) · 월별 순저축(ds 막대, 음수 포함) ·
@@ -519,7 +520,10 @@ export function SavingsBarsSection({
     );
   }
   const signed = (v: number) => plusOf(v) + won(Math.abs(v)).replace(MINUS, "");
-  const name = t("chart.savingsName", { period: m.periodLbl, unit: title });
+  const name = t("chart.savingsName", {
+    period: m.periodLbl,
+    unit: lowerFirst(title),
+  });
   return (
     <>
       {head}

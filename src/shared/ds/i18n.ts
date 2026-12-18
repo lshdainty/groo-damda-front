@@ -54,6 +54,16 @@ export function useDsText() {
 export const joinDayPeriod = (text: string): string =>
   text.replace(/(\d)[ \u202f](AM|PM)\b/g, "$1\u00a0$2");
 
+/**
+ * 영어 문장 안에 끼워 넣는 닫힌 이름(자산 유형 · 하위 종류 · 거래 유형 · 결제수단 · 입력 칸 이름 …)의 첫 글자만 내린다 —
+ * "Add checking" · "Edit installment savings"(groo-design Writing #299 규칙 A). 문장 첫머리 자리 · 화면 이름 · 사용자가 적은 이름에는
+ * 쓰지 않는다. 약어 · 고유명사는 그대로 — 첫 두 글자가 대문자면("CMA" · "USD cash" · "ISA") 내리지 않는다(영어 일반명사의 문장 꼴은
+ * 첫 글자 하나만 대문자라 두 글자째가 대문자면 약어다). ko 는 대소문자가 없어 그대로. 앱 `core/format/format_locale.dart` 의
+ * `lowerFirst` 와 같다.
+ */
+export const lowerFirst = (s: string): string =>
+  /^\p{Lu}\p{Lu}/u.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1);
+
 /** 숫자 · 날짜 포맷터의 로케일 — ko-KR / en-US */
 export const dsLocale = () =>
   dsLanguage().startsWith("en") ? "en-US" : "ko-KR";

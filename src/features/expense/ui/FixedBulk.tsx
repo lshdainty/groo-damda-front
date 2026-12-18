@@ -72,6 +72,8 @@ export function FixedBulk({
   const sft = useSaveFailureText();
   const errorRef = useScrollToError<HTMLDivElement>(mut.isError, mut.error);
   const descId = useId();
+  // 목록 이름은 표면의 제목(대화상자 · 상단 바 · 화면 머리) — 같은 글을 목록에 aria-label 로 두 번 두지 않는다(list.md ARIA)
+  const titleId = useId();
   // 1280 이상: 닫으면 초점은 연 단추로(dialog.md:179). 열림이 주소라 대화상자가 통째로 내려가 Radix 의 되돌리기가 닿지 않는다 —
   // 열릴 때 초점이 있던 곳을 기억했다가 내려갈 때 돌려놓는다. 주소로 바로 들어왔으면 기억할 곳이 없다
   const [opener] = useState(() => {
@@ -115,6 +117,7 @@ export function FixedBulk({
       errorRef={errorRef}
       padded={!wide && mobile}
       descId={descId}
+      titleId={titleId}
     />
   );
 
@@ -132,7 +135,7 @@ export function FixedBulk({
         }}
       >
         <ResponsiveDialogContent
-          title={t("fixed.bulk.title")}
+          title={<span id={titleId}>{t("fixed.bulk.title")}</span>}
           aria-describedby={descId}
         >
           <ResponsiveDialogBody scrollFog>{content}</ResponsiveDialogBody>
@@ -181,7 +184,9 @@ export function FixedBulk({
         <PageTitle />
         <TopNavigation type="standard">
           <TopNavigationBackButton fallbackHref="/desk/stats" onClick={leave} />
-          <TopNavigationTitle>{t("fixed.bulk.title")}</TopNavigationTitle>
+          <TopNavigationTitle id={titleId}>
+            {t("fixed.bulk.title")}
+          </TopNavigationTitle>
         </TopNavigation>
         <div
           ref={pageRef}
@@ -228,6 +233,7 @@ export function FixedBulk({
         <PageHead
           style={{ marginBottom: "var(--spacing-x4)" }}
           title={t("fixed.bulk.title")}
+          titleId={titleId}
         />
         {body}
         {footer}
@@ -252,6 +258,7 @@ function FixedBulkBody({
   errorRef,
   padded,
   descId,
+  titleId,
 }: {
   bulk: ReturnType<typeof useFixedBulk>;
   startDate: string;
@@ -262,6 +269,8 @@ function FixedBulkBody({
   padded: boolean;
   /** 설명 문단 id — 대화상자의 aria-describedby */
   descId: string;
+  /** 표면 제목 id — 거래 묶음 목록의 이름(aria-labelledby) */
+  titleId: string;
 }) {
   const { t } = useTranslation("stats");
   const mask = useMasked("stats.fixed");
@@ -284,7 +293,7 @@ function FixedBulkBody({
     // 실제 줄과 같은 체크 줄(같은 최소 높이 · 여백) 안에 글 자리만 스켈레톤 — 100% 에서는 실제 줄과 높이가 같고 큰 글자에서는
     // 함께 커진다. 체크는 틀이라 막힌 칸으로 그린다(skeleton.md "틀은 먼저, 데이터 자리만 스켈레톤")
     list = (
-      <ListCheckGroup aria-label={t("fixed.bulk.title")} aria-busy="true">
+      <ListCheckGroup aria-labelledby={titleId} aria-busy="true">
         {[0, 1, 2, 3].map((i) => (
           <ListCheckItem
             key={i}
@@ -317,7 +326,7 @@ function FixedBulkBody({
     );
   } else {
     list = (
-      <ListCheckGroup aria-label={t("fixed.bulk.title")}>
+      <ListCheckGroup aria-labelledby={titleId}>
         {groups.map((g) => {
           const allFixed = g.fixedCount === g.count;
           const someFixed = g.fixedCount > 0 && !allFixed;

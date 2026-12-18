@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Bar,
@@ -440,8 +440,11 @@ export function CategorySection({
 }) {
   const { t } = useTranslation("budget");
   const mask = useMasked("budget.categories");
+  // 목록 이름은 바로 위 구역 머리 — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
+  const headId = useId();
   const head = (
     <BandHead
+      id={headId}
       title={t("categoryBudgets")}
       band={place === "band"}
       list
@@ -526,7 +529,7 @@ export function CategorySection({
     <>
       {head}
       <List
-        aria-label={t("categoryBudgets")}
+        aria-labelledby={headId}
         className={place === "band" ? "pb-x3" : undefined}
       >
         {m.categoryBudgets.map((b) => {

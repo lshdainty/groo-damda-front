@@ -203,6 +203,13 @@ afterEach(() => {
 });
 const render = () => act(() => root.render(<AssetPage />));
 const text = () => container.textContent ?? "";
+/** 이름이 name 인 목록 — 같은 글의 구역 머리를 aria-labelledby 로 잇는다(list.md ARIA) */
+const namedList = (name: string) =>
+  [...container.querySelectorAll<HTMLElement>("[aria-labelledby]")].find(
+    (el) =>
+      document.getElementById(el.getAttribute("aria-labelledby") ?? "")
+        ?.textContent === name,
+  ) ?? null;
 
 describe("순자산 요약(55)", () => {
   it("눈 단추의 이름은 '금액 가리기 설정' 으로 고정이고 aria-pressed 가 없다", () => {
@@ -602,7 +609,7 @@ describe("다가오는 결제 D-day 색(결정 1A — 며칠 남은 일은 warni
   it("3일 안은 fg-warning 이고 fg-critical 은 어디에도 없다", () => {
     state.recurring = q([bill(1, 1), bill(2, 3), bill(3, 10)]);
     render();
-    const list = container.querySelector('[aria-label="upcomingBills"]')!;
+    const list = namedList("upcomingBills")!;
     expect(list.querySelectorAll(".text-fg-warning")).toHaveLength(2);
     expect(list.querySelector(".text-fg-critical")).toBeNull();
   });
@@ -610,9 +617,7 @@ describe("다가오는 결제 D-day 색(결정 1A — 며칠 남은 일은 warni
   it("오늘(0일)은 '오늘', 1일 · 여러 날은 복수형 키에 숫자 count 를 넘긴다", () => {
     state.recurring = q([bill(1, 0), bill(2, 1), bill(3, 10)]);
     render();
-    const all = container.querySelector(
-      '[aria-label="upcomingBills"]',
-    )!.textContent!;
+    const all = namedList("upcomingBills")!.textContent!;
     expect(all).toContain("date:today ·");
     // 영어 "In 1 day" · "In 10 days" 는 i18next 가 count(숫자)로 _one · _other 를 고른다
     expect(all).toContain('date:daysLater{"count":1} ·');

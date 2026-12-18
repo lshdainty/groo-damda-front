@@ -14,6 +14,7 @@ export function PageHead({
   actions,
   className,
   style,
+  titleId,
 }: {
   /** 제목 앞 붙이개(자산 상세의 Logo Tile 48 — 오른쪽 12). 없으면 지금 모양 그대로 */
   leading?: ReactNode;
@@ -22,6 +23,8 @@ export function PageHead({
   actions?: ReactNode;
   className?: string;
   style?: CSSProperties;
+  /** 제목(h1)의 id — 바로 아래 목록이 같은 글의 이름을 이 제목으로 잇는다(aria-labelledby, list.md ARIA) */
+  titleId?: string;
 }) {
   return (
     <div className={cn("page__head", className)} style={style}>
@@ -29,13 +32,17 @@ export function PageHead({
         <div className="flex min-w-0 items-start gap-x3">
           <span className="shrink-0">{leading}</span>
           <div className="min-w-0">
-            <ScreenTitle className="mt-0">{title}</ScreenTitle>
+            <ScreenTitle id={titleId} className="mt-0">
+              {title}
+            </ScreenTitle>
             {description != null && <p className="sub">{description}</p>}
           </div>
         </div>
       ) : (
         <div className="min-w-0">
-          <ScreenTitle className="mt-0">{title}</ScreenTitle>
+          <ScreenTitle id={titleId} className="mt-0">
+            {title}
+          </ScreenTitle>
           {description != null && <p className="sub">{description}</p>}
         </div>
       )}

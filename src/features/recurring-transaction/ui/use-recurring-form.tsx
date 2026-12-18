@@ -68,6 +68,7 @@ import {
   type EndMode,
   type RepeatDraft,
 } from "../lib/recurring-steps-model";
+import { lowerFirst } from "@/shared/ds/i18n";
 
 const PAYMENT_METHODS: { v: string; lKey: string }[] = [
   { v: "CASH", lKey: "form.paymentMethod.CASH" },
@@ -647,6 +648,9 @@ export function useRecurringForm({
     step === "list" ||
     (step === "repeat" && repeatDraft.frequency === "WEEKLY");
   const heading = isEdit ? t("editTitle") : t("addTitle");
+  // 단계 머리(표면 제목)에 다는 id — 끝 단계의 하나 고르기 묶음이 같은 글 "종료" 를 이름으로 가지므로 aria-label 대신 이 제목에
+  // 잇는다(같은 글을 두 번 두지 않는다 — list.md ARIA). 호스트가 단계 제목을 <span id={stepTitleId}> 로 감싼다
+  const stepTitleId = `${uid}-step-title`;
 
   const body = (
     <>
@@ -716,7 +720,9 @@ export function useRecurringForm({
               <CategoryPickRow
                 prefix={<Tags className={ROW_ICON} />}
                 title={te("category")}
-                placeholder={t("pickValue", { name: te("category") })}
+                placeholder={t("pickValue", {
+                  name: lowerFirst(te("category")),
+                })}
                 surfaceTitle={te("category")}
                 categories={categories}
                 type={kind}
@@ -754,10 +760,11 @@ export function useRecurringForm({
                     : te("paymentMethodLabel")
                 }
                 placeholder={t("noValue", {
-                  name:
+                  name: lowerFirst(
                     f.type === "INCOME"
                       ? te("addTx.incomeMethod")
                       : te("paymentMethodLabel"),
+                  ),
                 })}
                 surfaceTitle={
                   f.type === "INCOME"
@@ -788,10 +795,11 @@ export function useRecurringForm({
                     : te("accountCard")
                 }
                 placeholder={t("noValue", {
-                  name:
+                  name: lowerFirst(
                     f.type === "INCOME"
                       ? te("addTx.depositAccount")
                       : te("accountCard"),
+                  ),
                 })}
                 surfaceTitle={
                   f.type === "INCOME"
@@ -828,7 +836,7 @@ export function useRecurringForm({
                   prefix={<Wallet className={ROW_ICON} />}
                   title={te("addTx.fromAccount")}
                   placeholder={t("pickValue", {
-                    name: te("addTx.fromAccount"),
+                    name: lowerFirst(te("addTx.fromAccount")),
                   })}
                   surfaceTitle={te("addTx.fromAccount")}
                   assets={eligible}
@@ -856,7 +864,7 @@ export function useRecurringForm({
                   prefix={<Wallet className={ROW_ICON} />}
                   title={te("preset.toAccount")}
                   placeholder={t("pickValue", {
-                    name: te("preset.toAccount"),
+                    name: lowerFirst(te("preset.toAccount")),
                   })}
                   surfaceTitle={te("preset.toAccount")}
                   assets={eligible.filter((a) => a.rowId !== f.assetRowId)}
@@ -1014,6 +1022,7 @@ export function useRecurringForm({
       )}
       {step === "end" && (
         <EndStep
+          labelledBy={stepTitleId}
           draft={endDraft}
           onChange={(d) => {
             setEndDraft(d);
@@ -1031,6 +1040,7 @@ export function useRecurringForm({
     body,
     heading,
     stepTitle,
+    stepTitleId,
     step,
     inStep,
     stepDirty,

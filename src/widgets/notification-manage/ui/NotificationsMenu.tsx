@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { Bell } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
@@ -52,6 +52,8 @@ export function NotificationsMenu({
   const { t: tc } = useTranslation("common");
   const wide = useWideSurface();
   const [open, setOpen] = useState(false);
+  // 불러오는 동안 목록의 이름은 표면 제목 "알림" — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
+  const titleId = useId();
   const now = useNow();
   const { data, isLoading, isError, refetch, isRefetching } =
     useNotifications();
@@ -103,7 +105,7 @@ export function NotificationsMenu({
 
   const list: ReactNode = isLoading ? (
     // 실제 알림 줄(NotificationRow)과 같은 List 줄 — 타일 40 · 제목 t5 · 내용 t3 · 시각 t3 글 자리만 스켈레톤(같은 최소 높이 · 여백)
-    <List aria-label={t("title")} aria-busy="true">
+    <List aria-labelledby={titleId} aria-busy="true">
       {Array.from({ length: 5 }).map((_, i) => (
         <ListItem
           key={i}
@@ -160,7 +162,7 @@ export function NotificationsMenu({
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>{bell}</PopoverTrigger>
         <PopoverContent
-          title={t("title")}
+          title={<span id={titleId}>{t("title")}</span>}
           description={description}
           align="end"
           className="w-[380px]"
@@ -188,7 +190,10 @@ export function NotificationsMenu({
   return (
     <BottomSheet open={open} onOpenChange={setOpen}>
       <BottomSheetTrigger asChild>{bell}</BottomSheetTrigger>
-      <BottomSheetContent title={t("title")} description={description}>
+      <BottomSheetContent
+        title={<span id={titleId}>{t("title")}</span>}
+        description={description}
+      >
         <BottomSheetBody scrollFog className="px-0">
           {body}
         </BottomSheetBody>

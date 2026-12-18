@@ -33,9 +33,9 @@ export function CurrencyChip({ f }: { f: TxForm }) {
         </Chip>
       )}
     >
-      {({ close }) => (
+      {({ close, name }) => (
         <div className="-mx-x6">
-          <List aria-label={t("addTx.currencyTitle")}>
+          <List {...name}>
             {CURRENCIES.map((c) => (
               <ListButtonItem
                 key={c.code}

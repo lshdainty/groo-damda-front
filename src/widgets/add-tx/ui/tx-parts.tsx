@@ -158,6 +158,12 @@ export const StepRow = React.forwardRef<
 StepRow.displayName = "StepRow";
 
 /**
+ * 고르는 목록의 이름 — 시트는 같은 글의 시트 제목을 잇고(aria-labelledby), 보이는 제목이 없는 팝오버는 이름을 단다(aria-label).
+ * 같은 글을 제목과 목록에 두 벌 두지 않는다(list.md ARIA)
+ */
+export type PickName = { "aria-label": string } | { "aria-labelledby": string };
+
+/**
  * 고르는 값 줄 — 1280 미만은 폼 시트 위 고르기 시트, 이상은 그 자리 Popover(input-button.md).
  * 값 글 · 앞 점은 오른쪽 맞춤, 꺾쇠 없음. 고르기 안에서 `close()` 로 닫는다(누르면 바로 넣고 닫힘).
  */
@@ -171,7 +177,7 @@ export const PickRow = React.forwardRef<
     dot?: string;
     surfaceTitle?: string;
     errorMessage?: string | null;
-    children: (api: { close: () => void }) => React.ReactNode;
+    children: (api: { close: () => void; name: PickName }) => React.ReactNode;
   }
 >(
   (
@@ -189,6 +195,7 @@ export const PickRow = React.forwardRef<
   ) => {
     const surface = useInputButtonSurface();
     const errId = React.useId();
+    const titleId = React.useId();
     const [open, setOpen] = React.useState(false);
     const has = value != null && value !== "";
     const close = () => setOpen(false);
@@ -224,8 +231,14 @@ export const PickRow = React.forwardRef<
         onClick={() => setOpen(true)}
       />
     );
-    const body = children({ close });
     const name = surfaceTitle ?? title;
+    const body = children({
+      close,
+      name:
+        surface === "sheet"
+          ? { "aria-labelledby": titleId }
+          : { "aria-label": name },
+    });
     return (
       <>
         <List>
@@ -233,7 +246,10 @@ export const PickRow = React.forwardRef<
             <>
               {row}
               <BottomSheet open={open} onOpenChange={setOpen}>
-                <BottomSheetContent title={name} aria-describedby={undefined}>
+                <BottomSheetContent
+                  title={<span id={titleId}>{name}</span>}
+                  aria-describedby={undefined}
+                >
                   <BottomSheetBody scrollFog>{body}</BottomSheetBody>
                 </BottomSheetContent>
               </BottomSheet>
@@ -262,16 +278,26 @@ export function PickSurface({
 }: {
   trigger: (api: { open: boolean; onClick: () => void }) => React.ReactNode;
   title: string;
-  children: (api: { close: () => void }) => React.ReactNode;
+  children: (api: { close: () => void; name: PickName }) => React.ReactNode;
 }) {
   const surface = useInputButtonSurface();
   const [open, setOpen] = React.useState(false);
+  const titleId = React.useId();
   const node = trigger({ open, onClick: () => setOpen(true) });
-  const body = children({ close: () => setOpen(false) });
+  const body = children({
+    close: () => setOpen(false),
+    name:
+      surface === "sheet"
+        ? { "aria-labelledby": titleId }
+        : { "aria-label": title },
+  });
   return surface === "sheet" ? (
     <BottomSheet open={open} onOpenChange={setOpen}>
       {node}
-      <BottomSheetContent title={title} aria-describedby={undefined}>
+      <BottomSheetContent
+        title={<span id={titleId}>{title}</span>}
+        aria-describedby={undefined}
+      >
         <BottomSheetBody scrollFog>{body}</BottomSheetBody>
       </BottomSheetContent>
     </BottomSheet>

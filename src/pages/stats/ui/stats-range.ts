@@ -4,6 +4,7 @@ import {
   formatYear,
   formatYearQuarter,
 } from "@/shared/lib/date";
+import { lowerFirst } from "@/shared/ds/i18n";
 
 export type TabKey = "cat" | "trend" | "compare" | "fixed";
 export type SegMode = "m" | "q" | "y" | "custom";
@@ -106,8 +107,6 @@ export const periodLabel = ({ from, to, segMode }: RangeState): string => {
  * 오늘을 품지 않은 월 · 분기 · 해면 실제 이름("2026년 9월" · "2026년 8월" — periodLabel 그대로, 새 문구 없음).
  * 직접(custom)은 지금 그대로("선택 기간 / 이전 기간").
  */
-const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
-
 export const relativeNames = (
   period: RangeState,
   today: Date,

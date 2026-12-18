@@ -15,7 +15,7 @@ import {
 import { Button } from "@/shared/ds/button";
 import { Checkbox } from "@/shared/ds/checkbox";
 import { Field } from "@/shared/ds/field";
-import { useDsText } from "@/shared/ds/i18n";
+import { lowerFirst, useDsText } from "@/shared/ds/i18n";
 import { ListCheckGroup, ListCheckItem, ListDivider } from "@/shared/ds/list";
 import { useWideSurface } from "@/shared/ds/overlay";
 import { RadioSelectBox, RadioSelectBoxGroup } from "@/shared/ds/select-box";
@@ -489,7 +489,7 @@ function ExportPane({ mobile }: { mobile: boolean }) {
                 <TabsContent key={tbl.type} value={tbl.type}>
                   <Table
                     tableClassName={PREVIEW_TABLE}
-                    caption={`${t("preview")} ${t(typeLabelKey(tbl.type))}`}
+                    caption={`${t("preview")} ${lowerFirst(t(typeLabelKey(tbl.type)))}`}
                   >
                     <TableHeader>
                       <TableRow>

@@ -1,5 +1,5 @@
 import { loadFailed } from "@/shared/api";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ChevronDown,
@@ -37,6 +37,7 @@ import { Skeleton } from "@/shared/ds/skeleton";
 import { useTheme } from "@/shared/ui/theme-context";
 import { regionOptionsWith } from "@/shared/lib";
 import { DEFAULT_CURRENCY } from "@/shared/lib/groo/currency";
+import { SETTINGS_SUBPAGE_TITLE_ID } from "@/shared/ui/groo/settings-frame-context";
 import {
   applyLanguageChoice,
   i18n as i18nInstance,
@@ -131,9 +132,9 @@ export function AppearanceSection({ mobile }: { mobile: boolean }) {
       title={t("theme.label")}
       value={t(`theme.${theme}`)}
     >
-      {(close) => (
+      {(close, name) => (
         <ListRadioGroup
-          aria-label={t("theme.label")}
+          {...name}
           value={theme}
           onReselect={close}
           onValueChange={(v) => {
@@ -160,9 +161,9 @@ export function AppearanceSection({ mobile }: { mobile: boolean }) {
       title={t("language.label")}
       value={t(`language.${langChoice}`)}
     >
-      {(close) => (
+      {(close, name) => (
         <ListRadioGroup
-          aria-label={t("language.label")}
+          {...name}
           value={langChoice}
           onReselect={close}
           onValueChange={(v) => {
@@ -190,9 +191,9 @@ export function AppearanceSection({ mobile }: { mobile: boolean }) {
       failedText={t("prefs.regionLoadError")}
       {...prefsState}
     >
-      {(close) => (
+      {(close, name) => (
         <ListRadioGroup
-          aria-label={t("region.label")}
+          {...name}
           value={prefs?.timezone ?? ""}
           onReselect={close}
           onValueChange={(tz) => {
@@ -225,9 +226,9 @@ export function AppearanceSection({ mobile }: { mobile: boolean }) {
       failedText={t("prefs.currencyLoadError")}
       {...prefsState}
     >
-      {(close) => (
+      {(close, name) => (
         <ListRadioGroup
-          aria-label={t("currency.label")}
+          {...name}
           value={prefs?.defaultCurrency ?? DEFAULT_CURRENCY}
           onReselect={close}
           onValueChange={(c) => {
@@ -259,7 +260,8 @@ export function AppearanceSection({ mobile }: { mobile: boolean }) {
   if (mobile) {
     return (
       <div className="pb-[calc(var(--spacing-x6)+env(safe-area-inset-bottom))] pt-x3">
-        <List aria-label={t("sections.appearance.label")}>{rows}</List>
+        {/* 이름은 상단 바의 화면 제목(같은 글 "화면 설정") — aria-label 로 두 번 두지 않는다(list.md ARIA) */}
+        <List aria-labelledby={SETTINGS_SUBPAGE_TITLE_ID}>{rows}</List>
       </div>
     );
   }
@@ -275,6 +277,9 @@ export function AppearanceSection({ mobile }: { mobile: boolean }) {
  * 768 이상은 줄을 누르지 않고 뒤 Input Button 이 누르는 자리 — 1280 미만 시트 · 이상 칸 아래 Popover.
  * 서버 값(지역 · 통화)이 오기 전에는 값 자리 Skeleton + 누름 막힘, 실패하면 설명 자리에 안내 + [다시 시도].
  */
+/** 고르는 묶음의 이름 — 시트 제목을 잇거나(aria-labelledby) 팝오버에서 이름을 단다(aria-label) */
+type ChoiceName = { "aria-label": string } | { "aria-labelledby": string };
+
 function ChoiceRow({
   mobile,
   icon,
@@ -305,13 +310,21 @@ function ChoiceRow({
   onRetry?: () => void;
   /** 목록이 길어 스크롤되는 고르기(지역 18개)만 끝 흐림을 켠다 — 위 20 · 아래 80(스펙 overlayBody) */
   scrollFog?: boolean;
-  children: (close: () => void) => React.ReactNode;
+  /**
+   * 고르는 면 안. name 은 고르는 묶음의 이름 — 시트는 같은 글의 시트 제목을 잇고(aria-labelledby), 보이는 제목이 없는 팝오버는
+   * 이름을 단다(같은 글을 두 번 두지 않는다 — list.md ARIA)
+   */
+  children: (close: () => void, name: ChoiceName) => React.ReactNode;
 }) {
   const { t: tDs } = useTranslation("ds");
   const wide = useInputButtonSurface() === "popover";
   const [open, setOpen] = useState(false);
+  const titleId = useId();
   const close = () => setOpen(false);
-  const body = <div className="-mx-x6">{children(close)}</div>;
+  const name: ChoiceName = wide
+    ? { "aria-label": title }
+    : { "aria-labelledby": titleId };
+  const body = <div className="-mx-x6">{children(close, name)}</div>;
   const align = detail || failed ? "top" : "center";
   const text = failed ? failedText : detail;
 
@@ -359,7 +372,7 @@ function ChoiceRow({
           onClick={() => setOpen(true)}
         />
         <BottomSheet open={open} onOpenChange={setOpen}>
-          <BottomSheetContent title={title}>
+          <BottomSheetContent title={<span id={titleId}>{title}</span>}>
             <BottomSheetBody scrollFog={scrollFog}>{body}</BottomSheetBody>
           </BottomSheetContent>
         </BottomSheet>
@@ -405,7 +418,7 @@ function ChoiceRow({
       />
       {!wide && (
         <BottomSheet open={open} onOpenChange={setOpen}>
-          <BottomSheetContent title={title}>
+          <BottomSheetContent title={<span id={titleId}>{title}</span>}>
             <BottomSheetBody scrollFog={scrollFog}>{body}</BottomSheetBody>
           </BottomSheetContent>
         </BottomSheet>

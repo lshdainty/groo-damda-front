@@ -27,6 +27,7 @@ export function BandHead({
   band,
   list = false,
   as,
+  id,
 }: {
   title: ReactNode;
   action?: { label: string; onClick: () => void; ariaLabel?: string };
@@ -36,12 +37,16 @@ export function BandHead({
   /** 목록 구역(머리 아래 4) · 글 · 숫자 · 차트 구역(머리 아래 8) */
   list?: boolean;
   as?: "h2" | "h3";
+  /** 제목의 id — 바로 아래 목록이 같은 글의 이름을 이 제목으로 잇는다(aria-labelledby, list.md ARIA) */
+  id?: string;
 }) {
   return (
     <CardHeader
       className={band ? cn("px-x6 pt-x6", list ? "pb-x1" : "pb-x2") : undefined}
     >
-      <CardTitle as={as}>{title}</CardTitle>
+      <CardTitle as={as} id={id}>
+        {title}
+      </CardTitle>
       {aside}
       {action && (
         <CardAction onClick={action.onClick} aria-label={action.ariaLabel}>

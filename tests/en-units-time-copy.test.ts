@@ -135,8 +135,12 @@ describe("② 현재가의 en 이름은 current price 하나 · 연동은 ko 처
     expect(en.get("asset:holdings.linkedSub_other")).toBe(
       "{{n}}\u00a0shares · Current price {{price}} (linked)",
     );
+    // 금 줄도 주식 줄과 같은 짜임 — "3.75 g · Current price ₩152,340/g (linked)" · "3.75g · 현재가 g당 152,340원 연동"
     expect(en.get("asset:holdings.linkedGoldSub")).toBe(
-      "{{n}}\u00a0g · {{price}}/g (linked)",
+      "{{n}}\u00a0g · Current price {{price}}/g (linked)",
+    );
+    expect(ko.get("asset:holdings.linkedGoldSub")).toBe(
+      "{{n}}g · 현재가 g당 {{price}} 연동",
     );
     expect(en.get("asset:holdings.editLinkedSub")).toBe(
       "Current price × quantity",
@@ -261,6 +265,31 @@ describe("⑤ 달력 칸 낭독 — No events · 1 event · N events", () => {
     expect(en.has("calendar:monthView.cellLabel")).toBe(false);
     expect(ko.get("calendar:monthView.cellLabelEmpty")).toBe(
       "{{date}}, 일정 없음",
+    );
+  });
+});
+
+/**
+ * 달력 칸 낭독 — 웹 · 앱 같은 꼴(규칙 ①). ko "{날짜}, 일정 N개"(숫자와 "개" 붙임) · "{날짜}, 일정 없음", en "N event(s)".
+ * 앱 lib/l10n/app_ko.arb `calEventTotalCount`(`=0{일정 없음} other{일정 {count}개}`)와 자리 표기만 다르고 글자 그대로 같다 —
+ * 앱 test/features/calendar/calendar_day_cell_label_test.dart 가 같은 값을 지킨다. 한쪽을 바꾸면 다른 쪽도 같이 바꾼다.
+ */
+describe("달력 칸 낭독 — 웹 · 앱 같은 꼴", () => {
+  it("ko 일정 N개 · 일정 없음, en N event(s)", () => {
+    expect(ko.get("calendar:monthView.cellLabel_one")).toBe(
+      "{{date}}, 일정 {{count}}개",
+    );
+    expect(ko.get("calendar:monthView.cellLabel_other")).toBe(
+      "{{date}}, 일정 {{count}}개",
+    );
+    expect(ko.get("calendar:monthView.cellLabelEmpty")).toBe(
+      "{{date}}, 일정 없음",
+    );
+    expect(en.get("calendar:monthView.cellLabel_one")).toBe(
+      "{{date}}, {{count}}\u00a0event",
+    );
+    expect(en.get("calendar:monthView.cellLabel_other")).toBe(
+      "{{date}}, {{count}}\u00a0events",
     );
   });
 });
