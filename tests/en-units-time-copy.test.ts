@@ -5,6 +5,7 @@
 // ④ en 시각 "10:07 PM" 의 시각과 AM/PM 사이는 U+00A0.
 // ⑤ 달력 칸 낭독 — "No events" · "1 event" · "N events".
 // ⑥ en 시각은 12시간 — 24시간 꼴("18:05")이 en 문구 · 날짜+시각 포매터 · 화면 코드에 남지 않는다(QA web4b 매매 상세 "2026-12-05 18:05").
+//    날짜 + 시각은 International Design 날짜 표 `E, MMM d 'at' h:mm a` — "Sat, Dec 5 at 6:05 PM". "at" 없이 붙은 꼴은 틀린다.
 // 앱 시험(groo-damda-app test/l10n/en_screen_names_test.dart)도 같은 값을 지킨다 — 한쪽을 바꾸면 다른 쪽도 함께 바꾼다.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
@@ -12,11 +13,17 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { formatTimeValue } from "@/shared/ds/time-picker";
 import { i18n } from "@/shared/i18n/config";
-import { formatDateDowTime } from "@/shared/lib/date";
+import { formatDateDowTime, joinDateTime } from "@/shared/lib/date";
 import { txTimeLabel } from "@/shared/lib/groo/ledger-format";
 import { tradeDateLabel } from "@/widgets/asset-full/lib/trade-date-label";
 import { resetTimeText } from "@/features/assistant/lib/chat-failure";
-import { clockText } from "@/features/recurring-transaction/lib/recurring-format";
+import {
+  clockText,
+  nextMoment,
+} from "@/features/recurring-transaction/lib/recurring-format";
+import { formatAssistantStamp } from "@/features/assistant/lib/stamp";
+import { formatMemoStamp } from "@/pages/memo/lib/memo-view";
+import type { RecurringTransaction } from "@/entities/recurring-transaction";
 import {
   dateTimeLabel,
   timeLabel,
@@ -288,20 +295,30 @@ describe("⑥ en 시각은 12시간 — 24시간 꼴이 남지 않는다", () =>
     expect(hits).toEqual([]);
   });
 
-  it("매매 상세 거래 일시 — en 은 거래 상세 머리와 같은 'Sat, Dec 5 6:05 PM', ko 는 그대로", async () => {
+  it("매매 상세 거래 일시 — en 은 거래 상세 머리와 같은 'Sat, Dec 5 at 6:05 PM', ko 는 그대로", async () => {
     const iso = `${y}-12-05T18:05:00`;
     await i18n.changeLanguage("en");
     const day = new Date(y, 11, 5).toLocaleDateString("en-US", {
       weekday: "short",
     });
-    expect(tradeDateLabel(iso)).toBe(`${day}, Dec 5 6:05\u00a0PM`);
-    // 거래 상세 머리(dateTimeLabel)와 같은 꼴
+    expect(tradeDateLabel(iso)).toBe(`${day}, Dec 5 at 6:05\u00a0PM`);
+    // 거래 상세 머리(dateTimeLabel) · 공용 요일 · 시각(formatDateDowTime)과 같은 꼴
     expect(tradeDateLabel(iso)).toBe(dateTimeLabel(iso));
-    expect(tradeDateLabel(`${y - 1}-12-05T09:05:00`)).toMatch(
-      new RegExp(`, Dec 5, ${y - 1} 9:05\u00a0AM$`),
+    expect(tradeDateLabel(iso)).toBe(
+      formatDateDowTime(new Date(y, 11, 5, 18, 5)),
+    );
+    const prev = new Date(y - 1, 11, 5).toLocaleDateString("en-US", {
+      weekday: "short",
+    });
+    expect(tradeDateLabel(`${y - 1}-12-05T09:05:00`)).toBe(
+      `${prev}, Dec 5, ${y - 1} at 9:05\u00a0AM`,
+    );
+    expect(dateTimeLabel(`${y - 1}-12-05T09:05:00`)).toBe(
+      `${prev}, Dec 5, ${y - 1} at 9:05\u00a0AM`,
     );
     await i18n.changeLanguage("ko");
     expect(tradeDateLabel(iso)).toBe(`${y}-12-05 18:05`);
+    expect(dateTimeLabel(iso)).toMatch(/^12월 5일 \(.\) 오후 6:05$/);
   });
 
   it("en 날짜+시각 · 시각 포매터는 오후 6:05 를 12시간으로 낸다", async () => {
@@ -320,6 +337,56 @@ describe("⑥ en 시각은 12시간 — 24시간 꼴이 남지 않는다", () =>
       expect(out, name).toContain("6:05\u00a0PM");
       expect(clock24(out), name).toEqual([]);
     }
+  });
+
+  it("en 날짜 + 시각은 '… at h:mm AM' — 'at' 없이 붙지 않고, U+00A0 은 시각과 AM/PM 사이만", async () => {
+    await i18n.changeLanguage("en");
+    const AT = /^\S.* at \d{1,2}(:\d{2})?\u00a0(AM|PM)$/;
+    const now = new Date(y, 11, 18);
+    const utc = (h: number) =>
+      new Date(y, 11, 5, h, 5).toISOString().replace(/\.\d{3}Z$/, "");
+    const rec = {
+      nextExecutionDate: `${y}-12-05`,
+      executionTime: "09:00:00",
+    } as RecurringTransaction;
+    const outs = {
+      tradeDateLabel: tradeDateLabel(`${y}-12-05T18:05:00`),
+      dateTimeLabel: dateTimeLabel(`${y}-12-05T18:05:00`),
+      formatDateDowTime: formatDateDowTime(new Date(y, 11, 5, 18, 5), now),
+      formatMemoStamp: formatMemoStamp(utc(18), now),
+      formatAssistantStamp: formatAssistantStamp(utc(18), now),
+      nextMoment: nextMoment(rec),
+      joinDateTime: joinDateTime("Dec 5", "6:05\u00a0PM"),
+    };
+    for (const [name, out] of Object.entries(outs)) {
+      expect(out, name).toMatch(AT);
+      // "at" 앞뒤는 보통 띄어쓰기 — 묶음 공백은 AM/PM 앞 하나뿐
+      expect(out.split("\u00a0").length - 1, name).toBe(1);
+      expect(out, name).not.toMatch(/\u00a0at|at\u00a0/);
+    }
+    // 검사기가 "at" 없는 꼴을 잡는다
+    expect("Sat, Dec 5 6:05\u00a0PM").not.toMatch(AT);
+    await i18n.changeLanguage("ko");
+    expect(joinDateTime("12월 5일 (토)", "오후 6:05")).toBe(
+      "12월 5일 (토) 오후 6:05",
+    );
+  });
+
+  it("화면 코드가 날짜 글 뒤에 시각 포매터를 띄어 붙이지 않는다 — joinDateTime 으로 잇는다", () => {
+    const TIME_FN =
+      /\$\{[^}]+\}\s\$\{\s*(formatTimeValue|timeLabel|clockText|clock12|txTimeLabel)\(/;
+    // 차트 가리킴은 좁은 자리라 chart.md "날짜 · 시각 눈금" 의 점 표기 + 시각(ko 갈래만 띄어 붙인다)
+    const allowed = new Set(["features/stock/ui/chart-time-format.ts"]);
+    const hits = files
+      .filter(({ p }) => !allowed.has(p))
+      .flatMap(({ p, text }) =>
+        text
+          .split("\n")
+          .map((line, i) => ({ line, i }))
+          .filter(({ line }) => TIME_FN.test(line))
+          .map(({ i }) => `${p}:${i + 1}`),
+      );
+    expect(hits).toEqual([]);
   });
 
   it('화면 코드(.tsx)가 ISO 일시를 \'T\' 만 바꿔 그대로 내지 않는다(slice + replace("T", " "))', () => {

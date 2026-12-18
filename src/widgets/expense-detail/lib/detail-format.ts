@@ -1,5 +1,5 @@
 import { isEn } from "@/shared/lib/groo/format";
-import { formatMonthDayDow } from "@/shared/lib/date";
+import { formatMonthDayDow, joinDateTime } from "@/shared/lib/date";
 
 /** "2026-10-22T19:40:00" → 날짜 키 "2026-10-22" */
 export const toDayKey = (iso?: string | null): string =>
@@ -23,11 +23,12 @@ export function timeLabel(hhmm: string): string {
 }
 
 /**
- * 상세 머리의 날짜 · 시각 — ko "10월 22일 (목) 오후 7:40"(다른 해면 "2025년 10월 22일 (수) …") / en "Oct 22 (Thu) 7:40 PM".
+ * 상세 머리의 날짜 · 시각 — ko "10월 22일 (목) 오후 7:40"(다른 해면 "2025년 10월 22일 (수) …") / en "Thu, Oct 22 at 7:40 PM"
+ * (다른 해면 "Wed, Oct 22, 2025 at 7:40 PM" — International Design 날짜 표 `E, MMM d 'at' h:mm a`).
  * 시각이 00:00 이면 날짜만.
  */
 export function dateTimeLabel(iso: string): string {
   const day = formatMonthDayDow(toDayKey(iso));
   const time = toTimeKey(iso);
-  return time ? `${day} ${timeLabel(time)}` : day;
+  return time ? joinDateTime(day, timeLabel(time)) : day;
 }
