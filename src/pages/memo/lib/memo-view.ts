@@ -2,6 +2,7 @@ import { formatTimeValue } from "@/shared/ds/time-picker";
 import {
   formatDateLong,
   formatMonthDay,
+  joinDateTime,
   parseServerUtc,
 } from "@/shared/lib/date";
 import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
@@ -14,7 +15,7 @@ export const memoSwatch = (color: string | null | undefined): string =>
   getPaletteByColor(color || DEFAULT_MEMO_COLOR).color;
 
 /**
- * 수정 시각 — 올해는 줄임 날짜 + 시각 "10월 22일 오후 5:10", 다른 해는 표준 날짜 "2025년 12월 3일"(웹 · 앱 한 벌).
+ * 수정 시각 — 올해는 줄임 날짜 + 시각 "10월 22일 오후 5:10"(en "Oct 22 at 5:10 PM" — 날짜 + 시각은 'at' 으로 잇는다), 다른 해는 표준 날짜 "2025년 12월 3일"(웹 · 앱 한 벌).
  *
  * modifyAt 은 서버가 시간대 없이 주는 `[UTC]` 라 [parseServerUtc] 로 읽고 로컬로 옮긴다. 못 읽는 값은 ""
  * — 틀린 시각을 그리지 않는다(메타 줄이 빈 조각을 빼므로 " ·" 만 남지 않는다). `now` 는 시험용(올해를 고정한다).
@@ -26,5 +27,5 @@ export function formatMemoStamp(
   const d = parseServerUtc(iso);
   if (!d) return "";
   if (d.getFullYear() !== now.getFullYear()) return formatDateLong(d);
-  return `${formatMonthDay(d)} ${formatTimeValue(d)}`;
+  return joinDateTime(formatMonthDay(d), formatTimeValue(d));
 }

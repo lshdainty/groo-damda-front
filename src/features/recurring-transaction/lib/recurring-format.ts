@@ -6,6 +6,7 @@ import {
   formatDateSmart,
   formatMonthDay,
   formatYearMonth,
+  joinDateTime,
   parseLocalDate,
 } from "@/shared/lib/date";
 import { amountToneClass, isEn, kindSign } from "@/shared/lib/groo/format";
@@ -113,11 +114,14 @@ export function clockText(hhmm: string): string {
   );
 }
 
-/** "{M월 D일} {오전 9시}" — 상세 문장의 다음 회차 */
+/** "{M월 D일} {오전 9시}" — 상세 문장의 다음 회차(en "Dec 5 at 9 AM" — 날짜 + 시각은 'at' 으로 잇는다) */
 export function nextMoment(it: RecurringTransaction): string {
   const d = parseLocalDate(it.nextExecutionDate);
   const day = d ? nextDateText(it.nextExecutionDate) : it.nextExecutionDate;
-  return `${day} ${clockText((it.executionTime ?? "09:00:00").slice(0, 5))}`;
+  return joinDateTime(
+    day,
+    clockText((it.executionTime ?? "09:00:00").slice(0, 5)),
+  );
 }
 
 /** 상세의 끝 문장 — 끝 없음 · 끝 날짜 · 횟수 */
