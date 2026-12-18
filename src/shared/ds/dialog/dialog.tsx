@@ -44,10 +44,15 @@ import {
   DIALOG_HEADER,
   DIALOG_HEADER_WITH_CLOSE,
   DIALOG_MAX_HEIGHT_RATIO,
-  DIALOG_HEADER_WITH_ACTION,
-  DIALOG_HEADER_WITH_ACTION_CLOSE,
   DIALOG_HEADER_ACTION,
-  DIALOG_HEADER_ACTION_CLOSE,
+  DIALOG_HEADER_ACTION_BUTTON,
+  DIALOG_HEADER_ACTION_CLOSE_BLEED,
+  DIALOG_HEADER_ACTION_NO_CLOSE_BLEED,
+  DIALOG_HEADER_ACTION_STRUT,
+  DIALOG_TITLE_ROW,
+  DIALOG_TITLE_ROW_CLOSE,
+  DIALOG_TITLE_ROW_NO_CLOSE,
+  DIALOG_TITLE_ROW_WITH_BACK,
   DIALOG_BACK,
   DIALOG_TITLE_WITH_BACK,
   DIALOG_OVERLAY,
@@ -226,7 +231,11 @@ export interface DialogContentProps extends Omit<
   description?: React.ReactNode;
   /** medium 480(기본) — 일반 입력 폼 · 상세, large 800 — 복잡한 설정 · 많은 조회 */
   size?: keyof typeof DIALOG_SIZE;
-  /** 머리 오른쪽 동작 하나 — ghost iconOnly 36 단추(⋮ "{항목 이름} 더보기"). 닫기 단추가 있으면 그 왼쪽 사이 4, 없으면(입력 폼) 오른쪽 끝. 제목은 남은 폭에서 줄을 바꾼다 */
+  /**
+   * 머리 오른쪽 동작 하나 — ghost iconOnly 36 단추(⋮ "{항목 이름} 더보기") 또는 한 단계 입력 폼의 "완료" 글 버튼. 닫기 단추가 있으면 그 왼쪽
+   * 사이 4, 없으면(입력 폼) 오른쪽 끝. 제목과 한 줄에 두고, 동작이 제목 줄의 절반을 넘거나 제목의 가장 긴 낱말이 옆에 들지 않으면 제목
+   * 아래 줄 오른쪽 끝으로 내려간다(카드 머리와 같은 판정)
+   */
   headerAction?: React.ReactNode;
   /** 머리 왼쪽 뒤로 가기 — 같은 대화상자 안에서 한 단계 되돌아갈 때(← 아이콘 단추 "뒤로", 보이는 40 · 누르는 44). 제목은 그 오른쪽 사이 4 에서 시작한다 */
   onBack?: () => void;
@@ -327,10 +336,6 @@ const DialogContent = React.forwardRef<
               className={cn(
                 DIALOG_HEADER,
                 showClose && DIALOG_HEADER_WITH_CLOSE,
-                headerAction != null &&
-                  (showClose
-                    ? DIALOG_HEADER_WITH_ACTION_CLOSE
-                    : DIALOG_HEADER_WITH_ACTION),
               )}
             >
               {onBack && (
@@ -347,12 +352,49 @@ const DialogContent = React.forwardRef<
                   <ChevronLeft aria-hidden strokeWidth={2} />
                 </button>
               )}
-              <DialogPrimitive.Title
-                data-slot="dialog-title"
-                className={cn(DIALOG_TITLE, onBack && DIALOG_TITLE_WITH_BACK)}
-              >
-                {title}
-              </DialogPrimitive.Title>
+              {headerAction != null ? (
+                // 머리 오른쪽 동작 — 제목과 한 줄(제목 줄). DOM 차례가 초점 차례: ← → 제목 → 동작 → 닫기
+                <div
+                  data-slot="dialog-title-row"
+                  className={cn(
+                    DIALOG_TITLE_ROW,
+                    showClose
+                      ? DIALOG_TITLE_ROW_CLOSE
+                      : DIALOG_TITLE_ROW_NO_CLOSE,
+                    onBack && DIALOG_TITLE_ROW_WITH_BACK,
+                  )}
+                >
+                  <DialogPrimitive.Title
+                    data-slot="dialog-title"
+                    className={DIALOG_TITLE}
+                  >
+                    {title}
+                  </DialogPrimitive.Title>
+                  <div
+                    data-slot="dialog-header-action"
+                    className={cn(
+                      DIALOG_HEADER_ACTION,
+                      showClose
+                        ? DIALOG_HEADER_ACTION_CLOSE_BLEED
+                        : DIALOG_HEADER_ACTION_NO_CLOSE_BLEED,
+                    )}
+                  >
+                    <span aria-hidden className={DIALOG_HEADER_ACTION_STRUT}>
+                      {"\u200B"}
+                    </span>
+                    <div className={DIALOG_HEADER_ACTION_BUTTON}>
+                      {headerAction}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <DialogPrimitive.Title
+                  data-slot="dialog-title"
+                  className={cn(DIALOG_TITLE, onBack && DIALOG_TITLE_WITH_BACK)}
+                >
+                  {title}
+                </DialogPrimitive.Title>
+              )}
               {description != null && (
                 <DialogPrimitive.Description
                   data-slot="dialog-description"
@@ -360,18 +402,6 @@ const DialogContent = React.forwardRef<
                 >
                   {description}
                 </DialogPrimitive.Description>
-              )}
-              {headerAction != null && (
-                <div
-                  data-slot="dialog-header-action"
-                  className={
-                    showClose
-                      ? DIALOG_HEADER_ACTION_CLOSE
-                      : DIALOG_HEADER_ACTION
-                  }
-                >
-                  {headerAction}
-                </div>
               )}
               {showClose && (
                 <DialogPrimitive.Close
@@ -549,7 +579,7 @@ export interface ResponsiveDialogContentProps extends Omit<
   description?: React.ReactNode;
   /** 대화상자의 폭 — medium 480(기본) | large 800. 시트는 최대 480 */
   size?: keyof typeof DIALOG_SIZE;
-  /** 머리 오른쪽 동작 하나(ghost iconOnly 36) — 시트 · 대화상자 모두 */
+  /** 머리 오른쪽 동작 하나(⋮ ghost iconOnly 36 · 한 단계의 "완료" 글 버튼) — 시트 · 대화상자 모두. 시트에서 "완료" 를 둘 때는 닫기 원을 끄고 단추에 `-mr-x3_5`(끝 블리드 14 — 대화상자에서는 주지 않는다) */
   headerAction?: React.ReactNode;
   /** 머리 왼쪽 뒤로 가기(← "뒤로") — 같은 표면 안에서 한 단계 되돌아갈 때, 시트 · 대화상자 모두 */
   onBack?: () => void;

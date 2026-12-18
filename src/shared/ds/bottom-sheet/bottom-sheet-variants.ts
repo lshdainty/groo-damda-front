@@ -52,23 +52,36 @@ export const SHEET_FIXED_HEIGHT = "h-[90dvh]";
 // 높이 상한 비율 — 위 max-h-[90dvh] 와 같은 값. 키보드가 떠 있는 동안은 보이는 영역 높이에 이 비율을 건다(useKeyboardViewport)
 export const SHEET_MAX_HEIGHT_RATIO = 0.9;
 
-// 머리 — 위 24 · 아래 16 · 좌우 화면 여백 24 · 제목 ↔ 설명 8. 머리 바로 아래(머리 동작 · 닫기 버튼 건너)가 끝 흐림 없는 본문이면
+// 머리 — 위 24 · 아래 16 · 좌우 화면 여백 24 · 제목 ↔ 설명 8. 머리 바로 아래(닫기 버튼 건너)가 끝 흐림 없는 본문이면
 // 아래 12 — 본문 위 안쪽 4 와 합쳐 16(bottom-sheet.yaml header.paddingBottom · body.paddingTop, groo-design#276)
 export const SHEET_HEADER = [
   "flex shrink-0 flex-col gap-x2 px-global-gutter pb-x4 pt-x6",
   "[&:has(+[data-slot=bottom-sheet-body]:not([data-scroll-fog]))]:pb-x3",
-  "[&:has(+[data-slot=bottom-sheet-header-action]+[data-slot=bottom-sheet-body]:not([data-scroll-fog]))]:pb-x3",
   "[&:has(~[data-slot=bottom-sheet-close]+[data-slot=bottom-sheet-body]:not([data-scroll-fog]))]:pb-x3",
 ].join(" ");
-// 제목 t8 22 / 30 · 700 — 닫기 버튼이 있으면 오른쪽 64(24 + 원 28 + 12)를 비운다
+// 제목 t8 22 / 30 · 700 — 닫기 버튼이 있으면 오른쪽 64(24 + 원 28 + 12)를 비운다(머리 동작이 있으면 제목 줄이 비운다)
 export const SHEET_TITLE = "m-0 text-t8 font-bold text-fg-neutral";
 export const SHEET_TITLE_WITH_CLOSE = "pr-x10";
-// 머리 오른쪽 동작(headerAction) — 닫기 단추 왼쪽 사이 4, 36 ghost iconOnly 단추 하나. 제목은 남은 폭(닫기 40 + 사이 4 + 동작 36)을 비운다
-export const SHEET_TITLE_WITH_ACTION =
-  "pr-[calc(var(--spacing-x10)+var(--spacing-x1)+36px)]";
-// 닫기(28 px) 왼쪽 사이 4 · 세로는 닫기 가운데에 맞춘다(동작 단추는 36 px) — 큰 글자에서는 닫기 원과 함께 제목 첫 줄을 따라 내려간다
+// 머리 오른쪽 동작(headerAction — ⋮ 36 · 한 단계의 [완료] 글 버튼)이 있으면 제목과 동작을 한 줄(제목 줄)에 둔다(bottom-sheet.yaml 축
+// headerAction · groo-design #311). 카드 머리와 같은 판정(#308 ~ #310) — 동작(보이는 폭 − 끝 블리드 + 사이 12)이 제목 줄 폭의 절반을 넘거나
+// 제목의 가장 긴 낱말이 동작 옆 남는 칸에 들지 않으면 동작이 제목 아래 줄 오른쪽 끝으로 내려간다(제목 flex 바탕 50% · 최소 폭은 가장 긴
+// 낱말(min-w-auto, 상한 max-w-full) · 줄바꿈). 내려가면 제목 끝 ↔ 보이는 단추 8. 줄은 첫 기준선으로 맞춘다(아래 SHEET_HEADER_ACTION 의 받침).
+// ← 가 있으면 줄 왼쪽 36, 닫기 원이 있으면 줄 오른쪽 40(닫기 몫 — 내려간 동작도 닫기 아래를 비운다)
+export const SHEET_TITLE_ROW =
+  "flex flex-wrap items-baseline gap-x-x3 gap-y-x2 [&>:first-child:not(:last-child)]:min-w-auto [&>:first-child:not(:last-child)]:max-w-full [&>:first-child:not(:last-child)]:grow [&>:first-child:not(:last-child)]:basis-1/2 [&>:last-child:not(:first-child)]:ml-auto";
+export const SHEET_TITLE_ROW_WITH_CLOSE = "pr-x10";
+export const SHEET_TITLE_ROW_WITH_BACK = "pl-[36px]";
+// 동작 자리 — 맨 앞에 제목과 같은 글(t8)의 폭 0 받침을 두어, 줄의 기준선 맞춤으로 받침이 제목 첫 줄에 겹친다. 단추는 받침 위에서 닫기 원
+// 가운데(제목 첫 줄 위에서 0.9375rem − 1 — 큰 글자에서는 제목 첫 줄을 따라 내려간다)에 선다. 위 · 아래 여백은 한 줄일 때 자리가 제목 첫 줄
+// 높이를 넘지 않게(머리 높이 그대로), 내려갔을 때 줄이 보이는 단추 36 하나가 되게(제목 끝 ↔ 단추 8) 줄인다
 export const SHEET_HEADER_ACTION =
-  "absolute right-[calc(var(--spacing-global-gutter)+28px+var(--spacing-x1))] top-[calc(var(--spacing-x6)+14px+0.9375rem-15px)] z-1 flex -translate-y-1/2 items-center";
+  "flex shrink-0 items-start mt-[min(0px,calc(19px-0.9375rem))] mb-[min(calc(0.9375rem-17px),calc(17px-0.9375rem))]";
+export const SHEET_HEADER_ACTION_STRUT = "w-0 text-t8";
+export const SHEET_HEADER_ACTION_BUTTON = "flex mt-[calc(0.9375rem-19px)]";
+// 닫기 버튼이 있으면 동작은 닫기 몫으로 8 내어 걸어 닫기 원(28) 왼쪽 사이 4 에 선다. 없으면 닫기 자리(오른쪽 화면 여백)에 그대로 선다 —
+// 한 단계 시트의 [완료] 글 버튼은 부르는 쪽이 단추에 -mr-x3_5 를 준다(Card 머리 글 동작처럼 끝 블리드 14 — 글자 끝이 화면 여백 24)
+export const SHEET_HEADER_ACTION_CLOSE_BLEED =
+  "-mr-[calc(var(--spacing-x10)-28px-var(--spacing-x1))]";
 // 머리 왼쪽 뒤로 가기(onBack) — 보이는 40 · 아이콘 24 · 누르는 44(::before). 아이콘이 화면 여백 24 에 오도록 상자를 8 당기고,
 // 세로는 제목 첫 줄(30) 가운데에 맞춘다(위 24 + 15 — 15 는 0.9375rem 이라 큰 글자에서 제목 첫 줄을 따라 내려간다). 제목은 상자 오른쪽
 // 사이 4 에서 시작한다(36 px)
@@ -104,14 +117,13 @@ export const SHEET_HANDLE = [
 // 끝에 닿아도 뒤 화면이 따라 스크롤되지 않는다(overscroll-behavior: contain — Scroll Area, 2026-10-10)
 export const SHEET_BODY =
   "min-h-0 flex-1 overflow-y-auto overscroll-contain px-global-gutter";
-// 머리 바로 아래(머리 동작 · 닫기 버튼 건너)면 위 안쪽 4 — 머리 아래 12 와 합쳐 16. 첫 줄 컨트롤(36 이상)의 초점 고리가 스크롤 칸 안에 든다.
+// 머리 바로 아래(닫기 버튼 건너)면 위 안쪽 4 — 머리 아래 12 와 합쳐 16. 첫 줄 컨트롤(36 이상)의 초점 고리가 스크롤 칸 안에 든다.
 // 바닥 바로 위면 아래 안쪽 4 — 바닥 위 8 과 합쳐 12(bottom-sheet.yaml body.paddingBottomAboveFooter · footer.paddingTop, groo-design#279).
 // 스크롤 여유 위 · 아래 4 는 머리 바로 아래이든 아니든(사이 칸이 끼어도) · 바닥이 있든 없든 — 키보드로 옮긴 칸이 칸 위 · 아래 끝에서
 // 4 띄우고 멈춰 초점 고리가 잘리지 않는다(body.scrollPadding, groo-design#281). 본문 안 여백과는 따로다 — 겉모습은 그대로
 export const SHEET_BODY_PLAIN = [
   "last:pb-x4 [&:has(+[data-slot=bottom-sheet-footer])]:pb-x1 scroll-pt-x1 scroll-pb-x1",
   "[[data-slot=bottom-sheet-header]+&]:pt-x1",
-  "[[data-slot=bottom-sheet-header-action]+&]:pt-x1",
   "[[data-slot=bottom-sheet-close]+&]:pt-x1",
 ].join(" ");
 // 끝 흐림(scrollFog) — 본문 안 여백 위 20 · 아래 80(바닥이 있어도), 스크롤 여유도 위 20 · 아래 80

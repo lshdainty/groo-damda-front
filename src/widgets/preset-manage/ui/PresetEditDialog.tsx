@@ -39,7 +39,7 @@ import { BandFailure } from "@/shared/ui/groo/band-parts";
 import { PickList } from "@/shared/ui/groo/pick-list";
 import { PickLoadGate } from "@/shared/ui/groo/pick-load";
 import { PickerRow } from "@/shared/ui/groo/picker-row";
-import { SheetStepDone, StepDoneButton } from "@/shared/ui/groo/step-parts";
+import { StepDoneButton } from "@/shared/ui/groo/step-parts";
 import { useStepBack } from "@/shared/ui/groo/use-step-back";
 import {
   isLoanTarget,
@@ -615,9 +615,13 @@ export function PresetEditDialog({
           title={step != null ? stepTitle(step) : title}
           onBack={step != null ? () => void leave.request() : undefined}
           showCloseButton={step == null}
+          // 한 단계 들어간 동안 머리 오른쪽에 "완료" — 시트는 닫기 원 자리(닫기 원을 끈다 · 끝 블리드 14), 대화상자는 머리 동작 자리
           headerAction={
-            step != null && wide ? (
-              <StepDoneButton onClick={confirmStep} />
+            step != null ? (
+              <StepDoneButton
+                onClick={confirmStep}
+                className={wide ? undefined : "-mr-x3_5"}
+              />
             ) : undefined
           }
           // 새로 만들 때만 이름 칸에 초점 — 수정으로 열 때는 키보드를 올리지 않고 표면(시트 · 대화상자)이 초점을 받는다
@@ -631,7 +635,6 @@ export function PresetEditDialog({
           }
         >
           {leave.node}
-          {step != null && !wide && <SheetStepDone onClick={confirmStep} />}
           <ResponsiveDialogBody scrollFog={step == null}>
             {step != null ? (
               stepBody

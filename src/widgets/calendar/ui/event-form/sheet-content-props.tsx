@@ -22,7 +22,9 @@ export function formSheetContentProps(
     title: inStep ? t(`form.${step}`) : heading,
     showCloseButton: !inStep,
     // 장소 · 설명 안 단계는 닫기 원 자리에 "완료"(I-09 29) — 머리 동작
-    headerAction: inStep ? <StepDoneButton onClick={confirmStep} /> : undefined,
+    headerAction: inStep ? (
+      <StepDoneButton onClick={confirmStep} className="-mr-x3_5" />
+    ) : undefined,
     // 폼 단계(줄 칸)의 머리 ← 는 부르는 쪽이 준다(일정 상세에서 상세로). 장소 · 설명 안 단계의 ← 는 늘 있다
     onBack: inStep ? () => void requestCancelStep() : onStepBack,
     onOpenAutoFocus: focusTitleOnOpen,

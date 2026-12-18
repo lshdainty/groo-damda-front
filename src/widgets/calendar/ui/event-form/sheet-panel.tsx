@@ -18,7 +18,6 @@ import {
 } from "@/widgets/calendar/model/use-event-form";
 import { formSheetContentProps } from "./sheet-content-props";
 import { EventFormSheetBody } from "./sheet-body";
-import { SheetStepDone } from "@/shared/ui/groo/step-parts";
 
 import type { ComponentProps } from "react";
 
@@ -49,7 +48,6 @@ export function EventFormSheetChildren({ flow }: { flow: EventFormFlow }) {
   return (
     <>
       {leaveNode}
-      {inStep && <SheetStepDone onClick={confirmStep} />}
       <BottomSheetBody scrollFog>
         {step === "list" && saveError && (
           // 저장 실패 — 서버 글 대신 고정 문구(snackbar.md:75). 폼 맨 위, 나중에 나타나는 위험이라 role=alert
@@ -129,7 +127,7 @@ export function EventFormSheetPanel({
   flow: EventFormFlow;
 } & Omit<
   ComponentProps<typeof BottomSheetContent>,
-  "title" | "children" | "showCloseButton" | "onBack"
+  "title" | "children" | "showCloseButton" | "onBack" | "headerAction"
 >) {
   const { t } = useTranslation("calendar");
   return (

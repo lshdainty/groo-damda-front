@@ -43,10 +43,15 @@ import {
   SHEET_OVERLAY,
   SHEET_TITLE,
   SHEET_TITLE_WITH_CLOSE,
-  SHEET_TITLE_WITH_ACTION,
+  SHEET_TITLE_ROW,
+  SHEET_TITLE_ROW_WITH_BACK,
+  SHEET_TITLE_ROW_WITH_CLOSE,
   SHEET_TITLE_WITH_BACK,
   SHEET_BACK,
   SHEET_HEADER_ACTION,
+  SHEET_HEADER_ACTION_BUTTON,
+  SHEET_HEADER_ACTION_CLOSE_BLEED,
+  SHEET_HEADER_ACTION_STRUT,
   SHEET_MAX_HEIGHT_RATIO,
   SHEET_FIXED_HEIGHT,
 } from "./bottom-sheet-variants";
@@ -513,7 +518,12 @@ export interface BottomSheetContentProps extends Omit<
   description?: React.ReactNode;
   /** 오른쪽 위 닫기 버튼(기본 켬) — 조회 · 고르기 · 시트의 입력 폼 모두에 둔다 */
   showCloseButton?: boolean;
-  /** 머리 오른쪽 동작 하나 — ghost iconOnly 36 단추(⋮ "{항목 이름} 더보기"). 닫기 단추 왼쪽 사이 4, 제목은 남은 폭에서 줄을 바꾼다. 초점 차례: 제목 → 동작 → 닫기 */
+  /**
+   * 머리 오른쪽 동작 하나 — ghost iconOnly 36 단추(⋮ "{항목 이름} 더보기") 또는 한 단계 폼의 "완료" 글 버튼(그때는 닫기를 끈다).
+   * 닫기 원 왼쪽 사이 4(없으면 닫기 자리 — 오른쪽 화면 여백 24). "완료" 글 버튼은 부르는 쪽이 단추에 `-mr-x3_5` 를 주어 글자 끝이 화면
+   * 여백 24 에 서게 한다(Card 머리 글 동작과 같은 끝 블리드 14). 제목과 한 줄에 두고, 동작이 제목 줄의 절반을 넘거나 제목의 가장 긴 낱말이
+   * 옆에 들지 않으면 제목 아래 줄 오른쪽 끝으로 내려간다(카드 머리와 같은 판정, groo-design #311). 초점 차례: 제목 → 동작 → 닫기
+   */
   headerAction?: React.ReactNode;
   /** 머리 왼쪽 뒤로 가기 — 같은 시트 안에서 한 단계 되돌아갈 때(← 아이콘 단추 "뒤로", 보이는 40 · 누르는 44). 제목은 그 오른쪽 사이 4 에서 시작한다 */
   onBack?: () => void;
@@ -568,17 +578,47 @@ const BottomSheetContent = React.forwardRef<
           </button>
         )}
         <div data-slot="bottom-sheet-header" className={SHEET_HEADER}>
-          <DrawerPrimitive.Title
-            data-slot="bottom-sheet-title"
-            className={cn(
-              SHEET_TITLE,
-              showCloseButton && SHEET_TITLE_WITH_CLOSE,
-              headerAction != null && SHEET_TITLE_WITH_ACTION,
-              onBack && SHEET_TITLE_WITH_BACK,
-            )}
-          >
-            {title}
-          </DrawerPrimitive.Title>
+          {headerAction != null ? (
+            // 머리 오른쪽 동작 — 제목과 한 줄(제목 줄). DOM 차례가 초점 차례: 제목 → 동작 → 닫기
+            <div
+              data-slot="bottom-sheet-title-row"
+              className={cn(
+                SHEET_TITLE_ROW,
+                showCloseButton && SHEET_TITLE_ROW_WITH_CLOSE,
+                onBack && SHEET_TITLE_ROW_WITH_BACK,
+              )}
+            >
+              <DrawerPrimitive.Title
+                data-slot="bottom-sheet-title"
+                className={SHEET_TITLE}
+              >
+                {title}
+              </DrawerPrimitive.Title>
+              <div
+                data-slot="bottom-sheet-header-action"
+                className={cn(
+                  SHEET_HEADER_ACTION,
+                  showCloseButton && SHEET_HEADER_ACTION_CLOSE_BLEED,
+                )}
+              >
+                <span aria-hidden className={SHEET_HEADER_ACTION_STRUT}>
+                  {"\u200B"}
+                </span>
+                <div className={SHEET_HEADER_ACTION_BUTTON}>{headerAction}</div>
+              </div>
+            </div>
+          ) : (
+            <DrawerPrimitive.Title
+              data-slot="bottom-sheet-title"
+              className={cn(
+                SHEET_TITLE,
+                showCloseButton && SHEET_TITLE_WITH_CLOSE,
+                onBack && SHEET_TITLE_WITH_BACK,
+              )}
+            >
+              {title}
+            </DrawerPrimitive.Title>
+          )}
           {description != null && (
             <DrawerPrimitive.Description
               data-slot="bottom-sheet-description"
@@ -588,15 +628,6 @@ const BottomSheetContent = React.forwardRef<
             </DrawerPrimitive.Description>
           )}
         </div>
-        {/* 머리 오른쪽 동작 — DOM 차례가 초점 차례: 제목 → 동작 → 닫기 */}
-        {headerAction != null && (
-          <div
-            data-slot="bottom-sheet-header-action"
-            className={SHEET_HEADER_ACTION}
-          >
-            {headerAction}
-          </div>
-        )}
         {showCloseButton && (
           <button
             type="button"

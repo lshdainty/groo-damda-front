@@ -14,12 +14,11 @@
 //   footer.buttonSize     "large 48" 은 문장이다 — 바닥 버튼의 높이로 본다(아래 button.height 가 아니라 bottom-sheet.test.tsx)
 //   radius full(closeButton.radius · handle.radius 9999)  rounded-full 은 계산값이 매우 큰 수라 9999 와 같게 비교되지 않는다 — 테스트가 클래스를 본다
 const HEADER = "[data-slot=bottom-sheet-header]";
-const ACTION = "[data-slot=bottom-sheet-header-action]";
 const CLOSE = "[data-slot=bottom-sheet-close]";
 const BODY = "[data-slot=bottom-sheet-body]";
 const FOOTER = "[data-slot=bottom-sheet-footer]";
-// 머리 바로 아래 본문 — 머리 다음 형제가 본문이거나, 그 사이에 머리 위에 떠 있는 동작 단추 · 닫기 버튼만 있다. 끝 흐림 본문은 자리와 상관없이 20
-const BODY_UNDER_HEADER = `${BODY}:is([data-scroll-fog], ${HEADER} + *, ${ACTION} + *, ${CLOSE} + *)`;
+// 머리 바로 아래 본문 — 머리 다음 형제가 본문이거나, 그 사이에 머리 위에 떠 있는 닫기 버튼만 있다(머리 동작은 머리 안 제목 줄에 든다). 끝 흐림 본문은 자리와 상관없이 20
+const BODY_UNDER_HEADER = `${BODY}:is([data-scroll-fog], ${HEADER} + *, ${CLOSE} + *)`;
 
 // "위 4px · 아래 4px" → 4(위) · 4(아래). 그 쪽 수가 없으면 문장으로 보고 재지 않는다
 const scrollPaddingSide = (side) => (value) => {
@@ -65,7 +64,7 @@ export default {
   // 머리 아래는 바로 밑이 본문일 때만 스펙 규칙이 정한다(끝 흐림 없으면 12 · 끝 흐림이면 16). 사이 칸이 끼거나 본문이 없는
   // 머리(16)는 스펙이 조합으로 나누지 않아 재지 않는다
   "header.paddingBottom": [
-    `${HEADER}:has(+ ${BODY}, + ${ACTION} + ${BODY}, ~ ${CLOSE} + ${BODY})`,
+    `${HEADER}:has(+ ${BODY}, ~ ${CLOSE} + ${BODY})`,
     "px",
     "padding-bottom",
   ],

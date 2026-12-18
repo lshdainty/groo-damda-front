@@ -49,18 +49,32 @@ export const DIALOG_HEADER = [
 ].join(" ");
 // 닫기 버튼이 있으면 머리 오른쪽 52(24 + 아이콘 22 + 6)
 export const DIALOG_HEADER_WITH_CLOSE = "pr-x13";
-// 머리 오른쪽 동작(headerAction) — 닫기 단추가 있으면 그 왼쪽 사이 4, 없으면(입력 폼) 오른쪽 끝. 제목이 남은 폭에서 줄을 바꾼다.
-// 머리 단추(닫기 · ⋮ · ←)는 모두 제목 첫 줄 가운데(위 24 + 제목 t8 줄 높이 ÷ 2 — 100% 에서 39)에 선다. 단추 · 아이콘은 px 그대로이고,
-// 큰 글자에서 제목 줄이 높아지면 그 절반만큼 따라 내려간다(dialog.yaml close · groo-design #263)
-export const DIALOG_HEADER_WITH_ACTION_CLOSE =
-  "pr-[calc(var(--spacing-x13)+var(--spacing-x1)+36px+var(--spacing-x2))]";
-export const DIALOG_HEADER_WITH_ACTION =
-  "pr-[calc(var(--spacing-x4)+36px+var(--spacing-x2))]";
-export const DIALOG_HEADER_ACTION_CLOSE =
-  "absolute right-[calc(var(--spacing-x6)+22px+var(--spacing-x1))] top-[calc(var(--spacing-x6)+var(--text-t8--line-height)/2)] z-1 flex -translate-y-1/2 items-center";
+// 머리 오른쪽 동작(headerAction — ⋮ 36 · 한 단계 입력 폼의 [완료] 글 버튼)이 있으면 제목과 동작을 한 줄(제목 줄)에 둔다(dialog.yaml 축
+// headerAction · groo-design #312). 카드 머리 · 시트 머리와 같은 판정(#308 ~ #311) — 동작(보이는 폭 − 끝 블리드 + 사이)이 제목 줄 폭의 절반을
+// 넘거나 제목의 가장 긴 낱말이 동작 옆 남는 칸에 들지 않으면 동작이 제목 아래 줄 오른쪽 끝으로 내려간다(제목 flex 바탕 50% · 최소 폭은 가장
+// 긴 낱말(min-w-auto, 상한 max-w-full) · 줄바꿈). 내려가면 제목 끝 ↔ 보이는 단추 8. 줄은 첫 기준선으로 맞춘다(아래 DIALOG_HEADER_ACTION 의 받침)
+export const DIALOG_TITLE_ROW =
+  "flex flex-wrap items-baseline gap-y-x2 [&>:first-child:not(:last-child)]:min-w-auto [&>:first-child:not(:last-child)]:max-w-full [&>:first-child:not(:last-child)]:grow [&>:first-child:not(:last-child)]:basis-1/2 [&>:last-child:not(:first-child)]:ml-auto";
+export const DIALOG_TITLE_ROW_WITH_BACK = "pl-[36px]";
+// 동작 자리 — 맨 앞에 제목과 같은 글(t8)의 폭 0 받침을 두어, 줄의 기준선 맞춤으로 받침이 제목 첫 줄에 겹친다. 단추는 받침 위에서 제목 첫 줄
+// 가운데(위 24 + 제목 줄 높이 ÷ 2 — 닫기 아이콘 · ← 와 같다)에 선다. 위 · 아래 여백은 한 줄일 때 자리가 제목 첫 줄 높이를 넘지 않게(머리 높이
+// 그대로), 내려갔을 때 줄이 보이는 단추 36 하나가 되게(제목 끝 ↔ 단추 8) 줄인다
 export const DIALOG_HEADER_ACTION =
-  "absolute right-x4 top-[calc(var(--spacing-x6)+var(--text-t8--line-height)/2)] z-1 flex -translate-y-1/2 items-center";
+  "flex shrink-0 items-start mt-[min(0px,calc(18px-var(--text-t8--line-height)/2))] mb-[min(calc(var(--text-t8--line-height)/2-18px),calc(18px-var(--text-t8--line-height)/2))]";
+export const DIALOG_HEADER_ACTION_STRUT = "w-0 text-t8";
+export const DIALOG_HEADER_ACTION_BUTTON =
+  "flex mt-[calc(var(--text-t8--line-height)/2-18px)]";
+// 닫기가 있으면 — 머리는 닫기 몫 52 를 비우고(제목 줄 오른쪽 끝), 동작은 2 내어 걸어 닫기 아이콘(22) 왼쪽 사이 4 에 선다. 사이 14 — 제목은
+// 오른쪽 100(52 + 4 + 36 + 8)을 비운다. 닫기가 없는 입력 폼은 — 동작은 8 내어 걸어 단추 상자가 오른쪽 16 에 선다. 사이 8 — 제목은 60(16 + 36 + 8)을
+// 비운다. 설명은 제목 줄 밖이라 닫기 몫(머리 pr-x13)만 비운다 — 시트의 설명과 같다
+export const DIALOG_TITLE_ROW_CLOSE = "gap-x-x3_5";
+export const DIALOG_TITLE_ROW_NO_CLOSE = "gap-x-x2";
+export const DIALOG_HEADER_ACTION_CLOSE_BLEED =
+  "-mr-[calc(var(--spacing-x13)-var(--spacing-x6)-22px-var(--spacing-x1))]";
+export const DIALOG_HEADER_ACTION_NO_CLOSE_BLEED =
+  "-mr-[calc(var(--spacing-x6)-var(--spacing-x4))]";
 // 머리 왼쪽 뒤로 가기(onBack) — 시트와 같은 값: 보이는 40 · 아이콘 24 · 누르는 44, 아이콘이 왼쪽 24 에 오고 제목은 상자 오른쪽 사이 4 에서 시작한다
+// (머리 동작이 있으면 제목 줄이 왼쪽 36 을 비운다)
 export const DIALOG_TITLE_WITH_BACK = "pl-[36px]";
 export const DIALOG_BACK = [
   "absolute left-[calc(var(--spacing-x6)-8px)] top-[calc(var(--spacing-x6)+var(--text-t8--line-height)/2)] z-1 flex size-[40px] -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-fg-neutral [&>svg]:size-[24px]",

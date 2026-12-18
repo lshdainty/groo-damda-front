@@ -21,7 +21,7 @@ import { ConfirmDialog } from "@/shared/ui/groo/dialogs";
 import { useAssets, useDeleteTransfer } from "@/features/asset";
 import { RecurringAddDialog } from "@/features/recurring-transaction/ui/RecurringAddDialog";
 import { useTxForm, useTxSheetParts } from "@/widgets/add-tx";
-import { SheetStepDone } from "@/shared/ui/groo/step-parts";
+import { StepDoneButton } from "@/shared/ui/groo/step-parts";
 import type { Asset, AssetTransfer } from "@/entities/asset";
 import { isTransferDeletable } from "@/entities/asset";
 
@@ -171,7 +171,7 @@ export function TransferDetailDialog({
         // 값 하나를 치는 단계는 닫기 원 자리에 "완료" — 표면 경계는 1280(시트는 768 ~ 1279 포함)이라 mobile 로 가르지 않는다
         stepDone={
           isEditing && ep.inSub ? (
-            <SheetStepDone onClick={ep.onDone} />
+            <StepDoneButton onClick={ep.onDone} className="-mr-x3_5" />
           ) : undefined
         }
         bodyKey={isEditing ? `edit:${form.main}:${form.sub ?? ""}` : "detail"}
