@@ -152,7 +152,7 @@ export function MarketBand({
               ))}
             </ul>
           )}
-          <List aria-label={t("market.title")}>
+          <List aria-labelledby="stocks-market-title">
             {loading
               ? [0, 1].map((i) => (
                   <ListItem

@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import {
   BottomSheet,
@@ -45,6 +46,8 @@ export function TradeDetailSurface({
   const { t } = useTranslation("asset");
   const wide = useWideSurface();
   const label = useTradeLabel(trade);
+  // 값 줄 목록의 이름은 표면 제목 — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
+  const titleId = useId();
   const qty = qtyNumber(trade.quantity) ?? 0;
   const unit = qty > 0 ? Math.round(trade.amount / qty) : null;
   const sell = trade.tradeType === "SELL";
@@ -53,7 +56,7 @@ export function TradeDetailSurface({
   const fxText = (v: AssetTrade["fxAmount"], krw: number) =>
     `${formatFxAmount(v, fx ?? "USD")} · ${money(krw)}`;
   const body = (
-    <List aria-label={t("trade.detailTitle")}>
+    <List aria-labelledby={titleId}>
       <KvRow
         label={t("trade.kind")}
         value={sell ? t("trade.sell") : t("trade.buy")}
@@ -126,7 +129,9 @@ export function TradeDetailSurface({
   if (wide)
     return (
       <Dialog open onOpenChange={(next) => !next && onClose()}>
-        <DialogContent title={t("trade.detailTitle")}>
+        <DialogContent
+          title={<span id={titleId}>{t("trade.detailTitle")}</span>}
+        >
           <DialogBody>
             <div className="-mx-x6">{body}</div>
           </DialogBody>
@@ -136,7 +141,9 @@ export function TradeDetailSurface({
     );
   return (
     <BottomSheet open onOpenChange={(next) => !next && onClose()}>
-      <BottomSheetContent title={t("trade.detailTitle")}>
+      <BottomSheetContent
+        title={<span id={titleId}>{t("trade.detailTitle")}</span>}
+      >
         <BottomSheetBody>
           <div className="-mx-x6">{body}</div>
         </BottomSheetBody>

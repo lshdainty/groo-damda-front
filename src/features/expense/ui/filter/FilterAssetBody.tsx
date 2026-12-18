@@ -14,10 +14,13 @@ export function FilterAssetBody({
   assets,
   value,
   onChange,
+  labelledBy,
 }: {
   assets: Asset[];
   value: IncludeExclude;
   onChange: (next: IncludeExclude) => void;
+  /** 바로 위 같은 글 제목(면 머리 · 조건 이름)의 id — 있으면 목록 이름을 그 제목에 잇는다(같은 글을 두 번 두지 않는다 — list.md ARIA) */
+  labelledBy?: string;
 }) {
   const { t } = useTranslation("expense");
   const pick = useIncludeExclude(value, onChange);
@@ -30,7 +33,11 @@ export function FilterAssetBody({
       />
       {/* 줄이 제 좌우 24 를 갖는다 — 본문 여백 24 와 겹치지 않게 그 만큼 바깥으로 낸다(목록은 w-full 이라 감싸서 낸다) */}
       <div className="-mx-global-gutter">
-        <ListCheckGroup aria-label={t("accountCard")}>
+        <ListCheckGroup
+          {...(labelledBy
+            ? { "aria-labelledby": labelledBy }
+            : { "aria-label": t("accountCard") })}
+        >
           {assets.map((a) => (
             <ListCheckItem
               key={a.rowId}

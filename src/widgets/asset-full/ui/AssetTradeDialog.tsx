@@ -64,7 +64,7 @@ import {
   formatAssetAmount,
   isForeignCurrency,
 } from "@/shared/lib/groo/currency";
-import { dsLocale, withCommaBreaks } from "@/shared/ds/i18n";
+import { dsLocale, lowerFirst, withCommaBreaks } from "@/shared/ds/i18n";
 import {
   liftToTradeFloor,
   tradeBeforeCreatedMessage,
@@ -636,7 +636,7 @@ export function AssetTradeDialog({
                 description={
                   fxMode
                     ? t("trade.receiveFxHelp", {
-                        name: fxLabel(fxCurrency ?? "USD"),
+                        name: lowerFirst(fxLabel(fxCurrency ?? "USD")),
                       })
                     : t("trade.receiveCashHelp")
                 }
@@ -670,7 +670,7 @@ export function AssetTradeDialog({
                 description={
                   fxMode
                     ? t("trade.settlementFxHelp", {
-                        name: fxLabel(fxCurrency ?? "USD"),
+                        name: lowerFirst(fxLabel(fxCurrency ?? "USD")),
                       })
                     : viaCash
                       ? t("trade.settlementCashHelp")
@@ -895,7 +895,9 @@ export function AssetTradeDialog({
             {/* 달러 예수금 줄이 아직 없다 — 저장하면 새로 생긴다(마이너스로 시작할 수도 있다) */}
             {fxMode && fxCurrency && preview?.fxLineCreated === true && (
               <p className="m-0 text-t3 text-fg-neutral-subtle">
-                {t("trade.fxLineCreated", { name: fxLabel(fxCurrency) })}
+                {t("trade.fxLineCreated", {
+                  name: lowerFirst(fxLabel(fxCurrency)),
+                })}
               </p>
             )}
             {!isSell && critical && (

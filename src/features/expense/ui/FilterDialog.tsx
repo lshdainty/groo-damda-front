@@ -30,8 +30,18 @@ import {
 } from "./filter";
 
 /** 조건 한 칸 — 조건 이름(제목) + 본문 부품. 칸 사이 24 는 부르는 쪽이 준다 */
-function Section({ label, children }: { label: string; children: ReactNode }) {
-  const id = useId();
+function Section({
+  label,
+  headId,
+  children,
+}: {
+  label: string;
+  /** 조건 이름(h3)의 id — 본문 목록이 같은 글을 이름으로 가지면 이 id 로 잇는다(list.md ARIA) */
+  headId?: string;
+  children: ReactNode;
+}) {
+  const ownId = useId();
+  const id = headId ?? ownId;
   return (
     <section aria-labelledby={id} className="flex flex-col">
       {/* 조건 이름 = List Header mediumWeak h3(시트 · 대화상자 안 — list.md "제목 태그"). 좌우 24 는 본문 여백이 쥔다 */}
@@ -101,6 +111,9 @@ export function FilterDialog({
     setAmounts([]);
   };
 
+  // 조건 맞추기 · 계좌 · 카드 목록의 이름은 바로 위 조건 이름(h3) — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
+  const matchHeadId = useId();
+  const accHeadId = useId();
   const badPeriod = periods.some((p) => p.start && p.end && p.start > p.end);
   const apply = () =>
     onApply({
@@ -112,11 +125,12 @@ export function FilterDialog({
 
   const sections = (
     <div className="flex flex-col gap-x6">
-      <Section label={t("filter.match")}>
+      <Section label={t("filter.match")} headId={matchHeadId}>
         <FilterMatchBody
           value={match}
           onChange={setMatch}
           disabled={matchDisabled}
+          labelledBy={matchHeadId}
         />
       </Section>
       <Section label={t("filter.period")}>
@@ -135,8 +149,13 @@ export function FilterDialog({
         </Section>
       )}
       {assets.length > 0 && (
-        <Section label={t("accountCard")}>
-          <FilterAssetBody assets={assets} value={accs} onChange={setAccs} />
+        <Section label={t("accountCard")} headId={accHeadId}>
+          <FilterAssetBody
+            assets={assets}
+            value={accs}
+            onChange={setAccs}
+            labelledBy={accHeadId}
+          />
         </Section>
       )}
       <Section label={t("filter.amountRange")}>

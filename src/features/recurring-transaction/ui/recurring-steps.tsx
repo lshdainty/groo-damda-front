@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent } from "react";
+import { useId, useRef, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import { cn } from "@/shared/lib/cn";
@@ -202,6 +202,8 @@ export function RepeatStep({
   onChange: (d: RepeatDraft) => void;
 }) {
   const { t } = useTranslation("recurring");
+  // 요일 고르기 묶음의 이름은 바로 위 머리말 — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
+  const weekdayHeadId = useId();
   const time: TimeValue = {
     hour: Number(draft.time.slice(0, 2)),
     minute: Number(draft.time.slice(3, 5)),
@@ -241,10 +243,10 @@ export function RepeatStep({
 
       {draft.frequency === "WEEKLY" && (
         <>
-          <SectionName>{t("onWhichWeekday")}</SectionName>
+          <SectionName id={weekdayHeadId}>{t("onWhichWeekday")}</SectionName>
           <div className="-mx-x6">
             <ListRadioGroup
-              aria-label={t("onWhichWeekday")}
+              aria-labelledby={weekdayHeadId}
               value={String(draft.dayOfWeek)}
               onValueChange={(v) =>
                 onChange({ ...draft, dayOfWeek: Number(v) })
@@ -286,12 +288,15 @@ export function RepeatStep({
 // ── 끝 고르기 ──────────────────────────────────────────────────
 
 export function EndStep({
+  labelledBy,
   draft,
   onChange,
   startDate,
   dateError,
   countError,
 }: {
+  /** 단계 머리(같은 글 "종료")의 id — 하나 고르기 묶음의 이름(list.md ARIA) */
+  labelledBy: string;
   draft: EndDraft;
   onChange: (d: EndDraft) => void;
   startDate: string;
@@ -302,7 +307,7 @@ export function EndStep({
   return (
     <div className="-mx-x6">
       <ListRadioGroup
-        aria-label={t("endRow")}
+        aria-labelledby={labelledBy}
         value={draft.mode}
         onValueChange={(v) => onChange({ ...draft, mode: v as EndMode })}
       >

@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode, type Ref } from "react";
+import { useId, useRef, useState, type ReactNode, type Ref } from "react";
 import { ChevronDown } from "lucide-react";
 import {
   BottomSheet,
@@ -53,13 +53,18 @@ export function ConditionPanel<T>({
   empty: T;
   canApply?: (draft: T) => boolean;
   onApply: (draft: T) => void;
-  body: (draft: T, set: (next: T) => void) => ReactNode;
+  /**
+   * 조건 본문. titleId 는 면 제목(시트 · 팝오버 머리)의 id — 본문 목록이 제목과 같은 글을 이름으로 가지면 aria-label 대신 이 id 로
+   * 잇는다(같은 이름을 두 번 두지 않는다 — list.md ARIA)
+   */
+  body: (draft: T, set: (next: T) => void, titleId: string) => ReactNode;
   chipRef?: Ref<HTMLButtonElement>;
   /** 바닥 버튼 글 — "초기화" · "완료" */
   resetLabel: string;
   doneLabel: string;
 }) {
   const [open, setOpen] = useState(false);
+  const titleId = useId();
   const own = useRef<HTMLButtonElement | null>(null);
   const setRefs = (node: HTMLButtonElement | null) => {
     own.current = node;
@@ -96,14 +101,18 @@ export function ConditionPanel<T>({
         onApply(d);
         close();
       }}
-      body={body}
+      body={(d, set) => body(d, set, titleId)}
     />
   );
   if (wide) {
     return (
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>{chip}</PopoverTrigger>
-        <PopoverContent title={title} align="start" className="w-[400px]">
+        <PopoverContent
+          title={<span id={titleId}>{title}</span>}
+          align="start"
+          className="w-[400px]"
+        >
           {inner}
         </PopoverContent>
       </Popover>
@@ -117,7 +126,10 @@ export function ConditionPanel<T>({
         form
         onOpenChange={(o) => (o ? setOpen(true) : close())}
       >
-        <BottomSheetContent title={title} aria-describedby={undefined}>
+        <BottomSheetContent
+          title={<span id={titleId}>{title}</span>}
+          aria-describedby={undefined}
+        >
           {inner}
         </BottomSheetContent>
       </BottomSheet>

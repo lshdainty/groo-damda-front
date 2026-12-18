@@ -379,10 +379,11 @@ export function TxStep2({ f }: { f: TxForm }) {
             placeholder={t("addTx.fromAccountPick")}
             errorMessage={show && f.errors.from ? t("addTx.errFrom") : null}
           >
-            {({ close }) => (
+            {({ close, name }) => (
               <AssetPickBody
                 f={f}
                 close={close}
+                name={name}
                 list={eligible}
                 value={f.fromAssetRowId}
                 onPick={(id) => {
@@ -403,10 +404,11 @@ export function TxStep2({ f }: { f: TxForm }) {
             placeholder={t("addTx.toAccountPick")}
             errorMessage={show && f.errors.to ? t("addTx.errTo") : null}
           >
-            {({ close }) => (
+            {({ close, name }) => (
               <AssetPickBody
                 f={f}
                 close={close}
+                name={name}
                 // 받는 계좌 후보에서는 보내는 계좌를 뺀다(보내는 계좌 후보에서는 받는 계좌를 빼지 않는다)
                 list={eligible.filter((a) => a.rowId !== f.fromAssetRowId)}
                 value={f.toAssetRowId}
@@ -485,13 +487,9 @@ export function TxStep2({ f }: { f: TxForm }) {
                 isIncome ? t("addTx.noIncomeMethod") : t("addTx.noMethodOption")
               }
             >
-              {({ close }) => (
+              {({ close, name }) => (
                 <SimplePickBody
-                  label={
-                    isIncome
-                      ? t("addTx.incomeMethodRow")
-                      : t("addTx.paymentMethodRow")
-                  }
+                  name={name}
                   items={methodItems}
                   value={f.paymentMethod}
                   onPick={(v) => {
@@ -523,10 +521,11 @@ export function TxStep2({ f }: { f: TxForm }) {
                 isIncome ? t("addTx.depositAccount") : t("addTx.account")
               }
             >
-              {({ close }) => (
+              {({ close, name }) => (
                 <AssetPickBody
                   f={f}
                   close={close}
+                  name={name}
                   allowNone
                   list={f.filteredAssets}
                   value={f.assetRowId}
@@ -576,9 +575,9 @@ export function TxStep2({ f }: { f: TxForm }) {
                     : t("addTx.lumpSum")
                 }
               >
-                {({ close }) => (
+                {({ close, name }) => (
                   <SimplePickBody
-                    label={t("addTx.installment")}
+                    name={name}
                     items={[
                       { value: "", label: t("addTx.lumpSum") },
                       ...INSTALLMENT_MONTHS.map((m) => ({

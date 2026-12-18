@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { cn } from "@/shared/lib/cn";
 import { useTranslation } from "react-i18next";
 import { KeyRound, MessageCircle } from "lucide-react";
@@ -21,6 +21,7 @@ import { ResultSection } from "@/shared/ds/result-section";
 import { Skeleton } from "@/shared/ds/skeleton";
 import { useSnackbar } from "@/shared/ds/snackbar";
 import { ManagerHead } from "@/shared/ui/groo/manager-layout";
+import { SETTINGS_SUBPAGE_TITLE_ID } from "@/shared/ui/groo/settings-frame-context";
 import { loadFailed } from "@/shared/api";
 import {
   AssistantConsentDialog,
@@ -54,9 +55,13 @@ export function AssistantSection({ mobile }: { mobile: boolean }) {
   const { t: tDs } = useTranslation("ds");
   const statusQ = useAssistantStatus();
   const status = statusQ.data;
+  // 설정 목록의 이름은 화면 제목(폰 상단 바 "담다 챗봇" · 데스크톱 머리) — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
+  const headId = useId();
+  const nameId = mobile ? SETTINGS_SUBPAGE_TITLE_ID : headId;
 
   const head = !mobile && (
     <ManagerHead
+      titleId={headId}
       title={t("settings.section")}
       description={tSettings("sections.assistant.desc")}
     />
@@ -91,7 +96,7 @@ export function AssistantSection({ mobile }: { mobile: boolean }) {
     );
   }
 
-  if (!status) return wrap(<LoadingRows />);
+  if (!status) return wrap(<LoadingRows nameId={nameId} />);
 
   if (!status.available) {
     return wrap(
@@ -103,15 +108,15 @@ export function AssistantSection({ mobile }: { mobile: boolean }) {
     );
   }
 
-  return wrap(<Body status={status} mobile={mobile} />);
+  return wrap(<Body status={status} mobile={mobile} nameId={nameId} />);
 }
 
 /** 불러오는 동안 — 스위치는 틀이라 막힌(끔) 상태로 그리고, 값에 따라 바뀌는 설명만 스켈레톤(알림 설정과 같다) */
-function LoadingRows() {
+function LoadingRows({ nameId }: { nameId: string }) {
   const { t } = useTranslation("assistant");
   const skel = <Skeleton radius="4" text="t3" className="w-[160px]" />;
   return (
-    <List aria-label={t("settings.section")}>
+    <List aria-labelledby={nameId}>
       <ListSwitchItem
         prefix={<MessageCircle {...ICON} />}
         title={t("settings.switch")}
@@ -133,9 +138,12 @@ type Consent = null | { mode: "turnOn" | "again" };
 function Body({
   status,
   mobile,
+  nameId,
 }: {
   status: AssistantStatus;
   mobile: boolean;
+  /** 설정 목록의 이름이 되는 화면 제목 id */
+  nameId: string;
 }) {
   const { t } = useTranslation("assistant");
   const { t: tc } = useTranslation("common");
@@ -223,7 +231,7 @@ function Body({
 
   return (
     <>
-      <List aria-label={t("settings.section")}>
+      <List aria-labelledby={nameId}>
         <ListSwitchItem
           prefix={<MessageCircle {...ICON} />}
           title={t("settings.switch")}

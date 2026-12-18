@@ -6,6 +6,7 @@ import {
   Play,
   Trash2,
 } from "lucide-react";
+import { useId } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
 import { Badge } from "@/shared/ds/badge";
@@ -83,6 +84,8 @@ export function RecurringDetailDialog({
   const { t } = useTranslation("recurring");
   const { t: te } = useTranslation("expense");
   const { t: tc } = useTranslation("common");
+  // 값 줄 목록의 이름은 표면 제목 — 같은 글을 목록에 aria-label 로 두 번 두지 않는다(list.md ARIA)
+  const titleId = useId();
 
   const wide = useWideSurface();
   const tone = recurringAmountTone(item);
@@ -209,7 +212,7 @@ export function RecurringDetailDialog({
       }}
     >
       <ResponsiveDialogContent
-        title={t("detailTitle")}
+        title={<span id={titleId}>{t("detailTitle")}</span>}
         aria-describedby={undefined}
         headerAction={
           <ResponsiveMenu>
@@ -323,7 +326,7 @@ export function RecurringDetailDialog({
                 </>
               )}
             </p>
-            <List aria-label={t("detailTitle")} className="pt-x1">
+            <List aria-labelledby={titleId} className="pt-x1">
               {rows.map((r) => (
                 <ListItem
                   key={r.key}

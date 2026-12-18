@@ -12,12 +12,15 @@ export type Place = "band" | "card";
 export function SectionHead({
   place,
   title,
+  id,
   aside,
   top = "6",
   tight = false,
 }: {
   place: Place;
   title: ReactNode;
+  /** 제목 id — 바로 아래 목록이 같은 글을 이름으로 가지면 aria-labelledby 로 잇는다(list.md ARIA) */
+  id?: string;
   aside?: ReactNode;
   /** 띠 · 면 안 머리 위 — 24(띠 위) · 20(리포트 흰 면 안, 앞 구역 끝 16 과 합쳐 36) */
   top?: "5" | "6";
@@ -27,7 +30,7 @@ export function SectionHead({
   if (place === "card")
     return (
       <CardHeader>
-        <CardTitle>{title}</CardTitle>
+        <CardTitle id={id}>{title}</CardTitle>
         {aside}
       </CardHeader>
     );
@@ -39,7 +42,7 @@ export function SectionHead({
         tight ? "pb-x1" : "pb-x2",
       )}
     >
-      <CardTitle>{title}</CardTitle>
+      <CardTitle id={id}>{title}</CardTitle>
       {aside}
     </div>
   );

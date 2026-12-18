@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, useId } from "react";
 import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -26,6 +26,7 @@ export function LeafCategoryPick({
 }) {
   const { t } = useTranslation("expense");
   const { t: tc } = useTranslation("common");
+  const uid = useId();
   if (failed)
     return (
       <ResultSection
@@ -70,10 +71,13 @@ export function LeafCategoryPick({
           );
         return (
           <Fragment key={top.rowId}>
-            <ListHeader variant="mediumWeak" as="h3">
+            <ListHeader variant="mediumWeak" as="h3" id={`${uid}-${top.rowId}`}>
               {top.categoryName}
             </ListHeader>
-            <List aria-label={top.categoryName}>{kids.map(rowFor)}</List>
+            {/* 이름은 바로 위 목록 제목 — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA) */}
+            <List aria-labelledby={`${uid}-${top.rowId}`}>
+              {kids.map(rowFor)}
+            </List>
           </Fragment>
         );
       })}

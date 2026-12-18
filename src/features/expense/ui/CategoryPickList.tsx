@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -24,6 +25,7 @@ export function CategoryPickList({
   onPick: (rowId: number) => void;
 }) {
   const { t } = useTranslation("expense");
+  const uid = useId();
   const inKind = categories
     .filter((c) => c.expenseType === kind)
     .sort((a, b) => a.sortOrder - b.sortOrder);
@@ -78,8 +80,11 @@ export function CategoryPickList({
     flush();
     blocks.push(
       <div key={top.rowId}>
-        <ListHeader as="h3">{top.categoryName}</ListHeader>
-        <List aria-label={top.categoryName}>{kids.map(row)}</List>
+        <ListHeader as="h3" id={`${uid}-${top.rowId}`}>
+          {top.categoryName}
+        </ListHeader>
+        {/* 이름은 바로 위 목록 제목 — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA) */}
+        <List aria-labelledby={`${uid}-${top.rowId}`}>{kids.map(row)}</List>
       </div>,
     );
   }

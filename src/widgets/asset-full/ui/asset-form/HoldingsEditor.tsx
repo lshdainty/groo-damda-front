@@ -33,6 +33,7 @@ import { StockAddButton } from "./StockAddButton";
 import { GoldAddButton } from "./GoldAddButton";
 import { keepDecimalCaret } from "./decimal-caret";
 import type { AssetForm } from "./use-asset-form";
+import { lowerFirst } from "@/shared/ds/i18n";
 
 /** 부호 붙은 외화 금액 글의 숫자 부분 — 칸에는 절댓값만 보인다 */
 const unsigned = (amount: string) => amount.replace(/^-/, "");
@@ -173,7 +174,7 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
               onClick={() => addFxCash(code)}
             >
               <Plus aria-hidden />
-              {t("holdings.addFxCash", { name: fxLabel(code) })}
+              {t("holdings.addFxCash", { name: lowerFirst(fxLabel(code)) })}
             </Button>
           ))}
         </div>
@@ -389,7 +390,9 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
                       ghostColor="neutralSubtle"
                       layout="iconOnly"
                       size="small"
-                      aria-label={t("holdings.removeOf", { name })}
+                      aria-label={t("holdings.removeOf", {
+                        name: lowerFirst(name),
+                      })}
                       onClick={() =>
                         setFxCash((prev) => prev.filter((x) => x.key !== l.key))
                       }

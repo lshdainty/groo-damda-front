@@ -383,9 +383,9 @@ function AccountGroup({
   return (
     <Card body="list">
       <CardHeader>
-        <CardTitle>{label}</CardTitle>
+        <CardTitle id={headId}>{label}</CardTitle>
       </CardHeader>
-      <List aria-label={label}>{children}</List>
+      <List aria-labelledby={headId}>{children}</List>
     </Card>
   );
 }

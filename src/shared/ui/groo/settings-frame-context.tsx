@@ -12,6 +12,12 @@ import { useRegisterLeaveGuard, type LeaveGuard } from "./leave-guard-context";
  */
 export type { LeaveGuard };
 
+/**
+ * 폰 설정 하위 화면의 상단 바 제목(h1) id — 하위 화면은 한 번에 하나라 고정 값이다. 본문 위젯의 목록이 화면 제목과 같은 글을
+ * 이름으로 가지면 aria-label 대신 이 id 로 잇는다(같은 이름을 두 번 읽지 않는다 — list.md ARIA).
+ */
+export const SETTINGS_SUBPAGE_TITLE_ID = "settings-subpage-title";
+
 export interface SettingsFrameContextValue {
   headSlot: HTMLElement | null;
 }

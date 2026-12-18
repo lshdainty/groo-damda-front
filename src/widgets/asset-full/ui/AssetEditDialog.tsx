@@ -34,6 +34,7 @@ import { FormStep } from "./asset-form/FormStep";
 import { UnlockStep } from "./asset-form/UnlockStep";
 import { focusFirstField } from "./asset-form/focus";
 import { useTranslation } from "react-i18next";
+import { lowerFirst } from "@/shared/ds/i18n";
 
 export type { AssetGroup } from "../lib/asset-kind";
 
@@ -455,8 +456,8 @@ export function AssetEditDialog({
       : step === "unlock"
         ? tSettings("hideAmounts.unlockTitle")
         : isNew
-          ? t("editDialog.titleAddKind", { kind: kindName })
-          : t("editDialog.titleEditKind", { kind: kindName });
+          ? t("editDialog.titleAddKind", { kind: lowerFirst(kindName) })
+          : t("editDialog.titleEditKind", { kind: lowerFirst(kindName) });
 
   return (
     <>

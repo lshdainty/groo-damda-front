@@ -32,14 +32,22 @@ export function ManagerHead({
   title,
   description,
   actions,
+  titleId,
 }: {
   title: string;
   description?: ReactNode;
   actions?: ReactNode;
+  /** 제목(h1)의 id — 바로 아래 목록이 같은 글의 이름을 이 제목으로 잇는다(aria-labelledby, list.md ARIA) */
+  titleId?: string;
 }) {
   const frame = useSettingsFrame();
   const head = (
-    <PageHead title={title} description={description} actions={actions} />
+    <PageHead
+      title={title}
+      titleId={titleId}
+      description={description}
+      actions={actions}
+    />
   );
   if (!frame) return head;
   return frame.headSlot ? createPortal(head, frame.headSlot) : null;

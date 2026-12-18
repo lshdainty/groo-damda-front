@@ -2318,13 +2318,13 @@ todo,starToast.progress,별빛 {{gain}}개를 받아 별자리까지 {{left}}개
 todo,tags.title,할 일 태그,To-do tags
 todo,tags.desc,"할 일에 붙이는 태그예요. 할 일 화면의 거르기와 태그별 개수에 쓰여요. 태그를 지우면 그 할 일은 ""태그 없음""으로 남아요.","Tags you attach to to-dos. They are used for filtering and counts on the To-dos screen. If you delete a tag, its to-dos stay as ""No tag""."
 todo,tags.new,태그 추가,Add tag
-todo,tags.usage_one,{{count}}건에 사용 중,Used by {{count}} to-do
-todo,tags.usage_other,{{count}}건에 사용 중,Used by {{count}} to-dos
+todo,tags.usage_one,{{count}}건에 사용 중,Used by {{count}} to-do
+todo,tags.usage_other,{{count}}건에 사용 중,Used by {{count}} to-dos
 todo,tags.empty,태그가 없어요,No tags yet
 todo,tags.emptyHint,{{label}} 버튼으로 첫 태그를 만들어보세요.,Create your first tag with {{label}}.
 todo,tags.deleteTitle,태그 삭제,Delete tag
-todo,tags.deleteMessage_one,"""{{name}}"" 태그를 삭제하면 이 태그를 쓰는 할 일 {{count}}건은 태그 없음으로 남아요. 삭제한 태그는 되돌릴 수 없어요.","Deleting ""{{name}}"" will leave {{count}} to-do using it untagged. This can't be undone."
-todo,tags.deleteMessage_other,"""{{name}}"" 태그를 삭제하면 이 태그를 쓰는 할 일 {{count}}건은 태그 없음으로 남아요. 삭제한 태그는 되돌릴 수 없어요.","Deleting ""{{name}}"" will leave {{count}} to-dos using it untagged. This can't be undone."
+todo,tags.deleteMessage_one,"""{{name}}"" 태그를 삭제하면 이 태그를 쓰는 할 일 {{count}}건은 태그 없음으로 남아요. 삭제한 태그는 되돌릴 수 없어요.","Deleting ""{{name}}"" will leave {{count}} to-do using it untagged. This can't be undone."
+todo,tags.deleteMessage_other,"""{{name}}"" 태그를 삭제하면 이 태그를 쓰는 할 일 {{count}}건은 태그 없음으로 남아요. 삭제한 태그는 되돌릴 수 없어요.","Deleting ""{{name}}"" will leave {{count}} to-dos using it untagged. This can't be undone."
 todo,tags.name,이름,Name
 todo,tags.namePlaceholder,예: 운동,e.g. Workout
 todo,tags.color,색상,Color
@@ -2469,7 +2469,7 @@ asset,holdings.linkedSub_one,{{n}}주 · 현재가 {{price}} 연동,{{n}} share
 asset,holdings.linkedSub_other,{{n}}주 · 현재가 {{price}} 연동,{{n}} shares · Current price {{price}} (linked)
 asset,holdings.linkedPending_one,{{n}}주 · 시세 연동 대기,{{n}} share · awaiting live price
 asset,holdings.linkedPending_other,{{n}}주 · 시세 연동 대기,{{n}} shares · awaiting live price
-asset,holdings.linkedGoldSub,{{n}}g · g당 {{price}} 연동,{{n}} g · {{price}}/g (linked)
+asset,holdings.linkedGoldSub,{{n}}g · 현재가 g당 {{price}} 연동,{{n}} g · Current price {{price}}/g (linked)
 asset,holdings.linkedGoldPending,{{n}}g · 시세 연동 대기,{{n}} g · awaiting live price
 asset,holdings.manualSub,직접 입력,Manual entry
 asset,holdings.todayChange,오늘 {{sign}}{{amount}}원,Today {{sign}}₩{{amount}}

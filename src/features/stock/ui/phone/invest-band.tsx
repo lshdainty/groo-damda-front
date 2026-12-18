@@ -142,7 +142,7 @@ export function InvestBand({
               ))}
             </dl>
           ) : (
-            <List className="mt-x3" aria-label={t("invest.title")}>
+            <List className="mt-x3" aria-labelledby="stocks-invest-title">
               {rows.map((r) => (
                 <KvListItem
                   key={r.key}

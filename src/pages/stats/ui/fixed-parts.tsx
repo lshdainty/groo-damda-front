@@ -26,7 +26,7 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@/shared/ds/segmented-control";
-import { withCommaBreaks } from "@/shared/ds/i18n";
+import { lowerFirst, withCommaBreaks } from "@/shared/ds/i18n";
 import { cn } from "@/shared/lib/cn";
 import { formatMonthTicks, monthAxisTicks } from "@/shared/lib/date";
 import { formatPercent } from "@/shared/lib/groo/format";
@@ -240,7 +240,7 @@ export function FixedOverviewSection({
           <RatioBar
             split={split}
             ariaLabel={t("fixed.bar.aria", {
-              kind: t(`fixed.total.${kind}`),
+              kind: lowerFirst(t(`fixed.total.${kind}`)),
               fixed: shares.fixed,
               variable: shares.variable,
             })}
@@ -451,7 +451,9 @@ export function FixedTrendSection({
   }
   const sumFixed = rows.reduce((s, r) => s + r.fixed, 0);
   const sumVariable = rows.reduce((s, r) => s + r.variable, 0);
-  const name = t("chart.fixedName", { kind: t(`fixed.kind.${kind}`) });
+  const name = t("chart.fixedName", {
+    kind: lowerFirst(t(`fixed.kind.${kind}`)),
+  });
   const legendId = `stats-fixed-legend-${place}`;
   const showFixed = !hidden.has("fixed");
   const showVariable = !hidden.has("variable");

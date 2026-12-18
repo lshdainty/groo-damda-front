@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/shared/ds/button";
@@ -47,6 +48,8 @@ export function PresetDetailDialog({
 }) {
   const { t } = useTranslation("expense");
   const { t: tc } = useTranslation("common");
+  // 값 줄 목록의 이름은 대화상자 제목 — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
+  const titleId = useId();
   const wide = useWideSurface();
 
   const isTransfer = preset.expenseType === "TRANSFER";
@@ -130,7 +133,9 @@ export function PresetDetailDialog({
         if (!next) onClose();
       }}
     >
-      <ResponsiveDialogContent title={t("preset.detailTitle")}>
+      <ResponsiveDialogContent
+        title={<span id={titleId}>{t("preset.detailTitle")}</span>}
+      >
         <ResponsiveDialogBody>
           <div className="flex items-center gap-x3 pb-x2">
             <PresetTile
@@ -164,7 +169,7 @@ export function PresetDetailDialog({
           </div>
           {/* 줄이 제 좌우 24 를 갖는다 — 본문 여백 24 를 풀어 화면 끝까지 */}
           <List
-            aria-label={t("preset.detailTitle")}
+            aria-labelledby={titleId}
             className="-mx-x6 w-[calc(100%+var(--spacing-x12))]"
           >
             {rows.map((r) => (

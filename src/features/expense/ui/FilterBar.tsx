@@ -1,4 +1,4 @@
-import { useRef, useState, type Ref } from "react";
+import { useId, useRef, useState, type Ref } from "react";
 import { ChevronDown, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Asset } from "@/entities/asset";
@@ -75,6 +75,7 @@ function MatchPanel({
 }) {
   const { t } = useTranslation("expense");
   const [open, setOpen] = useState(false);
+  const titleId = useId();
   const own = useRef<HTMLButtonElement | null>(null);
   const chip = (
     <Chip
@@ -96,14 +97,19 @@ function MatchPanel({
     if (!wide) requestAnimationFrame(() => own.current?.focus());
   };
   const content = (
-    <FilterMatchBody value={value} onChange={pick} disabled={false} />
+    <FilterMatchBody
+      value={value}
+      onChange={pick}
+      disabled={false}
+      labelledBy={titleId}
+    />
   );
   if (wide) {
     return (
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>{chip}</PopoverTrigger>
         <PopoverContent
-          title={t("filter.match")}
+          title={<span id={titleId}>{t("filter.match")}</span>}
           align="start"
           className="w-[360px]"
         >
@@ -117,7 +123,7 @@ function MatchPanel({
       {chip}
       <BottomSheet open={open} form onOpenChange={setOpen}>
         <BottomSheetContent
-          title={t("filter.match")}
+          title={<span id={titleId}>{t("filter.match")}</span>}
           aria-describedby={undefined}
         >
           <BottomSheetBody className="pb-x4">{content}</BottomSheetBody>
@@ -338,8 +344,13 @@ export function FilterBar({
           initial={v.assets}
           empty={{ include: [], exclude: [] }}
           onApply={(d) => set({ assets: d })}
-          body={(d, setD) => (
-            <FilterAssetBody assets={assets} value={d} onChange={setD} />
+          body={(d, setD, titleId) => (
+            <FilterAssetBody
+              assets={assets}
+              value={d}
+              onChange={setD}
+              labelledBy={titleId}
+            />
           )}
         />
       )}

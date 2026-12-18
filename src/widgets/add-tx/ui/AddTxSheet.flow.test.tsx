@@ -353,6 +353,17 @@ afterEach(async () => {
   document.body.innerHTML = "";
 });
 
+/** 이름이 name 인 목록 — 시트 · 대화상자 안 목록은 같은 글의 제목을 aria-labelledby 로 잇는다(list.md ARIA) */
+const namedList = (scope: ParentNode, name: string) =>
+  [
+    ...scope.querySelectorAll<HTMLElement>("[aria-labelledby], [aria-label]"),
+  ].find(
+    (el) =>
+      el.getAttribute("aria-label") === name ||
+      document.getElementById(el.getAttribute("aria-labelledby") ?? "")
+        ?.textContent === name,
+  ) ?? null;
+
 describe("새 거래 — 1단계 · 2단계", () => {
   it("금액을 비운 채 [다음] 을 눌러도 막히지 않는다 — 2단계로 가지 않고 칸 아래에 글을 보인다", async () => {
     await open();
@@ -1992,8 +2003,9 @@ describe("결제 수단이 계좌 · 카드보다 먼저 — 고르면 그 수�
     expect(sheetText()).toContain("addTx.noDepositAccount");
     expect(sheetText()).not.toContain("addTx.noAccountOption");
     expect(
-      document.querySelector(
-        '[role=dialog] ul[aria-label="addTx.depositAccount"], [role=dialog] [role=list][aria-label="addTx.depositAccount"], [role=dialog] [aria-label="addTx.depositAccount"]',
+      namedList(
+        [...document.querySelectorAll("[role=dialog]")].slice(-1)[0]!,
+        "addTx.depositAccount",
       ),
     ).not.toBeNull();
     await act(async () => root.unmount());
@@ -2006,7 +2018,10 @@ describe("결제 수단이 계좌 · 카드보다 먼저 — 고르면 그 수�
     expect(sheetText()).toContain("addTx.noAccountOption");
     expect(sheetText()).not.toContain("addTx.noDepositAccount");
     expect(
-      document.querySelector('[role=dialog] [aria-label="addTx.account"]'),
+      namedList(
+        [...document.querySelectorAll("[role=dialog]")].slice(-1)[0]!,
+        "addTx.account",
+      ),
     ).not.toBeNull();
   });
 
@@ -2026,8 +2041,9 @@ describe("결제 수단이 계좌 · 카드보다 먼저 — 고르면 그 수�
     expect(firstItem()).toContain("addTx.noIncomeMethod");
     expect(sheetText()).not.toContain("addTx.noMethodOption");
     expect(
-      document.querySelector(
-        '[role=dialog] [aria-label="addTx.incomeMethodRow"]',
+      namedList(
+        [...document.querySelectorAll("[role=dialog]")].slice(-1)[0]!,
+        "addTx.incomeMethodRow",
       ),
     ).not.toBeNull();
     // 수정 — 수입 거래

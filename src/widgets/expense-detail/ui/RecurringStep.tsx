@@ -27,9 +27,14 @@ export function useRecurringStepParts(
     </Button>
   );
   return {
-    title: inStep
-      ? form.stepTitle[form.step as Exclude<typeof form.step, "list">]
-      : form.heading,
+    // 단계 머리에 id — 끝 단계의 하나 고르기 묶음이 이 제목에 이름을 잇는다(list.md ARIA)
+    title: inStep ? (
+      <span id={form.stepTitleId}>
+        {form.stepTitle[form.step as Exclude<typeof form.step, "list">]}
+      </span>
+    ) : (
+      form.heading
+    ),
     // DetailSurface 가 본문을 -mx-x6 로 감싸므로 이 폼의 좌우 24 를 돌려준다
     body: <div className="px-x6">{form.body}</div>,
     primary,

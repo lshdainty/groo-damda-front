@@ -56,6 +56,7 @@ import {
   type TimeValue,
 } from "@/shared/ds/time-picker";
 import { ManagerHead } from "@/shared/ui/groo/manager-layout";
+import { SETTINGS_SUBPAGE_TITLE_ID } from "@/shared/ui/groo/settings-frame-context";
 
 const ICON = { "aria-hidden": true } as const;
 
@@ -190,6 +191,9 @@ function SwitchRow({
 }
 
 /** 값 줄 — 누르면 고르는 면(1280 미만 시트 · 이상 팝오버)이 열린다. 값은 오른쪽 끝선 하나, 꺾쇠 없음. */
+/** 고르는 묶음의 이름 — 시트 제목을 잇거나(aria-labelledby) 팝오버에서 이름을 단다(aria-label) */
+type PickName = { "aria-label": string } | { "aria-labelledby": string };
+
 function PickRow({
   indent,
   icon,
@@ -211,10 +215,17 @@ function PickRow({
   done?: { label: string; onDone: () => void };
   /** 열 때 — 고르는 값(draft)을 지금 서버 값으로 다시 잡는다 */
   onOpen?: () => void;
-  /** 고르는 면 안 — close 로 닫는다 */
-  children: (close: () => void) => ReactNode;
+  /**
+   * 고르는 면 안 — close 로 닫는다. name 은 고르는 묶음의 이름 — 시트는 같은 글의 시트 제목을 잇고(aria-labelledby), 보이는 제목이
+   * 없는 팝오버는 이름을 단다(같은 글을 두 번 두지 않는다 — list.md ARIA)
+   */
+  children: (close: () => void, name: PickName) => ReactNode;
 }) {
   const wide = useInputButtonSurface() === "popover";
+  const titleId = useId();
+  const name: PickName = wide
+    ? { "aria-label": title }
+    : { "aria-labelledby": titleId };
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   const change = (next: boolean) => {
@@ -261,7 +272,7 @@ function PickRow({
     <Popover open={open} onOpenChange={change}>
       <PopoverTrigger asChild>{row}</PopoverTrigger>
       <PopoverContent aria-label={title} align="end">
-        <PopoverBody>{children(close)}</PopoverBody>
+        <PopoverBody>{children(close, name)}</PopoverBody>
         {doneButton && <PopoverFooter>{doneButton}</PopoverFooter>}
       </PopoverContent>
     </Popover>
@@ -270,8 +281,8 @@ function PickRow({
       {row}
       {/* 시각 줄(done 이 있는 시트)은 휠이라 끌어서 안 닫는다 */}
       <BottomSheet open={open} dismissible={!done} onOpenChange={change}>
-        <BottomSheetContent title={title}>
-          <BottomSheetBody>{children(close)}</BottomSheetBody>
+        <BottomSheetContent title={<span id={titleId}>{title}</span>}>
+          <BottomSheetBody>{children(close, name)}</BottomSheetBody>
           {doneButton && <BottomSheetFooter>{doneButton}</BottomSheetFooter>}
         </BottomSheetContent>
       </BottomSheet>
@@ -392,8 +403,11 @@ export function NotificationsManager({ mobile }: { mobile: boolean }) {
   const shownThreshold = drag ?? warnThreshold;
 
   const headingAs = mobile ? "h2" : "h3";
+  // 맨 위 목록(푸시 알림)의 이름은 화면 제목(폰 상단 바 · 데스크톱 머리 "알림 설정") — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
+  const headId = useId();
   const head = !mobile && (
     <ManagerHead
+      titleId={headId}
       title={t("prefs.title")}
       description={t("prefs.description")}
     />
@@ -434,7 +448,7 @@ export function NotificationsManager({ mobile }: { mobile: boolean }) {
       {/* 푸시 알림 — 맨 위 줄(묶음 제목 없음) */}
       {/* 폰은 상단 바 바로 아래(T21 = 0), 카드 안은 위 8 */}
       <div className={mobile ? undefined : "pt-x2"}>
-        <List aria-label={t("prefs.title")}>
+        <List aria-labelledby={mobile ? SETTINGS_SUBPAGE_TITLE_ID : headId}>
           <SwitchRow
             loading={isLoading}
             icon={<Bell {...ICON} />}
@@ -549,9 +563,9 @@ export function NotificationsManager({ mobile }: { mobile: boolean }) {
           disabled={off}
           loading={isLoading}
         >
-          {(close) => (
+          {(close, name) => (
             <ListRadioGroup
-              aria-label={t("sound.notif.title")}
+              {...name}
               value={notificationSound}
               onReselect={close}
               onValueChange={(v) => {
@@ -597,9 +611,9 @@ export function NotificationsManager({ mobile }: { mobile: boolean }) {
             value={t(`email.frequency.${emailFrequency}`)}
             loading={isLoading}
           >
-            {(close) => (
+            {(close, name) => (
               <ListRadioGroup
-                aria-label={t("email.frequency.label")}
+                {...name}
                 value={emailFrequency}
                 onReselect={close}
                 onValueChange={(v) => {

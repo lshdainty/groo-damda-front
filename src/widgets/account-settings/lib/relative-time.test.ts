@@ -32,6 +32,12 @@ describe("relativeTime", () => {
     expect(relativeTime(t, ago(10 * 86400_000), NOW)).toBe("10월 13일");
     expect(relativeTime(t, ago(400 * 86400_000), NOW)).toBe("2025년 9월 18일");
   });
+  it("en 낱말 글은 문장 가운데라 첫 글자를 내린다 — Last used just now · yesterday(#299 규칙 A)", () => {
+    const en = (k: string, o?: { count: number }) =>
+      k === "justNow" ? "Just now" : k === "yesterday" ? "Yesterday" : t(k, o);
+    expect(relativeTime(en, ago(30_000), NOW)).toBe("just now");
+    expect(relativeTime(en, ago(30 * 3600_000), NOW)).toBe("yesterday");
+  });
   it("시각이 없으면 null", () => {
     expect(relativeTime(t, null, NOW)).toBeNull();
   });

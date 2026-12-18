@@ -353,6 +353,7 @@ const META_LINE_KEYS = new Set<string>([
   "asset:trade.heldSummary", // Holding {{qty}} · Avg. {{avg}} — 보유 수량 칸 + 평단가 칸(종목 코드 칸 뒤에 이어 붙는 보조 줄)
   "asset:holdings.linkedSub_one", // {{n}} share · Current price {{price}} linked — 수량 칸 + 현재가 칸(ko 짜임 "현재가 … 연동", 판정 2026-12-16)
   "asset:holdings.linkedSub_other", // {{n}} shares · Current price {{price}} linked — 위와 같은 두 칸
+  "asset:holdings.linkedGoldSub", // {{n}} g · Current price {{price}}/g (linked) — 금 줄도 주식 줄과 같은 두 칸(판정 2026-12-18)
 ]);
 
 /**
@@ -976,6 +977,8 @@ const NUMBER_UNITS = [
   "uses?",
   "weeks?",
   "years?",
+  // 하이픈 낱말("to-do" · "to-dos")도 낱말 단위 — 낱말 목록의 한 낱말로는 하이픈 뒤까지 잡지 못해 따로 둔다
+  "[a-z]+(?:-[a-z]+)+",
 ];
 
 /** 숫자가 아닌 자리 — "{{name}} budget" · "{{monthName}} charges" 는 수와 단위가 아니다 */
@@ -1024,6 +1027,9 @@ describe("숫자와 낱말 단위는 끊기지 않는 띄어쓰기(U+00A0)로 �
     expect(spacedNumberUnits("deleted 90 days after")).toEqual(["0 days"]);
     expect(spacedNumberUnits("Every Monday at 9 AM")).toEqual(["9 AM"]);
     expect(spacedNumberUnits("{{countText}} g")).toEqual(["{{countText}} g"]);
+    expect(spacedNumberUnits("{{count}} to-dos")).toEqual(["{{count}} to-dos"]);
+    expect(spacedNumberUnits("Used by 1 to-do")).toEqual(["1 to-do"]);
+    expect(spacedNumberUnits("{{n}}\u00a0to-dos")).toEqual([]);
     for (const v of [
       "{{n}}\u00a0shares",
       "Last 3\u00a0months",

@@ -55,9 +55,13 @@ export function RecurringAddDialog(props: RecurringFormProps) {
       <ResponsiveDialogContent
         ref={contentRef}
         title={
-          inStep
-            ? form.stepTitle[form.step as Exclude<typeof form.step, "list">]
-            : form.heading
+          inStep ? (
+            <span id={form.stepTitleId}>
+              {form.stepTitle[form.step as Exclude<typeof form.step, "list">]}
+            </span>
+          ) : (
+            form.heading
+          )
         }
         aria-describedby={undefined}
         showCloseButton={!inStep}

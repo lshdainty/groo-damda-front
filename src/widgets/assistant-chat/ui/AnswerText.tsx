@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { FileText } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { List, ListItem } from "@/shared/ds/list";
@@ -71,13 +72,15 @@ export function AnswerText({
  */
 export function AnswerSources({ sources }: { sources: AssistantSource[] }) {
   const { t } = useTranslation("assistant");
+  // 목록의 이름은 바로 위 이름 "근거" — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
+  const nameId = useId();
   if (sources.length === 0) return null;
   return (
     <div data-slot="assistant-sources" className="flex flex-col gap-x1">
-      <span className="text-t2 font-medium text-fg-neutral-subtle">
+      <span id={nameId} className="text-t2 font-medium text-fg-neutral-subtle">
         {t("chat.sources")}
       </span>
-      <List aria-label={t("chat.sources")}>
+      <List aria-labelledby={nameId}>
         {sources.map((s) => (
           <ListItem
             key={s.n}

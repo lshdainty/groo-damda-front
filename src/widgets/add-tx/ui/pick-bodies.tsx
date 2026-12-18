@@ -1,5 +1,5 @@
 import { loadFailed } from "@/shared/api";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useId, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -9,6 +9,7 @@ import { LogoTile } from "@/shared/ds/logo-tile";
 import { List, ListButtonItem, ListHeader, ListTile } from "@/shared/ds/list";
 import { PickLoadGate } from "@/shared/ui/groo/pick-load";
 import type { TxForm } from "../model/use-tx-form";
+import type { PickName } from "./tx-parts";
 import type { Asset } from "@/entities/asset";
 
 // 받는 중 · 실패 꼴은 프리셋 · 반복 거래 고르기와 한 벌(shared/ui/groo/pick-load)
@@ -48,6 +49,7 @@ export function CategoryPickBody({
 
 function CategoryList({ f, close }: { f: TxForm; close: () => void }) {
   const { t } = useTranslation("expense");
+  const uid = useId();
   const ofType = f.categories
     .filter((c) => c.expenseType === f.type)
     .sort((a, b) => a.sortOrder - b.sortOrder);
@@ -90,10 +92,13 @@ function CategoryList({ f, close }: { f: TxForm; close: () => void }) {
           );
         return (
           <Fragment key={top.rowId}>
-            <ListHeader variant="mediumWeak" as="h3">
+            <ListHeader variant="mediumWeak" as="h3" id={`${uid}-${top.rowId}`}>
               {top.categoryName}
             </ListHeader>
-            <List aria-label={top.categoryName}>{kids.map(rowFor)}</List>
+            {/* 이름은 바로 위 목록 제목 — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA) */}
+            <List aria-labelledby={`${uid}-${top.rowId}`}>
+              {kids.map(rowFor)}
+            </List>
           </Fragment>
         );
       })}
@@ -140,6 +145,7 @@ export function AssetPickBody({
   value,
   onPick,
   close,
+  name,
   list,
   allowNone = false,
   noneLabel,
@@ -148,6 +154,8 @@ export function AssetPickBody({
   value: number | null;
   onPick: (rowId: number | null) => void;
   close: () => void;
+  /** 목록 이름 — 고르기 표면이 준다(시트는 시트 제목을 잇는다) */
+  name: PickName;
   /** 고를 수 있는 자산 목록 */
   list: Asset[];
   allowNone?: boolean;
@@ -172,13 +180,7 @@ export function AssetPickBody({
                 : t("addTx.noPickableAsset")}
             </PickEmpty>
           )}
-          <List
-            aria-label={
-              f.type === "INCOME"
-                ? t("addTx.depositAccount")
-                : t("addTx.account")
-            }
-          >
+          <List {...name}>
             {allowNone && (
               <ListButtonItem
                 title={
@@ -215,13 +217,14 @@ export function AssetPickBody({
 
 /** 단순 하나 고르기 — 결제 수단 · 할부 */
 export function SimplePickBody<V extends string>({
-  label,
+  name,
   items,
   value,
   onPick,
   close,
 }: {
-  label: string;
+  /** 목록 이름 — 고르기 표면이 준다(시트는 시트 제목을 잇는다) */
+  name: PickName;
   items: { value: V; label: string }[];
   value: V;
   onPick: (v: V) => void;
@@ -229,7 +232,7 @@ export function SimplePickBody<V extends string>({
 }) {
   return (
     <div className="-mx-x6">
-      <List aria-label={label}>
+      <List {...name}>
         {items.map((it) => (
           <ListButtonItem
             key={it.value}

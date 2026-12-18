@@ -1,4 +1,10 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Pie, PieChart } from "recharts";
 import { ChevronDown } from "lucide-react";
@@ -444,8 +450,15 @@ export function MerchantsSection({
 }) {
   const { t } = useTranslation("stats");
   const mask = useMasked("stats.category");
+  // 목록 이름은 바로 위 구역 머리 — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
+  const headId = useId();
   const head = (
-    <BandHead title={t("merchant.title")} band={place === "band"} list />
+    <BandHead
+      id={headId}
+      title={t("merchant.title")}
+      band={place === "band"}
+      list
+    />
   );
   if (m.merchantQ.isError && !m.merchantQ.data) {
     return (
@@ -508,7 +521,7 @@ export function MerchantsSection({
     <>
       {head}
       <ol
-        aria-label={t("merchant.title")}
+        aria-labelledby={headId}
         className={cn("m-0 list-none p-0", place === "band" && "pb-x3")}
       >
         {m.topMerchants.map((mc, i) => (

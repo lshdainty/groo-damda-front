@@ -12,11 +12,14 @@ export function FilterMatchBody({
   value,
   onChange,
   disabled,
+  labelledBy,
 }: {
   value: MatchMode;
   onChange: (next: MatchMode) => void;
   /** 걸린 조건이 하나 이하라 고를 수 없다 */
   disabled: boolean;
+  /** 바로 위 같은 글 제목(면 머리 · 조건 이름)의 id — 있으면 묶음 이름을 그 제목에 잇는다(같은 글을 두 번 두지 않는다 — list.md ARIA) */
+  labelledBy?: string;
 }) {
   const { t } = useTranslation("expense");
   return (
@@ -27,7 +30,9 @@ export function FilterMatchBody({
       {/* 줄이 제 좌우 24 를 갖는다 — 본문 여백 24 와 겹치지 않게 그 만큼 바깥으로 낸다(목록은 w-full 이라 감싸서 낸다) */}
       <div className="-mx-global-gutter">
         <ListRadioGroup
-          aria-label={t("filter.match")}
+          {...(labelledBy
+            ? { "aria-labelledby": labelledBy }
+            : { "aria-label": t("filter.match") })}
           value={disabled ? "all" : value}
           onValueChange={(v) => onChange(v as MatchMode)}
         >

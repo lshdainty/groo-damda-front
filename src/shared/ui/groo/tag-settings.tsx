@@ -1,6 +1,6 @@
 import { useSaveFailureText } from "@/shared/lib/save-failure-text";
 import { cn } from "@/shared/lib/cn";
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Info, Pencil, Plus, Tag, Tags, Trash2 } from "lucide-react";
 import { useScrollToError } from "@/shared/hooks/useScrollToError";
@@ -93,6 +93,8 @@ export function TagSettings<T extends TagLike>({
   remove: (id: number) => Promise<unknown>;
 }) {
   const { t } = useTranslation(ns);
+  // 태그 목록의 이름은 바로 위 제목(폰 목록 머리말 · 데스크톱 화면 머리) — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
+  const titleId = useId();
   const { t: tc } = useTranslation("common");
   const snackbar = useSnackbar();
   const unconfirmedSnack = useUnconfirmedSnack();
@@ -215,7 +217,7 @@ export function TagSettings<T extends TagLike>({
       </SwipeActions>
     ));
   } else {
-    body = <List aria-label={t("tags.title")}>{tags.map(row)}</List>;
+    body = <List aria-labelledby={titleId}>{tags.map(row)}</List>;
   }
 
   const addButton = (
@@ -248,7 +250,7 @@ export function TagSettings<T extends TagLike>({
             </Callout>
           </div>
           <ListHeader as="div" variant="boldSolid" className="mt-x4">
-            <h2>
+            <h2 id={titleId}>
               {t("tags.title")}
               {/* 수는 불러온 목록에서만 — 불러오는 동안은 Skeleton, 실패하면 수를 쓰지 않는다 */}
               {failed ? null : loading ? (
@@ -278,6 +280,7 @@ export function TagSettings<T extends TagLike>({
         <>
           <ManagerHead
             title={t("tags.title")}
+            titleId={titleId}
             description={t("tags.desc")}
             actions={addButton}
           />

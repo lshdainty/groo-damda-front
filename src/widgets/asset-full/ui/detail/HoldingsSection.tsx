@@ -5,7 +5,7 @@ import { Delta } from "@/shared/ds/card";
 import { Button, ResponsivePair } from "@/shared/ds/button";
 import { List, ListButtonItem, ListItem } from "@/shared/ds/list";
 import { Skeleton } from "@/shared/ds/skeleton";
-import { withCommaBreaks } from "@/shared/ds/i18n";
+import { lowerFirst, withCommaBreaks } from "@/shared/ds/i18n";
 import { ConfirmDialog } from "@/shared/ui/groo/dialogs";
 import { BandFailure, ListTitle } from "@/shared/ui/groo/band-parts";
 import { money, formatChangeRate, plusOf } from "@/shared/lib/groo/format";
@@ -100,7 +100,7 @@ export function HoldingRow({
     !holding.linked && qty > 0
       ? holdingQtyText(t, holding.quantity, holding.holdingType ?? "STOCK")
       : null;
-  // 연동 금은 g 이고 시세가 g 당 값이다 — "3.75g · g당 152,340원 연동"(주식 "주" 꼴을 빌리지 않는다)
+  // 연동 금은 g 이고 시세가 g 당 값이다 — 주식 줄과 같은 짜임 "3.75g · 현재가 g당 152,340원 연동"(주식 "주" 꼴은 빌리지 않는다)
   const gold = holding.holdingType === "GOLD";
   const status = holding.linked
     ? live && priceLabel
@@ -318,7 +318,9 @@ function TradeCancelConfirm({
         date: formatDateSmart(target.tradeDate.slice(0, 10)),
         name: label.name,
         qty: label.qty,
-        kind: target.tradeType === "SELL" ? t("trade.sell") : t("trade.buy"),
+        kind: lowerFirst(
+          target.tradeType === "SELL" ? t("trade.sell") : t("trade.buy"),
+        ),
       })}
       confirmLabel={t("trade.deleteAction")}
       danger

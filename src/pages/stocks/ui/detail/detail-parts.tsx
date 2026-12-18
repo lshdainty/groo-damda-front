@@ -100,8 +100,14 @@ export function WatchToggle({
     setPicking(false);
     wl.toggleWatch(symbol, marketCode, rowId);
   };
+  // 시트에서는 목록 이름이 시트 제목(같은 글 — aria-labelledby, list.md ARIA), 1280 이상 팝오버는 보이는 제목이 없어 이름을 단다
+  const sheetTitleId = useId();
   const choices = (
-    <List aria-label={t("watch.pickGroup")}>
+    <List
+      {...(wide
+        ? { "aria-label": t("watch.pickGroup") }
+        : { "aria-labelledby": sheetTitleId })}
+    >
       {wl.groups.map((g) => (
         <ListButtonItem
           key={g.rowId}
@@ -114,7 +120,9 @@ export function WatchToggle({
   );
   const sheet = (
     <BottomSheet open={picking} onOpenChange={setPicking}>
-      <BottomSheetContent title={t("watch.pickGroup")}>
+      <BottomSheetContent
+        title={<span id={sheetTitleId}>{t("watch.pickGroup")}</span>}
+      >
         <BottomSheetBody scrollFog className="px-0">
           {choices}
         </BottomSheetBody>

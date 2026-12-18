@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { useTranslation, Trans } from "react-i18next";
 import { Badge } from "@/shared/ds/badge";
 import { Button } from "@/shared/ds/button";
@@ -40,12 +40,14 @@ export function PeriodPicker({
   const { t } = useTranslation("asset");
   const wide = useWideSurface();
   const m = useAssetMask("asset.detail", asset.isAmountHidden === "Y");
+  const yearId = useId();
   const body = (
     <>
       {c.byYear.map(([y, rows]) => (
         <ListRadioGroup
           key={y}
-          aria-label={t("assetDetail.yearLabel", { year: y })}
+          // 묶음 이름은 묶음 맨 위 연도 머리 — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
+          aria-labelledby={`${yearId}-${y}`}
           value={String(c.activeIdx)}
           onReselect={() => c.setPickOpen(false)}
           onValueChange={(v) => {
@@ -53,7 +55,7 @@ export function PeriodPicker({
             c.setPickOpen(false);
           }}
         >
-          <ListHeader as="div" variant="mediumWeak">
+          <ListHeader as="div" variant="mediumWeak" id={`${yearId}-${y}`}>
             {t("assetDetail.yearLabel", { year: y })}
           </ListHeader>
           {rows.map(({ s, i }) => (
