@@ -112,9 +112,9 @@ describe("통계 열지도 — 기다리는 동안 라벨 · 요일은 실제 �
     expect(heat()!.hasAttribute("role")).toBe(false);
     expect(heat()!.hasAttribute("aria-label")).toBe(false);
     expect(heat()!.hasAttribute("tabindex")).toBe(false);
-    // 범례 · 합계는 그리지 않는다
-    expect(container.textContent).not.toContain("heatmap.less");
-    expect(container.textContent).not.toContain("heatmap.total");
+    // 범례 Less · More · 합계 이름은 실제 글, 금액만 스켈레톤(groo-design #306) — 아래 it 에서 자세히 본다
+    expect(container.textContent).toContain("heatmap.less");
+    expect(container.textContent).toContain("heatmap.total");
     // 기다리는 영역 — aria-busy(skeleton.md "알리기"), 다 오면 푼다
     const region = heat()!.closest("[data-slot=loading-region]");
     expect(region?.getAttribute("aria-busy")).toBe("true");
@@ -130,5 +130,42 @@ describe("통계 열지도 — 기다리는 동안 라벨 · 요일은 실제 �
     expect(heat()!.tabIndex).toBe(0);
     expect(container.textContent).toContain("heatmap.total");
     expect(container.querySelector("[aria-busy]")).toBeNull();
+  });
+
+  it("범례 Less · 단계 색 · More · 합계 이름은 기다리는 동안에도 그리고 금액만 t2(16) 글 높이 스켈레톤 — 줄 틀이 값이 온 뒤와 같다", () => {
+    const legend = () =>
+      container.querySelector<HTMLElement>("[data-slot=stats-heat-legend]");
+    show(true);
+    const l = legend();
+    expect(l).not.toBeNull();
+    // 고정 글 · 고정 색 — 실제로 그린다(합계 이름 "Total" 도 실제 글)
+    expect(l!.textContent).toBe("heatmap.lessheatmap.moreheatmap.total");
+    const swatches = l!.querySelectorAll("span[style]");
+    expect(swatches).toHaveLength(5);
+    // 금액 자리만 스켈레톤 — 합계 줄 안, 범례 글(t2) 줄 높이
+    const total = l!.querySelector(
+      "[data-slot=stats-heat-total] [data-slot=skeleton]",
+    );
+    expect(total).not.toBeNull();
+    expect(total!.getAttribute("data-text")).toBe("t2");
+    expect(l!.querySelectorAll("[data-slot=skeleton]")).toHaveLength(1);
+    // 열지도처럼 보조 기술에 숨기고, 기다리는 영역 안에 있다
+    expect(l!.getAttribute("aria-hidden")).toBe("true");
+    expect(l!.closest("[data-slot=loading-region]")).not.toBeNull();
+    const loadingClass = l!.className;
+    const loadingSwatches = [...swatches].map((s) => s.outerHTML);
+
+    show(false);
+    const r = legend()!;
+    // 같은 줄 틀(여백 · 글자 · 줄 높이)과 같은 단계 색 — 금액 글만 들어온다
+    expect(r.className).toBe(loadingClass);
+    expect(
+      [...r.querySelectorAll("span[style]")].map((s) => s.outerHTML),
+    ).toEqual(loadingSwatches);
+    expect(r.querySelector("[data-slot=skeleton]")).toBeNull();
+    expect(
+      r.querySelector("[data-slot=stats-heat-total]")!.textContent,
+    ).toMatch(/^heatmap\.total .*1,000,000/);
+    expect(r.hasAttribute("aria-hidden")).toBe(false);
   });
 });

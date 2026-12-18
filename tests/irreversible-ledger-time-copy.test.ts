@@ -77,6 +77,43 @@ describe("④ 삭제 확인창 — ko '되돌릴 수 없어요' 는 en 에도 �
       '"{{name}}" will be removed from the list. Linked transactions are kept. This can\'t be undone.',
     );
   });
+
+  // 디자인시스템 판정(2026-12-18) 규칙 ① — 되돌릴 수 없다는 en 끝 문장은 한 꼴 "This can't be undone." 뿐이다.
+  // 해지(withdraw) 문구는 그루 계정 처리방침 · 앱 arb 와 세 레포 한 벌이라(tests/withdraw-copy.test.ts) 여기서 뺀다.
+  const UNDONE = "This can't be undone.";
+  const WITHDRAW = new Set([
+    "user:withdraw.intro",
+    "user:withdraw.irreversibleTitle",
+    "settings:account.withdraw.desc",
+  ]);
+  const OTHER_FORMS =
+    /(?:cannot|can not) be undone|(?:can't|cannot) be (?:restored|recovered)|This action cannot|once it's changed/i;
+
+  it("ko 가 되돌릴 수 없다고 말하는 확인창은 en 이 'This can't be undone.' 으로 끝난다", () => {
+    const wrong = [...ko]
+      .filter(([k, v]) => !WITHDRAW.has(k) && IRREVERSIBLE_KO.test(v))
+      .filter(([k]) => !(en.get(k) ?? "").endsWith(UNDONE))
+      .map(([k]) => `${k}: ${en.get(k)}`);
+    expect(wrong).toEqual([]);
+  });
+
+  it("앞 문장과 띄어 쓰고 마침표로 맺는다 — 'This can't be undone.' 앞은 '. ' · '? ' 이거나 값의 처음", () => {
+    const glued = [...en]
+      .filter(([, v]) => v.includes(UNDONE))
+      .filter(([, v]) => {
+        const i = v.indexOf(UNDONE);
+        return i !== 0 && !/[.?!]" ?$|[.?!] $/.test(v.slice(0, i));
+      })
+      .map(([k, v]) => `${k}: ${v}`);
+    expect(glued).toEqual([]);
+  });
+
+  it("en 전체에 다른 꼴(cannot be undone · can't be restored · A deleted … 등)이 남지 않는다", () => {
+    const left = [...en]
+      .filter(([k, v]) => !WITHDRAW.has(k) && OTHER_FORMS.test(v))
+      .map(([k, v]) => `${k}: ${v}`);
+    expect(left).toEqual([]);
+  });
 });
 
 describe("⑤ 가계부 목록 시각 — en 12시간", () => {

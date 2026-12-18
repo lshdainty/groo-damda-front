@@ -566,6 +566,48 @@ export function MerchantsSection({
 }
 
 // ── 요일 · 시간대 열지도 ───────────────────────────────────────────
+/**
+ * 열지도 범례 줄 — "Less ▪▪▪▪▪ More · Total ₩…". Less · More 글과 단계 색, 합계 이름 "Total" 은 고정 글 · 고정 색이라
+ * 기다리는 동안에도 그대로 그리고, 금액만 서버 값이라 amount=null 이면 그 자리를 같은 줄 글(t2 — 16) 높이 Skeleton 으로 둔다 —
+ * 줄 높이가 값이 오기 전후로 같다(groo-design #306). 기다리는 동안은 열지도처럼 보조 기술에 숨긴다(기다림은 둘러싼 LoadingRegion 이 알린다)
+ */
+function HeatLegend({ amount }: { amount: string | null }) {
+  const { t } = useTranslation("stats");
+  const loading = amount === null;
+  return (
+    <div
+      data-slot="stats-heat-legend"
+      aria-hidden={loading || undefined}
+      className="mt-x3 flex flex-wrap items-center gap-x2 text-t2 text-fg-neutral-subtle"
+    >
+      <span>{t("heatmap.less")}</span>
+      <span aria-hidden className="flex gap-x0_5">
+        {HEAT_STEP_SWATCH.map((c) => (
+          <span
+            key={c}
+            className="h-[10px] w-x4 rounded-r1"
+            style={{ background: c }}
+          />
+        ))}
+      </span>
+      <span>{t("heatmap.more")}</span>
+      {loading ? (
+        <span
+          data-slot="stats-heat-total"
+          className="ms-auto flex items-center gap-x1"
+        >
+          {t("heatmap.total")}
+          <Skeleton text="t2" className="w-x16" />
+        </span>
+      ) : (
+        <span data-slot="stats-heat-total" className="ms-auto tabular-nums">
+          {t("heatmap.total")} {amount}
+        </span>
+      )}
+    </div>
+  );
+}
+
 /** 열지도(34) — ds ChartHeatmap. 칸 글은 칸 폭 112 이상에서만 원까지(폰은 세기 색만), 값은 툴팁 · 표로 보기 */
 export function HeatmapSection({
   m,
@@ -612,13 +654,17 @@ export function HeatmapSection({
           <LoadingRegion
             pending
             fallback={
-              <ChartHeatmap
-                loading
-                label={t("heatmap.title")}
-                rows={heatRows}
-                columns={heatCols}
-                values={[]}
-              />
+              <>
+                <ChartHeatmap
+                  loading
+                  label={t("heatmap.title")}
+                  rows={heatRows}
+                  columns={heatCols}
+                  values={[]}
+                />
+                {/* 범례 Less · 단계 색 · More · 합계 이름은 고정 글 · 고정 색이라 그대로, 금액만 서버 값이라 글 높이 Skeleton — 값이 와도 아래가 밀리지 않는다(groo-design #306) */}
+                <HeatLegend amount={null} />
+              </>
             }
           />
         </Body>
@@ -663,22 +709,7 @@ export function HeatmapSection({
             </>
           )}
         />
-        <div className="mt-x3 flex flex-wrap items-center gap-x2 text-t2 text-fg-neutral-subtle">
-          <span>{t("heatmap.less")}</span>
-          <span aria-hidden className="flex gap-x0_5">
-            {HEAT_STEP_SWATCH.map((c) => (
-              <span
-                key={c}
-                className="h-[10px] w-x4 rounded-r1"
-                style={{ background: c }}
-              />
-            ))}
-          </span>
-          <span>{t("heatmap.more")}</span>
-          <span className="ms-auto tabular-nums">
-            {t("heatmap.total")} {mask(won(m.heatmapTotal))}
-          </span>
-        </div>
+        <HeatLegend amount={mask(won(m.heatmapTotal))} />
         <ChartDataTable
           caption={name}
           columns={[

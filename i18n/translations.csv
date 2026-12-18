@@ -198,8 +198,8 @@ calendar,form.startDate,시작일,Start date
 calendar,form.endDate,종료일,End date
 calendar,form.endBeforeStart,종료가 시작보다 빠를 수 없어요,End cannot be before the start
 calendar,deleteConfirm.title,일정 삭제,Delete event
-calendar,deleteConfirm.message,"""{{name}}"" 일정을 삭제할까요? 삭제한 일정은 되돌릴 수 없어요.","Delete the ""{{name}}"" event? This action cannot be undone."
-calendar,deleteConfirm.messageRecurring,"""{{name}}"" 일정은 반복 일정이라 모든 회차가 함께 삭제돼요. 삭제한 일정은 되돌릴 수 없어요.","""{{name}}"" is a repeating event, so every occurrence will be deleted. This action cannot be undone."
+calendar,deleteConfirm.message,"""{{name}}"" 일정을 삭제할까요? 삭제한 일정은 되돌릴 수 없어요.","Delete the ""{{name}}"" event? This can't be undone."
+calendar,deleteConfirm.messageRecurring,"""{{name}}"" 일정은 반복 일정이라 모든 회차가 함께 삭제돼요. 삭제한 일정은 되돌릴 수 없어요.","""{{name}}"" is a repeating event, so every occurrence will be deleted. This can't be undone."
 calendar,deleteConfirm.failed,일정을 삭제하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't delete the event. Please try again in a moment.
 calendar,deleteConfirm.cancel,취소,Cancel
 calendar,deleteConfirm.confirm,삭제,Delete
@@ -235,7 +235,7 @@ memo,search,메모 검색,Search memos
 memo,searchPlaceholder,제목 또는 내용으로 검색,Search by title or content
 memo,preview,미리보기,Preview
 memo,deleteConfirm.title,메모 삭제,Delete memo
-memo,deleteConfirm.message,"""{{name}}"" 메모를 삭제할까요? 삭제한 메모는 되돌릴 수 없어요.","Delete the ""{{name}}"" memo? This action cannot be undone."
+memo,deleteConfirm.message,"""{{name}}"" 메모를 삭제할까요? 삭제한 메모는 되돌릴 수 없어요.","Delete the ""{{name}}"" memo? This can't be undone."
 memo,detail.noContent,내용 없음,No content
 calculator,title,계산기,Calculator
 calculator,history,계산 기록,History
@@ -445,7 +445,7 @@ asset,savingGoal.optional,선택,Optional
 asset,savingGoal.titleEdit,저축 목표 수정,Edit saving goal
 asset,savingGoal.titleAdd,저축 목표 추가,Add saving goal
 asset,savingGoal.deleteTitle,"""{{title}}"" 목표를 삭제할까요?","Delete the ""{{title}}"" goal?"
-asset,savingGoal.deleteConfirm,삭제한 저축 목표는 되돌릴 수 없어요.,A deleted saving goal can't be restored.
+asset,savingGoal.deleteConfirm,삭제한 저축 목표는 되돌릴 수 없어요.,This can't be undone.
 asset,savingGoal.deleteFailed,저축 목표를 삭제하지 못했어요.,Couldn't delete the saving goal.
 asset,savingGoal.overallProgress,전체 진행률,Overall progress
 asset,savingGoal.goalCount,목표 목록 · {{n}}개,Goals · {{n}}
@@ -612,7 +612,7 @@ dutchPay,form.titleRequired,제목을 입력해주세요,Title is required
 dutchPay,form.description,설명,Description
 dutchPay,form.totalAmount,총 금액,Total amount
 dutchPay,deleteConfirm.title,더치페이 삭제,Delete Dutch pay
-dutchPay,deleteConfirm.message,"""{{name}}"" 더치페이를 삭제할까요? 삭제한 더치페이는 되돌릴 수 없어요.","Delete the ""{{name}}"" Dutch pay? This action cannot be undone."
+dutchPay,deleteConfirm.message,"""{{name}}"" 더치페이를 삭제할까요? 삭제한 더치페이는 되돌릴 수 없어요.","Delete the ""{{name}}"" Dutch pay? This can't be undone."
 notification,title,알림,Notifications
 notification,empty,아직 알림이 없어요,No notifications yet
 notification,markAllRead,모두 읽음,Read all
@@ -687,7 +687,7 @@ calendar,shareSection.joinDesc,공유받은 초대 코드를 넣으면 그 캘�
 calendar,shareSection.onlyMe,나만 사용,Only me
 calendar,shareSection.memberCount_one,멤버 {{count}}명,{{count}} member
 calendar,shareSection.memberCount_other,멤버 {{count}}명,{{count}} members
-calendar,shareSection.deleteMessage,"""{{name}}"" 캘린더를 삭제할까요? 일정은 기본 캘린더로 옮겨져요. 삭제한 캘린더는 되돌릴 수 없어요.","Delete the ""{{name}}"" calendar? Events move to the default calendar. This action cannot be undone."
+calendar,shareSection.deleteMessage,"""{{name}}"" 캘린더를 삭제할까요? 일정은 기본 캘린더로 옮겨져요. 삭제한 캘린더는 되돌릴 수 없어요.","Delete the ""{{name}}"" calendar? Events move to the default calendar. This can't be undone."
 calendar,shareSection.deleteHasMembers,멤버가 있는 캘린더는 삭제할 수 없어요. 소유자를 넘기고 나가주세요.,You can't delete a calendar that has members. Transfer ownership and leave instead.
 calendar,shareSection.transferAndLeave,소유자 넘기고 나가기,Transfer ownership & leave
 calendar,shareSection.transferPickTitle,새 소유자 고르기,Choose a new owner
@@ -755,7 +755,7 @@ calendar,labelsSection.allLabels,전체 라벨,All labels
 calendar,labelsSection.emptyHint,위 [{{label}}]로 만들어요.,Use [{{label}}] above to create one
 calendar,labelsSection.loadFailed,라벨을 불러오지 못했어요,Couldn't load labels
 calendar,labelsSection.deleteTitle,라벨 삭제,Delete label
-calendar,labelsSection.deleteMessage,"""{{name}}"" 라벨을 삭제할까요? 이 라벨이 붙은 일정은 라벨 없이 남아요. 삭제한 라벨은 되돌릴 수 없어요.","Delete the ""{{name}}"" label? Events with this label stay, without a label. This action cannot be undone."
+calendar,labelsSection.deleteMessage,"""{{name}}"" 라벨을 삭제할까요? 이 라벨이 붙은 일정은 라벨 없이 남아요. 삭제한 라벨은 되돌릴 수 없어요.","Delete the ""{{name}}"" label? Events with this label stay, without a label. This can't be undone."
 calendar,labelsSection.deleteFailed,라벨을 삭제하지 못했어요.,Couldn't delete the label.
 calendar,labelsSection.saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save. Please try again in a moment.
 calendar,labelsSection.namePlaceholder,"예: 중요, 마감일, 회의","e.g. Important, Deadline, Meeting"
@@ -945,10 +945,10 @@ budget,manager.allBudgetedTooltip,모든 카테고리에 이미 예산이 설정
 budget,manager.emptyCategory,설정된 카테고리 예산이 없어요,No category budgets set
 budget,manager.categoryFallback,카테고리 #{{id}},Category #{{id}}
 budget,manager.overLimitAmt,한도 초과 {{amount}},Over limit by {{amount}}
-budget,deleteMessage,삭제한 예산은 되돌릴 수 없어요.,A deleted budget can't be restored.
+budget,deleteMessage,삭제한 예산은 되돌릴 수 없어요.,This can't be undone.
 budget,copyTitle,지난달 예산을 복사할까요?,Copy last month's budget?
-budget,copyOverwriteMessage_one,이번 달 예산 {{count}}개가 지난달 예산으로 바뀌어요. 바꾼 뒤에는 되돌릴 수 없어요.,{{count}} budget this month will be replaced with last month's. This can't be undone once it's changed.
-budget,copyOverwriteMessage_other,이번 달 예산 {{count}}개가 지난달 예산으로 바뀌어요. 바꾼 뒤에는 되돌릴 수 없어요.,{{count}} budgets this month will be replaced with last month's. This can't be undone once it's changed.
+budget,copyOverwriteMessage_one,이번 달 예산 {{count}}개가 지난달 예산으로 바뀌어요. 바꾼 뒤에는 되돌릴 수 없어요.,{{count}} budget this month will be replaced with last month's. This can't be undone.
+budget,copyOverwriteMessage_other,이번 달 예산 {{count}}개가 지난달 예산으로 바뀌어요. 바꾼 뒤에는 되돌릴 수 없어요.,{{count}} budgets this month will be replaced with last month's. This can't be undone.
 budget,copyPartial_one,가져오지 못한 예산이 {{count}}개 있어요.,1 budget couldn't be copied.
 budget,copyPartial_other,가져오지 못한 예산이 {{count}}개 있어요.,{{count}} budgets couldn't be copied.
 budget,copiedDone,지난달 예산을 가져왔어요.,Last month's budget was copied.
@@ -1200,7 +1200,7 @@ expense,transferReceived,받는 금액,Amount received
 expense,addTx.receiveAmount,받는 금액 약 {{amount}},Amount received ≈ {{amount}}
 expense,addTx.approxKrw,약 {{amount}},≈ {{amount}}
 expense,transferDeleteTitle,이체 삭제,Delete transfer
-expense,transferDeleteConfirm,이 이체를 삭제할까요? 양쪽 계좌 잔액이 이체 전으로 돌아가요. 삭제한 이체는 되돌릴 수 없어요.,Delete this transfer? Both accounts' balances go back to before the transfer. A deleted transfer can't be restored.
+expense,transferDeleteConfirm,이 이체를 삭제할까요? 양쪽 계좌 잔액이 이체 전으로 돌아가요. 삭제한 이체는 되돌릴 수 없어요.,Delete this transfer? Both accounts' balances go back to before the transfer. This can't be undone.
 expense,transferAutoSource.TRADE_SETTLEMENT,주식을 살 때 예수금이 모자라 자동으로 만들어진 이체예요. 매수를 취소하면 함께 사라져요.,Created automatically to cover a shortfall when buying. It disappears when the purchase is cancelled.
 expense,transferAutoSource.CARD_PAYMENT,카드 자동결제로 만들어진 이체예요. 청구 회차와 묶여 있어 따로 고칠 수 없어요.,Created by a card auto-payment. It is tied to the billing cycle and cannot be edited separately.
 expense,transferAutoSource.CARD_REFUND,카드에 남은 과납금을 결제계좌로 돌려준 이체예요. 카드 잔액을 직접 보정하면 다음 날 자동으로 다시 맞춰져요.,Created to return a card overpayment to the payment account. Adjust the card balance directly and it reconciles automatically the next day.
@@ -1359,7 +1359,7 @@ expense,preset.amountEmpty,금액 비움,Amount empty
 expense,preset.noCategory,카테고리 없음,No category
 expense,preset.detailTitle,프리셋 상세,Preset detail
 expense,preset.typeLabel,종류,Type
-expense,preset.deleteConfirmMessage,이미 기록된 거래는 그대로 남아요. 삭제한 프리셋은 되돌릴 수 없어요.,Transactions already recorded stay as they are. A deleted preset cannot be restored.
+expense,preset.deleteConfirmMessage,이미 기록된 거래는 그대로 남아요. 삭제한 프리셋은 되돌릴 수 없어요.,Transactions already recorded stay as they are. This can't be undone.
 expense,preset.edit,프리셋 수정,Edit preset
 expense,preset.namePlaceholder,예: 점심 도시락,e.g. Lunch box
 expense,preset.nameTooLong,프리셋 이름은 12자 이내로 입력해주세요.,Keep the preset name to 12 characters or fewer.
@@ -2692,7 +2692,7 @@ recurring,pauseFailed,반복 설정을 멈추지 못했어요.,Couldn't pause th
 recurring,resumeFailed,반복 설정을 다시 켜지 못했어요.,Couldn't turn the recurring setting back on.
 recurring,resumeBlockedDeletedAsset,삭제된 계좌를 쓰는 반복이라 계좌를 다시 골라야 해요.,"This recurring transaction uses a deleted account, so choose another one."
 recurring,deleteFailed,반복 설정을 삭제하지 못했어요.,Couldn't delete the recurring setting.
-recurring,deleteMessage,"""{{name}}"" 반복 설정을 삭제할까요? 이미 기록된 거래는 그대로 남아요. 삭제한 반복 설정은 되돌릴 수 없어요.","Delete the ""{{name}}"" recurring setting? Transactions already recorded stay as they are. A deleted recurring setting cannot be restored."
+recurring,deleteMessage,"""{{name}}"" 반복 설정을 삭제할까요? 이미 기록된 거래는 그대로 남아요. 삭제한 반복 설정은 되돌릴 수 없어요.","Delete the ""{{name}}"" recurring setting? Transactions already recorded stay as they are. This can't be undone."
 expense,preset.fixedTitle.expense,고정 지출로 기록,Record as fixed expense
 expense,preset.fixedTitle.income,고정 수입으로 기록,Record as fixed income
 expense,preset.fixedDesc,이 프리셋으로 만든 거래가 통계의 고정 항목으로 잡혀요.,Transactions made from this preset count as fixed in statistics.
@@ -2779,7 +2779,7 @@ notification,row.unread,안 읽음,Unread
 notification,popover.unreadPlain,읽지 않은 알림 {{count}}개,{{count}} unread
 notification,more,{{title}} 더보기,More for {{title}}
 notification,deleteTitle,알림 삭제,Delete notification
-notification,deleteDescription,삭제한 알림은 되돌릴 수 없어요.,Deleted notifications can't be restored.
+notification,deleteDescription,삭제한 알림은 되돌릴 수 없어요.,This can't be undone.
 layout,skipToMain,본문 바로가기,Skip to main content
 ds,common.close,닫기,Close
 ds,common.news,새 소식,New activity
@@ -3289,7 +3289,7 @@ expense,bulk.fixedDone,{{count}}건을 고정으로 바꿨어요.,Marked {{count
 expense,bulk.fixedFailed,고정으로 표시하지 못했어요.,Couldn't mark them as fixed.
 expense,bulk.deleteTitle_one,거래 {{count}}건을 삭제할까요?,Delete {{count}} transaction?
 expense,bulk.deleteTitle_other,거래 {{count}}건을 삭제할까요?,Delete {{count}} transactions?
-expense,bulk.deleteMessage,삭제한 거래는 되돌릴 수 없어요. 합계 {{amount}}이 {{month}}에서 빠져요.,Deleted transactions can't be restored. The total {{amount}} will be removed from {{month}}.
+expense,bulk.deleteMessage,삭제한 거래는 되돌릴 수 없어요. 합계 {{amount}}이 {{month}}에서 빠져요.,The total {{amount}} will be removed from {{month}}. This can't be undone.
 expense,bulk.deleted_one,{{count}}건을 삭제했어요.,Deleted {{count}} transaction.
 expense,bulk.deleted_other,{{count}}건을 삭제했어요.,Deleted {{count}} transactions.
 expense,bulk.deleteFailed,거래를 삭제하지 못했어요.,Couldn't delete the transactions.
@@ -3610,7 +3610,7 @@ assistant,history.delete,지우기,Delete
 assistant,history.cancel,취소,Cancel
 assistant,history.deleteTitle,이 대화를 지울까요?,Delete this chat?
 assistant,history.deleteAllTitle,대화를 전부 지울까요?,Delete all chats?
-assistant,history.deleteDesc,지운 대화는 되살릴 수 없어요.,Deleted chats can't be restored.
+assistant,history.deleteDesc,지운 대화는 되살릴 수 없어요.,This can't be undone.
 assistant,history.deleted,대화를 지웠어요.,Chat deleted.
 assistant,history.deletedAll,대화를 전부 지웠어요.,All chats deleted.
 assistant,history.deleteFailed,대화를 지우지 못했어요.,Couldn't delete the chat.

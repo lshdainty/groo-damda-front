@@ -33,7 +33,8 @@ import { useWeekdayNarrow, WeekdayProbe } from "@/shared/ds/date-picker";
  * 툴팁(머리 tooltipLabel · 줄 "■ {valueLabel} 값", 네모는 그 칸의 세기 색)은 가리키면(마우스) · 누르면(터치 — 다른 곳을 누를 때까지) ·
  * 키보드로 옮기면 뜬다 — 글이 보이는 넓은 칸에서도.
  * 값을 기다리는 동안(loading)은 시간대 라벨 · 요일 머리를 그대로 그리고 칸만 Skeleton(모서리 4) — 라벨 · 요일은 서버 값이 아닌 고정 글이라
- * 라벨 열 폭이 처음부터 값이 온 뒤와 같다(스켈레톤은 서버 데이터 자리에만).
+ * 라벨 열 폭이 처음부터 값이 온 뒤와 같다(스켈레톤은 서버 데이터 자리에만). 열지도 아래 범례(Less · 단계 색 · More)는 쓰는 쪽이
+ * 기다리는 동안에도 그대로 그리고 합계는 이름 글 그대로 · 금액만 글 높이 Skeleton 으로 둔다 — 범례 줄 높이가 값이 오기 전후로 같다(groo-design #306).
  * 열지도의 글(시간대 라벨 · 요일 머리 · 칸 값)은 글자 크기 설정을 따르지 않는다(`-static` — chart.md "글자 크기", groo-design #260).
  * 툴팁 · 표로 보기는 커지고, 값은 그 자리에서 크게 읽는다. 키보드: 상자(Tab 한 칸)에서 ← → 요일 · ↑ ↓ 시간대(처음 누르면 첫 칸), 지금 칸에
  * 바깥 2px 링(띄움 2), Esc · 떠나면 닫는다. 툴팁은 화면 위 떠 있는 층(z-floating 200, 포털)이라 카드 모서리에 잘리지 않는다.
@@ -79,7 +80,8 @@ export interface ChartHeatmapProps extends Omit<
   textMinCellWidth?: number;
   /**
    * 값을 기다리는 동안 — 시간대 라벨 · 요일 머리는 고정 글이라 그대로 그리고(라벨 열 폭이 처음부터 값이 온 뒤와 같다) 칸만 Skeleton(모서리 4)으로 둔다.
-   * [values] 는 읽지 않고, 그림 이름 · Tab · 툴팁이 없다(보조 기술에 숨긴다 — 기다림은 감싼 LoadingRegion 의 aria-busy · 상태 글이 알린다, skeleton.md "알리기")
+   * [values] 는 읽지 않고, 그림 이름 · Tab · 툴팁이 없다(보조 기술에 숨긴다 — 기다림은 감싼 LoadingRegion 의 aria-busy · 상태 글이 알린다, skeleton.md "알리기").
+   * 아래 범례는 쓰는 쪽이 그대로 그리고 합계 금액만 Skeleton — 같은 숨김 영역 안에 둔다(groo-design #306)
    */
   loading?: boolean;
   /** 툴팁 머리 — 기본 "{요일} {시간대} {시간}" */
