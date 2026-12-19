@@ -177,7 +177,11 @@ describe("TablePagination — 전체 수", () => {
     );
     const range = one("[data-slot=table-pagination-range]");
     expect(range.tagName).toBe("SPAN");
-    expect(range.textContent).toBe("11-20");
+    // 범위의 숫자 앞 붙임표는 숨긴 잇기 글자(U+2060)로 묶는다 — "11-" / "20" 으로 꺾이지 않게
+    expect(range.textContent).toBe("11-\u206020");
+    expect(
+      range.querySelector("[data-digit-joiner]")?.getAttribute("aria-hidden"),
+    ).toBe("true");
     expect(one("[data-slot=table-pagination-total]")).toBeNull();
     expect(
       container.querySelectorAll("[data-slot=select-trigger]"),
@@ -193,7 +197,9 @@ describe("TablePagination — 전체 수", () => {
         defaultValue={{ page: 3, pageSize: 10 }}
       />,
     );
-    expect(one("[data-slot=table-pagination-range]").textContent).toBe("21-24");
+    expect(one("[data-slot=table-pagination-range]").textContent).toBe(
+      "21-\u206024",
+    );
     expect(arrow("next").getAttribute("aria-disabled")).toBe("true");
     expect(arrow("previous").getAttribute("aria-disabled")).toBeNull();
   });
