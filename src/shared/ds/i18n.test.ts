@@ -132,8 +132,9 @@ describe("금액 줄바꿈 — 쉼표 뒤에서만(03-D 결정 2 B)", () => {
   const html = (node: ReturnType<typeof withCommaBreaks>) =>
     renderToStaticMarkup(createElement(Fragment, null, node));
   it("세 자리 묶음 사이 쉼표 뒤마다 <wbr> 을 넣는다 — 글자는 그대로", () => {
+    // 조각이 여럿이면 한 덩이(<span data-text-run>)로 싼다 — flex · grid 부모 바로 아래에서도 한 칸
     expect(html(withCommaBreaks("−123,456,789,012원"))).toBe(
-      "−123,<wbr/>456,<wbr/>789,<wbr/>012원",
+      '<span data-text-run="">−123,<wbr/>456,<wbr/>789,<wbr/>012원</span>',
     );
     // <wbr> 은 글자가 아니다 — 보이는 글 · 복사한 글 · 읽는 이름이 원래 글 그대로다
     const el = document.createElement("span");
@@ -141,7 +142,9 @@ describe("금액 줄바꿈 — 쉼표 뒤에서만(03-D 결정 2 B)", () => {
     expect(el.textContent).toBe("−123,456,789,012원");
   });
   it("쉼표가 없거나 숫자 사이가 아니면 글 그대로 — 글 값(이메일 · 문장)은 건드리지 않는다", () => {
-    expect(html(withCommaBreaks("4,500원"))).toBe("4,<wbr/>500원");
+    expect(html(withCommaBreaks("4,500원"))).toBe(
+      '<span data-text-run="">4,<wbr/>500원</span>',
+    );
     expect(withCommaBreaks("500원")).toBe("500원");
     expect(withCommaBreaks("서울, 강남")).toBe("서울, 강남");
     expect(withCommaBreaks("groo@example.com")).toBe("groo@example.com");
@@ -152,13 +155,15 @@ describe("금액 줄바꿈 — 쉼표 뒤에서만(03-D 결정 2 B)", () => {
     const el = document.createElement("span");
     el.innerHTML = html(dsMoneyText(1234567));
     expect(el.textContent).toBe(dsMoney(1234567));
-    expect(html(dsMoneyText(1234567))).toBe("1,<wbr/>234,<wbr/>567원");
+    expect(html(dsMoneyText(1234567))).toBe(
+      '<span data-text-run="">1,<wbr/>234,<wbr/>567원</span>',
+    );
   });
   it("앞뒤에 다른 말이 있으면 금액 낱말을 상자로 싸 통째로 넘긴다 — 탐욕 채움(이체 1,000, / 000원) 방지", () => {
     const out = html(withCommaBreaks("이체 1,000,000원"));
     expect(out).toContain('<span data-amount-word="" class="inline-block');
     expect(out).toContain("1,<wbr/>000,<wbr/>000원</span>");
-    expect(out.startsWith("이체 <span")).toBe(true);
+    expect(out.startsWith('<span data-text-run="">이체 <span')).toBe(true);
     const el = document.createElement("span");
     el.innerHTML = out;
     expect(el.textContent).toBe("이체 1,000,000원");

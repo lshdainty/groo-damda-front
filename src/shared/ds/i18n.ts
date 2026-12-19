@@ -1,4 +1,4 @@
-import { createElement, Fragment, type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import i18next from "i18next";
 import { useTranslation } from "react-i18next";
 
@@ -93,7 +93,7 @@ export const splitAmountWords = (
 const JOINER = "\u2060";
 
 /**
- * 잇는 자리 — 줄바꿈 규칙(UAX #14, 크로미움 keep-all · normal)은 끊을 자리로 두지만 디자인시스템이 한 덩어리로 보는 곳. 셋이다.
+ * 잇는 자리 — 줄바꿈 규칙(UAX #14, 크로미움 keep-all · normal)은 끊을 자리로 두지만 디자인시스템이 한 덩어리로 보는 곳. 둘이다.
  *
  * - **숫자 앞 붙임표** — 앞이 글자 · 숫자이고 바로 뒤가 숫자인 붙임표(U+002D). "10-20" · "010-1234-5678" · "2025-11-10" · "D-3".
  *   크로미움은 붙임표 뒤를 끊을 자리로 두어 "10-" / "20" 으로 꺾는다. 숫자 구간 · 숫자 값은 한 덩어리다(디자인시스템 판정 2026-12-20 "나").
@@ -102,26 +102,50 @@ const JOINER = "\u2060";
  * - **부호 뒤 통화 기호** — 부호(+ · − · -)와 통화 기호(영어 원화 ₩ · 외화 $ € ¥ £, 유니코드 Sc)는 둘 다 앞붙이(PR)라 그 사이가 끊을 자리가 되어
  *   "−" | "₩230,000" 으로 꺾인다. 스펙 돈 규칙("줄은 띄어쓰기에서 먼저 넘기고, 쉼표 뒤는 금액 낱말 하나가 칸보다 길 때만")에서 부호와 금액 사이는
  *   끊을 자리가 아니다. 부호 앞이 글자 · 숫자면(낱말 속 붙임표) 부호로 보지 않는다. 부호 뒤가 숫자인 자리(한국어 `−1,000원`)는 원래 붙어 있다.
- * - **숫자 사이 구간 기호** — 앞뒤가 숫자인 `~`(한국어) · `–`(en dash, 영어). "11~20" · "11–20"(표 넘김 범위 — groo-design #318).
- *   en dash 는 뒤에서 끊는 글자(BA)라 크로미움이 "1,231–" / "1,240" 으로 꺾는다. `~` 는 원래 끊을 자리가 아니지만 같은 자리로 둔다. 앱
- *   `keepAll` 도 낱말 안 글자를 모두 잇는다. 날짜 구간("10월 1일~10월 31일" · 앞이 글자)과 기호 뒤에 끊는 자리(U+200B)를 둔 구간은
- *   건드리지 않는다 — 기호 뒤에서 줄을 바꾸는 날짜 구간 규칙(앱 `keepAllRange`)의 몫이다.
+ *
+ * 숫자 사이 구간 기호(`~` · `–`)는 잇지 않고 끊을 자리의 차례를 둔다 — {@link RANGE_POINT}.
  */
 const JOIN_POINT =
-  /(?<=[\p{L}\p{N}]-)(?=\p{Nd})|(?<=(?:^|[^\p{L}\p{N}])[+\-\u2212])(?=\p{Sc})|(?<=\p{Nd}[~\u2013])(?=\p{Nd})/u;
+  /(?<=[\p{L}\p{N}]-)(?=\p{Nd})|(?<=(?:^|[^\p{L}\p{N}])[+\-\u2212])(?=\p{Sc})/u;
 
 /**
- * 잇는 자리({@link JOIN_POINT} — 숫자 앞 붙임표 · 부호 뒤 통화 기호 · 숫자 사이 구간 기호)에 잇기 글자를 둔다 — 그 자리에 `<span aria-hidden="true" data-joiner>`
+ * 숫자 구간의 구간 기호 뒤 — 앞뒤가 숫자인 `~`(한국어) · `–`(en dash, 영어). "11~20" · "11–20"(표 넘김 범위 — groo-design #318) ·
+ * "6,172,701–6,172,800". 구간은 한 낱말로 묶되, 칸보다 길면 줄을 **띄어쓰기 → 구간 기호 뒤 → 쉼표 뒤(숫자 하나가 칸보다 길 때만) →
+ * 칸 끝** 차례로 넘긴다(groo-design #319 — DESIGN.md 줄바꿈 절 "구간은 구간 기호 뒤에서 먼저 넘깁니다"). 기호는 앞 숫자에 붙어 앞 줄 끝에
+ * 남는다 — "6,172,701–" / "6,172,800"(틀린 꼴 "6,172,701–6," / "172,800"). {@link rangeParts} 가 그 차례를 만든다.
+ * 날짜 구간("10월 1일~10월 31일" · 앞이 글자)과 기호 뒤에 끊는 자리(U+200B)를 둔 구간은 건드리지 않는다 — 앱 `keepAllRange` 의 몫이다.
+ */
+const RANGE_POINT = /(?<=\p{Nd}[~\u2013])(?=\p{Nd})/u;
+
+/**
+ * 잇는 자리({@link JOIN_POINT} — 숫자 앞 붙임표 · 부호 뒤 통화 기호)에 잇기 글자를 둔다 — 그 자리에 `<span aria-hidden="true" data-joiner>`
  * U+2060`</span>`. 글자가 줄바꿈 자리를 막고, 한 줄보다 긴 낱말은 여전히 칸 끝에서 끊긴다(overflow-wrap: break-word — 앱도 같다. nowrap 상자를
  * 쓰지 않는 까닭). 글자를 aria-hidden 상자에 넣어 읽는 이름 · 접근성 트리에 남지 않고(U+2060 을 글에 바로 넣으면 크로미움 이름에 그대로 남는다 —
  * 실측), 복사한 글에서는 문서 copy 처리(`shared/lib/copy-clean.ts`)가 뺀다 — 붙여 넣으면 원래 글 "10-20" · "−₩1,000" 이다.
+ * 숫자 구간({@link RANGE_POINT})은 구간 기호 뒤 줄바꿈 차례({@link rangeParts})로 낸다.
  * 요소를 돌려주므로 글 값(입력 칸 값 · 내보내기 · API · aria-label · title 같은 속성 · 글 비교)에는 들어갈 수 없다 — 글 값은 원문 그대로 쓰고,
- * 화면에 그리는 자리에서만 건다. 글이 아니거나 잇는 자리가 없으면 받은 그대로 돌려준다. {@link withCommaBreaks} 도 이것을 거친다.
+ * 화면에 그리는 자리에서만 건다. 글이 아니거나 잇는 자리 · 구간이 없으면 받은 그대로 돌려준다. {@link withCommaBreaks} 도 이것을 거친다.
+ * 이은 글은 한 덩이({@link asOneRun} — 인라인 `<span data-text-run>`)로 돌려준다.
  */
 export const withJoiners = (text: ReactNode): ReactNode => {
-  if (typeof text !== "string" || !JOIN_POINT.test(text)) return text;
-  return createElement(Fragment, null, ...joinerParts(text, "j"));
+  if (typeof text !== "string") return text;
+  if (RANGE_POINT.test(text)) return withRanges(text);
+  if (!JOIN_POINT.test(text)) return text;
+  return asOneRun(joinerParts(text, "j"));
 };
+
+/**
+ * 조각 여럿(글 조각 · 잇기 상자 · `<wbr>` · 금액 낱말 상자)을 인라인 `<span data-text-run>` 하나로 싸 한 덩이로 돌려준다. 조각이 하나면 그대로.
+ *
+ * 조각을 그대로(Fragment · 배열) 돌려주면 부르는 쪽 부모가 flex · grid 일 때 요소 조각이 저마다 flex · grid 칸이 된다 — 글 조각 "D-" ·
+ * 잇기 상자 · "1" 이 세 칸으로 서서 inline-grid 타일(ds 목록 ListTile)에서 "D-" / "1" 로 세로로 갈렸다(2026-12-20 QA 5차 21, #773 뒤
+ * 회귀). 덩이 하나면 부모가 무엇이든 한 칸(flex · grid 항목)이 되고 그 안은 글 흐름 그대로다 — 인라인 상자는 줄바꿈 · 글자 모양 · 읽는 이름 ·
+ * 복사한 글을 바꾸지 않는다. 부르는 자리마다 감싸지 않아도 되게 글 함수가 싼다.
+ */
+const asOneRun = (parts: ReactNode[]): ReactNode =>
+  parts.length === 1
+    ? parts[0]
+    : createElement("span", { "data-text-run": "" }, ...parts);
 
 /** {@link withJoiners} 의 조각 — 글 조각과 잇기 상자를 번갈아. key 는 앞머리(prefix)로 겹치지 않게 */
 const joinerParts = (text: string, prefix: string): ReactNode[] =>
@@ -151,6 +175,85 @@ const breakAtCommas = (word: string): ReactNode[] =>
       ...joinerParts(part, `${i}-`),
     ]);
 
+/** 칸보다 길 때만 안의 줄바꿈 자리가 먹는 원자 상자 — 폭 = min(글 폭, 칸 폭), 안 자리마저 모자라면 마지막 수단으로 글자 사이 */
+const FIT_BOX = "inline-block max-w-full [overflow-wrap:anywhere]";
+
+/** 구간 기호 뒤 끊을 자리 — U+200B ZERO WIDTH SPACE. 잇기 글자처럼 글 값에는 넣지 않고 {@link rangeParts} 의 aria-hidden 상자 안에만 둔다 */
+const RANGE_BREAK = "\u200b";
+
+/**
+ * 숫자 구간 낱말 하나({@link RANGE_POINT})를 구간 기호 뒤 끊을 자리로 나눈다. 자리는 `<span aria-hidden="true" data-range-break>` U+200B`</span>`
+ * 이다 — `<wbr>` 은 크로미움이 내용으로 짓는 이름(단추 · 제목)에 띄어쓰기로 남겨 "11– 20" 이 되어(실측) 잇기 글자와 같은 aria-hidden 상자를 쓴다.
+ * 복사한 글에서는 문서 copy 처리(`shared/lib/copy-clean.ts`)가 U+200B 를 뺀다. 쉼표가 든 쪽 숫자("6,172,701–")는 원자 상자(`data-range-side`)로
+ * 싸 안의 쉼표 뒤 자리는 그 숫자 하나가 칸보다 길 때만 먹게 한다 — 상자 사이의 구간 기호 뒤 자리가 쉼표 뒤보다 먼저다. 쉼표가 없는 쪽은 글
+ * 그대로(구간 기호 뒤 말고는 끊을 자리가 없다). 기호는 앞쪽 끝에 두어 앞 줄 끝에 남는다.
+ */
+const rangeParts = (word: string, prefix: string): ReactNode[] =>
+  word.split(RANGE_POINT).flatMap((side, i) => [
+    ...(i === 0
+      ? []
+      : [
+          createElement(
+            "span",
+            {
+              key: `${prefix}r${i}`,
+              "aria-hidden": "true",
+              "data-range-break": "",
+            },
+            RANGE_BREAK,
+          ),
+        ]),
+    ...(/\d,\d/.test(side)
+      ? [
+          createElement(
+            "span",
+            {
+              key: `${prefix}s${i}`,
+              "data-range-side": "",
+              className: FIT_BOX,
+            },
+            ...breakAtCommas(side),
+          ),
+        ]
+      : joinerParts(side, `${prefix}s${i}-`)),
+  ]);
+
+/**
+ * 낱말 하나를 그리는 조각 — 구간 낱말은 {@link rangeParts}, 금액 낱말(숫자,숫자)은 쉼표 뒤 자리, 나머지는 잇는 자리만. 앞뒤에 다른 말이 있으면
+ * (`alone` 아님) 구간 · 금액 낱말을 원자 상자로 싸 띄어쓰기에서 먼저 넘긴다 — 상자는 한 덩어리로 다음 줄에 가고, 칸보다 길 때만 안의 자리가 먹는다.
+ */
+const wordParts = (
+  w: { text: string; amount: boolean },
+  i: number,
+  alone: boolean,
+): ReactNode[] => {
+  const word = w.text.trimEnd();
+  const range = RANGE_POINT.test(word);
+  if (!range && !w.amount) return joinerParts(w.text, `w${i}-`);
+  const inner = range ? rangeParts(word, `w${i}-`) : breakAtCommas(word);
+  if (alone) return [...inner, w.text.slice(word.length)];
+  return [
+    createElement(
+      "span",
+      {
+        key: i,
+        [range ? "data-range-word" : "data-amount-word"]: "",
+        className: FIT_BOX,
+      },
+      ...inner,
+    ),
+    // 뒤 공백은 상자 밖에 둔다 — 상자 안 줄 끝 공백은 접혀 다음 낱말과 붙는다
+    w.text.slice(word.length),
+  ];
+};
+
+/** 구간이 든 글 — 낱말마다 {@link wordParts}, 한 덩이로 */
+const withRanges = (text: string): ReactNode => {
+  const words = splitAmountWords(text);
+  const alone = words.filter((w) => w.text.trim() !== "").length === 1;
+  return asOneRun(words.flatMap((w, i) => wordParts(w, i, alone)));
+};
+
 /**
  * 금액 글을 줄바꿈에 맞게 낸다(03-D 결정 2 B — Typography v114 의 예외): **금액은 띄어쓰기에서 먼저 넘기고, 쉼표 뒤는 금액 낱말 하나가
  * 칸보다 길 때만 꺾는다.** `<wbr>` 은 일반 줄바꿈 기회라 금액에 그냥 걸면 브라우저가 줄을 탐욕적으로 채워 "이체 1,000," / "000원" 이 된다.
@@ -160,28 +263,15 @@ const breakAtCommas = (word: string): ReactNode[] =>
  * `<wbr>` · 상자는 글자가 아니라서 읽는 이름 · 복사한 글에 남지 않는다. 쉼표가 없으면(다섯 자리 이하 · 글 값) 글 그대로다.
  * 지표 · 순자산 · 목록 금액(ds 부품)은 글로 받은 금액에 이 함수를 스스로 건다. 요소로 넘기는 값은 부르는 쪽이 건다.
  * 잇는 자리(숫자 앞 붙임표 "10-20" · 부호 뒤 통화 기호 "−₩1,000")는 쉼표가 없는 글에서도 잇는다({@link withJoiners}) — 이 함수를 거치는 ds 글은 따로 걸지 않아도 된다.
+ * 숫자 구간("6,172,701–6,172,800")은 구간 기호 뒤가 쉼표 뒤보다 먼저다({@link RANGE_POINT}).
+ * 조각이 여럿이면 한 덩이({@link asOneRun})로 싸 돌려준다 — flex · grid 부모의 바로 아래에 두어도 한 칸이다.
  */
 export const withCommaBreaks = (text: ReactNode): ReactNode => {
   if (typeof text !== "string" || !/\d,\d/.test(text)) return withJoiners(text);
+  if (RANGE_POINT.test(text)) return withRanges(text);
   const words = splitAmountWords(text);
-  if (words.length === 1) return breakAtCommas(text);
-  return words.flatMap((w, i) => {
-    if (!w.amount) return joinerParts(w.text, `w${i}-`);
-    const word = w.text.trimEnd();
-    return [
-      createElement(
-        "span",
-        {
-          key: i,
-          "data-amount-word": "",
-          className: "inline-block max-w-full [overflow-wrap:anywhere]",
-        },
-        ...breakAtCommas(word),
-      ),
-      // 뒤 공백은 상자 밖에 둔다 — 상자 안 줄 끝 공백은 접혀 다음 낱말과 붙는다
-      w.text.slice(word.length),
-    ];
-  });
+  if (words.length === 1) return asOneRun(breakAtCommas(text));
+  return asOneRun(words.flatMap((w, i) => wordParts(w, i, false)));
 };
 
 /** 돈 — {@link dsMoney} 와 같은 글, 쉼표 뒤마다 줄바꿈 자리(`<wbr>`)를 넣어 돌려준다. 이름 · 복사에는 {@link dsMoney}(글)를 쓴다 */

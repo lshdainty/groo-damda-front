@@ -80,6 +80,8 @@ describe("홈 도넛 합계 줄 — 금액 낱말은 통째로 아래 줄로", (
     expect(a).not.toContain("min-w-0");
     expect(amount!.textContent).toBe("29,430원");
     // 줄보다 긴 금액을 위한 쉼표 뒤 자리는 그대로 — 세 자리 묶음 사이에만
-    expect(amount!.innerHTML).toBe("29,<wbr>430원");
+    expect(amount!.innerHTML).toBe(
+      '<span data-text-run="">29,<wbr>430원</span>',
+    );
   });
 });

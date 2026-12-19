@@ -59,7 +59,7 @@ const webJoinedHyphens = (node: ReactNode): number[] => {
 describe("withJoiners — 숫자 앞 붙임표 뒤에 aria-hidden 잇기 상자", () => {
   it('"10-20" 은 붙임표 뒤에 <span aria-hidden> U+2060 — 글자는 그대로', () => {
     expect(html(withJoiners("매월 10-20일"))).toBe(
-      '매월 10-<span aria-hidden="true" data-joiner="">\u2060</span>20일',
+      '<span data-text-run="">매월 10-<span aria-hidden="true" data-joiner="">\u2060</span>20일</span>',
     );
     const el = box(withJoiners("문의 010-1234-5678"));
     expect(el.querySelectorAll("[data-joiner]")).toHaveLength(2);

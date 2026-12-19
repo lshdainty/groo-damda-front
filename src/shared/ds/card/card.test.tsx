@@ -524,7 +524,9 @@ describe("CardStat — 지표", () => {
     );
     const value = slot("card-stat-value")!;
     expect(value.querySelectorAll("wbr")).toHaveLength(3);
-    expect(value.innerHTML).toBe("−123,<wbr>456,<wbr>789,<wbr>012원");
+    expect(value.innerHTML).toBe(
+      '<span data-text-run="">−123,<wbr>456,<wbr>789,<wbr>012원</span>',
+    );
     expect(value.textContent).toBe("−123,456,789,012원");
     // 묶음 하나가 칸보다 길 때만 칸 끝 끊기 — flex 항목이라 min-content 까지 줄도록 anywhere + 칸 폭
     expect(value.className).toContain("[overflow-wrap:anywhere]");
@@ -545,7 +547,9 @@ describe("순자산 카드(hero)", () => {
   it("순자산 금액도 쉼표 뒤에서만 줄을 바꾼다 — 글자는 그대로", () => {
     hero();
     const amount = slot("card-hero-amount")!;
-    expect(amount.innerHTML).toBe("42,<wbr>898,<wbr>100원");
+    expect(amount.innerHTML).toBe(
+      '<span data-text-run="">42,<wbr>898,<wbr>100원</span>',
+    );
     expect(amount.textContent).toBe("42,898,100원");
   });
 

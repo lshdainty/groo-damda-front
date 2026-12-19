@@ -177,7 +177,9 @@ describe("자산 구성 도넛 합계", () => {
     const a = amount!.className.split(/\s+/);
     expect(a).toEqual(expect.arrayContaining(["ms-auto", "max-w-full"]));
     expect(a).not.toContain("min-w-0");
-    expect(amount!.innerHTML).toBe("29,<wbr>430원");
+    expect(amount!.innerHTML).toBe(
+      '<span data-text-run="">29,<wbr>430원</span>',
+    );
   });
 
   it("조각이 하나도 없으면 도넛 대신 빈 안내를 그린다", () => {

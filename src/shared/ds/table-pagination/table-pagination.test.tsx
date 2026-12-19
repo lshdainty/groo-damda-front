@@ -177,10 +177,10 @@ describe("TablePagination — 전체 수", () => {
     );
     const range = one("[data-slot=table-pagination-range]");
     expect(range.tagName).toBe("SPAN");
-    // 범위의 구간 기호 뒤는 숨긴 잇기 글자(U+2060)로 묶는다 — "11~" / "20" 으로 꺾이지 않게(앱 keepAll 과 같다)
-    expect(range.textContent).toBe("11~\u206020");
+    // 범위의 구간 기호 뒤는 숨긴 끊을 자리(U+200B — groo-design #319 "구간은 구간 기호 뒤에서 먼저 넘깁니다"). 줄은 nowrap 이라 꺾이지 않는다
+    expect(range.textContent).toBe("11~\u200b20");
     expect(
-      range.querySelector("[data-joiner]")?.getAttribute("aria-hidden"),
+      range.querySelector("[data-range-break]")?.getAttribute("aria-hidden"),
     ).toBe("true");
     expect(one("[data-slot=table-pagination-total]")).toBeNull();
     expect(
@@ -198,7 +198,7 @@ describe("TablePagination — 전체 수", () => {
       />,
     );
     expect(one("[data-slot=table-pagination-range]").textContent).toBe(
-      "21~\u206024",
+      "21~\u200b24",
     );
     expect(arrow("next").getAttribute("aria-disabled")).toBe("true");
     expect(arrow("previous").getAttribute("aria-disabled")).toBeNull();
