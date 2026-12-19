@@ -608,6 +608,139 @@ describe("닫힌 뒤 초점 — 상세 안에서 연 확인창이 상세와 함�
   });
 });
 
+describe("닫힌 뒤 초점 — 창 · 시트가 닫히며 연 확인창(alert-dialog.md 닫힌 뒤)", () => {
+  // 예산 · 저축 목표 · 계좌 등 관리 화면: 줄 → 수정 창 → 바닥 [삭제] → 수정 창을 닫고 확인창. 폰은 밀기 트레이 [삭제] → 확인창.
+  // 확인창을 열 때는 연 자리([삭제])가 이미 수정 창과 함께 지워졌다 — 그래도 초점은 연 자리의 둘레로 돌아가야 한다.
+  // 확정하면 목록은 닫힌 뒤에 다시 받아 줄이 빠진다(invalidate 는 기다리지 않는다) — 그때는 목록 머리로.
+  function Manager() {
+    const [rows, setRows] = useState(["식비", "교통"]);
+    const [editing, setEditing] = useState<string | null>(null);
+    const [ask, setAsk] = useState<string | null>(null);
+    return (
+      <main>
+        <h2>카테고리별 예산</h2>
+        <ul>
+          {rows.map((r) => (
+            <li key={r}>
+              {/* 닫힌 밀기 트레이 — 숨긴 단추(aria-hidden · tabindex -1) */}
+              <div aria-hidden="true">
+                <button type="button" tabIndex={-1} onClick={() => setAsk(r)}>
+                  {r} 트레이 삭제
+                </button>
+              </div>
+              <button type="button" onClick={() => setEditing(r)}>
+                {r} 줄
+              </button>
+            </li>
+          ))}
+        </ul>
+        {editing && (
+          <Dialog open onOpenChange={(o) => !o && setEditing(null)}>
+            <DialogContent title={`${editing} 수정`}>
+              <button
+                type="button"
+                onClick={() => {
+                  // 수정 창을 닫고 확인창 하나 — 같은 그림에서 [삭제] 가 지워진다
+                  setEditing(null);
+                  setAsk(editing);
+                }}
+              >
+                창 삭제
+              </button>
+            </DialogContent>
+          </Dialog>
+        )}
+        <AlertDialog
+          open={ask != null}
+          onOpenChange={(o) => !o && setAsk(null)}
+        >
+          <AlertDialogContent aria-label="삭제할까요?">
+            <AlertDialogDescription>지워요.</AlertDialogDescription>
+            <AlertDialogFooter>
+              <AlertDialogCancel>취소</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => {
+                  const gone = ask;
+                  // 닫힌 뒤 목록을 다시 받아 줄이 빠진다
+                  setTimeout(
+                    () => setRows((a) => a.filter((x) => x !== gone)),
+                    20,
+                  );
+                }}
+              >
+                삭제
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </main>
+    );
+  }
+  const settle = () =>
+    act(async () => {
+      await new Promise((r) => setTimeout(r, 60));
+    });
+
+  async function openViaForm(focusOnPress: boolean) {
+    render(<Manager />);
+    const row = byText("식비 줄");
+    act(() => {
+      if (focusOnPress) row.focus();
+      row.click();
+    });
+    await tick();
+    const del = byText("창 삭제");
+    act(() => {
+      if (focusOnPress) del.focus();
+      del.click();
+    });
+    await tick();
+    expect(content()).not.toBeNull();
+  }
+
+  it("수정 창 [삭제] → 확인창 [취소] — 초점은 main 이 아니라 수정 창을 연 줄로", async () => {
+    await openViaForm(true);
+    act(() => byText("취소").click());
+    await settle();
+    expect(document.activeElement).toBe(byText("식비 줄"));
+  });
+
+  it("마우스 · 손가락으로 눌러 초점이 오지 않았어도(Safari) 같은 줄로", async () => {
+    await openViaForm(false);
+    act(() => byText("취소").click());
+    await settle();
+    expect(document.activeElement).toBe(byText("식비 줄"));
+  });
+
+  it("수정 창 [삭제] → 확인창 [삭제] — 줄이 닫힌 뒤 빠져도 초점은 body 가 아니라 목록 머리로", async () => {
+    await openViaForm(true);
+    act(() => byText("삭제").click());
+    await settle();
+    expect(document.body.textContent).not.toContain("식비 줄");
+    expect(document.activeElement).toBe(document.querySelector("h2"));
+  });
+
+  it("밀기 트레이 [삭제] → 확인창 [취소] — 숨긴 트레이 단추가 아니라 줄의 보이는 단추로", async () => {
+    render(<Manager />);
+    act(() => byText("식비 트레이 삭제").click());
+    await tick();
+    expect(content()).not.toBeNull();
+    act(() => byText("취소").click());
+    await settle();
+    expect(document.activeElement).toBe(byText("식비 줄"));
+  });
+
+  it("밀기 트레이 [삭제] → 확인창 [삭제] — 줄이 빠지면 목록 머리로", async () => {
+    render(<Manager />);
+    act(() => byText("식비 트레이 삭제").click());
+    await tick();
+    act(() => byText("삭제").click());
+    await settle();
+    expect(document.body.textContent).not.toContain("식비 줄");
+    expect(document.activeElement).toBe(document.querySelector("h2"));
+  });
+});
+
 describe("띄울 자리", () => {
   it("container 를 주면 그 안에 뜬다(다크 판의 색을 받는다)", async () => {
     const place = document.createElement("div");

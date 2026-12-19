@@ -125,6 +125,15 @@ export function captureAnchor(
   el: Element | null,
   surface?: Element | null,
 ): FocusAnchor {
+  // 열 때 초점이 이미 빠져 있다(body · 떨어져 나간 요소) — 창 바닥 [삭제] 가 창을 닫으며 확인창을 연 경우처럼 연 자리가 같은
+  // 그림에서 지워졌거나, 손가락 · 마우스로 눌러 초점이 오지 않았다(Safari · 밀기 트레이). 방금 누른 곳의 둘레를 대신 쓴다
+  if (!isLiveElement(el)) {
+    const pressed = recentPress();
+    if (pressed) {
+      if (surface) surfaceAnchors.set(surface, pressed);
+      return pressed;
+    }
+  }
   const opener = el instanceof Element ? el : null;
   const row = opener?.closest(ROW_SELECTOR) ?? null;
   const host = opener?.closest(SURFACE_SELECTOR) ?? null;
@@ -139,9 +148,49 @@ export function captureAnchor(
   return anchor;
 }
 
+function isLiveElement(el: Element | null): el is Element {
+  return (
+    el instanceof Element && el.isConnected && el !== el.ownerDocument.body
+  );
+}
+
+/**
+ * 방금 누른 곳 — 누르는 순간(문서에 다 붙어 있을 때) 둘레를 잡아 둔다. 누르기(click — 키보드 Enter · Space 도 click 이다)가
+ * 겹침 표면을 여는데 그 사이 연 자리가 지워지면(창 [삭제] → 창 닫힘 + 확인창) 열 때는 초점이 body 라 둘레를 잡을 수 없다.
+ * 누른 지 오래면 쓰지 않는다 — 그 사이 다른 일로 연 표면에 엉뚱한 자리를 물려주지 않게.
+ */
+const PRESS_FRESH_MS = 1000;
+let lastPress: { anchor: FocusAnchor; at: number } | null = null;
+const PRESSABLE = 'a[href],button,[role="button"],[role="menuitem"],[tabindex]';
+
+function recentPress(): FocusAnchor | null {
+  if (!lastPress || Date.now() - lastPress.at > PRESS_FRESH_MS) return null;
+  return lastPress.anchor;
+}
+
+if (typeof document !== "undefined") {
+  document.addEventListener(
+    "click",
+    (e) => {
+      const target = e.target instanceof Element ? e.target : null;
+      const pressed = target?.closest(PRESSABLE) ?? target;
+      if (!isLiveElement(pressed)) return;
+      lastPress = { anchor: captureAnchor(pressed), at: Date.now() };
+    },
+    true,
+  );
+}
+
+/** 지금 초점을 받아 보여 줄 수 있는 곳 — 닫힌 밀기 트레이처럼 숨긴(aria-hidden · inert · 안 보임) 단추는 아니다 */
+function usable(el: Element | null): el is HTMLElement {
+  if (!(el instanceof HTMLElement) || !isLiveElement(el)) return false;
+  if (el.closest('[aria-hidden="true"],[inert]')) return false;
+  return typeof el.checkVisibility === "function" ? el.checkVisibility() : true;
+}
+
 /** 초점을 둘 수 있게 — 일반 요소(제목 · 줄 · main)는 tabindex -1 을 달아 준다(탭 순서에는 들어오지 않는다) */
 function focusPlace(el: Element | null): boolean {
-  if (!(el instanceof HTMLElement) || !el.isConnected) return false;
+  if (!usable(el)) return false;
   if (!el.matches("a[href],button,input,select,textarea,[tabindex]")) {
     el.setAttribute("tabindex", "-1");
   }
@@ -162,41 +211,82 @@ export function focusOpener(
     anchor && "opener" in anchor
       ? anchor
       : { opener: anchor as Element | null, row: null, head: null };
-  const opener = a.opener;
-  if (trigger?.isConnected) {
+  const placed = placeFocus(trigger, a);
+  // 둔 자리가 곧 지워지면(지운 줄 — 목록을 다시 받아 줄이 빠지는 건 닫힌 뒤다) 남은 다음 곳으로 옮긴다
+  if (placed) keepFocusPlaced(placed, a);
+}
+
+function placeFocus(
+  trigger: HTMLElement | null,
+  a: FocusAnchor,
+): HTMLElement | null {
+  const done = (el: Element | null) =>
+    el instanceof HTMLElement && document.activeElement === el ? el : null;
+  if (usable(trigger)) {
     trigger.focus({ preventScroll: true });
-    return;
+    if (done(trigger)) return trigger;
   }
-  if (
-    opener instanceof HTMLElement &&
-    opener.isConnected &&
-    opener !== opener.ownerDocument.body
-  ) {
-    opener.focus({ preventScroll: true });
-    return;
+  if (usable(a.opener)) {
+    a.opener.focus({ preventScroll: true });
+    if (done(a.opener)) return a.opener;
   }
   // 그 줄 → 목록 머리. 둘 다 사라졌으면 연 자리를 품은 표면 — 남아 있으면 그 표면에(열린 표면 밖으로 빠지지 않게),
   // 표면째 사라졌으면 그 표면을 연 둘레(줄 → 머리)로 거슬러 오른다. 끝까지 없으면 main
   for (let cur: FocusAnchor | null | undefined = a; cur; cur = cur.parent) {
-    if (cur !== a && cur.opener?.isConnected && cur.opener !== document.body) {
-      if (focusPlace(cur.opener)) return;
-    }
-    if (focusRow(cur.row)) return;
-    if (focusPlace(cur.head)) return;
+    if (cur !== a && focusPlace(cur.opener)) return done(cur.opener);
+    if (focusRow(cur.row)) return done(document.activeElement);
+    if (focusPlace(cur.head)) return done(cur.head);
     if (cur.surface?.isConnected) {
-      if (focusPlace(cur.surface)) return;
+      if (focusPlace(cur.surface)) return done(cur.surface);
       break;
     }
   }
-  focusPlace(document.querySelector("main,[role=main]"));
+  const main = document.querySelector("main,[role=main]");
+  return focusPlace(main) ? done(main) : null;
+}
+
+/**
+ * 둔 자리가 지워지는지 잠깐 지켜본다 — 확정(삭제) 뒤 목록은 닫힌 다음에 다시 받아 줄이 빠지므로, 닫힐 때 남아 있던 줄에 둔 초점이
+ * 곧 body 로 떨어진다. 그러면 같은 둘레의 남은 다음 곳(목록 머리 → main)으로 옮긴다. 사용자가 다른 곳으로 초점을 옮기거나
+ * 누르면 그만 본다.
+ */
+const KEEP_FOCUS_MS = 10_000;
+function keepFocusPlaced(el: HTMLElement, anchor: FocusAnchor) {
+  if (typeof MutationObserver === "undefined") return;
+  const doc = el.ownerDocument;
+  let stopped = false;
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    observer.disconnect();
+    doc.removeEventListener("focusin", onFocus, true);
+    doc.removeEventListener("pointerdown", stop, true);
+    clearTimeout(timer);
+  };
+  const onFocus = (e: FocusEvent) => {
+    if (e.target !== el) stop();
+  };
+  const observer = new MutationObserver(() => {
+    if (el.isConnected) return;
+    stop();
+    const active = doc.activeElement;
+    if (!active || active === doc.body) focusOpener(null, anchor);
+  });
+  observer.observe(doc.body, { childList: true, subtree: true });
+  doc.addEventListener("focusin", onFocus, true);
+  doc.addEventListener("pointerdown", stop, true);
+  const timer = setTimeout(stop, KEEP_FOCUS_MS);
 }
 
 /** 줄 — 안의 첫 초점 가능한 곳, 없으면 줄 자체 */
 function focusRow(row: Element | null): boolean {
   if (!row?.isConnected) return false;
-  const inner = row.querySelector<HTMLElement>(
-    'a[href],button:not([disabled]),input:not([disabled]),[tabindex]:not([tabindex="-1"])',
-  );
+  // 숨긴 단추(닫힌 밀기 트레이의 [수정] · [삭제])는 건너뛴다 — 줄의 보이는 첫 곳
+  const inner = Array.from(
+    row.querySelectorAll<HTMLElement>(
+      'a[href],button:not([disabled]),input:not([disabled]),[tabindex]:not([tabindex="-1"])',
+    ),
+  ).find(usable);
   if (inner) {
     inner.focus({ preventScroll: true });
     if (document.activeElement === inner) return true;
