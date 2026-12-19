@@ -19,7 +19,7 @@ import { useTranslation } from "react-i18next";
 
 import { Badge } from "@/shared/ds/badge";
 import { formatDateValue } from "@/shared/ds/date-picker";
-import { dsText, joinDigitHyphens } from "@/shared/ds/i18n";
+import { dsText, withJoiners } from "@/shared/ds/i18n";
 import { List, ListItem } from "@/shared/ds/list";
 import { formatTimeValue } from "@/shared/ds/time-picker";
 import { cn } from "@/shared/lib/cn";
@@ -172,7 +172,7 @@ export function EventDetailBody({
           variant="weak"
           tone={dd >= 0 && dd <= 3 ? "warning" : "neutral"}
         >
-          {joinDigitHyphens(ddLabel)}
+          {withJoiners(ddLabel)}
         </Badge>
       </div>
 

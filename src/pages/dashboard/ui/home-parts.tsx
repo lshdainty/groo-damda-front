@@ -25,7 +25,7 @@ import {
 import { Checkmark } from "@/shared/ds/checkbox";
 import {
   dsMoney,
-  joinDigitHyphens,
+  withJoiners,
   useDsText,
   withCommaBreaks,
 } from "@/shared/ds/i18n";
@@ -39,7 +39,6 @@ import { cn } from "@/shared/lib/cn";
 import { formatDateSmart, formatMonthShort } from "@/shared/lib/date";
 import {
   MINUS,
-  joinWonSign,
   amountToneClass,
   formatChangeRate,
   formatPercent,
@@ -429,7 +428,7 @@ export function MonthRows({
               amountToneClass("income", income),
             )}
           >
-            {mIn(wonIn(income))}
+            {withJoiners(mIn(wonIn(income)))}
           </span>
         }
       />
@@ -437,7 +436,7 @@ export function MonthRows({
         title={t("chart.expense")}
         suffix={
           <span className="whitespace-nowrap font-bold tabular-nums text-fg-neutral">
-            {mOut(wonOut(expense))}
+            {withJoiners(mOut(wonOut(expense)))}
           </span>
         }
       />
@@ -735,7 +734,7 @@ export function EventRows({
                 ? t("schedule.today")
                 : ev.daysUntil === 1
                   ? t("schedule.tomorrow")
-                  : joinDigitHyphens(t("date:dday", { count: ev.daysUntil }))}
+                  : withJoiners(t("date:dday", { count: ev.daysUntil }))}
             </span>
           }
           onClick={onOpen}
@@ -841,7 +840,7 @@ export function TodayTotal({ total }: { total: number }) {
   const m = useMasked("home.todaySpend");
   return (
     <span className="min-w-0 max-w-full text-t5 font-bold tabular-nums text-fg-neutral">
-      {withCommaBreaks(m(joinWonSign(MINUS) + dsMoney(total)))}
+      {withCommaBreaks(m(MINUS + dsMoney(total)))}
     </span>
   );
 }

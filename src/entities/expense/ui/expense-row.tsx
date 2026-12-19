@@ -27,6 +27,7 @@ import {
 import { Icon } from "@/shared/ui/groo/primitives";
 import type { Expense } from "../model/types";
 import { isRefundedTx } from "../lib/expense-aggregate";
+import { withJoiners } from "@/shared/ds/i18n";
 
 /**
  * 거래 한 건 — 지출/수입. 목록 어디서든 같은 모양이어야 해서 entity 가 소유한다.
@@ -147,9 +148,9 @@ export function ExpenseRow({
     >
       <MaskAmount card={maskCard} kind={kindOfExpense(expense.expenseType)}>
         <span className={refunded ? "line-through" : undefined}>
-          {kindSign(isIncome ? "income" : "expense", expense.amount)}
-          {isEn() ? "₩" : ""}
-          {KRW(expense.amount, { abs: true })}
+          {withJoiners(
+            `${kindSign(isIncome ? "income" : "expense", expense.amount)}${isEn() ? "₩" : ""}${KRW(expense.amount, { abs: true })}`,
+          )}
         </span>
       </MaskAmount>
       <HideUnit card={maskCard} kind={kindOfExpense(expense.expenseType)}>

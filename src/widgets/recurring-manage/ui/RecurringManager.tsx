@@ -258,8 +258,7 @@ export function RecurringManager({
               )}
             >
               <MaskAmount card="etc.recurring">
-                {tone.sign}
-                {money(Math.abs(it.amount))}
+                {`${tone.sign}${money(Math.abs(it.amount))}`}
               </MaskAmount>
             </span>
             {paused && <Badge>{t("paused")}</Badge>}

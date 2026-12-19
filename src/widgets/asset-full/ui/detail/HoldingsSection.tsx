@@ -5,7 +5,7 @@ import { Delta } from "@/shared/ds/card";
 import { Button, ResponsivePair } from "@/shared/ds/button";
 import { List, ListButtonItem, ListItem } from "@/shared/ds/list";
 import { Skeleton } from "@/shared/ds/skeleton";
-import { lowerFirst, withCommaBreaks } from "@/shared/ds/i18n";
+import { lowerFirst, withCommaBreaks, withJoiners } from "@/shared/ds/i18n";
 import { ConfirmDialog } from "@/shared/ui/groo/dialogs";
 import { BandFailure, ListTitle } from "@/shared/ui/groo/band-parts";
 import { money, formatChangeRate, plusOf } from "@/shared/lib/groo/format";
@@ -266,7 +266,9 @@ function TradeRow({
             <>
               {" · "}
               {t("trade.realizedPreview")}{" "}
-              {m(`${plusOf(tr.realizedPl)}${money(Math.abs(tr.realizedPl))}`)}
+              {withJoiners(
+                m(`${plusOf(tr.realizedPl)}${money(Math.abs(tr.realizedPl))}`),
+              )}
             </>
           )}
         </>

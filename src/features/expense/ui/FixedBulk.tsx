@@ -37,6 +37,7 @@ import type { ExpenseType } from "@/entities/expense";
 import { groupCheck, toggleGroup } from "../lib/fixed-groups";
 import { useFixedBulk, type FixedBulkTarget } from "../model/useFixedBulk";
 import { useScrollToError } from "../model/useScrollToError";
+import { withJoiners } from "@/shared/ds/i18n";
 
 /**
  * 거래를 고정으로 정리하는 화면 — 주소 `/desk/stats/fixed`(I-wrap-b1 δ 1).
@@ -345,7 +346,7 @@ function FixedBulkBody({
               detail={
                 <>
                   {t("fixed.bulk.groupSub", { count: g.count })} ·{" "}
-                  {mask(won(g.total))}
+                  {withJoiners(mask(won(g.total)))}
                   {badge && (
                     <span className="font-bold text-fg-brand"> · {badge}</span>
                   )}

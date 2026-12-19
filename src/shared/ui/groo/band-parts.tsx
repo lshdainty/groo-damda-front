@@ -6,7 +6,7 @@ import { Button } from "@/shared/ds/button";
 import { ResultSection } from "@/shared/ds/result-section";
 import { Skeleton, LoadingRegion } from "@/shared/ds/skeleton";
 import { ProgressBar, type ProgressMeaning } from "@/shared/ds/progress";
-import { useDsText, withCommaBreaks } from "@/shared/ds/i18n";
+import { useDsText, withCommaBreaks, withJoiners } from "@/shared/ds/i18n";
 import { cn } from "@/shared/lib/cn";
 import { formatPercent } from "@/shared/lib/groo/format";
 
@@ -273,14 +273,14 @@ export function BarCaption({
 }) {
   return (
     <div className="mt-x2 flex items-baseline justify-between gap-x2 text-t3 text-fg-neutral-subtle">
-      <span className="min-w-0">{left}</span>
+      <span className="min-w-0">{withJoiners(left)}</span>
       <span
         className={cn(
           "min-w-0 text-end tabular-nums",
           critical && "font-bold text-fg-critical",
         )}
       >
-        {right}
+        {withJoiners(right)}
       </span>
     </div>
   );

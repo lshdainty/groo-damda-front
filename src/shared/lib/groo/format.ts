@@ -1,7 +1,6 @@
 import { i18n } from "@/shared/i18n/config";
 import { progressPercentText } from "@/shared/lib/percent";
 import { formatMonthDay, weekdayShort } from "@/shared/lib/date";
-import { joinSign } from "@/shared/ds/i18n";
 
 /** 현재 로케일이 영어인지. 순수 함수라 React 밖에서도 i18n.language 직접 참조. */
 export const isEn = (): boolean => (i18n.language ?? "").startsWith("en");
@@ -14,17 +13,6 @@ export const isEn = (): boolean => (i18n.language ?? "").startsWith("en");
  * 앱도 같은 규범이다 — `porest-desk-app/lib/core/format/krw.dart` 주석 참조.
  */
 export const MINUS = "−";
-
-/**
- * 원화 금액 앞 부호 잇기 — 영어 원화는 부호 뒤에 ₩ 가 와서(`−₩1,000`) 그 사이가 줄바꿈 자리가 된다. 영어만 부호 뒤에 U+2060 을
- * 붙인다(ds `joinSign`). 한국어는 부호 뒤가 숫자라(`−1,000원`) 이미 붙어 있어 글을 바꾸지 않는다. 언어는 [money] 와 같은 [isEn].
- * [minusOf] · [plusOf] · [kindSign] · [money] 가 이것을 거친다. `MINUS` 를 손으로 원화 금액 앞에 붙이는 자리도 `joinWonSign(MINUS)` 로 쓴다.
- * 외화(`−$5.50`)처럼 언어와 상관없이 기호가 오는 자리는 `joinSign`.
- */
-export const joinWonSign = (sign: string): string =>
-  isEn() ? joinSign(sign) : sign;
-
-export { joinSign };
 
 /**
  * 등락률(%) — **어디서나 소수 둘째 자리**(0.43% · 5.00% · −12.30%, 사용자 결정 2026-10-25). 증권 · 홈 · 자산 · 통계가 한 함수를 쓴다.
@@ -107,7 +95,7 @@ export function formatPercent(
  * 값은 반드시 `KRW(Math.abs(v))` 와 같이 절대값으로 넘겨라.
  */
 export const minusOf = (n: number): string =>
-  joinWonSign(n > 0 ? MINUS : n < 0 ? "+" : "");
+  n > 0 ? MINUS : n < 0 ? "+" : "";
 
 /**
  * [minusOf] 의 거울 — **크기만** 들고 있는 값 중 **버는 쪽**(수입) 앞에 붙일 부호.
@@ -123,8 +111,7 @@ export const minusOf = (n: number): string =>
  * 앱 `porest-desk-app/lib/core/format/krw.dart` 와 **같은 글자를 내야 한다** —
  * 반복 거래 관리는 같은 화면을 두 플랫폼이 그린다.
  */
-export const plusOf = (n: number): string =>
-  joinWonSign(n > 0 ? "+" : n < 0 ? MINUS : "");
+export const plusOf = (n: number): string => (n > 0 ? "+" : n < 0 ? MINUS : "");
 
 /*
  * 0 원에는 부호를 붙이지 않는다 — "+0원" · "−0원" 이 아니라 "0원" · "₩0"(groo-design content-placeholder.md
@@ -144,9 +131,7 @@ export type AmountKind = "income" | "expense" | "transfer";
  * 값의 부호는 보지 않는다(환불은 음수 지출이라 값의 부호로 가르면 수입으로 샌다). 값은 `KRW(n, { abs: true })` 처럼 절댓값으로 쓴다.
  */
 export const kindSign = (kind: AmountKind, n: number): string =>
-  joinWonSign(
-    n === 0 || kind === "transfer" ? "" : kind === "income" ? "+" : MINUS,
-  );
+  n === 0 || kind === "transfer" ? "" : kind === "income" ? "+" : MINUS;
 
 /**
  * 금액 색의 뜻 — `+` 가 붙는 수입만 `income`(fg-brand), 0 · 지출 · 이체는 `neutral`(fg-neutral).
@@ -188,8 +173,8 @@ export const money = (
   const s = KRW(n, opts);
   if (!isEn()) return `${s}원`;
   const m = /^([+\-\u2212]?)(.*)$/.exec(s);
-  // 부호와 ₩ 사이는 끊을 자리가 아니다 — 부호 뒤에 U+2060(joinSign, 여기는 영어 길)
-  return m ? `${joinSign(m[1] ?? "")}₩${m[2]}` : `₩${s}`;
+  // 글 값이다 — 부호와 ₩ 사이 잇기는 화면에 그리는 자리의 ds withJoiners(withCommaBreaks)가 맡는다
+  return m ? `${m[1] ?? ""}₩${m[2]}` : `₩${s}`;
 };
 
 /**

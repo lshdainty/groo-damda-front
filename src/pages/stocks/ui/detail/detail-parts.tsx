@@ -26,7 +26,7 @@ import {
 } from "@/shared/ds/bottom-sheet";
 import { Button } from "@/shared/ds/button";
 import { Callout } from "@/shared/ds/callout";
-import { withCommaBreaks } from "@/shared/ds/i18n";
+import { withCommaBreaks, withJoiners } from "@/shared/ds/i18n";
 import { List, ListButtonItem, ListItem } from "@/shared/ds/list";
 import {
   SegmentedControl,
@@ -282,7 +282,7 @@ export function HeadBand({
         )}
         {approx && (
           <p className="m-0 mt-x1 text-t3 tabular-nums text-fg-neutral-subtle">
-            {approx}
+            {withJoiners(approx)}
           </p>
         )}
         {failed ? (

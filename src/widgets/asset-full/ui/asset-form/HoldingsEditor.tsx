@@ -33,7 +33,7 @@ import { StockAddButton } from "./StockAddButton";
 import { GoldAddButton } from "./GoldAddButton";
 import { keepDecimalCaret } from "./decimal-caret";
 import type { AssetForm } from "./use-asset-form";
-import { lowerFirst } from "@/shared/ds/i18n";
+import { lowerFirst, withJoiners } from "@/shared/ds/i18n";
 
 /** 부호 붙은 외화 금액 글의 숫자 부분 — 칸에는 절댓값만 보인다 */
 const unsigned = (amount: string) => amount.replace(/^-/, "");
@@ -101,12 +101,14 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
           {holdingsTotalUnknown
             ? // 시세를 모르는 연동 줄이 있으면 합계를 말하지 않는다(0 · 부분합 아님)
               t("holdings.editSummaryUnknown", { count: holdings.length })
-            : t("holdings.editSummary", {
-                count: holdings.length,
-                // 외화 예수금 원화 평가도 같은 칸 안이라 합계에 든다(서버 holdingBalance 범위).
-                // 외화 예수금이 음수면 합계도 음수다 — 단위까지 공용 money 로 담아 부호가 ₩ 앞에 선다(en "−₩171,040", ko "−171,040원")
-                total: money(holdingsTotal + fxCashKrwTotal),
-              })}
+            : withJoiners(
+                t("holdings.editSummary", {
+                  count: holdings.length,
+                  // 외화 예수금 원화 평가도 같은 칸 안이라 합계에 든다(서버 holdingBalance 범위).
+                  // 외화 예수금이 음수면 합계도 음수다 — 단위까지 공용 money 로 담아 부호가 ₩ 앞에 선다(en "−₩171,040", ko "−171,040원")
+                  total: money(holdingsTotal + fxCashKrwTotal),
+                }),
+              )}
         </span>
       }
       description={

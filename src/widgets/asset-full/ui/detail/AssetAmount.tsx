@@ -3,14 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Delta } from "@/shared/ds/card";
 import { List } from "@/shared/ds/list";
 import { KvRow } from "./KvRow";
-import {
-  KRW,
-  MINUS,
-  formatChangeRate,
-  plusOf,
-  joinSign,
-  joinWonSign,
-} from "@/shared/lib/groo/format";
+import { KRW, MINUS, formatChangeRate, plusOf } from "@/shared/lib/groo/format";
 import { won } from "@/shared/lib/groo/money-text";
 import { BigAmount } from "@/shared/ui/groo/band-parts";
 import { withCommaBreaks } from "@/shared/ds/i18n";
@@ -47,7 +40,7 @@ export function AssetAmount({
   const { isCard, isInv, isCheckLinked, heroAmount, investVal } = model;
   const foreign = isForeignCurrency(asset.currency);
   const foreignText = (n: number) =>
-    joinSign(n < 0 ? MINUS : "") +
+    (n < 0 ? MINUS : "") +
     formatAssetAmount(Math.abs(n), asset.currency, dsLocale());
   // 외화 예수금 줄 — 한 통화면 그 통화 금액 + 약 원화, 여럿이면(아직 USD 하나뿐) 원화 합계만
   const fxLines = asset.fxCash ?? [];
@@ -79,9 +72,7 @@ export function AssetAmount({
       <p className="m-0 text-t3 font-medium text-fg-neutral-subtle">{label}</p>
       <BigAmount
         className="mt-x1"
-        value={m(
-          joinWonSign(heroAmount < 0 ? MINUS : "") + won(Math.abs(heroAmount)),
-        )}
+        value={m((heroAmount < 0 ? MINUS : "") + won(Math.abs(heroAmount)))}
       />
       {foreign && !isInv && !isCard && (
         // 외화 계좌의 자산 통화 잔액 — 큰 금액(원화 합계) 아래 작게
@@ -106,9 +97,8 @@ export function AssetAmount({
                           m(
                             t("fx.approxKrw", {
                               amount:
-                                joinWonSign(
-                                  model.investCashKrw < 0 ? MINUS : "",
-                                ) + won(Math.abs(model.investCashKrw)),
+                                (model.investCashKrw < 0 ? MINUS : "") +
+                                won(Math.abs(model.investCashKrw)),
                             }),
                           ),
                         )}

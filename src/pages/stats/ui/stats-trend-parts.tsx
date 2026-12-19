@@ -48,7 +48,7 @@ import {
   type Placement,
 } from "./stats-parts";
 import { trendNeedsDots, type StatsModel } from "./stats-model";
-import { lowerFirst } from "@/shared/ds/i18n";
+import { lowerFirst, withJoiners } from "@/shared/ds/i18n";
 
 /*
  * 통계 · 추이 탭 구역(I-08 36) — 수입 · 지출 추이(ds 선 이중 축 + 지표 타일) · 저축률(고리 게이지는 화면 그림) · 월별 순저축(ds 막대, 음수 포함) ·
@@ -443,7 +443,7 @@ export function SavingsRateSection({
                   {r.name}
                 </span>
                 <span className="shrink-0 text-end font-bold tabular-nums text-fg-neutral">
-                  {r.value}
+                  {withJoiners(r.value)}
                 </span>
               </li>
             ))}

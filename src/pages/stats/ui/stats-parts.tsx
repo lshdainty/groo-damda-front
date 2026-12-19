@@ -30,7 +30,7 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@/shared/ds/segmented-control";
-import { withCommaBreaks } from "@/shared/ds/i18n";
+import { withCommaBreaks, withJoiners } from "@/shared/ds/i18n";
 import { useWeekdayLabels } from "@/shared/ds/date-picker";
 import { cn } from "@/shared/lib/cn";
 import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
@@ -538,7 +538,7 @@ export function MerchantsSection({
                   </span>
                 </span>
                 <span className="shrink-0 whitespace-nowrap text-t5 font-bold tabular-nums text-fg-neutral">
-                  {mask(won(mc.totalAmount))}
+                  {withJoiners(mask(won(mc.totalAmount)))}
                 </span>
               </div>
               {/* 막대는 ProgressBar 가 아니다 — 카테고리 색 그대로, 장식(값은 옆 금액 글이 말한다) */}
@@ -601,7 +601,7 @@ function HeatLegend({ amount }: { amount: string | null }) {
         </span>
       ) : (
         <span data-slot="stats-heat-total" className="ms-auto tabular-nums">
-          {t("heatmap.total")} {amount}
+          {t("heatmap.total")} {withJoiners(amount)}
         </span>
       )}
     </div>
@@ -762,7 +762,7 @@ export function HighlightsSection({
     m.period.segMode !== "m" ? (
       <>
         {t("avgSub.rangeTotal", { days: m.avgDays })}{" "}
-        {mask(won(m.totalExpense))}
+        {withJoiners(mask(won(m.totalExpense)))}
       </>
     ) : m.prevTotalExpense > 0 ? (
       <Delta

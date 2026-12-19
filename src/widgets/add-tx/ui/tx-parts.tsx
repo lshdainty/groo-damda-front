@@ -1,6 +1,6 @@
 import * as React from "react";
 import { ChevronRight, CircleAlert } from "lucide-react";
-import { withCommaBreaks } from "@/shared/ds/i18n";
+import { withCommaBreaks, withJoiners } from "@/shared/ds/i18n";
 
 import { cn } from "@/shared/lib/cn";
 import {
@@ -219,7 +219,7 @@ export const PickRow = React.forwardRef<
                 style={{ background: dot }}
               />
             )}
-            {has ? value : placeholder}
+            {has ? withJoiners(value) : placeholder}
           </RowValue>
         }
         suffixText

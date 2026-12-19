@@ -31,12 +31,9 @@ afterEach(async () => {
 });
 
 describe.each([
-  // j — 부호 뒤 잇는 글자. 영어는 부호 뒤에 ₩ 가 와서 U+2060 으로 잇는다(그 사이에서 줄이 꺾이지 않게), 한국어는 부호 뒤가 숫자라 없다
-  ["ko", { zero: "0원", pos: "1,500원", j: "", unit: (s: string) => `${s}원` }],
-  [
-    "en",
-    { zero: "₩0", pos: "₩1,500", j: "\u2060", unit: (s: string) => `₩${s}` },
-  ],
+  // 글 값에는 부호 뒤 잇기 글자(U+2060)가 없다 — 영어 "−₩" 사이 잇기는 그리는 자리의 ds withJoiners 가 맡는다
+  ["ko", { zero: "0원", pos: "1,500원", unit: (s: string) => `${s}원` }],
+  ["en", { zero: "₩0", pos: "₩1,500", unit: (s: string) => `₩${s}` }],
 ] as const)("금액 부호 — %s", (lang, want) => {
   beforeEach(async () => {
     await i18n.changeLanguage(lang);
@@ -44,34 +41,32 @@ describe.each([
 
   it("부호 있는 값(증감 · 잔액 · 손익): 0 은 부호 없이, 양수 +, 음수 −", () => {
     expect(money(0, { sign: true })).toBe(want.zero);
-    expect(money(1500, { sign: true })).toBe(`+${want.j}${want.pos}`);
-    expect(money(-1500, { sign: true })).toBe(`${MINUS}${want.j}${want.pos}`);
+    expect(money(1500, { sign: true })).toBe(`+${want.pos}`);
+    expect(money(-1500, { sign: true })).toBe(`${MINUS}${want.pos}`);
     // plusOf + 절댓값 — 홈 잔액 · 가계부 합계 칸이 쓰는 꼴
     expect(`${plusOf(0)}${money(Math.abs(0))}`).toBe(want.zero);
-    expect(`${plusOf(1500)}${money(1500)}`).toBe(`+${want.j}${want.pos}`);
-    expect(`${plusOf(-1500)}${money(1500)}`).toBe(
-      `${MINUS}${want.j}${want.pos}`,
-    );
+    expect(`${plusOf(1500)}${money(1500)}`).toBe(`+${want.pos}`);
+    expect(`${plusOf(-1500)}${money(1500)}`).toBe(`${MINUS}${want.pos}`);
   });
 
   it("크기만 든 수입(wonIn): 0 은 '0원' · '₩0' — '+0원' · '+₩0' 이 아니다", () => {
     expect(wonIn(0)).toBe(want.zero);
     expect(wonIn(0)).not.toContain("+");
-    expect(wonIn(1500)).toBe(`+${want.j}${want.pos}`);
-    expect(wonIn(-1500)).toBe(`${MINUS}${want.j}${want.pos}`);
+    expect(wonIn(1500)).toBe(`+${want.pos}`);
+    expect(wonIn(-1500)).toBe(`${MINUS}${want.pos}`);
   });
 
   it("크기만 든 지출(wonOut): 0 은 '−0원' 이 아니다, 양수 −, 음수(선결제) +", () => {
     expect(wonOut(0)).toBe(want.zero);
     expect(wonOut(0)).not.toContain(MINUS);
-    expect(wonOut(1500)).toBe(`${MINUS}${want.j}${want.pos}`);
-    expect(wonOut(-1500)).toBe(`+${want.j}${want.pos}`);
+    expect(wonOut(1500)).toBe(`${MINUS}${want.pos}`);
+    expect(wonOut(-1500)).toBe(`+${want.pos}`);
   });
 
   it("부호 없는 금액(won): 0 · 양수는 부호 없음, 음수만 −", () => {
     expect(won(0)).toBe(want.zero);
     expect(won(1500)).toBe(want.pos);
-    expect(won(-1500)).toBe(`${MINUS}${want.j}${want.pos}`);
+    expect(won(-1500)).toBe(`${MINUS}${want.pos}`);
   });
 
   it("종류가 정하는 부호(kindSign) + 절댓값: 0 은 수입 · 지출 모두 부호 없음", () => {
@@ -80,8 +75,8 @@ describe.each([
     expect(text("income", 0)).toBe(want.zero);
     expect(text("expense", 0)).toBe(want.zero);
     expect(text("transfer", 0)).toBe(want.zero);
-    expect(text("income", 1500)).toBe(`+${want.j}${want.pos}`);
-    expect(text("expense", 1500)).toBe(`${MINUS}${want.j}${want.pos}`);
+    expect(text("income", 1500)).toBe(`+${want.pos}`);
+    expect(text("expense", 1500)).toBe(`${MINUS}${want.pos}`);
     expect(text("transfer", 1500)).toBe(want.pos);
   });
 });

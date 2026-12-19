@@ -18,7 +18,7 @@ import { dsLocale, withCommaBreaks } from "@/shared/ds/i18n";
 import { cn } from "@/shared/lib/cn";
 import { formatMonthDayDow } from "@/shared/lib/date";
 import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
-import { KRW, formatPercent, isEn, joinSign } from "@/shared/lib/groo/format";
+import { KRW, formatPercent, isEn } from "@/shared/lib/groo/format";
 import {
   formatAssetAmount,
   isForeignCurrency,
@@ -57,7 +57,7 @@ export function AmountText({
       <MaskAmount card={card} kind={kind}>
         {withCommaBreaks(
           // 외화 기호는 언어와 상관없이 부호 뒤에 온다 — 부호와 기호 사이를 잇는다(`−$1,000.00`)
-          `${joinSign(sign)}${formatAssetAmount(Math.abs(amount), currency!, dsLocale())}`,
+          `${sign}${formatAssetAmount(Math.abs(amount), currency!, dsLocale())}`,
         )}
       </MaskAmount>
     );
@@ -390,9 +390,7 @@ export function SplitSection({
               suffix={
                 <span className="whitespace-nowrap font-bold tabular-nums text-fg-neutral">
                   <MaskAmount card="ledger.txDetail" kind={kind}>
-                    {sign}
-                    {wonPre()}
-                    {withCommaBreaks(KRW(s.amount))}
+                    {withCommaBreaks(`${sign}${wonPre()}${KRW(s.amount)}`)}
                   </MaskAmount>
                   <HideUnit card="ledger.txDetail" kind={kind}>
                     {isEn() ? "" : "원"}

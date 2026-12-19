@@ -2,7 +2,6 @@
  * 보유종목 유형 표시 공용 규칙 — 편집 다이얼로그와 자산 상세가 같은 라벨·단위를 쓰게 한다.
  * (앱 `holding_format.dart` 미러)
  */
-import { joinSign } from "@/shared/ds/i18n";
 import type { HoldingType } from "./types";
 
 /**
@@ -266,8 +265,8 @@ export function formatFxAmount(
   const frac = digits > 0 ? abs.slice(abs.length - digits) : "";
   const sym = opts?.symbol ?? (code === "USD" ? "$" : `${code} `);
   const sign = neg ? "−" : opts?.sign === "always" && fixed > 0n ? "+" : "";
-  // 부호와 통화 기호($ — 두 언어 모두 앞에 온다) 사이는 끊을 자리가 아니다 — 부호 뒤에 U+2060
-  return `${joinSign(sign)}${sym}${groupInt(int)}${frac ? `.${frac}` : ""}`;
+  // 글 값이다 — 부호와 통화 기호 사이 잇기는 화면에 그리는 자리의 ds withJoiners(withCommaBreaks)가 맡는다
+  return `${sign}${sym}${groupInt(int)}${frac ? `.${frac}` : ""}`;
 }
 
 /** 환율 표시 — 끝 0 을 떼고 정수부에 쉼표(`1385.500000` → `1,385.5`). */

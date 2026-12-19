@@ -39,7 +39,7 @@ import type { ChartXGroup } from "./chart-x-group";
 import { withSeriesDefaults } from "./chart-series";
 import { ChartTooltipRow } from "./chart-tooltip-row";
 import { useEscapeFirst } from "./use-escape-first";
-import { useDsText, withCommaBreaks } from "@/shared/ds/i18n";
+import { useDsText, withCommaBreaks, withJoiners } from "@/shared/ds/i18n";
 
 /*
  * Groo Chart — 색은 DESIGN.md v110 · v111, 부품은 SEED Layout 의 대시보드 그림(2026-10-08). 수치 원본은 groo-design specs/components/chart.yaml
@@ -952,7 +952,7 @@ function ChartDataTable({
                       ALIGN[cols[c]?.align ?? "start"],
                     )}
                   >
-                    {cell}
+                    {withJoiners(cell)}
                   </th>
                 ) : (
                   <td
@@ -962,7 +962,7 @@ function ChartDataTable({
                       ALIGN[cols[c]?.align ?? "end"],
                     )}
                   >
-                    {cell}
+                    {withJoiners(cell)}
                   </td>
                 ),
               )}

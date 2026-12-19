@@ -1,6 +1,7 @@
 import * as React from "react";
 import { CircleAlert } from "lucide-react";
 
+import { withJoiners } from "@/shared/ds/i18n";
 import { cn } from "@/shared/lib/cn";
 
 import { FieldContext, join, type FieldContextValue } from "./field-context";
@@ -282,7 +283,7 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
                       {descriptionIcon}
                     </span>
                   )}
-                  <span className="min-w-0">{description}</span>
+                  <span className="min-w-0">{withJoiners(description)}</span>
                 </p>
               )}
               {showCount && (

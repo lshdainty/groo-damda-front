@@ -21,6 +21,7 @@ import { IntensityBar } from "./MiniCalendar";
 import { useDayLabel } from "./use-day-label";
 import { BandFailure } from "@/shared/ui/groo/band-parts";
 import { MonthHead } from "@/shared/ui/groo/month-head";
+import { withJoiners } from "@/shared/ds/i18n";
 
 function Metric({
   label,
@@ -113,9 +114,7 @@ export function SummaryCard({
           {monthIn == null ? null : (
             <>
               <MaskAmount card="ledger.monthSummary" kind="income">
-                {plusOf(monthIn)}
-                {wonPre()}
-                {KRW(monthIn)}
+                {withJoiners(`${plusOf(monthIn)}${wonPre()}${KRW(monthIn)}`)}
               </MaskAmount>
               <WonUnit card="ledger.monthSummary" kind="income" />
             </>
@@ -125,9 +124,9 @@ export function SummaryCard({
           {monthOut == null ? null : (
             <>
               <MaskAmount card="ledger.monthSummary" kind="expense">
-                {minusOf(monthOut)}
-                {wonPre()}
-                {KRW(Math.abs(monthOut))}
+                {withJoiners(
+                  `${minusOf(monthOut)}${wonPre()}${KRW(Math.abs(monthOut))}`,
+                )}
               </MaskAmount>
               <WonUnit card="ledger.monthSummary" kind="expense" />
             </>
@@ -141,9 +140,9 @@ export function SummaryCard({
           {monthIn == null || monthOut == null ? null : (
             <>
               <MaskAmount card="ledger.monthSummary" kind="net">
-                {plusOf(monthIn - monthOut)}
-                {wonPre()}
-                {KRW(Math.abs(monthIn - monthOut))}
+                {withJoiners(
+                  `${plusOf(monthIn - monthOut)}${wonPre()}${KRW(Math.abs(monthIn - monthOut))}`,
+                )}
               </MaskAmount>
               <WonUnit card="ledger.monthSummary" kind="net" />
             </>

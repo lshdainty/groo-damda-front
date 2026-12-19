@@ -336,9 +336,9 @@ describe("KRW / money 음수 부호 (I-31)", () => {
 
   it("money en — 정규식이 U+2212 를 알아 부호가 ₩ 앞에 온다(−₩1,000)", async () => {
     await i18n.changeLanguage("en");
-    // 부호와 ₩ 사이는 U+2060 으로 잇는다 — 둘 다 앞붙이라 그 사이가 줄바꿈 자리가 된다("−" | "₩1,000")
-    expect(money(-1000)).toBe("\u2212\u2060₩1,000");
-    expect(money(1000, { sign: true })).toBe("+\u2060₩1,000");
+    // 글 값이다 — 부호와 ₩ 사이 잇기 글자(U+2060)는 넣지 않는다(잇기는 그리는 자리의 ds withJoiners)
+    expect(money(-1000)).toBe("\u2212₩1,000");
+    expect(money(1000, { sign: true })).toBe("+₩1,000");
     expect(money(1000)).toBe("₩1,000");
   });
 });

@@ -64,7 +64,7 @@ const byText = (text: string) =>
     (el) => el.textContent?.includes(text),
   )!;
 const click = (el: Element) => act(() => (el as HTMLElement).click());
-// 읽는 이름의 글 — aria-hidden 상자(숫자 앞 붙임표 잇기 글자 U+2060, ds/i18n joinDigitHyphens)를 뺀 글
+// 읽는 이름의 글 — aria-hidden 상자(숫자 앞 붙임표 잇기 글자 U+2060, ds/i18n withJoiners)를 뺀 글
 const readText = (el: Element) => {
   const copy = el.cloneNode(true) as Element;
   copy.querySelectorAll("[aria-hidden=true]").forEach((n) => n.remove());
@@ -469,9 +469,7 @@ describe("ListButtonItem · ListLinkItem", () => {
     // 제목 · 설명 사이 보이지 않는 ", " — 이름이 "결제 알림, 결제 예정일 D-1" 로 붙지 않는다(list.md ARIA)
     expect(readText(button)).toBe("결제 알림, 결제 예정일 D-1");
     // "D-1" 은 붙임표 뒤에 숨긴 잇기 글자로 묶는다 — 읽는 이름에는 없다
-    expect(button.querySelector("[data-digit-joiner]")?.textContent).toBe(
-      "\u2060",
-    );
+    expect(button.querySelector("[data-joiner]")?.textContent).toBe("\u2060");
     expect(button.querySelector(".sr-only")?.textContent).toBe(", ");
     expect(button.getAttribute("data-list-action")).toBe("");
     expect(button.getAttribute("data-slot")).toBe("list-body");

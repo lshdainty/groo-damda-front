@@ -77,28 +77,6 @@ export const dsMoney = (n: number) => {
 };
 
 /**
- * 부호 잇기 — U+2060 WORD JOINER(보이지 않고 읽히지 않는 글자). 부호(− · +)와 통화 기호(영어 ₩ · 외화 $ € ¥)는 줄바꿈 규칙(UAX #14)에서
- * 둘 다 앞붙이(PR)라 그 사이가 끊을 자리가 되어 "−" | "₩230,000" 으로 꺾인다. 스펙 돈 규칙("줄은 띄어쓰기에서 먼저 넘기고, 쉼표 뒤는
- * 금액 낱말 하나가 칸보다 길 때만")에서 부호와 금액 사이는 끊을 자리가 아니다 — 부호 바로 뒤에 이 글자를 두어 한 덩어리로 묶는다.
- * 부호 앞(띄어쓰기)은 그대로 끊을 수 있다. 부호 뒤가 숫자인 자리(`−1,000원`)는 원래 붙어 있어 보이는 것이 달라지지 않는다.
- */
-export const SIGN_JOINER = "\u2060";
-
-/**
- * 부호 뒤에 {@link SIGN_JOINER} — 바로 뒤에 통화 기호가 오는 자리(외화 `−$5.50` · 영어 원화 `−₩1,000`)에 쓴다. 빈 부호는 빈 글,
- * 이미 이어 둔 부호(영어 [joinWonSign])는 그대로.
- */
-export const joinSign = (sign: string): string =>
-  !sign || sign.endsWith(SIGN_JOINER) ? sign : `${sign}${SIGN_JOINER}`;
-
-/**
- * 원화 금액 앞 부호 — 영어만 잇는다(영어 원화는 부호 뒤에 ₩ 가 온다 `−₩1,000`). 한국어는 부호 뒤가 숫자라(`−1,000원`) 줄바꿈 규칙이
- * 이미 붙여 두어 글을 바꾸지 않는다. 원화 금액 앞에 부호를 붙이는 자리(`minusOf` · `plusOf` · `kindSign` · 손으로 붙이는 `MINUS`)는 이것을 거친다.
- */
-export const joinWonSign = (sign: string): string =>
-  dsLanguage().startsWith("en") ? joinSign(sign) : sign;
-
-/**
  * 글을 공백 단위로 쪼갠다 — 금액 낱말(숫자,숫자 가 든 덩어리)만 amount 로 표시. 공백은 앞 글에 붙여 둔다.
  * U+00A0(끊기지 않는 띄어쓰기 — 영어 "1,234 shares" 의 숫자와 단위 사이)은 낱말을 가르지 않는다 — 수와 단위가 한 덩어리다
  * (앱 `keepAllFit` 도 U+0020 에서만 나눈다).
@@ -111,30 +89,39 @@ export const splitAmountWords = (
     amount: /\d,\d/.test(w),
   }));
 
-/**
- * 숫자 앞 붙임표 — 앞이 글자 · 숫자이고 바로 뒤가 숫자인 붙임표(U+002D). "10-20" · "010-1234-5678" · "2025-11-10" · "D-3".
- * 줄바꿈 규칙(크로미움 keep-all · normal 둘 다)은 붙임표 뒤를 끊을 자리로 두어 "10-" / "20" 으로 꺾는다. 숫자 구간 · 숫자 값은 한 덩어리다
- * (디자인시스템 판정 2026-12-20 "나" — 숫자 · 단위 묶기 · 부호 금액 묶기와 같은 갈래). 앱 `keepAll` 의 `_hyphenBreak`(숫자 앞 붙임표는
- * 자리가 아니다 — UAX #14 LB25)과 같은 자리다. 뒤가 글자인 붙임표("6-digit" · "already-recorded")는 그대로 끊을 자리다.
- * 이미 이어 둔 붙임표(뒤가 U+2060)는 뒤가 숫자가 아니라 다시 잇지 않는다.
- */
-const DIGIT_HYPHEN = /(?<=[\p{L}\p{N}]-)(?=\p{Nd})/u;
+/** 잇기 글자 — U+2060 WORD JOINER(보이지 않고 읽히지 않는 글자). 줄바꿈 자리를 막는다. 글 값에는 넣지 않고 {@link withJoiners} 의 aria-hidden 상자 안에만 둔다 */
+const JOINER = "\u2060";
 
 /**
- * 숫자 앞 붙임표 뒤에 잇기 글자를 둔다 — 붙임표 바로 뒤에 `<span aria-hidden="true">`U+2060`</span>`. 글자(U+2060 WORD JOINER)가
- * 줄바꿈 자리를 막고, 한 줄보다 긴 낱말은 여전히 칸 끝에서 끊긴다(overflow-wrap: break-word — 앱도 같다). 글자를 aria-hidden 상자에 넣어
- * 읽는 이름 · 접근성 트리에 남지 않고(크로미움 실측), 복사한 글에서는 문서 copy 처리(`shared/lib/copy-clean.ts`)가 뺀다 — 붙여 넣으면
- * 원래 글 "10-20" 이다. 요소를 돌려주므로 글 값(입력 칸 값 · 내보내기 · API · aria-label 같은 속성)에는 들어갈 수 없다 — 화면에 그리는
- * 자리에서만 건다. 글이 아니거나 숫자 앞 붙임표가 없으면 받은 그대로 돌려준다. {@link withCommaBreaks} 도 이것을 거친다.
+ * 잇는 자리 — 줄바꿈 규칙(UAX #14, 크로미움 keep-all · normal)은 끊을 자리로 두지만 디자인시스템이 한 덩어리로 보는 곳. 둘이다.
+ *
+ * - **숫자 앞 붙임표** — 앞이 글자 · 숫자이고 바로 뒤가 숫자인 붙임표(U+002D). "10-20" · "010-1234-5678" · "2025-11-10" · "D-3".
+ *   크로미움은 붙임표 뒤를 끊을 자리로 두어 "10-" / "20" 으로 꺾는다. 숫자 구간 · 숫자 값은 한 덩어리다(디자인시스템 판정 2026-12-20 "나").
+ *   앱 `keepAll` 의 `_hyphenBreak`(숫자 앞 붙임표는 자리가 아니다 — UAX #14 LB25)과 같은 자리다. 뒤가 글자인 붙임표("6-digit" ·
+ *   "already-recorded")는 그대로 끊을 자리다.
+ * - **부호 뒤 통화 기호** — 부호(+ · − · -)와 통화 기호(영어 원화 ₩ · 외화 $ € ¥ £, 유니코드 Sc)는 둘 다 앞붙이(PR)라 그 사이가 끊을 자리가 되어
+ *   "−" | "₩230,000" 으로 꺾인다. 스펙 돈 규칙("줄은 띄어쓰기에서 먼저 넘기고, 쉼표 뒤는 금액 낱말 하나가 칸보다 길 때만")에서 부호와 금액 사이는
+ *   끊을 자리가 아니다. 부호 앞이 글자 · 숫자면(낱말 속 붙임표) 부호로 보지 않는다. 부호 뒤가 숫자인 자리(한국어 `−1,000원`)는 원래 붙어 있다.
  */
-export const joinDigitHyphens = (text: ReactNode): ReactNode => {
-  if (typeof text !== "string" || !DIGIT_HYPHEN.test(text)) return text;
-  return createElement(Fragment, null, ...digitHyphenParts(text, "j"));
+const JOIN_POINT =
+  /(?<=[\p{L}\p{N}]-)(?=\p{Nd})|(?<=(?:^|[^\p{L}\p{N}])[+\-\u2212])(?=\p{Sc})/u;
+
+/**
+ * 잇는 자리({@link JOIN_POINT} — 숫자 앞 붙임표 · 부호 뒤 통화 기호)에 잇기 글자를 둔다 — 그 자리에 `<span aria-hidden="true" data-joiner>`
+ * U+2060`</span>`. 글자가 줄바꿈 자리를 막고, 한 줄보다 긴 낱말은 여전히 칸 끝에서 끊긴다(overflow-wrap: break-word — 앱도 같다. nowrap 상자를
+ * 쓰지 않는 까닭). 글자를 aria-hidden 상자에 넣어 읽는 이름 · 접근성 트리에 남지 않고(U+2060 을 글에 바로 넣으면 크로미움 이름에 그대로 남는다 —
+ * 실측), 복사한 글에서는 문서 copy 처리(`shared/lib/copy-clean.ts`)가 뺀다 — 붙여 넣으면 원래 글 "10-20" · "−₩1,000" 이다.
+ * 요소를 돌려주므로 글 값(입력 칸 값 · 내보내기 · API · aria-label · title 같은 속성 · 글 비교)에는 들어갈 수 없다 — 글 값은 원문 그대로 쓰고,
+ * 화면에 그리는 자리에서만 건다. 글이 아니거나 잇는 자리가 없으면 받은 그대로 돌려준다. {@link withCommaBreaks} 도 이것을 거친다.
+ */
+export const withJoiners = (text: ReactNode): ReactNode => {
+  if (typeof text !== "string" || !JOIN_POINT.test(text)) return text;
+  return createElement(Fragment, null, ...joinerParts(text, "j"));
 };
 
-/** {@link joinDigitHyphens} 의 조각 — 글 조각과 잇기 상자를 번갈아. key 는 앞머리(prefix)로 겹치지 않게 */
-const digitHyphenParts = (text: string, prefix: string): ReactNode[] =>
-  text.split(DIGIT_HYPHEN).flatMap((part, i) =>
+/** {@link withJoiners} 의 조각 — 글 조각과 잇기 상자를 번갈아. key 는 앞머리(prefix)로 겹치지 않게 */
+const joinerParts = (text: string, prefix: string): ReactNode[] =>
+  text.split(JOIN_POINT).flatMap((part, i) =>
     i === 0
       ? [part]
       : [
@@ -143,21 +130,21 @@ const digitHyphenParts = (text: string, prefix: string): ReactNode[] =>
             {
               key: `${prefix}${i}`,
               "aria-hidden": "true",
-              "data-digit-joiner": "",
+              "data-joiner": "",
             },
-            SIGN_JOINER,
+            JOINER,
           ),
           part,
         ],
   );
 
-/** 낱말 하나를 숫자,숫자 쉼표 뒤마다 `<wbr>` 로 쪼갠다(숫자 앞 붙임표는 잇는다 — {@link joinDigitHyphens}) */
+/** 낱말 하나를 숫자,숫자 쉼표 뒤마다 `<wbr>` 로 쪼갠다(잇는 자리는 잇는다 — {@link withJoiners}) */
 const breakAtCommas = (word: string): ReactNode[] =>
   word
     .split(/(?<=\d,)(?=\d)/)
     .flatMap((part, i) => [
       ...(i === 0 ? [] : [createElement("wbr", { key: i })]),
-      ...digitHyphenParts(part, `${i}-`),
+      ...joinerParts(part, `${i}-`),
     ]);
 
 /**
@@ -168,15 +155,14 @@ const breakAtCommas = (word: string): ReactNode[] =>
  * 글자 사이(overflow-wrap:anywhere — 평소 줄 채움에는 쓰이지 않는다)를 쓴다. 금액 하나뿐인 글은 앞에 말이 없어 탐욕 채움이 곧 정답이라 `<wbr>` 만 건다.
  * `<wbr>` · 상자는 글자가 아니라서 읽는 이름 · 복사한 글에 남지 않는다. 쉼표가 없으면(다섯 자리 이하 · 글 값) 글 그대로다.
  * 지표 · 순자산 · 목록 금액(ds 부품)은 글로 받은 금액에 이 함수를 스스로 건다. 요소로 넘기는 값은 부르는 쪽이 건다.
- * 숫자 앞 붙임표("10-20" · "010-1234-5678")는 쉼표가 없는 글에서도 잇는다({@link joinDigitHyphens}) — 이 함수를 거치는 ds 글은 따로 걸지 않아도 된다.
+ * 잇는 자리(숫자 앞 붙임표 "10-20" · 부호 뒤 통화 기호 "−₩1,000")는 쉼표가 없는 글에서도 잇는다({@link withJoiners}) — 이 함수를 거치는 ds 글은 따로 걸지 않아도 된다.
  */
 export const withCommaBreaks = (text: ReactNode): ReactNode => {
-  if (typeof text !== "string" || !/\d,\d/.test(text))
-    return joinDigitHyphens(text);
+  if (typeof text !== "string" || !/\d,\d/.test(text)) return withJoiners(text);
   const words = splitAmountWords(text);
   if (words.length === 1) return breakAtCommas(text);
   return words.flatMap((w, i) => {
-    if (!w.amount) return digitHyphenParts(w.text, `w${i}-`);
+    if (!w.amount) return joinerParts(w.text, `w${i}-`);
     const word = w.text.trimEnd();
     return [
       createElement(

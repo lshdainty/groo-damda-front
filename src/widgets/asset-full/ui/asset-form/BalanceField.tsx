@@ -6,6 +6,7 @@ import { MAX_BALANCE } from "@/shared/lib/groo/amount";
 import { formatDay, money } from "@/shared/lib/groo/format";
 import { formatOriginalAmount } from "@/shared/lib/groo/currency";
 import type { AssetForm } from "./use-asset-form";
+import { withJoiners } from "@/shared/ds/i18n";
 
 /**
  * 금액 칸 하나(I-17 12 · 13) — 입출금 · 예금 · 적금 · 현금 "잔액", 대출 "남은 대출 금액", 마이너스 통장 "사용 중인 금액",
@@ -65,7 +66,9 @@ export function BalanceField({ f }: { f: AssetForm }) {
   if (isExistingCreditCard) {
     lines.push(
       <span key="unpaid" data-testid="current-unpaid" className="num">
-        {t("editDialog.currentUnpaid", { balance: money(currentUnpaid) })}
+        {withJoiners(
+          t("editDialog.currentUnpaid", { balance: money(currentUnpaid) }),
+        )}
       </span>,
     );
   }

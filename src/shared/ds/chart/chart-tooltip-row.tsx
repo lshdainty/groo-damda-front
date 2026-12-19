@@ -1,5 +1,7 @@
 import type * as React from "react";
 
+import { withJoiners } from "@/shared/ds/i18n";
+
 import { outlineMarkerStyle } from "./chart-variants";
 
 /**
@@ -39,7 +41,7 @@ export function ChartTooltipRow({
         data-slot="chart-tooltip-value"
         className="ml-auto pl-x3 font-bold tabular-nums text-fg-neutral"
       >
-        {value}
+        {withJoiners(value)}
       </span>
     </div>
   );
