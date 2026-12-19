@@ -463,12 +463,12 @@ describe("결제일 없는 신용카드(D8 · QA 26차 6)", () => {
     };
   });
 
-  it("결제일 행 자리에 '결제일을 넣어 주세요' 가 뜨고, 누르면 수정 폼을 연다(페이지 위 — 주소를 옮기지 않는다)", () => {
+  it("결제일 행 자리에 [결제일 설정] 단추가 뜨고, 누르면 수정 폼을 연다(페이지 위 — 주소를 옮기지 않는다)", () => {
     const edited: number[] = [];
     render(noDay, (a) => edited.push(a.rowId));
 
-    expect(missing()?.textContent).toContain("assetDetail.paymentDayMissing");
-    click(buttonWith("assetDetail.paymentDayMissing")!);
+    expect(missing()?.textContent).toContain("assetDetail.setPaymentDate");
+    click(buttonWith("assetDetail.setPaymentDate")!);
     expect(edited).toEqual([9]);
     expect(nav.to).toEqual([]);
   });
