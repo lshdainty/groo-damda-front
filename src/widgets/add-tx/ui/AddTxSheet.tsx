@@ -9,7 +9,7 @@ import {
 } from "@/shared/ds/dialog";
 import { Button } from "@/shared/ds/button";
 import { Callout } from "@/shared/ds/callout";
-import { SheetStepDone } from "@/shared/ui/groo/step-parts";
+import { StepDoneButton } from "@/shared/ui/groo/step-parts";
 
 export function AddTxSheet(props: TxFormProps) {
   // 열린 거래가 바뀌면 칸 값 · 단계를 새로 쌓는다 — 제목이 같은 다른 거래의 값이 남지 않게(09b-1 의 isSyncedWith 교훈)
@@ -67,12 +67,15 @@ function AddTxSheetBody(props: TxFormProps) {
         <ResponsiveDialogContent
           ref={contentRef}
           title={title}
-          // 값 하나를 치는 단계는 닫기 원 자리에 "완료" 가 들어온다(I-09 29) — 닫기 원을 숨긴다
+          // 값 하나를 치는 시트 단계는 닫기 원 자리에 "완료" 가 들어온다(I-09 29) — 머리 동작으로 두고 닫기 원을 끈다
+          showCloseButton={!(!wide && showSubDone)}
+          headerAction={
+            !wide && showSubDone ? (
+              <StepDoneButton onClick={subDone} className="-mr-x3_5" />
+            ) : undefined
+          }
           className={
             [
-              !wide && showSubDone
-                ? "[&_[data-slot=bottom-sheet-close]]:hidden"
-                : "",
               // 제목 위 작은 글("2 / 2단계")이 있으면 ← 는 제목 첫 줄 가운데에 선다 — 작은 글 한 줄(t3 줄 높이)만큼 내린다(bottom-sheet.md:61)
               twoOfTwo
                 ? "[&_[data-slot=bottom-sheet-back]]:mt-[var(--text-t3--line-height)] [&_[data-slot=dialog-back]]:mt-[var(--text-t3--line-height)]"
@@ -94,7 +97,6 @@ function AddTxSheetBody(props: TxFormProps) {
           }}
         >
           {leave.node}
-          {!wide && showSubDone && <SheetStepDone onClick={subDone} />}
           {/* 프리셋 고르기는 검색칸을 흐림 밖 위에 붙이고 결과만 흐림 안에서 스크롤한다(searchable-list.md 「끝 흐림은 결과에만」) —
               본문 끝 흐림을 끄고 단계가 본문 높이를 채운다(PresetAllSub) */}
           <ResponsiveDialogBody

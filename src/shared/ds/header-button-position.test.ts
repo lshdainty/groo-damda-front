@@ -9,12 +9,13 @@ import {
   SHEET_BACK,
   SHEET_CLOSE,
   SHEET_HEADER_ACTION,
+  SHEET_HEADER_ACTION_BUTTON,
 } from "./bottom-sheet/bottom-sheet-variants";
 import {
   DIALOG_BACK,
   DIALOG_CLOSE,
   DIALOG_HEADER_ACTION,
-  DIALOG_HEADER_ACTION_CLOSE,
+  DIALOG_HEADER_ACTION_BUTTON,
 } from "./dialog/dialog-variants";
 import { BUBBLE_CLOSE } from "./help-bubble/help-bubble-variants";
 import { POPOVER_CLOSE } from "./popover/popover-variants";
@@ -49,12 +50,25 @@ const box = (cls: string, size: number) =>
     ? (s: number) => solve(cls, "top", s)
     : (s: number) => solve(cls, "top", s) + size / 2;
 
+/**
+ * 머리 동작(⋮) 가운데(px) — 동작 자리는 제목과 한 줄(제목 줄, 위 여백 24 에서 시작 · 첫 기준선 맞춤)에 흘러 놓인다. 자리 맨 앞의 폭 0
+ * t8 받침이 기준선 맞춤으로 제목 첫 줄에 겹치고(받침 위 = 24), 단추(보이는 36)는 받침 위에서 mt 만큼 내려 선다(items-start)
+ */
+const inRow = (action: string, button: string) => (scale: number) => {
+  if (
+    !/(?:^|\s)items-start(?=\s|$)/.test(action) ||
+    !/(?:^|\s)flex(?=\s|$)/.test(action)
+  )
+    throw new Error(`받침 위에 단추를 세우는 자리가 아니다: ${action}`);
+  return 24 + solve(button, "mt", scale) + 18;
+};
+
 /** 제목 첫 줄 가운데 = 위 여백 24 + 제목 줄 높이 ÷ 2 */
 const titleCenter = (token: string, top: number) => (scale: number) =>
   top + (LINE[token]! * scale) / 2;
 
 const cases: (Probe & { title: (scale: number) => number })[] = [
-  // 대화상자 — 제목 t8, 머리 위 24. 닫기는 52 상자(아이콘 위 28), ⋮ · ← 는 -translate-y-1/2 로 가운데 39
+  // 대화상자 — 제목 t8, 머리 위 24. 닫기는 52 상자(아이콘 위 28), ← 는 -translate-y-1/2 로, ⋮ 은 제목 한 줄 높이 자리 가운데로 39
   {
     name: "대화상자 닫기",
     center: box(DIALOG_CLOSE, 52),
@@ -62,14 +76,8 @@ const cases: (Probe & { title: (scale: number) => number })[] = [
     title: titleCenter("t8", 24),
   },
   {
-    name: "대화상자 ⋮(닫기 있음)",
-    center: box(DIALOG_HEADER_ACTION_CLOSE, 0),
-    at100: 39,
-    title: titleCenter("t8", 24),
-  },
-  {
-    name: "대화상자 ⋮(닫기 없음)",
-    center: box(DIALOG_HEADER_ACTION, 0),
+    name: "대화상자 ⋮",
+    center: inRow(DIALOG_HEADER_ACTION, DIALOG_HEADER_ACTION_BUTTON),
     at100: 39,
     title: titleCenter("t8", 24),
   },
@@ -79,7 +87,7 @@ const cases: (Probe & { title: (scale: number) => number })[] = [
     at100: 39,
     title: titleCenter("t8", 24),
   },
-  // 시트 — 제목 t8, 머리 위 24. 닫기 원 28 은 위 24(가운데 38 — 제목 가운데 39 보다 1 위, bottom-sheet.yaml), ⋮ 은 닫기 원 가운데
+  // 시트 — 제목 t8, 머리 위 24. 닫기 원 28 은 위 24(가운데 38 — 제목 가운데 39 보다 1 위, bottom-sheet.yaml), ⋮ 은 닫기 원 가운데(제목 한 줄 자리 가운데에서 1 위)
   {
     name: "시트 닫기",
     center: box(SHEET_CLOSE, 28),
@@ -88,7 +96,7 @@ const cases: (Probe & { title: (scale: number) => number })[] = [
   },
   {
     name: "시트 ⋮",
-    center: box(SHEET_HEADER_ACTION, 0),
+    center: inRow(SHEET_HEADER_ACTION, SHEET_HEADER_ACTION_BUTTON),
     at100: 38,
     title: titleCenter("t8", 24),
   },

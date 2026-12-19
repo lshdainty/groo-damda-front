@@ -73,7 +73,7 @@ interface DetailSurfaceProps {
   footerAbove?: ReactNode;
   /** 본문 스크롤 상자 ref — 저장 실패 알림을 맨 위로 올릴 때 쓴다(끼운 수정 폼) */
   bodyRef?: React.Ref<HTMLDivElement>;
-  /** 값 하나를 치는 단계의 머리 오른쪽 "완료"(시트) — 있으면 닫기 원 자리를 대신한다(I-09 29) */
+  /** 값 하나를 치는 단계의 머리 오른쪽 "완료"(시트 · `StepDoneButton`) — 있으면 시트 머리 동작으로 두고 닫기 원을 끈다(I-09 29) */
   stepDone?: ReactNode;
   /** 본문 요소를 단계마다 새로 그리게 하는 키 */
   bodyKey: string;
@@ -230,11 +230,10 @@ export function DetailSurface({
         <BottomSheetContent
           title={title}
           {...stepProps}
-          className={
-            stepDone ? "[&_[data-slot=bottom-sheet-close]]:hidden" : undefined
-          }
+          // 값 하나를 치는 단계는 닫기 원 자리에 "완료" — 머리 동작으로 두고 닫기 원을 끈다
+          headerAction={stepDone}
+          showCloseButton={stepDone == null}
         >
-          {stepDone}
           <BottomSheetBody
             ref={setBody}
             onScroll={onBodyScroll}

@@ -1033,9 +1033,11 @@ describe("7a — [수정] 은 상세 위에서 수정 폼을 열고 저장하면
     api.embedInSub = true;
     render();
     click(lastButton("edit"));
+    // 시트 머리 동작(headerAction)으로 "완료" — 닫기 원은 끈다
     expect(
-      document.querySelector("[data-slot=sheet-step-done]"),
+      document.querySelector("[data-slot=bottom-sheet-header-action] button"),
     ).not.toBeNull();
+    expect(document.querySelector("[data-slot=bottom-sheet-close]")).toBeNull();
   });
 
   it("[수정] 은 들고 있던 폼을 그 거래로 갈아 끼우고, [고쳐 쓰기] 는 시드를 받아 다시 갈아 끼운다", () => {

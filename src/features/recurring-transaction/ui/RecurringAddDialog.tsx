@@ -11,7 +11,7 @@ import {
 } from "@/shared/ds/dialog";
 import { useLeaveConfirm } from "@/shared/ds/alert-dialog";
 import { useBackClose, useWideSurface } from "@/shared/ds/overlay";
-import { SheetStepDone, StepDoneButton } from "@/shared/ui/groo/step-parts";
+import { StepDoneButton } from "@/shared/ui/groo/step-parts";
 import {
   useRecurringForm,
   type RecurringFormProps,
@@ -66,16 +66,18 @@ export function RecurringAddDialog(props: RecurringFormProps) {
         aria-describedby={undefined}
         showCloseButton={!inStep}
         onBack={inStep ? () => void leave.request() : undefined}
+        // 한 단계 들어간 동안 머리 오른쪽에 "완료" — 시트는 닫기 원 자리(닫기 원을 끈다 · 끝 블리드 14), 대화상자는 머리 동작 자리
         headerAction={
-          inStep && wide ? (
-            <StepDoneButton onClick={form.confirmStep} />
+          inStep ? (
+            <StepDoneButton
+              onClick={form.confirmStep}
+              className={wide ? undefined : "-mr-x3_5"}
+            />
           ) : undefined
         }
         onOpenAutoFocus={focusOnOpen}
       >
         {leave.node}
-        {/* 시트는 닫기 원이 없는 머리 오른쪽 끝(화면 여백 24 안쪽 8)에 "완료" — 대화상자는 ds 머리 동작 자리 */}
-        {inStep && !wide && <SheetStepDone onClick={form.confirmStep} />}
         <ResponsiveDialogBody scrollFog={form.bodyFog}>
           {form.body}
         </ResponsiveDialogBody>

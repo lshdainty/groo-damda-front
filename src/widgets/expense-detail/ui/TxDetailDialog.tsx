@@ -43,7 +43,7 @@ import {
   useTxSheetParts,
   type RewriteSeed,
 } from "@/widgets/add-tx";
-import { SheetStepDone } from "@/shared/ui/groo/step-parts";
+import { StepDoneButton } from "@/shared/ui/groo/step-parts";
 import type { Expense, ExpenseCategory } from "@/entities/expense";
 import type { Asset } from "@/entities/asset";
 import type { RecurringTransaction } from "@/entities/recurring-transaction";
@@ -556,10 +556,10 @@ export function TxDetailDialog({
         stepDone={
           stepParts ? (
             stepParts.inSub ? (
-              <SheetStepDone onClick={stepParts.onDone} />
+              <StepDoneButton onClick={stepParts.onDone} className="-mr-x3_5" />
             ) : undefined
           ) : editing && ep.inSub ? (
-            <SheetStepDone onClick={ep.onDone} />
+            <StepDoneButton onClick={ep.onDone} className="-mr-x3_5" />
           ) : undefined
         }
         bodyKey={
