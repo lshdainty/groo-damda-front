@@ -3,7 +3,7 @@
   "source": "specs/components/list.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "79719955a8bc"
+    "sha256": "92a5767b3f51"
   },
   "slots": {
     "root": "목록(List) — 줄을 세로로 잇는다. 배경 · 줄 사이 간격 없음",
@@ -677,7 +677,7 @@
       "state": "enabled",
       "slot": "suffix",
       "prop": "lineBreak",
-      "note": "금액은 쉼표 뒤에서만 줄을 바꾼다(Typography 낱말 단위 줄바꿈의 예외 — 웹 <wbr> · 앱 U+200B), 글 값(이메일 · 계좌번호)은 regular 처럼 줄 끝에서 끊는다"
+      "note": "금액은 쉼표 뒤에서만 줄을 바꾼다(Typography 낱말 단위 줄바꿈의 예외 — 웹 breakPoint(U+200B 를 담은 숨긴 상자) · 앱 U+200B), 글 값(이메일 · 계좌번호)은 regular 처럼 줄 끝에서 끊는다"
     },
     {
       "rule": 3,

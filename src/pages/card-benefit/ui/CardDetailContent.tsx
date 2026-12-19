@@ -10,7 +10,7 @@ import {
   AccordionPlainItem,
   AccordionTrigger,
 } from "@/shared/ds/accordion";
-import { useDsText } from "@/shared/ds/i18n";
+import { useDsText, withJoiners } from "@/shared/ds/i18n";
 import { CardArt } from "@/shared/ds/image-frame";
 import { List, ListItem } from "@/shared/ds/list";
 import { ResultSection } from "@/shared/ds/result-section";
@@ -88,7 +88,7 @@ function DetailBody({ detail }: { detail: CardCatalogDetail }) {
           aria-label={t("benefit.topTagsTitle")}
         >
           {tags.map((tag) => (
-            <TagGroupItem key={tag}>{tag}</TagGroupItem>
+            <TagGroupItem key={tag}>{withJoiners(tag)}</TagGroupItem>
           ))}
         </TagGroup>
       )}
@@ -146,15 +146,15 @@ function DetailBody({ detail }: { detail: CardCatalogDetail }) {
               <AccordionItem key={b.rowId} value={String(b.rowId)}>
                 <AccordionTrigger
                   title={title}
-                  description={description || undefined}
+                  description={withJoiners(description) || undefined}
                 />
-                <AccordionContent>{body}</AccordionContent>
+                <AccordionContent>{withJoiners(body)}</AccordionContent>
               </AccordionItem>
             ) : (
               <AccordionPlainItem
                 key={b.rowId}
                 title={title}
-                description={description || undefined}
+                description={withJoiners(description) || undefined}
               />
             );
           })}
@@ -173,7 +173,7 @@ function DetailBody({ detail }: { detail: CardCatalogDetail }) {
                 className={i > 0 ? "mt-x2 block" : "block"}
                 style={{ whiteSpace: "pre-line" }}
               >
-                {c}
+                {withJoiners(c)}
               </span>
             ))}
           </Callout>

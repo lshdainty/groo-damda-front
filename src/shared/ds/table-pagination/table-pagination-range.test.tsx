@@ -215,6 +215,51 @@ describe("withJoiners — 숫자 사이 구간 기호(`~` · `–`) 뒤에 끊�
     expect(readable(el)).toBe("6,172,701\u20136,172,800");
   });
 
+  it.each([
+    ["10,000원~50,000원", "10,000원~", "50,000원"],
+    ["₩10,000\u2013₩50,000", "₩10,000\u2013", "₩50,000"],
+    ["$1,185.79\u2013$2,000", "$1,185.79\u2013", "$2,000"],
+  ])(
+    "양 끝에 통화 기호 · 단위가 붙어도 숫자 구간 — %s 는 기호 뒤가 쉼표 뒤보다 먼저, 이름은 원문 한 벌(groo-design #320)",
+    (text, head, tail) => {
+      const el = document.createElement("div");
+      el.innerHTML = html(withJoiners(text));
+      const sides = [...el.querySelectorAll<HTMLElement>("[data-range-side]")];
+      expect(sides.map((n) => readable(n))).toEqual([head, tail]);
+      const point = el.querySelector("[data-range-break]")!;
+      expect(point.getAttribute("aria-hidden")).toBe("true");
+      expect(point.previousElementSibling).toBe(sides[0]!);
+      const twin = el.querySelector("[data-readable-text]")!;
+      expect(twin.textContent).toBe(text);
+      expect(readable(el)).toBe(text);
+    },
+  );
+
+  it("쉼표 없는 단위 구간도 기호 뒤가 끊을 자리 — 600~1,799원 의 앞쪽 · 10원~20원", () => {
+    expect(html(withJoiners("10원~20원"))).toBe(RUN(`10원~${BREAK}20원`));
+    // 비서 하루 요금 상한 도움말(assistant limit.help — Field 설명이 withJoiners 를 거친다) "$0.50–$5.00 · default $1.00"
+    expect(html(withJoiners("$0.50\u2013$5.00"))).toBe(
+      RUN(`$0.50\u2013${BREAK}$5.00`),
+    );
+    const el = document.createElement("div");
+    el.innerHTML = html(withJoiners("600~1,799원"));
+    expect(el.querySelector("[data-range-break]")).not.toBeNull();
+    expect(readable(el)).toBe("600~1,799원");
+  });
+
+  it("영어 '–₩' 의 – 는 en dash(구간 기호)라 부호 잇기가 아니다 — 빼기(U+2212) '−₩42,000' 은 부호 그대로 잇는다", () => {
+    const range = document.createElement("div");
+    range.innerHTML = html(withJoiners("₩10,000\u2013₩50,000"));
+    expect(range.querySelector("[data-joiner]")).toBeNull();
+    expect(range.querySelector("[data-range-break]")).not.toBeNull();
+    const sign = document.createElement("div");
+    sign.innerHTML = html(withJoiners("\u2212₩42,000"));
+    expect(sign.querySelector("[data-range-break]")).toBeNull();
+    const joiner = sign.querySelector("[data-joiner]")!;
+    expect(joiner.previousSibling?.textContent).toBe("\u2212");
+    expect(joiner.nextSibling?.textContent).toBe("₩42,000");
+  });
+
   it("앞이나 뒤가 숫자가 아니면 건드리지 않는다 — 날짜 구간(앞이 글자) · 맨 앞 기호 · 이미 끊는 자리를 둔 구간", () => {
     for (const s of [
       "10월 1일~10월 31일",
@@ -222,6 +267,8 @@ describe("withJoiners — 숫자 사이 구간 기호(`~` · `–`) 뒤에 끊�
       "~5",
       "약 ~ 10",
       "Nov 2\u2013\u200b8",
+      "9월 1일~9월 30일",
+      "10,000원 이상",
     ]) {
       expect(withJoiners(s)).toBe(s);
     }

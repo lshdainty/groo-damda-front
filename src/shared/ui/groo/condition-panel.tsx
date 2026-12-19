@@ -43,7 +43,8 @@ export function ConditionPanel<T>({
   resetLabel,
   doneLabel,
 }: {
-  chipLabel: string;
+  /** 칩 글 — 글을 그리는 함수(ds withJoiners 등)를 거친 요소도 받는다 */
+  chipLabel: ReactNode;
   active: boolean;
   title: string;
   size: ChipSize;
