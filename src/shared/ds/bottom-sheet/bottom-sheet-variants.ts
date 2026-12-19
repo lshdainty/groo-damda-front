@@ -39,6 +39,9 @@ export const SHEET_CONTENT = [
   "motion-reduce:data-[state=open]:[animation-name:fadeIn]! motion-reduce:data-[state=closed]:[animation-name:fadeOut]!",
   "motion-reduce:data-[state]:data-[vaul-drawer]:[--sheet-anim-duration:var(--motion-duration-d3)]",
   "motion-reduce:data-[vaul-drawer]:data-[vaul-snap-points]:[--sheet-move-duration:0s]",
+  // 키보드로 표면이 스크롤 상자가 되면(머리가 본문과 함께 스크롤 · 좁을 때 — overlay/use-keyboard-viewport.ts) vaul 이 시트 아래에 까는
+  // 바탕 늘림(::after, top 100% · 높이 200%)이 스크롤 내용과 함께 올라와 본문을 덮는다 — 그동안 걷는다(시트 아래는 키보드다)
+  "data-[keyboard=head-scroll]:after:hidden! data-[keyboard=cramped]:after:hidden!",
   CLOSING_INERT,
 ].join(" ");
 

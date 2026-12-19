@@ -168,10 +168,16 @@ export function keyboardBottomInset(
  *     머리 밑에 가린 채로 있다(2026-11-17 QA — 거래 추가 2단계 "거래처"). 넣은 뒤 사용자가 직접 민 스크롤은 그대로 둔다.
  *     초점이 본문에 남은 채 내려갔으면 되돌린 자리에서 초점 칸(Field 한 벌)을 한 번 더 보이게 한다 — 되돌린 자리가
  *     라벨이 가렸던 처음 자리일 수 있다(groo-design #282 "초점이 남은 채 키보드가 닫힌 뒤에도 다시 맞춘다").
- *   - 쓸 수 있는 영역이 머리 · 바닥만으로 차 본문에 초점 칸 하나도 안 들어가면(가로 화면의 폰) 본문만 스크롤하는
- *     규칙을 지킬 수 없다 — 그때만 표면 전체가 스크롤하고 초점 칸을 그 안에서 보이게 한다(isCramped · setCramped).
+ *   - 머리가 본문과 함께 스크롤(시트 — headScroll, bottom-sheet.md 키보드(폰) groo-design #313 · DESIGN.md 화면 키보드 #314) —
+ *     초점이 본문 안 글 입력 칸이고, 지금 짜임의 본문 보이는 자리(높이 상한 − 머리 − 바닥 − 본문 스크롤 여유, 끝 흐림 위 20 + 아래 80 ·
+ *     흐림 없는 본문 위 4 + 아래 4)가 초점 칸(Field 한 벌, 없으면 입력칸 상자)보다 작으면 표면이 스크롤 상자가 되고 바닥은 그
+ *     아래 끝에 붙는다(sticky) — 머리(← · 제목 · 설명 · 머리 동작 · 닫기)가 본문과 함께 위로 밀려나고 맨 위로 올리면 다시
+ *     보인다. 머리는 숨기지 않아 낭독 · 초점 차례가 그대로다. 큰 글자(200% 이상)에서 머리가 시트 절반을 넘게 차지할 때다 —
+ *     보통 글자에서는 걸리지 않는다. 조건이 풀리면 원래 짜임으로 돌아온다(DOM 을 옮기지 않아 입력값 · 초점이 그대로다).
+ *   - 머리를 밀어낸 뒤에도 바닥만으로 차 본문에 초점 칸 하나도 안 들어가면(가로 화면의 폰) — 가장 가까운 대비책으로 바닥까지
+ *     표면 전체가 스크롤하고 초점 칸을 그 안에서 보이게 한다(cramped). 대화상자는 머리 밀어내기 없이 이 규칙만 건다.
  * 키보드가 없으면 박은 값을 모두 걷는다 — 그때는 클래스(dvh)가 정한다. 키보드가 떠 있는 동안 표면에
- * `data-keyboard`(fit · cramped)를 단다. 딤은 손대지 않는다 — 늘 화면 위아래로 넘쳐 키보드 아래 띠까지 덮는다(dim-bounds.ts).
+ * `data-keyboard`(fit · head-scroll · cramped)를 단다. 딤은 손대지 않는다 — 늘 화면 위아래로 넘쳐 키보드 아래 띠까지 덮는다(dim-bounds.ts).
  *
  * 듣는 것: visualViewport `resize` · `scroll`(iOS 는 높이를 바꾸지 않고 밀기만 하거나 resize 없이 끝난다) ·
  * window `resize` · 문서 `focusin` · `focusout`. 마운트 때도 한 번 — 키보드가 떠 있는 채 열린 겹친 시트가 바로 맞게.
@@ -185,6 +191,15 @@ export function useKeyboardViewport(
   targetRef: React.RefObject<HTMLElement | null>,
   placement: "bottom" | "center",
   ratio: number,
+  {
+    headScroll = false,
+  }: {
+    /**
+     * 본문 자리가 초점 칸보다 작으면 머리가 본문과 함께 스크롤되게 한다(시트 — bottom-sheet.md 키보드(폰), groo-design #313 ·
+     * DESIGN.md 화면 키보드 #314). 대화상자는 지금 규칙 그대로다.
+     */
+    headScroll?: boolean;
+  } = {},
 ) {
   React.useEffect(() => {
     // 구독은 마운트 시점의 객체에 건다. 값은 부를 때마다 다시 읽는다.
@@ -206,7 +221,7 @@ export function useKeyboardViewport(
         lastHeight = null;
         el.style.removeProperty("max-height");
         el.style.removeProperty(placement === "bottom" ? "bottom" : "top");
-        setCramped(el, body, false);
+        setKeyboardLayout(el, body, "fit");
         el.removeAttribute("data-keyboard");
         // 넣은 스크롤을 되돌린다 — 높이 상한을 걷은 뒤라 본문이 다시 길어진 상태에서 맞춘다. 넣은 뒤 자리에서
         // 움직였으면(사용자가 직접 밀었다) 손대지 않는다
@@ -230,15 +245,16 @@ export function useKeyboardViewport(
       } else {
         el.style.top = `${Math.round(kb.top + usable / 2)}px`;
       }
-      const cramped = body != null && isCramped(el, body, maxHeight);
-      const wasCramped = el.getAttribute("data-keyboard") === "cramped";
-      setCramped(el, body, cramped);
-      el.setAttribute("data-keyboard", cramped ? "cramped" : "fit");
+      const layout =
+        body == null ? "fit" : keyboardLayout(el, body, maxHeight, headScroll);
+      const wasLayout = el.getAttribute("data-keyboard");
+      setKeyboardLayout(el, body, layout);
+      el.setAttribute("data-keyboard", layout);
       const resized = lastHeight !== kb.height;
       lastHeight = kb.height;
-      if (reveal || resized || cramped !== wasCramped) {
-        // 좁을 때는 표면이, 아니면 본문이 스크롤 상자다
-        const scroller = cramped ? el : body;
+      if (reveal || resized || layout !== wasLayout) {
+        // 머리가 함께 스크롤되거나 좁을 때는 표면이, 아니면 본문이 스크롤 상자다
+        const scroller = layout === "fit" ? body : el;
         if (scroller) {
           const before = scroller.scrollTop;
           revealFocused(el, scroller);
@@ -269,7 +285,7 @@ export function useKeyboardViewport(
       document.removeEventListener("focusin", onFocus);
       document.removeEventListener("focusout", onChange);
     };
-  }, [targetRef, placement, ratio]);
+  }, [targetRef, placement, ratio, headScroll]);
 }
 
 /** 표면의 본문 — 바로 아래 자식 중 data-slot 이 "-body" 로 끝나는 것(bottom-sheet-body · dialog-body). */
@@ -327,48 +343,135 @@ function revealBox(
   return focused.getBoundingClientRect();
 }
 
-/**
- * 쓸 수 있는 영역이 머리 · 바닥만으로 거의 차서 본문에 입력 중인 칸 하나도 들어가지 않는가(가로 화면의 폰 — 보이는
- * 높이가 100px 남짓). 본문 몫 = 높이 상한 − 본문이 아닌 흐름 안 자식(머리 · 바닥 …)의 높이 − 표면 위아래 안 여백.
- * 입력 중인 칸이 본문 안에 있으면 그 칸의 높이, 없으면 1px 이 들어가야 한다.
- */
-function isCramped(el: HTMLElement, body: HTMLElement, maxHeight: number) {
-  const style = getComputedStyle(el);
-  let chrome =
-    (parseFloat(style.paddingTop) || 0) +
-    (parseFloat(style.paddingBottom) || 0);
+/** 키보드가 떠 있는 동안의 짜임 — 본문만 스크롤(fit) · 머리가 본문과 함께 스크롤(head-scroll) · 표면 전체가 스크롤(cramped). */
+export type KeyboardLayout = "fit" | "head-scroll" | "cramped";
+
+/** 글 입력 칸인가 — 글을 치는 input(체크 · 라디오 · 단추 · 범위 등 빼고) · textarea · contenteditable. */
+function isTextInput(el: Element): el is HTMLElement {
+  if (!(el instanceof HTMLElement)) return false;
+  if (el.isContentEditable || el instanceof HTMLTextAreaElement) return true;
+  if (!(el instanceof HTMLInputElement)) return false;
+  return !/^(checkbox|radio|button|submit|reset|range|color|file|image|hidden)$/.test(
+    el.type,
+  );
+}
+
+/** 표면의 머리 · 바닥 높이 — 본문이 아닌 흐름 안 자식(절대 위치인 ← · 머리 동작 · 닫기 · 손잡이는 뺀다). 바닥은 data-slot 이 "-footer" 로 끝나는 것 */
+function chromeHeights(el: HTMLElement, body: HTMLElement) {
+  let header = 0;
+  let footer = 0;
   for (const child of Array.from(el.children)) {
     if (child === body) continue;
     const position = getComputedStyle(child).position;
     if (position === "absolute" || position === "fixed") continue;
-    chrome += child.getBoundingClientRect().height;
+    const h = child.getBoundingClientRect().height;
+    if (child.getAttribute("data-slot")?.endsWith("-footer")) footer += h;
+    else header += h;
   }
-  const focused = document.activeElement;
-  const need =
-    focused instanceof HTMLElement && body.contains(focused)
-      ? focused.getBoundingClientRect().height
-      : 1;
-  return maxHeight - chrome < need;
+  return { header, footer };
 }
 
 /**
- * 좁을 때는 본문만 스크롤하는 규칙을 지킬 수 없다 — 본문이 0 이 돼 입력 중인 칸이 사라진다. 그때만 표면 전체를
- * 스크롤 상자로 바꾸고(본문은 내용 높이로 편다) 입력 중인 칸이 보이게 한다. 머리 · 바닥은 그 스크롤 안에 있다.
+ * 키보드가 떠 있는 동안의 짜임을 고른다.
+ *
+ * head-scroll(headScroll 일 때만) — ① 초점이 본문 안 글 입력 칸이고 ② 지금 짜임의 본문 보이는 자리(높이 상한 − 머리 − 바닥 −
+ * 표면 위아래 안 여백 − 본문 스크롤 여유 위 · 아래)가 ③ 초점 칸(Field 한 벌, Field 밖이면 입력칸 상자) 높이보다 작다. 셈은 짜임과
+ * 상관없는 값(높이 상한 · 머리 · 바닥 · 칸 높이 · 본문의 scroll-padding)이라 두 짜임을 오가며 떨지 않는다.
+ *
+ * cramped — 쓸 수 있는 영역이 머리 · 바닥만으로(머리를 밀어냈으면 바닥만으로) 거의 차서 본문에 입력 중인 칸 하나도 들어가지
+ * 않는다(가로 화면의 폰 — 보이는 높이가 100px 남짓). 입력 중인 칸이 본문 안에 있으면 그 칸의 높이, 없으면 1px 이 들어가야 한다.
  */
-function setCramped(
+function keyboardLayout(
+  el: HTMLElement,
+  body: HTMLElement,
+  maxHeight: number,
+  headScroll: boolean,
+): KeyboardLayout {
+  const style = getComputedStyle(el);
+  const padding =
+    (parseFloat(style.paddingTop) || 0) +
+    (parseFloat(style.paddingBottom) || 0);
+  const { header, footer } = chromeHeights(el, body);
+  const focused = document.activeElement;
+  const inBody = focused instanceof HTMLElement && body.contains(focused);
+  const need = inBody ? focused.getBoundingClientRect().height : 1;
+  if (headScroll && inBody && isTextInput(focused)) {
+    const box =
+      focused.closest<HTMLElement>('[data-slot="field"]') ??
+      focused.closest<HTMLElement>(
+        '[data-slot="text-input"], [data-slot="textarea"]',
+      ) ??
+      focused;
+    const field = body.contains(box)
+      ? box.getBoundingClientRect().height
+      : need;
+    const bodyStyle = getComputedStyle(body);
+    const scrollPadding =
+      (parseFloat(bodyStyle.scrollPaddingTop) || 0) +
+      (parseFloat(bodyStyle.scrollPaddingBottom) || 0);
+    if (maxHeight - header - footer - padding - scrollPadding < field) {
+      // 머리를 밀어낸 뒤에도 바닥만으로 차면 가장 가까운 대비책(표면 전체 스크롤)
+      return maxHeight - footer - padding < need ? "cramped" : "head-scroll";
+    }
+    return "fit";
+  }
+  return maxHeight - header - footer - padding < need ? "cramped" : "fit";
+}
+
+/**
+ * 짜임을 건다. fit 은 박은 값을 모두 걷는다(본문만 스크롤 — 클래스 그대로).
+ *
+ * head-scroll · cramped 는 표면을 스크롤 상자로 바꾸고 본문은 내용 높이로 편다 — 머리는 그 스크롤 안이다. head-scroll 은 바닥을
+ * 표면 아래 끝에 붙여(sticky · 시트 바탕) 키보드 위에 그대로 두고, 표면의 scroll-padding 을 본문 스크롤 여유(위) · 바닥 높이 + 본문
+ * 스크롤 여유(아래)로 둔다 — 초점 칸 드러내기(revealFocused)가 바닥 위 · 끝 흐림 밖에 칸을 세운다. cramped 는 바닥까지 함께
+ * 스크롤한다.
+ */
+function setKeyboardLayout(
   el: HTMLElement,
   body: HTMLElement | null,
-  cramped: boolean,
+  layout: KeyboardLayout,
 ) {
-  if (cramped) {
-    el.style.overflowY = "auto";
-    el.style.overscrollBehavior = "contain";
-    body?.style.setProperty("flex", "none");
-    body?.style.setProperty("overflow-y", "visible");
+  const footers = Array.from(el.children).filter(
+    (child): child is HTMLElement =>
+      child instanceof HTMLElement &&
+      !!child.getAttribute("data-slot")?.endsWith("-footer"),
+  );
+  if (layout === "fit") {
+    el.style.removeProperty("overflow-y");
+    el.style.removeProperty("overscroll-behavior");
+    el.style.removeProperty("scroll-padding-top");
+    el.style.removeProperty("scroll-padding-bottom");
+    body?.style.removeProperty("flex");
+    body?.style.removeProperty("overflow-y");
+    footers.forEach(unstick);
     return;
   }
-  el.style.removeProperty("overflow-y");
-  el.style.removeProperty("overscroll-behavior");
-  body?.style.removeProperty("flex");
-  body?.style.removeProperty("overflow-y");
+  el.style.overflowY = "auto";
+  el.style.overscrollBehavior = "contain";
+  body?.style.setProperty("flex", "none");
+  body?.style.setProperty("overflow-y", "visible");
+  if (layout === "cramped") {
+    el.style.removeProperty("scroll-padding-top");
+    el.style.removeProperty("scroll-padding-bottom");
+    footers.forEach(unstick);
+    return;
+  }
+  let footerHeight = 0;
+  for (const footer of footers) {
+    footer.style.position = "sticky";
+    footer.style.bottom = "0px";
+    footer.style.zIndex = "2";
+    footer.style.backgroundColor = "var(--color-bg-layer-floating)";
+    footerHeight += footer.getBoundingClientRect().height;
+  }
+  const bodyStyle = body ? getComputedStyle(body) : null;
+  el.style.scrollPaddingTop = `${parseFloat(bodyStyle?.scrollPaddingTop ?? "") || 0}px`;
+  el.style.scrollPaddingBottom = `${footerHeight + (parseFloat(bodyStyle?.scrollPaddingBottom ?? "") || 0)}px`;
+}
+
+function unstick(footer: HTMLElement) {
+  footer.style.removeProperty("position");
+  footer.style.removeProperty("bottom");
+  footer.style.removeProperty("z-index");
+  footer.style.removeProperty("background-color");
 }
