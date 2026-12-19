@@ -19,7 +19,12 @@ import { useTranslation } from "react-i18next";
 
 import { Badge } from "@/shared/ds/badge";
 import { formatDateValue } from "@/shared/ds/date-picker";
-import { breakPoint, dsText, withJoiners } from "@/shared/ds/i18n";
+import {
+  breakPoint,
+  dsText,
+  withJoiners,
+  withReadableText,
+} from "@/shared/ds/i18n";
 import { List, ListItem } from "@/shared/ds/list";
 import { formatTimeValue } from "@/shared/ds/time-picker";
 import { cn } from "@/shared/lib/cn";
@@ -64,12 +69,18 @@ function Piece({ muted, children }: { muted?: boolean; children: ReactNode }) {
 export function RangePiece({ start, end }: { start: string; end: string }) {
   return (
     <span data-slot="event-detail-range" className="min-w-0 break-keep">
-      <span className="inline-block max-w-full">
-        {start}
-        {dsText("datePicker.rangeSeparator")}
-      </span>
-      {breakPoint("range")}
-      <span className="inline-block max-w-full">{end}</span>
+      {withReadableText(
+        `${start}${dsText("datePicker.rangeSeparator")}${end}`,
+        <>
+          <span className="inline-block max-w-full">
+            {start}
+            {dsText("datePicker.rangeSeparator")}
+          </span>
+          {breakPoint("range")}
+          <span className="inline-block max-w-full">{end}</span>
+        </>,
+        "range",
+      )}
     </span>
   );
 }

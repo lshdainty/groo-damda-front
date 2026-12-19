@@ -35,12 +35,38 @@ const inEditable = (nodes: (EventTarget | Node | null | undefined)[]) =>
     );
   });
 
-/** 고른 범위들을 서식(html)으로 — 범위마다 cloneContents 해서 이어 붙인다 */
+/**
+ * 읽는 원문 한 벌(ds `withReadableText` — `[data-readable-text]`, sr-only · select-none). 보이는 상자(aria-hidden)와 같은 글이라 복사에
+ * 함께 들어가면 두 벌이 된다. user-select: none 은 고른 범위의 끝에 걸린 것만 빼고, 범위 가운데 든 것은 크로미움이 글에 넣는다(실측) —
+ * 그래서 복사 처리가 뺀다.
+ */
+const READABLE_TEXT = "[data-readable-text]";
+
+/** 고른 범위들을 서식(html)으로 — 범위마다 cloneContents 해서 이어 붙인다. 읽는 원문 한 벌은 뺀다 */
 const selectionHtml = (doc: Document, sel: Selection): string => {
   const box = doc.createElement("div");
   for (let i = 0; i < sel.rangeCount; i++)
     box.appendChild(sel.getRangeAt(i).cloneContents());
+  box.querySelectorAll(READABLE_TEXT).forEach((n) => n.remove());
   return box.innerHTML;
+};
+
+/** 고른 범위에 걸린 읽는 원문 한 벌 */
+const selectedReadableText = (doc: Document, sel: Selection): HTMLElement[] =>
+  [...doc.querySelectorAll<HTMLElement>(READABLE_TEXT)].filter((n) =>
+    sel.containsNode(n, true),
+  );
+
+/** 고른 글 — 읽는 원문 한 벌은 잠깐 display: none 으로 두고 읽어 뺀다(글 모양 · 줄바꿈은 브라우저 직렬화 그대로) */
+const selectionText = (sel: Selection, readable: HTMLElement[]): string => {
+  if (readable.length === 0) return sel.toString();
+  const saved = readable.map((n) => n.style.display);
+  readable.forEach((n) => (n.style.display = "none"));
+  try {
+    return sel.toString();
+  } finally {
+    readable.forEach((n, i) => (n.style.display = saved[i]!));
+  }
 };
 
 /** `copy` 이벤트 처리 — 바꿀 것이 있을 때만 클립보드에 넣고 기본 복사를 막는다 */
@@ -49,8 +75,9 @@ export function cleanCopy(event: ClipboardEvent, doc: Document = document) {
   const sel = doc.getSelection();
   if (!data || !sel || sel.rangeCount === 0 || sel.isCollapsed) return;
   if (inEditable([event.target, sel.anchorNode, sel.focusNode])) return;
-  const text = sel.toString();
-  if (!hasInvisibleBreaks(text)) return;
+  const readable = selectedReadableText(doc, sel);
+  const text = selectionText(sel, readable);
+  if (!hasInvisibleBreaks(text) && readable.length === 0) return;
   data.setData("text/plain", stripInvisibleBreaks(text));
   data.setData("text/html", stripInvisibleBreaks(selectionHtml(doc, sel)));
   event.preventDefault();
