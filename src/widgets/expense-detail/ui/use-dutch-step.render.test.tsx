@@ -6,6 +6,7 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Expense } from "@/entities/expense";
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
 import { setupDetailDom } from "./test-utils";
 
 declare global {
@@ -166,7 +167,9 @@ describe("더치페이 참여자 줄 렌더", () => {
     // 1 : 3 → 30,000원 중 서연 몫 22,500
     const yeon = rows().find((r) => r.textContent?.includes("서연"))!;
     expect(
-      yeon.querySelector('[data-slot="list-detail"]')?.textContent,
+      stripInvisibleBreaks(
+        yeon.querySelector('[data-slot="list-detail"]')?.textContent ?? "",
+      ),
     ).toContain("22,500");
   });
 
@@ -207,7 +210,9 @@ describe("더치페이 참여자 줄 렌더", () => {
     )!;
     expect(me.querySelector('[data-slot="list-suffix"] input')).toBeNull();
     expect(
-      me.querySelector('[data-slot="list-suffix"]')?.textContent,
+      stripInvisibleBreaks(
+        me.querySelector('[data-slot="list-suffix"]')?.textContent ?? "",
+      ),
     ).toContain("30,000");
   });
 

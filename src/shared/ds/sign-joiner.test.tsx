@@ -140,7 +140,8 @@ describe("그리는 자리 — 부호 뒤 통화 기호를 aria-hidden 상자로
       expect(signJoins(el)).toBe(joins);
       joinersAllHidden(el);
       expect(readable(el)).toBe(text);
-      expect(el.textContent?.replace(/\u2060/g, "")).toBe(text);
+      // 보이는 글 — 잇기 글자 · 쉼표 뒤 끊을 자리 글자를 걷으면 원문
+      expect(el.textContent?.replace(/[\u2060\u200b]/g, "")).toBe(text);
     }
   });
 

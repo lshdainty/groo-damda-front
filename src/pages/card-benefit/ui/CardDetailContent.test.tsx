@@ -4,6 +4,11 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
+
+/** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
+const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
+
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
 }
@@ -124,7 +129,7 @@ describe("CardDetailContent", () => {
 
   it("연회비 라벨의 네 자리 숫자에 쉼표를 붙이고, 브랜드 · 유의사항을 그린다", () => {
     render();
-    const text = container.textContent ?? "";
+    const text = shown(container);
     expect(text).toContain("국내 5,000원");
     expect(text).not.toContain("국내 5000원");
     expect(text).toContain("가나 · 다라");

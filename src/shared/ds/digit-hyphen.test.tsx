@@ -49,7 +49,8 @@ const webJoinedHyphens = (node: ReactNode): number[] => {
   const out: number[] = [];
   let at = 0;
   for (let i = 0; i < shown.length; i++) {
-    if (shown[i] === "\u2060") continue;
+    // 잇기 글자 · 끊을 자리 글자(쉼표 뒤 U+200B)는 글 안 위치에 세지 않는다
+    if (shown[i] === "\u2060" || shown[i] === "\u200b") continue;
     if (shown[i] === "-" && shown[i + 1] === "\u2060") out.push(at);
     at++;
   }
@@ -99,13 +100,17 @@ describe("withJoiners — 숫자 앞 붙임표 뒤에 aria-hidden 잇기 상자"
     expect(webJoinedHyphens(withCommaBreaks("D-1"))).toEqual([1]);
     const mixed = box(withCommaBreaks("이체 1,000,000원 10-20일"));
     expect(mixed.querySelectorAll("[data-joiner]")).toHaveLength(1);
-    expect(mixed.querySelector("[data-amount-word]")?.textContent).toBe(
-      "1,000,000원",
-    );
+    expect(
+      mixed
+        .querySelector("[data-amount-word]")
+        ?.textContent?.replace(/\u200b/g, ""),
+    ).toBe("1,000,000원");
     const range = box(withCommaBreaks("1,000-2,000원"));
-    expect(range.querySelectorAll("wbr")).toHaveLength(2);
+    expect(range.querySelectorAll("[data-comma-break]")).toHaveLength(2);
     expect(range.querySelectorAll("[data-joiner]")).toHaveLength(1);
-    expect(range.textContent?.replace(/\u2060/g, "")).toBe("1,000-2,000원");
+    expect(range.textContent?.replace(/[\u2060\u200b]/g, "")).toBe(
+      "1,000-2,000원",
+    );
     // 붙임표가 없으면 글 그대로(옛 동작)
     expect(withCommaBreaks("500원")).toBe("500원");
   });

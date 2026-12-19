@@ -10,6 +10,7 @@ import type {
   AssetTradeFormValues,
   AssetTradePreview,
 } from "@/entities/asset";
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
 import { chooseSelect, fieldControl } from "./asset-form/test-helpers";
 
 declare global {
@@ -169,7 +170,7 @@ const click = (el: HTMLElement) =>
       new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }),
     ),
   );
-const text = () => document.body.textContent ?? "";
+const text = () => stripInvisibleBreaks(document.body.textContent ?? "");
 const labels = () =>
   [...document.body.querySelectorAll("label")].map((l) =>
     (l.textContent ?? "").trim(),
@@ -227,7 +228,7 @@ describe("매수 — 결제를 달러 예수금으로", () => {
     type(fieldControl("trade.quantity"), "10");
     type(fieldControl("trade.amountFx"), "1234.56");
     await settle();
-    expect(text()).toContain("$50.00 → −\u2060$1,185.79");
+    expect(text()).toContain("$50.00 → −$1,185.79");
     expect(text()).toContain("1,710,483");
     expect(text()).toContain("trade.feeKrwInline:");
     expect(text()).toContain("trade.insufficientFx");

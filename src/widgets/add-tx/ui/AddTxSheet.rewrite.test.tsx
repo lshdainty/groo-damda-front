@@ -20,6 +20,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
 import { setupFormDom } from "@/widgets/calendar/ui/event-form/test-utils";
 import { formatDay } from "@/shared/lib/groo/format";
 import type { Expense, ExpenseCategory } from "@/entities/expense";
@@ -292,7 +293,7 @@ async function click(el: Element) {
     el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   });
 }
-const bodyText = () => document.body.textContent ?? "";
+const bodyText = () => stripInvisibleBreaks(document.body.textContent ?? "");
 /** 줄 칸 — 제목 키로 시작하는 줄 버튼 */
 const rowButton = (title: string) =>
   [...document.body.querySelectorAll("button")].find((b) =>

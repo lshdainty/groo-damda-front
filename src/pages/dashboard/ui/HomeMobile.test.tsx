@@ -3,6 +3,11 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
+
+/** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
+const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
+
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
 }
@@ -288,12 +293,12 @@ describe("폰 홈 띠 — 구역마다 따로(사용자 10-23)", () => {
     render();
     const head = () =>
       container.querySelector("[data-section=today] [data-slot=card-header]")!;
-    expect(head().textContent).toContain("12,345");
+    expect(shown(head())).toContain("12,345");
     act(() => setHiddenCardsLocal(["home.todaySpend"]));
-    expect(head().textContent).not.toContain("12,345");
+    expect(shown(head())).not.toContain("12,345");
     expect(head().textContent).toContain("••••");
     // 다른 카드만 가리면 머리 합계는 보인다
     act(() => setHiddenCardsLocal(["ledger.txList"]));
-    expect(head().textContent).toContain("12,345");
+    expect(shown(head())).toContain("12,345");
   });
 });

@@ -6,6 +6,11 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
+
+/** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
+const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
+
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
 }
@@ -299,7 +304,7 @@ describe("로그아웃 범위(CLI-6) — 로그아웃은 담다만, 해지는 �
     render(true);
     await act(async () => rowButton("account.logout.label").click());
     const dialog = document.querySelector("[role=alertdialog]")!;
-    expect(dialog.textContent).toContain("account.logout.confirmMessage");
+    expect(shown(dialog)).toContain("account.logout.confirmMessage");
     const confirm = [...dialog.querySelectorAll("button")].find(
       (b) => b.textContent === "account.logout.label",
     )!;
@@ -346,23 +351,23 @@ describe("구독 줄 (I-14 34)", () => {
   it("값이 서버 가격이다 — 월간 12000 이면 '12,000원 / 월', 연간이면 '/ 년'(박힌 9,900 이 아니다)", () => {
     state.sub = sub(12_000, 1);
     render(true);
-    expect(row().textContent).toContain("12,000");
-    expect(row().textContent).toContain("account.sub.perMonth");
-    expect(row().textContent).not.toContain("9,900");
+    expect(shown(row())).toContain("12,000");
+    expect(shown(row())).toContain("account.sub.perMonth");
+    expect(shown(row())).not.toContain("9,900");
     act(() => root.unmount());
     root = createRoot(container);
     state.sub = sub(120_000, 12);
     render(true);
-    expect(row().textContent).toContain("120,000");
-    expect(row().textContent).toContain("account.sub.perYear");
+    expect(shown(row())).toContain("120,000");
+    expect(shown(row())).toContain("account.sub.perYear");
   });
 
   it("다음 결제 날짜는 화면 날짜 꼴이다 — 2026-10-11 을 그대로 보이지 않는다", async () => {
     const { formatDateSmart } = await import("@/shared/lib/date");
     state.sub = sub(9_900, 1);
     render(true);
-    expect(row().textContent).toContain(formatDateSmart("2026-10-11"));
-    expect(row().textContent).not.toContain("2026-10-11");
+    expect(shown(row())).toContain(formatDateSmart("2026-10-11"));
+    expect(shown(row())).not.toContain("2026-10-11");
   });
 
   it("꺾쇠가 붙고, 누르면 구독 관리 페이지로 보낸다(대화상자를 열지 않는다)", () => {
@@ -384,7 +389,7 @@ describe("구독 줄 (I-14 34)", () => {
     state.sub = sub(null, null);
     render(true);
     expect(row().querySelector("[data-slot=skeleton]")).toBeNull();
-    expect(row().textContent).not.toContain("account.sub.per");
+    expect(shown(row())).not.toContain("account.sub.per");
   });
 
   it("/me 에 가격이 없으면(옛 서버) planCode 로 요금제 목록에서 가격 · 주기를 찾아 쓴다", () => {
@@ -402,8 +407,8 @@ describe("구독 줄 (I-14 34)", () => {
       isLoading: false,
     };
     render(true);
-    expect(row().textContent).toContain("99,000");
-    expect(row().textContent).toContain("account.sub.perYear");
+    expect(shown(row())).toContain("99,000");
+    expect(shown(row())).toContain("account.sub.perYear");
   });
 
   it("기능 조회가 대기 중이면 Free 배지 · 권유 글을 그리지 않고 Skeleton 이다", () => {
@@ -419,15 +424,15 @@ describe("구독 줄 (I-14 34)", () => {
     render(true);
     expect(text()).not.toContain("account.sub.proPromo");
     expect(text()).not.toContain("Free");
-    expect(row().textContent).toContain("담다 Pro");
+    expect(shown(row())).toContain("담다 Pro");
   });
 
   it("Pro 가 아니면 값 없이 권유 문구 + 꺾쇠", () => {
     state.features = [];
     state.sub = sub(9_900, 1);
     render(true);
-    expect(row().textContent).toContain("account.sub.proPromo");
-    expect(row().textContent).not.toContain("account.sub.per");
+    expect(shown(row())).toContain("account.sub.proPromo");
+    expect(shown(row())).not.toContain("account.sub.per");
     expect(row().querySelector("svg.lucide-chevron-right")).not.toBeNull();
   });
 });
@@ -443,7 +448,7 @@ describe("프로필 [수정] (D3 B)", () => {
       const reason = container.querySelector(
         `#${CSS.escape(edit.getAttribute("aria-describedby")!)}`,
       );
-      expect(reason?.textContent).toContain("account.editSoon");
+      expect(shown(reason!)).toContain("account.editSoon");
     }
   });
 });

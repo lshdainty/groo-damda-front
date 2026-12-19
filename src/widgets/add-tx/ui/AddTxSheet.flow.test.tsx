@@ -13,6 +13,7 @@ import * as React from "react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
 import {
   click,
   lastButton,
@@ -29,6 +30,9 @@ import {
   ringTargets,
 } from "@/shared/lib/input-modality.test-utils";
 import type { Expense, ExpenseCategory } from "@/entities/expense";
+
+/** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
+const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -300,8 +304,10 @@ const amountInput = () =>
     'input[aria-label="form.amount"]',
   )!;
 const dialogText = () =>
-  [...document.body.querySelectorAll("[role=dialog]")].slice(-1)[0]
-    ?.textContent ?? "";
+  stripInvisibleBreaks(
+    [...document.body.querySelectorAll("[role=dialog]")].slice(-1)[0]
+      ?.textContent ?? "",
+  );
 /** 거래 폼 표면의 글 — 2단계 머리(addTx.stepMeta)를 가진 표면 */
 const formText = () =>
   [...document.body.querySelectorAll("[role=dialog]")].find((d) =>
@@ -442,7 +448,7 @@ describe("외화 — 1단계 통화 칩 · 2단계 환율 칸", () => {
     const chip = document.body.querySelector<HTMLElement>(
       '[aria-label="addTx.currencyChip"]',
     )!;
-    expect(chip.textContent).toContain("USD");
+    expect(shown(chip)).toContain("USD");
     setValue(amountInput(), "98765.43");
     expect(amountInput().value).toBe("98,765.43");
     await press("addTx.next");
@@ -665,9 +671,7 @@ describe("프리셋 모두 보기 — 검색칸으로 거른다(앱 PresetPickBo
     const empty = results().querySelector('[data-slot="result-section"]');
     expect(empty).not.toBeNull();
     expect(empty!.getAttribute("role")).toBe("status");
-    expect(empty!.textContent).toContain(
-      "'없는이름'에 대한 검색 결과가 없어요",
-    );
+    expect(shown(empty!)).toContain("'없는이름'에 대한 검색 결과가 없어요");
     // 0건 안내는 끝 흐림 없이 같은 자리에서 스크롤만(searchable-list.md "끝 흐림은 결과에만")
     expect(results().getAttribute("data-use")).toBe("overlayBody");
     expect(results().getAttribute("data-fog")).toBe("off");
@@ -815,9 +819,9 @@ describe("수정 — 2단계로 바로", () => {
     );
     await tick();
     // 바뀐 값이 있으면 ← 는 먼저 묻는다(useLeaveConfirm) — [나가기] 로 버린다
-    expect(
-      document.body.querySelector("[role=alertdialog]")?.textContent,
-    ).toContain("작성한 내용이 사라져요");
+    expect(shown(document.body.querySelector("[role=alertdialog]")!)).toContain(
+      "작성한 내용이 사라져요",
+    );
     await press("나가기");
     expect(dialogText()).toContain("45,000원");
   });
@@ -1024,7 +1028,7 @@ describe("이체 프리셋 저장 — 이자는 대출 상환에만, 금액을 �
 
   it("받는 계좌가 대출이 아니면 이자 줄이 없고 이자도 실리지 않는다", async () => {
     await fillTransfer("비상금");
-    expect(document.body.textContent).not.toContain("addTx.interest");
+    expect(shown(document.body)).not.toContain("addTx.interest");
     await toPresetStep();
     await press("save");
     expect(sent.preset!.interestAmount).toBeUndefined();
@@ -1109,13 +1113,13 @@ describe("결제 문자에서 온 내역의 거래 종류 (QA #123)", () => {
     );
     await tick();
     await press("addTx.next");
-    expect(document.body.textContent).toContain("sms.lowConfidence");
+    expect(shown(document.body)).toContain("sms.lowConfidence");
     expect(alerts()).toHaveLength(0);
   });
 
   it("해석이 확실하면 불확실 경고가 없다", async () => {
     await readSms();
-    expect(document.body.textContent).not.toContain("sms.lowConfidence");
+    expect(shown(document.body)).not.toContain("sms.lowConfidence");
   });
 
   it("확신이 MEDIUM 이어도 거래처를 못 읽었으면 경고가 뜬다 — 「신한카드 12,000원 승인」(QA B3)", async () => {
@@ -1159,7 +1163,7 @@ describe("결제 문자에서 온 내역의 거래 종류 (QA #123)", () => {
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0));
     });
-    expect(document.body.textContent).toContain("sms.lowConfidence");
+    expect(shown(document.body)).toContain("sms.lowConfidence");
   });
 
   it("문자로 채운 직후 [×] 는 묻지 않고 닫힌다 — 채운 값이 처음 값이다(지시서 24 · QA B4 사용자 결정 2026-11-17)", async () => {
@@ -1932,7 +1936,9 @@ describe("호스트가 폼을 든 채 한 단계로 보인다 — 실제 폼 (I-
 });
 
 const dialogTextOf = (id: string) =>
-  document.body.querySelector(`[data-testid="${id}"]`)?.textContent ?? "";
+  stripInvisibleBreaks(
+    document.body.querySelector(`[data-testid="${id}"]`)?.textContent ?? "",
+  );
 
 describe("결제 수단이 계좌 · 카드보다 먼저 — 고르면 그 수단에 맞는 것만 나온다 (사용자 결정 11-10)", () => {
   const cash = asset(31, "지갑", "CASH");

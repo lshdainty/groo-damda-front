@@ -6,6 +6,11 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
+
+/** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
+const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
+
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
 }
@@ -396,7 +401,7 @@ describe("내 투자 — 서버가 낸 통화별 요약 · 원화 환산 합계"
       "invest.orderableUsd",
       "summary.holdingsCount",
     ]);
-    const text = section("invest").textContent!;
+    const text = shown(section("invest"));
     expect(text).toContain("200,000,000");
     expect(text).toContain("$12,345.67");
     // 수익률은 % 문자열 그대로 — 22.30% (비율로 읽어 0.22% 가 되지 않는다)
@@ -453,10 +458,10 @@ describe("내 투자 — 서버가 낸 통화별 요약 · 원화 환산 합계"
     );
     expect(section("invest").textContent).not.toContain("invest.failTitle");
   });
-  it("지표 금액은 쉼표 뒤에서만 줄바꿈하고(wbr), 증감에 +/− 부호가 없다", () => {
+  it("지표 금액은 쉼표 뒤에서만 줄바꿈하고(끊을 자리 상자), 증감에 +/− 부호가 없다", () => {
     render();
     const v = container.querySelector("[data-slot=card-stat-value]")!;
-    expect(v.querySelectorAll("wbr").length).toBeGreaterThan(0);
+    expect(v.querySelectorAll("[data-comma-break]").length).toBeGreaterThan(0);
     const delta = container.querySelector("[data-slot=delta-value]")!;
     expect(delta.textContent).toMatch(/^▲/);
     expect(delta.textContent).not.toMatch(/[+−-]/);
@@ -464,7 +469,7 @@ describe("내 투자 — 서버가 낸 통화별 요약 · 원화 환산 합계"
   it("미국 보유는 달러 표기(원 없음)", () => {
     st.mixed = true;
     render();
-    const rows = section("stocks").textContent!;
+    const rows = shown(section("stocks"));
     expect(rows).toContain("$6,185.55");
     expect(rows).toContain("한국종목");
   });
@@ -497,7 +502,7 @@ describe("내 투자 — 서버가 낸 통화별 요약 · 원화 환산 합계"
     render();
     expect(container.textContent).not.toContain("invest.failTitle");
     expect(container.textContent).not.toContain("holdings.failTitle");
-    expect(container.textContent).toContain("$6,185.55");
+    expect(shown(container)).toContain("$6,185.55");
     expect(container.textContent).toContain("한국종목");
     const bands = container.querySelectorAll("[data-slot=price-stale-callout]");
     expect(bands.length).toBeGreaterThanOrEqual(1);

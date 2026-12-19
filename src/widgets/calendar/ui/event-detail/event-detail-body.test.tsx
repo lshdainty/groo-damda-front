@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
 import type { IEvent } from "@/widgets/calendar/model/interfaces";
 
 declare global {
@@ -70,10 +71,13 @@ const titles = () =>
   [...container.querySelectorAll("[data-slot=list-title]")].map(
     (n) => n.textContent,
   );
-const rowText = (key: string) =>
-  [...container.querySelectorAll("[data-slot=list-item]")].find((r) =>
-    r.textContent?.startsWith(key),
-  )?.textContent;
+/** 줄의 보이는 글 — 끊을 자리 글자(U+200B · U+2060)는 걷는다(복사한 글과 같다) */
+const rowText = (key: string) => {
+  const row = [...container.querySelectorAll("[data-slot=list-item]")].find(
+    (r) => r.textContent?.startsWith(key),
+  );
+  return row ? stripInvisibleBreaks(row.textContent ?? "") : undefined;
+};
 
 describe("줄 차례 · 없는 값", () => {
   it("캘린더 · 시작 · 종료 · 반복만 있는 일정 — 라벨 · 알림 · 장소 · 설명 줄이 없다", () => {
@@ -142,7 +146,7 @@ describe("줄 차례 · 없는 값", () => {
       "form.recurrence",
     ]);
     expect(rowText("form.allDay")).toMatch(/10월 22일 \(목\)~10월 24일 \(토\)/);
-    // 줄은 "~" 뒤에서만 바뀐다 — 앞 조각은 "~" 로 끝나 한 덩어리, 뒤 조각도 한 덩어리, 사이는 wbr 하나
+    // 줄은 "~" 뒤에서만 바뀐다 — 앞 조각은 "~" 로 끝나 한 덩어리, 뒤 조각도 한 덩어리, 사이는 끊을 자리 하나
     const range = container.querySelector("[data-slot=event-detail-range]")!;
     const [head, , tail] = [...range.children] as HTMLElement[];
     expect(head!.textContent).toMatch(/\(목\)~$/);
@@ -151,7 +155,11 @@ describe("줄 차례 · 없는 값", () => {
     expect(tail!.className).toContain("inline-block");
     expect(range.className).toContain("break-keep");
     expect(tail!.textContent).toMatch(/^10월 24일 \(토\)$/);
-    expect(range.querySelector("wbr")).not.toBeNull();
+    // 끊을 자리는 ds 의 aria-hidden U+200B 상자 — 읽는 이름에 남지 않는다
+    const point = range.querySelector("[data-range-break]")!;
+    expect(point.getAttribute("aria-hidden")).toBe("true");
+    expect(point.textContent).toBe("\u200b");
+    expect(range.children[1]).toBe(point);
   });
 
   it("여러 날 종일 — 하나라도 올해가 아니면 양끝에 연도(끝만 다른 해 · 시작만 다른 해)", () => {

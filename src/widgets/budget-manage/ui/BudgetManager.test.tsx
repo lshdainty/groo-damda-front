@@ -3,6 +3,11 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
+
+/** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
+const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
+
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
 }
@@ -174,8 +179,8 @@ describe("예산 설정 폰 — 흰 면 하나(I-08 18 · 21)", () => {
       },
     ]);
     render();
-    expect(container.textContent).toContain("1,234,567");
-    expect(container.textContent).toContain(
+    expect(shown(container)).toContain("1,234,567");
+    expect(shown(container)).toContain(
       "주거·관리비·공과금·통신 요금 자동이체 묶음",
     );
     // 이름은 말줄임 없이(버튼 라벨의 한 줄 "…" 는 Button 몫이라 뺀다)
@@ -196,16 +201,16 @@ describe("예산 설정 폰 — 흰 면 하나(I-08 18 · 21)", () => {
     const vals = container.querySelectorAll("[data-slot=kv-value]");
     expect(vals).toHaveLength(3);
     // 시험 언어는 한국어다(tests/vitest.setup.ts) — 돈은 "−700,000원"
-    expect(vals[2]!.textContent).toBe("−700,000원");
+    expect(shown(vals[2]!)).toBe("−700,000원");
     expect(vals[2]!.className).toContain("text-fg-critical");
-    expect(container.textContent).toContain("manager.overCap");
+    expect(shown(container)).toContain("manager.overCap");
   });
 
   it("가림(budget.manage) — 금액이 ••••", () => {
     render();
     act(() => setHiddenCardsLocal(["budget.manage"]));
-    expect(container.textContent).not.toContain("1,234,567");
-    expect(container.textContent).toContain("••••");
+    expect(shown(container)).not.toContain("1,234,567");
+    expect(shown(container)).toContain("••••");
   });
 });
 
@@ -213,9 +218,9 @@ describe("예산 설정 — 불러오는 중 · 실패(I-08 23)", () => {
   it("질의 실패 → 설정 안 됨 · 빈 목록이 아니라 다시 시도", () => {
     state.budgets = q(undefined, { isError: true, isLoading: false });
     render();
-    expect(container.textContent).toContain("manager.loadFailed");
-    expect(container.textContent).not.toContain("manager.notSet");
-    expect(container.textContent).not.toContain("manager.emptyCategory");
+    expect(shown(container)).toContain("manager.loadFailed");
+    expect(shown(container)).not.toContain("manager.notSet");
+    expect(shown(container)).not.toContain("manager.emptyCategory");
     const retry = container.querySelector("[data-slot=result-section] button");
     act(() => (retry as HTMLButtonElement).click());
     expect(state.budgets.refetch).toHaveBeenCalled();
@@ -305,8 +310,8 @@ describe("예산 확인창 — ds Alert Dialog (I-28 3-6)", () => {
     await openDelete();
     const d = dialog();
     expect(d?.getAttribute("aria-modal")).toBe("true");
-    expect(d?.textContent).toContain("deleteTitle");
-    expect(d?.textContent).toContain("카테고리명 1");
+    expect(shown(d!)).toContain("deleteTitle");
+    expect(shown(d!)).toContain("카테고리명 1");
     expect(action()?.className).toContain("bg-bg-critical-solid");
     expect(
       d?.querySelector("[data-slot=alert-dialog-cancel]")?.className,
@@ -332,8 +337,8 @@ describe("예산 확인창 — ds Alert Dialog (I-28 3-6)", () => {
     render(false);
     await press(label("copyLastMonth"));
     const d = dialog();
-    expect(d?.textContent).toContain("copyTitle");
-    expect(d?.textContent).toContain('copyOverwriteMessage{"count":1}');
+    expect(shown(d!)).toContain("copyTitle");
+    expect(shown(d!)).toContain('copyOverwriteMessage{"count":1}');
     expect(action()?.className).toContain("bg-bg-critical-solid");
     await press(action());
     expect(updateAsync).toHaveBeenCalledWith({ id: 2, budgetAmount: 500_000 });

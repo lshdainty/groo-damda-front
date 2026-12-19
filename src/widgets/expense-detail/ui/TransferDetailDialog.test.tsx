@@ -4,7 +4,11 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AssetTransfer } from "@/entities/asset";
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
 import { click, hasButton, lastButton, setupDetailDom } from "./test-utils";
+
+/** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
+const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -197,7 +201,9 @@ const sheet = () =>
 const title = () =>
   sheet().querySelector("[data-slot=bottom-sheet-title]")!.textContent;
 const kv = () =>
-  document.body.querySelector("[data-slot=tx-detail-kv]")?.textContent ?? "";
+  stripInvisibleBreaks(
+    document.body.querySelector("[data-slot=tx-detail-kv]")?.textContent ?? "",
+  );
 const accounts = () =>
   document.body.querySelector("[data-slot=transfer-detail-accounts]")!;
 const footerButtons = () => [
@@ -209,18 +215,18 @@ describe("C 15 · 16 — 거래 상세와 한 벌", () => {
     render();
     expect(title()).toBe("transferDetailTitle");
     const head = document.querySelector("[data-slot=tx-detail-head]")!;
-    expect(head.textContent).toContain("addTx.transfer");
-    expect(head.textContent).toContain("300,000원");
+    expect(shown(head)).toContain("addTx.transfer");
+    expect(shown(head)).toContain("300,000원");
     expect(kv()).not.toContain("form.amount");
     expect(kv()).not.toContain("form.date");
   });
 
   it('이름은 "보내는 계좌 · 받는 계좌" 한 벌 — 옛 "출금 · 입금 계좌" 가 아니다', () => {
     render();
-    expect(accounts().textContent).toContain("transferFromLabel");
-    expect(accounts().textContent).toContain("transferToLabel");
-    expect(document.body.textContent).not.toContain("addTx.fromAccount");
-    expect(document.body.textContent).not.toContain("addTx.depositAccount");
+    expect(shown(accounts())).toContain("transferFromLabel");
+    expect(shown(accounts())).toContain("transferToLabel");
+    expect(shown(document.body)).not.toContain("addTx.fromAccount");
+    expect(shown(document.body)).not.toContain("addTx.depositAccount");
   });
 
   it("계좌 줄은 Logo Tile — 기관이 있으면 기관 이름, 없으면 자산 이름 첫 글자", () => {
@@ -237,7 +243,7 @@ describe("C 15 · 16 — 거래 상세와 한 벌", () => {
   it("지운 자산이라 못 찾으면 이름의 첫 글자만 — 줄은 그대로 그린다", () => {
     api.assets = [];
     render();
-    expect(accounts().textContent).toContain("월급 통장");
+    expect(shown(accounts())).toContain("월급 통장");
     expect(accounts().querySelectorAll("[data-slot=logo-tile]")).toHaveLength(
       2,
     );
@@ -291,9 +297,7 @@ describe("C 15 — 바닥 · 자동 이체", () => {
   it("자동 이체는 바닥이 없고 왜 못 고치는지 Callout 이 말한다 — 반복 설정 줄도 없다", () => {
     render(transfer({ autoSource: "CARD_PAYMENT" }));
     expect(footerButtons()).toHaveLength(0);
-    expect(document.body.textContent).toContain(
-      "transferAutoSource.CARD_PAYMENT",
-    );
+    expect(shown(document.body)).toContain("transferAutoSource.CARD_PAYMENT");
     expect(document.querySelector("[data-testid=more-recurring]")).toBeNull();
   });
 
@@ -320,7 +324,7 @@ describe("C 17 · 18 — 반복 설정은 '더 하기' 줄 하나", () => {
     const row = document.querySelector<HTMLButtonElement>(
       "[data-testid=more-recurring]",
     )!;
-    expect(row.closest("li")!.textContent).toBe("txDetail.recurring");
+    expect(shown(row.closest("li")!)).toBe("txDetail.recurring");
     click(row);
     expect(
       document.querySelector("[data-testid=recurring-add]"),
@@ -387,7 +391,9 @@ describe("7a — [수정] 은 상세 위에서 수정 폼을 열고 저장하면
     });
     expect(document.querySelector("[data-testid=add-tx-sheet]")).toBeNull();
     expect(
-      document.querySelector("[data-slot=tx-detail-head]")!.textContent,
+      stripInvisibleBreaks(
+        document.querySelector("[data-slot=tx-detail-head]")!.textContent!,
+      ),
     ).toContain("999,000원");
   });
 
@@ -396,7 +402,9 @@ describe("7a — [수정] 은 상세 위에서 수정 폼을 열고 저장하면
     click(lastButton("edit"));
     act(() => api.addTx!.onClose());
     expect(
-      document.querySelector("[data-slot=tx-detail-head]")!.textContent,
+      stripInvisibleBreaks(
+        document.querySelector("[data-slot=tx-detail-head]")!.textContent!,
+      ),
     ).toContain("300,000원");
   });
 });

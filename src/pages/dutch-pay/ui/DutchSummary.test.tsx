@@ -7,7 +7,12 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
 import type { DutchView } from "./dutch-view";
+
+/** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
+const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -131,12 +136,12 @@ describe("더치페이 요약 — 처음 받기 실패는 값 자리를 비운�
     render(<DutchDesktop v={view({ failed: true })} />);
     const s = desktopSummary();
 
-    expect(s.textContent).toContain("받을 돈");
-    expect(s.textContent).toContain("보낼 돈");
-    expect(s.textContent).not.toMatch(/\d원/);
-    expect(s.textContent).not.toMatch(/\d건/);
-    expect(s.textContent).not.toContain("받을 돈 없음");
-    expect(s.textContent).not.toContain("—");
+    expect(shown(s)).toContain("받을 돈");
+    expect(shown(s)).toContain("보낼 돈");
+    expect(shown(s)).not.toMatch(/\d원/);
+    expect(shown(s)).not.toMatch(/\d건/);
+    expect(shown(s)).not.toContain("받을 돈 없음");
+    expect(shown(s)).not.toContain("—");
     expect(
       container.querySelector("[data-slot=result-section]"),
     ).not.toBeNull();
@@ -146,11 +151,11 @@ describe("더치페이 요약 — 처음 받기 실패는 값 자리를 비운�
     render(<DutchMobile v={view({ failed: true })} />);
     const s = mobileSummary();
 
-    expect(s.textContent).toContain("받을 돈");
-    expect(s.textContent).toContain("보낼 돈");
-    expect(s.textContent).not.toMatch(/\d원/);
-    expect(s.textContent).not.toContain("받을 돈 없음");
-    expect(s.textContent).not.toContain("—");
+    expect(shown(s)).toContain("받을 돈");
+    expect(shown(s)).toContain("보낼 돈");
+    expect(shown(s)).not.toMatch(/\d원/);
+    expect(shown(s)).not.toContain("받을 돈 없음");
+    expect(shown(s)).not.toContain("—");
   });
 
   it("받았으면 값은 그대로다 — 정말 0 이면 0원", () => {
@@ -159,7 +164,7 @@ describe("더치페이 요약 — 처음 받기 실패는 값 자리를 비운�
       month: { count: 3, totalAmount: 240_000, avg: 3 },
     });
     render(<DutchDesktop v={ok} />);
-    const d = desktopSummary().textContent!;
+    const d = stripInvisibleBreaks(desktopSummary().textContent!);
     expect(d).toContain("61,333원");
     expect(d).toContain("2명에게서");
     expect(d).toContain("3건");
@@ -168,7 +173,7 @@ describe("더치페이 요약 — 처음 받기 실패는 값 자리를 비운�
     expect(d).toContain("0원");
 
     render(<DutchMobile v={ok} />);
-    const m = mobileSummary().textContent!;
+    const m = stripInvisibleBreaks(mobileSummary().textContent!);
     expect(m).toContain("61,333원");
     expect(m).toContain("2명에게서");
   });
@@ -193,7 +198,7 @@ describe("탭 — 받는 중 · 실패에는 건수를 빼고 이름만(content-
         render(<Screen v={view({ ...o, setTab })} />);
         expect(labels()).toEqual(["진행 중", "완료", "친구"]);
         for (const b of items()) {
-          expect(b.textContent).not.toMatch(/\d/);
+          expect(shown(b)).not.toMatch(/\d/);
           expect(b.hasAttribute("disabled")).toBe(false);
           expect(b.getAttribute("aria-disabled")).not.toBe("true");
         }

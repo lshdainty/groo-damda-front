@@ -16,6 +16,8 @@ import {
 } from "recharts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
+
 import {
   Chart,
   ChartDataTable,
@@ -65,6 +67,11 @@ import {
   chartDonutRadii,
   chartDonutThickness,
 } from "./chart-variants";
+
+/** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
+const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
+/** 쉼표 뒤 끊을 자리 — aria-hidden 상자 안 U+200B(ds breakPoint) */
+const COMMA = '<span aria-hidden="true" data-comma-break="">\u200b</span>';
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -860,7 +867,7 @@ describe("ChartLegendTiles — 지표 타일", () => {
     const tile = q("[data-slot=chart-legend-tile]")!;
     expect(tile.className).toContain("min-w-[max(100px,min-content)]");
     expect(q("[data-slot=chart-legend-total]")!.innerHTML).toBe(
-      '<span data-text-run="">1,<wbr>234,<wbr>567,<wbr>890원</span>',
+      `<span data-text-run="">1,${COMMA}234,${COMMA}567,${COMMA}890원</span>`,
     );
   });
 
@@ -891,7 +898,7 @@ describe("ChartLegendTiles — 지표 타일", () => {
       "true",
       "true",
     ]);
-    expect(tiles[0]!.textContent).toBe("수입4,200,000원");
+    expect(shown(tiles[0]!)).toBe("수입4,200,000원");
     // 대체 글의 id 는 안쪽 목록 — 차트의 설명이 "수입 … 지출 …" 이 된다
     expect(q("#legend")!.contains(tiles[0]!)).toBe(true);
   });
@@ -1013,7 +1020,7 @@ describe("ChartDonutLegend · ChartDonutCenter", () => {
     expect(q("ul")!.getAttribute("role")).toBe("list");
     const rows = qa("[data-slot=chart-donut-row]");
     expect(rows).toHaveLength(2);
-    expect(rows[0]!.textContent).toBe("식비41%384,400원");
+    expect(shown(rows[0]!)).toBe("식비41%384,400원");
   });
 
   it("큰 글자 — 줄(li)이 컨테이너이고 줄 안 폭 16rem 미만이면 % · 금액이 이름 아래 왼쪽(List 와 같은 문턱)", async () => {
@@ -1064,7 +1071,7 @@ describe("ChartDonutLegend · ChartDonutCenter", () => {
     expect(a).toContain("@max-[16rem]/donut:max-w-full");
     expect(a.some((c) => /min-w-0/.test(c))).toBe(false);
     expect(amount!.innerHTML).toBe(
-      '<span data-text-run="">₩10,<wbr>000,<wbr>040,<wbr>005</span>',
+      `<span data-text-run="">₩10,${COMMA}000,${COMMA}040,${COMMA}005</span>`,
     );
     // 격자는 색 네모 칸 + 글 칸 둘 — % 칸을 따로 두지 않는다
     expect(q("[data-slot=chart-donut-row]")!.className).toContain(
@@ -1098,7 +1105,7 @@ describe("ChartDonutLegend · ChartDonutCenter", () => {
       />,
     );
     expect(q("[data-slot=chart-donut-amount]")!.innerHTML).toBe(
-      '<span data-text-run="">1,<wbr>234,<wbr>567,<wbr>890원</span>',
+      `<span data-text-run="">1,${COMMA}234,${COMMA}567,${COMMA}890원</span>`,
     );
   });
 

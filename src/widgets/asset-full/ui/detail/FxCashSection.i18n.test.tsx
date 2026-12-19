@@ -15,6 +15,7 @@ import {
 } from "vitest";
 import { i18n } from "@/shared/i18n/config";
 import type { Asset, AssetTrade } from "@/entities/asset";
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
 import type { AssetDetailModel } from "./use-asset-detail";
 
 declare global {
@@ -136,11 +137,13 @@ const render = async (lang: "ko" | "en") => {
       </>,
     ),
   );
-  return container.textContent ?? "";
+  return stripInvisibleBreaks(container.textContent ?? "");
 };
 const fxRow = () =>
-  container.querySelector("[data-slot=asset-detail-fx-cash]")?.textContent ??
-  "";
+  stripInvisibleBreaks(
+    container.querySelector("[data-slot=asset-detail-fx-cash]")?.textContent ??
+      "",
+  );
 
 describe("외화 예수금 줄 — ko", () => {
   it("달러 예수금 · $ 센트 · 약 원화 · 환율, 매수 · 매도 없음", async () => {
@@ -158,9 +161,10 @@ describe("외화 예수금 줄 — ko", () => {
 
   it("금액 블록이 예수금 · 달러 예수금 · 평가금액(외화 몫을 뺀 100,000원)으로 나뉜다", async () => {
     const text = await render("ko");
-    const amount =
+    const amount = stripInvisibleBreaks(
       container.querySelector("[data-slot=asset-detail-amount]")?.textContent ??
-      "";
+        "",
+    );
     expect(amount).toContain("예수금");
     expect(amount).toContain("달러 예수금");
     expect(amount).toContain("100,000원");
@@ -170,9 +174,10 @@ describe("외화 예수금 줄 — ko", () => {
 
   it("거래 기록 — 달러 결제는 $ 금액 + 그 아래 원화", async () => {
     await render("ko");
-    const trades =
+    const trades = stripInvisibleBreaks(
       container.querySelector("[data-slot=asset-detail-trades]")?.textContent ??
-      "";
+        "",
+    );
     expect(trades).toContain("$1,234.56");
     expect(trades).toContain("1,710,483원");
   });
@@ -191,14 +196,16 @@ describe("외화 예수금 줄 — en", () => {
 
   it("amount block splits cash · USD cash · holdings", async () => {
     await render("en");
-    const amount =
+    const amount = stripInvisibleBreaks(
       container.querySelector("[data-slot=asset-detail-amount]")?.textContent ??
-      "";
+        "",
+    );
     expect(amount).toContain("USD cash");
     expect(amount).toContain("₩100,000");
-    const trades =
+    const trades = stripInvisibleBreaks(
       container.querySelector("[data-slot=asset-detail-trades]")?.textContent ??
-      "";
+        "",
+    );
     expect(trades).toContain("$1,234.56");
     expect(trades).toContain("₩1,710,483");
   });

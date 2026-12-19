@@ -14,7 +14,7 @@ import {
 } from "../model/card-format";
 
 /**
- * 금액 줄(연회비 · 실적) — 금액이 든 항목은 줄이지 않고 항목째 다음 줄로 넘기고, 한 줄보다 길면 쉼표 뒤(<wbr>)에서만 끊는다(tag-group.md · DESIGN 03-D).
+ * 금액 줄(연회비 · 실적) — 금액이 든 항목은 줄이지 않고 항목째 다음 줄로 넘기고, 한 줄보다 길면 쉼표 뒤(끊을 자리 상자 — ds breakPoint)에서만 끊는다(tag-group.md · DESIGN 03-D).
  * 두 줄로 갈리면 첫 줄 끝에 구분점이 남지 않게 숨긴다(자리는 그대로 — 숨겼다 펴며 줄이 흔들리지 않게 visibility).
  */
 function AmountLine({ fee, perf }: { fee: string; perf: string }) {
