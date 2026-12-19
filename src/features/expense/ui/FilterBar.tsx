@@ -11,6 +11,7 @@ import {
 import { Chip, ChipGroup, InputChip, type ChipSize } from "@/shared/ds/chip";
 import { ConditionPanel as SharedConditionPanel } from "@/shared/ui/groo/condition-panel";
 import { formatRangeValue, parseDayKey } from "@/shared/ds/date-picker";
+import { withJoiners } from "@/shared/ds/i18n";
 import {
   Popover,
   PopoverBody,
@@ -355,7 +356,8 @@ export function FilterBar({
         />
       )}
       <ConditionPanel<AmountRange[]>
-        chipLabel={
+        // 금액 구간("10,000원~50,000원" · "₩10,000–₩50,000")은 숫자 구간 — 묶음 · 줄바꿈 차례 · 읽는 이름을 ds 글 함수가 정한다(groo-design #320)
+        chipLabel={withJoiners(
           amounts.length === 0
             ? t("filter.amountChip")
             : amounts.length === 1 && amounts[0]
@@ -363,8 +365,8 @@ export function FilterBar({
               : t("filter.chipMore", {
                   first: amountText(t, amounts[0]!),
                   count: amounts.length - 1,
-                })
-        }
+                }),
+        )}
         active={amounts.length > 0}
         title={t("filter.amountRange")}
         size={size}

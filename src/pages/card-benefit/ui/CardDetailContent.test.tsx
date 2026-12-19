@@ -137,6 +137,63 @@ describe("CardDetailContent", () => {
     expect(text).toContain("연회비는 첫해에 청구돼요");
   });
 
+  it("카탈로그 글의 단위 붙은 숫자 구간(태그 · 혜택 설명 · 펼친 상세 · 유의사항)은 ds 글 함수로 묶는다 — 기호 뒤 끊을 자리, 이름은 원문(groo-design #320)", () => {
+    const saved = {
+      top: detail.topBenefits,
+      benefits: detail.benefits,
+      cautions: detail.cautions,
+    };
+    try {
+      detail.topBenefits = [
+        { category: "할인", tags: ["15,000~7,000원"] },
+      ] as never;
+      detail.benefits = [
+        {
+          ...saved.benefits[0]!,
+          summary: "통신요금 7,000원~12,000원 할인",
+          detail: "가구원 합산 86,000원~145,000원 구간",
+        },
+      ];
+      detail.cautions = [
+        { ...saved.cautions[0]!, detail: "주유 단가 600~1,799원: 리터당 60원" },
+      ];
+      render();
+      const range = (needle: string) =>
+        [...container.querySelectorAll("[data-range-break]")].find((n) =>
+          n.parentElement
+            ?.closest("[data-text-run]")
+            ?.textContent?.includes(needle),
+        );
+      // 태그 · 혜택 설명 · 유의사항 — 접힌 상세는 펼친 뒤
+      for (const needle of ["15,000~", "7,000원~", "600~"])
+        expect(range(needle), needle).toBeDefined();
+      for (const needle of ["15,000~7,000원", "7,000원~12,000원"])
+        expect(
+          [...container.querySelectorAll("[data-readable-text]")].map(
+            (n) => n.textContent,
+          ),
+        ).toContain(needle);
+      // 보이는 글은 한 벌 — 원문 한 벌(sr-only)을 빼고 센다
+      const visible = container.cloneNode(true) as HTMLElement;
+      visible
+        .querySelectorAll("[data-readable-text]")
+        .forEach((n) => n.remove());
+      expect(shown(visible).split("15,000~7,000원")).toHaveLength(2);
+      act(() =>
+        container
+          .querySelector<HTMLButtonElement>("button[aria-expanded]")!
+          .click(),
+      );
+      expect(range("86,000원~")).toBeDefined();
+    } finally {
+      Object.assign(detail, {
+        topBenefits: saved.top,
+        benefits: saved.benefits,
+        cautions: saved.cautions,
+      });
+    }
+  });
+
   it("대화상자 째 그려도 바닥 닫기 버튼 · 서버 원문이 없다 — 닫기 원 하나", async () => {
     const { CardBenefitDetailDialog } =
       await import("./CardBenefitDetailDialog");

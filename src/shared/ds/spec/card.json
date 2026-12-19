@@ -3,7 +3,7 @@
   "source": "specs/components/card.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "79719955a8bc"
+    "sha256": "92a5767b3f51"
   },
   "slots": {
     "root": "카드 면 — 바닥(bg-layer-basement) 위 흰 면 + 1px 테두리, 그림자 없음",
@@ -559,7 +559,7 @@
       "state": "enabled",
       "slot": "statValue",
       "prop": "lineBreak",
-      "note": "카드보다 긴 금액(큰 글자 · 큰 수)은 쉼표 뒤에서만 줄을 바꾼다 — 세 자리 묶음을 가르지 않는다. 금액 글을 만드는 함수가 보이는 글의 쉼표 뒤마다 웹 <wbr> · 앱 U+200B 를 넣는다(읽는 이름 · 복사에는 넣지 않는다). 묶음 하나가 칸보다 길 때만 Typography 줄바꿈 규칙의 칸 끝 끊기. 글자를 줄여 맞추지 않는다(Typography 줄바꿈 규칙의 예외)"
+      "note": "카드보다 긴 금액(큰 글자 · 큰 수)은 쉼표 뒤에서만 줄을 바꾼다 — 세 자리 묶음을 가르지 않는다. 금액 글을 만드는 함수가 보이는 글의 쉼표 뒤마다 웹 breakPoint(U+200B 를 담은 숨긴 상자 span aria-hidden) · 앱 U+200B 를 넣는다(읽는 이름 · 복사에는 넣지 않는다). 묶음 하나가 칸보다 길 때만 Typography 줄바꿈 규칙의 칸 끝 끊기. 글자를 줄여 맞추지 않는다(Typography 줄바꿈 규칙의 예외)"
     },
     {
       "rule": 0,
