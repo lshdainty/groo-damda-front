@@ -157,7 +157,7 @@ describe("TablePagination — 전체 수", () => {
         defaultValue={{ page: 2, pageSize: 10 }}
       />,
     );
-    expect(rangeText()).toBe("11-20");
+    expect(rangeText()).toBe("11~20");
     expect(one("[data-slot=table-pagination-total]").textContent).toBe(
       "/ 총 1,240개",
     );
@@ -177,8 +177,8 @@ describe("TablePagination — 전체 수", () => {
     );
     const range = one("[data-slot=table-pagination-range]");
     expect(range.tagName).toBe("SPAN");
-    // 범위의 숫자 앞 붙임표는 숨긴 잇기 글자(U+2060)로 묶는다 — "11-" / "20" 으로 꺾이지 않게
-    expect(range.textContent).toBe("11-\u206020");
+    // 범위의 구간 기호 뒤는 숨긴 잇기 글자(U+2060)로 묶는다 — "11~" / "20" 으로 꺾이지 않게(앱 keepAll 과 같다)
+    expect(range.textContent).toBe("11~\u206020");
     expect(
       range.querySelector("[data-joiner]")?.getAttribute("aria-hidden"),
     ).toBe("true");
@@ -198,15 +198,15 @@ describe("TablePagination — 전체 수", () => {
       />,
     );
     expect(one("[data-slot=table-pagination-range]").textContent).toBe(
-      "21-\u206024",
+      "21~\u206024",
     );
     expect(arrow("next").getAttribute("aria-disabled")).toBe("true");
     expect(arrow("previous").getAttribute("aria-disabled")).toBeNull();
   });
 
-  it('빈 표(0개)는 "0-0" · 둘 다 막히고 범위 고르기도 막힌다 — 줄 수는 바꿀 수 있다', () => {
+  it('빈 표(0개)는 "0~0" · 둘 다 막히고 범위 고르기도 막힌다 — 줄 수는 바꿀 수 있다', () => {
     render(<TablePagination totalItems={0} />);
-    expect(rangeText()).toBe("0-0");
+    expect(rangeText()).toBe("0~0");
     expect(arrow("previous").getAttribute("aria-disabled")).toBe("true");
     expect(arrow("next").getAttribute("aria-disabled")).toBe("true");
     const [sizeTrigger, rangeTrigger] = Array.from(
@@ -225,7 +225,7 @@ describe("TablePagination — 전체 수", () => {
         defaultValue={{ page: 61_728, pageSize: 100 }}
       />,
     );
-    expect(rangeText()).toBe("6,172,701-6,172,800");
+    expect(rangeText()).toBe("6,172,701~6,172,800");
     expect(one("[data-slot=table-pagination-total]").textContent).toBe(
       "/ 총 123,456,789개",
     );
@@ -264,7 +264,7 @@ describe("TablePagination — 이전 · 다음", () => {
       [{ page: 3, pageSize: 10 }, "next"],
       [{ page: 2, pageSize: 10 }, "previous"],
     ]);
-    expect(rangeText()).toBe("11-20");
+    expect(rangeText()).toBe("11~20");
   });
 
   it("마지막 범위에서는 다음이 막히고 초점은 막힌 버튼에 남는다", () => {
@@ -274,7 +274,7 @@ describe("TablePagination — 이전 · 다음", () => {
     const next = arrow("next");
     next.focus();
     click(next);
-    expect(rangeText()).toBe("231-237");
+    expect(rangeText()).toBe("231~237");
     expect(next.getAttribute("aria-disabled")).toBe("true");
     expect(document.activeElement).toBe(next);
   });
@@ -336,11 +336,11 @@ describe("TablePagination — 줄 수 · 범위", () => {
         onChange={(v, r) => calls.push([v, r])}
       />,
     );
-    expect(rangeText()).toBe("41-50");
+    expect(rangeText()).toBe("41~50");
     pick(0, "25개");
     expect(calls).toEqual([[{ page: 1, pageSize: 25 }, "page-size"]]);
-    expect(rangeText()).toBe("1-25");
-    expect(status()).toBe("1-25, 총 237개");
+    expect(rangeText()).toBe("1~25");
+    expect(status()).toBe("1~25, 총 237개");
   });
 
   it("범위를 고르면 그 범위로(reason page-range)", () => {
@@ -352,9 +352,9 @@ describe("TablePagination — 줄 수 · 범위", () => {
         onChange={(v, r) => calls.push([v, r])}
       />,
     );
-    pick(1, "41-50");
+    pick(1, "41~50");
     expect(calls).toEqual([[{ page: 5, pageSize: 10 }, "page-range"]]);
-    expect(rangeText()).toBe("41-50");
+    expect(rangeText()).toBe("41~50");
   });
 
   it("범위 목록은 쪽마다 한 선택지(마지막은 덜 찬 범위) · 최대 높이 240", () => {
@@ -377,8 +377,8 @@ describe("TablePagination — 줄 수 · 범위", () => {
       document.querySelectorAll<HTMLElement>("[data-slot=select-item]"),
     );
     expect(items).toHaveLength(24);
-    expect(items[0]!.textContent).toContain("1-10");
-    expect(items[23]!.textContent).toContain("231-237");
+    expect(items[0]!.textContent).toContain("1~10");
+    expect(items[23]!.textContent).toContain("231~237");
     const content = document.querySelector<HTMLElement>(
       "[data-slot=select-content]",
     )!;
@@ -417,7 +417,7 @@ describe("TablePagination — 줄 수 · 범위", () => {
         scrollTarget={ref}
       />,
     );
-    expect(rangeText()).toBe("231-237");
+    expect(rangeText()).toBe("231~237");
     // 줄이 줄었다 — 같은 값에서 전체 수만 작아진다
     render(
       <TablePagination
@@ -432,7 +432,7 @@ describe("TablePagination — 줄 수 · 범위", () => {
       { page: 5, pageSize: 10 },
       { reason: "constraint" },
     );
-    expect(rangeText()).toBe("41-42");
+    expect(rangeText()).toBe("41~42");
     expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
@@ -450,7 +450,7 @@ describe("TablePagination — 줄 수 · 범위", () => {
         key="same"
       />,
     );
-    expect(rangeText()).toBe("231-237");
+    expect(rangeText()).toBe("231~237");
   });
 
   it("범위 목록의 쪽 — 200개까지 모두, 넘으면 첫 · 마지막 + 지금 둘레 198", () => {
@@ -467,19 +467,19 @@ describe("TablePagination — 줄 수 · 범위", () => {
     expect(end[1]).toBe(802);
   });
 
-  it("범위 계산 — 마지막 범위는 덜 차고, 빈 표는 0-0, 쪽은 1 ~ 마지막 사이로", () => {
+  it("범위 계산 — 마지막 범위는 덜 차고, 빈 표는 0~0, 쪽은 1 ~ 마지막 사이로", () => {
     expect(knownRange(24, 10, 237)).toEqual({ start: 231, end: 237 });
     expect(knownRange(1, 10, 0)).toEqual({ start: 0, end: 0 });
     expect(clampPage(0, 5)).toBe(1);
     expect(clampPage(9, 5)).toBe(5);
     expect(clampPage(3, 0)).toBe(1);
     expect(clampPage(0, undefined)).toBe(1);
-    expect(formatRange(1000, 1999)).toBe("1,000-1,999");
+    expect(formatRange(1000, 1999, "~")).toBe("1,000~1,999");
   });
 });
 
 describe("TablePagination — 넘기면", () => {
-  it('표 맨 위로 스크롤하고 "11-20, 총 237개" 를 한 번 알린다 — 처음에는 비어 있다', () => {
+  it('표 맨 위로 스크롤하고 "11~20, 총 237개" 를 한 번 알린다 — 처음에는 비어 있다', () => {
     const scrollIntoView = vi.fn();
     const target = document.createElement("div");
     target.scrollIntoView = scrollIntoView;
@@ -496,9 +496,9 @@ describe("TablePagination — 넘기면", () => {
     ).toBe("status");
     click(arrow("next"));
     expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" });
-    expect(status()).toBe("11-20, 총 237개");
+    expect(status()).toBe("11~20, 총 237개");
     click(arrow("next"));
-    expect(status()).toBe("21-30, 총 237개");
+    expect(status()).toBe("21~30, 총 237개");
   });
 
   it("전체를 모르면 범위만 알린다", () => {
@@ -518,7 +518,7 @@ describe("TablePagination — 넘기면", () => {
     }
     render(<Unknown />);
     click(arrow("next"));
-    expect(status()).toBe("11-20");
+    expect(status()).toBe("11~20");
   });
 
   it("값이 바깥에서 바뀌어도(정렬 · 거르기로 첫 쪽으로) 범위를 알린다", () => {
@@ -529,7 +529,7 @@ describe("TablePagination — 넘기면", () => {
     render(
       <TablePagination totalItems={237} value={{ page: 1, pageSize: 10 }} />,
     );
-    expect(status()).toBe("1-10, 총 237개");
+    expect(status()).toBe("1~10, 총 237개");
   });
 });
 

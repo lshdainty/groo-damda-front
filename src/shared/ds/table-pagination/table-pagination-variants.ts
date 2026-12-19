@@ -1,4 +1,4 @@
-import { dsLocale } from "@/shared/ds/i18n";
+import { dsLocale, dsText } from "@/shared/ds/i18n";
 /*
  * Groo Table Pagination 의 모양과 쪽 계산 — 수치 원본은 groo-design specs/components/table-pagination.yaml(값은
  * src/shared/ds/spec/table-pagination.json). 컴포넌트와 규칙은 table-pagination.tsx 머리 주석이다
@@ -38,9 +38,23 @@ export const MAX_RANGE_OPTIONS = 200;
 // 범위 목록의 최대 높이 — Select 기본 480 대신(SEED)
 export const RANGE_LIST_MAX_HEIGHT = 240;
 
+// ── 글 ─────────────────────────────────────────────────────
+export interface TablePaginationLabels {
+  /** 범위의 구간 기호 — 앞뒤를 붙인다(한국어 "11~20" · 영어 "11–20") */
+  rangeSeparator: string;
+}
+
+/**
+ * 글 한 벌 — 지금 언어대로(groo-design #318 레시피 `TABLE_PAGINATION_LABELS` 와 같은 꼴). 구간 기호는 로케일 문구
+ * (`ds` tablePagination.rangeSeparator — 한국어 `~` · 영어 en dash, 코드에 직접 쓰지 않는다). 호출부가 labels 로 준 것이 이긴다
+ */
+export function tablePaginationLabels(): TablePaginationLabels {
+  return { rangeSeparator: dsText("tablePagination.rangeSeparator") };
+}
+
 export const formatNumber = (n: number) => n.toLocaleString(dsLocale());
-export const formatRange = (start: number, end: number) =>
-  `${formatNumber(start)}-${formatNumber(end)}`;
+export const formatRange = (start: number, end: number, separator: string) =>
+  `${formatNumber(start)}${separator}${formatNumber(end)}`;
 
 export function clampPage(page: number, totalPages: number | undefined) {
   if (totalPages === 0) return 1;
@@ -55,7 +69,7 @@ export function rangeOf(page: number, pageSize: number, itemCount: number) {
   return { start, end: start + itemCount - 1 };
 }
 
-// 전체 수를 알 때의 범위 — 빈 표는 "0-0"
+// 전체 수를 알 때의 범위 — 빈 표는 "0~0"
 export const knownRange = (
   page: number,
   pageSize: number,

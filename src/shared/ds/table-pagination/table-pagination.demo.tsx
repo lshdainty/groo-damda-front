@@ -179,7 +179,7 @@ export const TablePaginationDemo = () => (
           />
         </Strip>
       </DemoRow>
-      <DemoRow label="빈 표 0-0">
+      <DemoRow label="빈 표 0~0">
         <Strip>
           <Specimen
             spec="table-pagination"

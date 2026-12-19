@@ -3,13 +3,13 @@
   "source": "specs/components/table-pagination.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "79719955a8bc"
+    "sha256": "7419d213fdbb"
   },
   "slots": {
     "root": "줄 — 표 아래, 한 줄. 왼쪽 줄 수 · 오른쪽 범위 · 이전 · 다음",
     "pageSize": "줄 수 고르기 — Select medium \"10개\" · 선택지 10 · 25 · 50",
     "pageSizeSuffix": "줄 수 뒤 글 — \"씩 보기\"",
-    "pageRange": "범위 고르기 — Select medium \"11-20\" · 목록 최대 높이 240",
+    "pageRange": "범위 고르기 — Select medium \"11~20\" · 목록 최대 높이 240",
     "total": "전체 수 — \"/ 총 237개\"",
     "arrow": "이전 · 다음 — Pagination 의 화살표 칸 40. 끝에서는 막힙니다",
     "focusRing": "키보드 포커스 링(웹)"
@@ -225,7 +225,7 @@
       "state": "enabled",
       "slot": "pageRange",
       "prop": "size",
-      "note": "높이 40 · 최소 폭 96 — 선택지는 범위(\"1-10\" · \"11-20\" …). 200개를 넘으면 첫 · 마지막 · 지금 둘레만 둡니다"
+      "note": "높이 40 · 최소 폭 96 — 선택지는 범위(\"1~10\" …). 200개를 넘으면 첫 · 마지막 · 지금 둘레만 둡니다"
     },
     {
       "rule": 0,
@@ -309,21 +309,21 @@
       "state": "enabled",
       "slot": "pageRange",
       "prop": "display",
-      "note": "\"11-20\" — 범위 고르기 · \"/ 총 N개\" 가 없습니다. 다음이 있는지만 압니다"
+      "note": "\"11~20\" — 범위 고르기 · \"/ 총 N개\" 가 없습니다. 다음이 있는지만 압니다"
     },
     {
       "rule": 2,
       "state": "enabled",
       "slot": "pageRange",
       "prop": "disabled",
-      "note": "범위 고르기(Select disabled)를 막습니다 — 고를 범위가 없습니다. 보이는 값은 \"0-0\" 입니다"
+      "note": "범위 고르기(Select disabled)를 막습니다 — 고를 범위가 없습니다. 보이는 값은 \"0~0\" 입니다"
     },
     {
       "rule": 2,
       "state": "enabled",
       "slot": "pageRange",
       "prop": "foreground",
-      "note": "막힌 범위 \"0-0\" — 글자 대비 예외입니다(비활성)"
+      "note": "막힌 범위 \"0~0\" — 글자 대비 예외입니다(비활성)"
     },
     {
       "rule": 2,

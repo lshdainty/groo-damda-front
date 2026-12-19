@@ -11,4 +11,6 @@ export {
   formatRange,
   knownRange,
   rangePages,
+  tablePaginationLabels,
+  type TablePaginationLabels,
 } from "./table-pagination-variants";
