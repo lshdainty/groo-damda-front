@@ -19,6 +19,8 @@ import {
   knownRange,
   rangeOf,
   rangePages,
+  tablePaginationLabels,
+  type TablePaginationLabels,
 } from "./table-pagination-variants";
 import { withJoiners, useDsText } from "@/shared/ds/i18n";
 
@@ -30,18 +32,19 @@ import { withJoiners, useDsText } from "@/shared/ds/i18n";
  *
  *   TablePagination   데이터 표 아래의 쪽 넘김 한 줄 — role="group" · aria-label="표 페이지 탐색"
  *     totalItems      전체 수를 알 때 — 범위 고르기 + "/ 총 N개"
- *     hasPreviousPage · hasNextPage · currentPageItemCount   전체 수를 모를 때 — 범위는 글로만("11-20")
+ *     hasPreviousPage · hasNextPage · currentPageItemCount   전체 수를 모를 때 — 범위는 글로만("11~20")
  *     value · defaultValue({ page, pageSize }, 기본 { 1, 10 }) · onValueChange(value, { reason })
  *                     reason "previous" · "next" · "page-range" · "page-size" · "constraint"(줄이 줄어 지금 범위가 없어져 옮겼을 때)
  *     pageSizeOptions 줄 수 — 기본 [10, 25, 50](3 ~ 4개를 넘지 않는다)
  *     scrollTarget    표 상자 — 넘기면 그 위 끝이 보이게 스크롤한다
  *     disabled        막힌 줄 — 고르기 · 화살표 모두
+ *     labels          로케일 문구 — rangeSeparator(구간 기호, 기본 tablePaginationLabels() — 한국어 "~" · 영어 en dash "–", groo-design #318)
  *
  * 줄 수를 바꾸면 첫 범위로 돌아간다. 줄이 줄어 지금 범위가 없어지면 마지막 범위로 옮긴다("Page 3 of 2" 가 되지 않게 — reason "constraint").
- * 범위 목록은 200개까지 모두, 넘으면 첫 · 마지막 · 지금 둘레(가운데 198)만 둔다. 하나뿐이면(빈 표 "0-0" · 한 범위) 범위 고르기를 막는다.
+ * 범위 목록은 200개까지 모두, 넘으면 첫 · 마지막 · 지금 둘레(가운데 198)만 둔다. 하나뿐이면(빈 표 "0~0" · 한 범위) 범위 고르기를 막는다.
  * 이전 · 다음은 끝에서 숨기지 않고 막는다 — aria-disabled 라 초점이 그 자리에 남는다(SEED 는 disabled 라 초점이 떨어진다).
  * 넘기면(이전 · 다음 · 범위 · 줄 수) 표(scrollTarget)의 위 끝이 보이게 스크롤하고 숨은 상태 글(role="status")로
- *   "11-20, 총 237개"(전체를 모르면 "11-20")를 한 번 알린다. 초점은 누른 칸(고르기 · 화살표)에 그대로 둔다.
+ *   "11~20, 총 237개"(전체를 모르면 "11~20")를 한 번 알린다. 초점은 누른 칸(고르기 · 화살표)에 그대로 둔다.
  *
  * 레시피와 다른 자리 — useMemo 를 걷었고(React Compiler), 효과 안 setState 를 걷었다: 상태 글은 값이 바뀐 렌더에서 바뀐 쪽을
  * 보고(저장해 둔 이전 값과 견주는 렌더 중 갱신) 바꾸고, 표 맨 위로 스크롤은 넘기는 손길(commit)에서 한다. 값이 바깥에서 바뀐 경우
@@ -85,6 +88,8 @@ type TablePaginationBaseProps = Omit<
   /** 표 상자 — 넘기면 그 위 끝이 보이게 스크롤한다 */
   scrollTarget?: React.RefObject<HTMLElement | null>;
   disabled?: boolean;
+  /** 로케일 문구 — 기본 tablePaginationLabels()(지금 언어) */
+  labels?: Partial<TablePaginationLabels>;
 };
 
 export type TablePaginationProps = TablePaginationBaseProps &
@@ -122,10 +127,12 @@ const TablePagination = React.forwardRef<HTMLDivElement, TablePaginationProps>(
       pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS,
       scrollTarget,
       disabled = false,
+      labels: labelsProp,
       className,
       ...rest
     } = props;
 
+    const { rangeSeparator } = { ...tablePaginationLabels(), ...labelsProp };
     const [inner, setInner] =
       React.useState<TablePaginationValue>(defaultValue);
     const controlled = valueProp !== undefined;
@@ -200,10 +207,10 @@ const TablePagination = React.forwardRef<HTMLDivElement, TablePaginationProps>(
     const statusText =
       total !== undefined
         ? dsT("tablePagination.summary", {
-            range: formatRange(range.start, range.end),
+            range: formatRange(range.start, range.end, rangeSeparator),
             total: formatNumber(total),
           })
-        : formatRange(range.start, range.end);
+        : formatRange(range.start, range.end, rangeSeparator);
     const key = `${page}:${pageSize}`;
     const [seenKey, setSeenKey] = React.useState(key);
     const [message, setMessage] = React.useState("");
@@ -321,7 +328,7 @@ const TablePagination = React.forwardRef<HTMLDivElement, TablePaginationProps>(
                     <SelectItem
                       key={o.page}
                       value={String(o.page)}
-                      label={formatRange(o.start, o.end)}
+                      label={formatRange(o.start, o.end, rangeSeparator)}
                     />
                   ))}
                 </Select>
@@ -338,7 +345,7 @@ const TablePagination = React.forwardRef<HTMLDivElement, TablePaginationProps>(
               data-slot="table-pagination-range"
               className={TABLE_PAGINATION_TEXT}
             >
-              {withJoiners(formatRange(range.start, range.end))}
+              {withJoiners(formatRange(range.start, range.end, rangeSeparator))}
             </span>
           )}
           <div className="flex shrink-0 items-center">

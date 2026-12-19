@@ -2876,6 +2876,7 @@ ds,tablePagination.sizeOption,{{count}}개,{{count}}
 ds,tablePagination.perPage,씩 보기,per page
 ds,tablePagination.range,표시 범위,Visible range
 ds,tablePagination.of,/ 총 {{total}}개,of {{total}}
+ds,tablePagination.rangeSeparator,~,–
 ds,card.sentenceUp,{{basis}}보다 {{value}} 늘었어요,Up {{value}} {{text}}
 ds,card.sentenceUpBare,{{value}} 늘었어요,Up {{value}}
 ds,card.sentenceDown,{{basis}}보다 {{value}} 줄었어요,Down {{value}} {{text}}

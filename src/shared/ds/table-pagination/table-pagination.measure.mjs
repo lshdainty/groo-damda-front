@@ -47,7 +47,7 @@ export default {
     "px",
     "column-gap",
   ],
-  // 빈 표("0-0")의 막힌 범위 — 고르기 트리거의 글
+  // 빈 표("0~0")의 막힌 범위 — 고르기 트리거의 글
   "pageRange.foreground": [
     "div[data-slot=table-pagination-range] [data-slot=select-value]",
     "color",
