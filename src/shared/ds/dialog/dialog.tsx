@@ -264,11 +264,13 @@ const DialogContent = React.forwardRef<
     const dsT = useDsText();
     const ctx = React.useContext(DialogContext);
     const own = React.useRef<HTMLDivElement>(null);
+    // 포털에 붙은 표면 — 붙는 때를 알아야 키보드가 떠 있는 채 연 대화상자를 바로 맞춘다(useKeyboardViewport)
+    const [surface, setSurface] = React.useState<HTMLDivElement | null>(null);
     const openerRef = React.useRef<FocusAnchor | null>(null);
     // 키보드가 뜬 채 손가락으로 누른 닫기는 뗄 때 닫는다 — click 이 빠져도 닫히게(overlay/release-press.ts)
     const closePress = useReleasePress(() => ctx?.requestClose());
     // 키보드(태블릿 · 가로 폰)가 떠 있는 동안 대화상자를 보이는 영역 가운데에 두고 높이 상한을 보이는 높이의 80% 로
-    useKeyboardViewport(own, "center", DIALOG_MAX_HEIGHT_RATIO);
+    useKeyboardViewport(surface, "center", DIALOG_MAX_HEIGHT_RATIO);
     const form = ctx?.form ?? false;
     const hasHeader = title != null;
     // 닫기 버튼은 조회 · 안내의 머리에만 — 입력 폼은 바닥 [취소] 가 닫는다(닫기 버튼과 취소를 함께 두지 않는다)
@@ -288,7 +290,7 @@ const DialogContent = React.forwardRef<
           />
         )}
         <DialogPrimitive.Content
-          ref={mergeRefs(ref, own, ctx?.contentRef)}
+          ref={mergeRefs(ref, own, ctx?.contentRef, setSurface)}
           data-slot="dialog-content"
           data-size={size}
           data-form={form || undefined}

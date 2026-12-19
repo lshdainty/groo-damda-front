@@ -4,7 +4,7 @@
 // iOS Safari 는 키보드가 떠도 레이아웃 뷰포트(clientHeight · dvh · fixed 의 기준)를 줄이지 않고 보이는 영역
 // (visualViewport)만 줄이고, 초점 칸을 보이려고 그 영역을 아래로 민다(offsetTop). jsdom 에는 visualViewport 가
 // 없어 이벤트를 받는 최소한을 심고, 그 값이 바뀔 때 표면의 bottom · top · max-height 가 따라가는지 잠근다.
-import { act, type ReactNode } from "react";
+import { act, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -134,9 +134,15 @@ async function fire(target: EventTarget, type: string) {
   });
 }
 
-function Sheet({ title = "거래 추가" }: { title?: string }) {
+function Sheet({
+  title = "거래 추가",
+  open = true,
+}: {
+  title?: string;
+  open?: boolean;
+}) {
   return (
-    <BottomSheet open form>
+    <BottomSheet open={open} form>
       <BottomSheetContent title={title}>
         <BottomSheetBody>
           <input aria-label="금액" inputMode="decimal" />
@@ -146,6 +152,35 @@ function Sheet({ title = "거래 추가" }: { title?: string }) {
         </BottomSheetFooter>
       </BottomSheetContent>
     </BottomSheet>
+  );
+}
+
+/**
+ * 단추로 여는 시트 — 누르면 그때 열린 채로 붙인다(가계부 › 거래 추가와 같은 차례). `keep` 이면 시트 부품은 닫힌 채 먼저 걸려 있고
+ * 누르면 연다
+ */
+function OpenerSheet({ keep = false }: { keep?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const sheet = (
+    <BottomSheet open={open} onOpenChange={setOpen} form>
+      <BottomSheetContent title="거래 추가">
+        <BottomSheetBody>
+          {/* 금액 칸 자동 초점 — 칸이 표면보다 먼저 붙어(자식 먼저) 초점 이벤트가 표면이 붙기 전에 난다 */}
+          <input aria-label="금액" inputMode="decimal" autoFocus />
+        </BottomSheetBody>
+        <BottomSheetFooter>
+          <button type="button">다음</button>
+        </BottomSheetFooter>
+      </BottomSheetContent>
+    </BottomSheet>
+  );
+  return (
+    <>
+      <button id="opener" type="button" onClick={() => setOpen(true)}>
+        거래 추가
+      </button>
+      {keep || open ? sheet : null}
+    </>
   );
 }
 
@@ -665,6 +700,131 @@ describe("넘침 — 키보드 없이도 머리 + 바닥이 높이 상한을 넘
     expect(el.scrollTop).toBe(at);
     expect(document.activeElement).toBe(input);
     expect(input.value).toBe("12000");
+  });
+
+  // 2026-12-20 QA 5차 20 — 가로 406 × 188(확대 200%)에서 거래 추가 1단계를 연 직후 [Next] 가 화면 밖. 시트 부품은 닫힌 채 먼저
+  // 걸려 있고(표면은 포털에 아직 없다) 열 때 표면이 붙는데, 그때 아무 이벤트도 없으면 넘침 판정이 한 번도 돌지 않았다
+  // 누름(click)은 React 가 바로(동기로) 처리하는 갱신이라 연 뒤의 효과가 포털이 표면을 붙이기 전에 돈다 — 실제 화면과 같은 차례
+  async function openByClick() {
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>("#opener")!.click();
+    });
+  }
+
+  it("단추로 열면 — resize · 초점 이벤트 없이도 연 직후 head-scroll", async () => {
+    landscape200();
+    fakeHeights({ header: 230, footer: 127, surface: () => 337 });
+    render(<OpenerSheet />);
+    expect(document.querySelector("[data-slot=bottom-sheet-content]")).toBe(
+      null,
+    );
+    await openByClick();
+    const { el, footer } = parts();
+    expect(el.getAttribute("data-overflow")).toBe("head-scroll");
+    expect(el.style.overflowY).toBe("auto");
+    expect(footer.style.position).toBe("sticky");
+  });
+
+  it("닫힌 채 걸어 둔 시트를 단추로 열어도 — 연 직후 head-scroll", async () => {
+    landscape200();
+    fakeHeights({ header: 230, footer: 127, surface: () => 337 });
+    render(<OpenerSheet keep />);
+    await openByClick();
+    expect(sheet().getAttribute("data-overflow")).toBe("head-scroll");
+  });
+
+  it("닫았다 다시 열어도 — 새 표면에 다시 센다", async () => {
+    landscape200();
+    fakeHeights({ header: 230, footer: 127, surface: () => 337 });
+    render(<Sheet open />);
+    expect(sheet().getAttribute("data-overflow")).toBe("head-scroll");
+    render(<Sheet open={false} />);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    render(<Sheet open />);
+    expect(sheet().getAttribute("data-overflow")).toBe("head-scroll");
+  });
+
+  // 머리 · 바닥 크기는 연 뒤에도 바뀐다 — 글꼴이 늦게 와 바뀌거나(웹 글꼴 교체) 글이 늦게 차거나. resize 이벤트가 없으므로
+  // 표면 · 머리 · 바닥의 크기 변화(ResizeObserver)로 다시 센다
+  describe("머리 · 바닥 크기가 바뀌면(글꼴 교체 · 늦게 찬 글) 다시 센다", () => {
+    let observers: {
+      callback: ResizeObserverCallback;
+      targets: Set<Element>;
+    }[];
+    beforeEach(() => {
+      observers = [];
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          entry: { callback: ResizeObserverCallback; targets: Set<Element> };
+          constructor(callback: ResizeObserverCallback) {
+            this.entry = { callback, targets: new Set() };
+            observers.push(this.entry);
+          }
+          observe(target: Element) {
+            this.entry.targets.add(target);
+          }
+          unobserve(target: Element) {
+            this.entry.targets.delete(target);
+          }
+          disconnect() {
+            this.entry.targets.clear();
+          }
+        },
+      );
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+    /** target 의 크기가 바뀐 것처럼 그것을 지켜보는 관찰자를 부르고 한 프레임 기다린다 */
+    async function resized(target: Element) {
+      await act(async () => {
+        for (const o of observers) {
+          if (o.targets.has(target)) {
+            o.callback(
+              [{ target } as ResizeObserverEntry],
+              {} as ResizeObserver,
+            );
+          }
+        }
+        await new Promise((r) => requestAnimationFrame(() => r(null)));
+      });
+    }
+
+    it("머리가 커져 넘치면 head-scroll, 다시 작아지면 풀린다 — 이벤트 없이 크기 변화만으로", async () => {
+      landscape200();
+      // 글꼴이 오기 전 — 머리 150 + 바닥 127 < 337
+      fakeHeights({ header: 150, footer: 127, surface: () => 337 });
+      render(<Sheet />);
+      const { el } = parts();
+      const header = el.querySelector("[data-slot=bottom-sheet-header]")!;
+      expect(el.hasAttribute("data-overflow")).toBe(false);
+      // 글꼴이 와 머리가 230 으로 — 넘친다
+      vi.restoreAllMocks();
+      fakeHeights({ header: 230, footer: 127, surface: () => 337 });
+      await resized(header);
+      expect(el.getAttribute("data-overflow")).toBe("head-scroll");
+      // 다시 150 — 풀린다
+      vi.restoreAllMocks();
+      fakeHeights({ header: 150, footer: 127, surface: () => 337 });
+      await resized(header);
+      expect(el.hasAttribute("data-overflow")).toBe(false);
+      expect(el.style.overflowY).toBe("");
+    });
+
+    it("바닥이 커져도 — 바닥 크기 변화로 다시 센다", async () => {
+      landscape200();
+      fakeHeights({ header: 200, footer: 76, surface: () => 337 });
+      render(<Sheet />);
+      const { el, footer } = parts();
+      expect(el.hasAttribute("data-overflow")).toBe(false);
+      vi.restoreAllMocks();
+      fakeHeights({ header: 200, footer: 160, surface: () => 337 });
+      await resized(footer);
+      expect(el.getAttribute("data-overflow")).toBe("head-scroll");
+    });
   });
 });
 
