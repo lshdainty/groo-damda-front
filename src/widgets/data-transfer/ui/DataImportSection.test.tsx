@@ -492,6 +492,27 @@ describe("미리보기 표 (I-05 46 · 48)", () => {
     expect(trs[2]!.textContent).toContain("import.errorBadge");
     expect(trs[0]!.textContent).not.toContain("import.dupBadge");
   });
+
+  it("날짜 칸은 날짜 규칙 — ISO('2026-10-01')를 그대로 보이지 않는다", async () => {
+    state.analyze = {
+      ...analysis,
+      preview: [
+        rows[0]!,
+        { ...rows[1]!, date: "2025-03-04" },
+        { ...rows[2]!, date: "읽을 수 없음" },
+      ],
+    };
+    await toMapping();
+    const cells = [
+      ...container.querySelectorAll("tbody tr td:first-child"),
+    ].map((td) => td.textContent);
+    const y = new Date().getFullYear();
+    // 올해면 줄임 "10월 1일", 다른 해면 표준 "2025년 3월 4일" · 못 읽는 값은 원문 그대로
+    expect(cells[0]).toBe(y === 2026 ? "10월 1일" : "2026년 10월 1일");
+    expect(cells[1]).toBe("2025년 3월 4일");
+    expect(cells[2]).toBe("읽을 수 없음");
+    expect(container.textContent).not.toContain("2026-10-01");
+  });
 });
 
 describe("옵션 · 완료 (I-05 48 · 50)", () => {

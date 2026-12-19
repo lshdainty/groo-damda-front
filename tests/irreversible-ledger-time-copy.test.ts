@@ -1,7 +1,7 @@
 // 디자인시스템 판정(2026-12-16) 가드 — 앱(groo-damda-app test/l10n · test/shared/i29_tx_time_test.dart)도 같은 값을 지킨다.
 // ③ 달력 칸 낭독 — ko 0건은 "일정 없음"(en "No events" 와 같은 뜻). 1건 이상은 그대로.
 // ④ 삭제 확인창 — ko 가 "되돌릴 수 없어요" 를 말하면 en 도 같은 뜻의 문장을 말한다(규칙 ① — en 만 문장이 빠지지 않는다).
-// ⑤ 가계부 목록 시각 — ko "18:05" 그대로, en 은 다른 en 시각처럼 "6:05 PM"(숫자와 PM 사이 U+00A0).
+// ⑤ 가계부 목록 시각 — 12시간: en "6:05 PM"(숫자와 PM 사이 U+00A0) · ko "오후 6:05"(디자인시스템 판정 2026-12-18 — ko 가드는 ko-datetime-copy.test.ts).
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -127,9 +127,9 @@ describe("⑤ 가계부 목록 시각 — en 12시간", () => {
     expect(txTimeLabel("2026-12-16")).toBeNull();
   });
 
-  it("ko 는 그대로 '18:05'", async () => {
+  it("ko 도 12시간 '오후 6:05'(tag-group.md '식비 · 신한카드 · 오후 2:10')", async () => {
     await i18n.changeLanguage("ko");
-    expect(txTimeLabel("2026-12-16T18:05:00")).toBe("18:05");
+    expect(txTimeLabel("2026-12-16T18:05:00")).toBe("오후 6:05");
     expect(txTimeLabel("2026-12-16T00:00:00")).toBeNull();
   });
 });

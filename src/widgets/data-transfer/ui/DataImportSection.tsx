@@ -35,6 +35,7 @@ import {
   TableRow,
 } from "@/shared/ds/table";
 import { BusyOverlay } from "@/shared/ui/groo/busy-overlay";
+import { formatDateSmart } from "@/shared/lib/date";
 import {
   assetKeys,
   cardKeys,
@@ -516,7 +517,9 @@ export function DataImportSection({ mobile }: { mobile: boolean }) {
                   {analysis.preview.map((r) => (
                     <TableRow key={r.lineNo}>
                       <TableCell>
-                        {r.date ? r.date.slice(0, 10) : "—"}
+                        {/* 파일에서 읽은 값을 화면에 미리 보이는 자리는 표시라 날짜 규칙(올해 "10월 1일" · 다른 해
+                            "2025년 10월 1일") — DESIGN International Design 날짜. 못 읽는 값은 원문 그대로 */}
+                        {r.date ? formatDateSmart(r.date) : "—"}
                       </TableCell>
                       <TableCell>
                         {r.type ? (
