@@ -522,7 +522,7 @@ asset,assetDetail.sortCategory,카테고리별,Category
 asset,assetDetail.periodPick,결제 회차,Billing cycle
 asset,assetDetail.noUsage,이용 내역이 없어요.,No usage history yet.
 asset,assetDetail.paymentDateLabel,결제일,Payment date
-asset,assetDetail.paymentDayMissing,결제일을 넣어주세요,Please set a payment day
+asset,assetDetail.setPaymentDate,결제일 설정,Set payment date
 asset,assetDetail.payConfirm,결제 예정액 {{amount}}을 지금 결제할까요?,Pay the {{amount}} due now?
 asset,assetDetail.paymentDateNote,{{date}} 결제 예정분이에요.,This is the amount due {{date}}.
 asset,assetDetail.payAction,결제하기,Pay

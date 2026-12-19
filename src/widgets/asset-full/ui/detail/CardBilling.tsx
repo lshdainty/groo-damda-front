@@ -240,7 +240,7 @@ export function CardBilling({
                 className={TEXT_LINK}
                 onClick={onEdit}
               >
-                {t("assetDetail.paymentDayMissing")}
+                {t("assetDetail.setPaymentDate")}
               </Button>
             }
           />
