@@ -260,6 +260,41 @@ describe("withJoiners — 숫자 사이 구간 기호(`~` · `–`) 뒤에 끊�
     expect(joiner.nextSibling?.textContent).toBe("₩42,000");
   });
 
+  it.each([
+    ["50~100%", "50~", "100%"],
+    ["50\u2013100%", "50\u2013", "100%"],
+    ["50%~100%", "50%~", "100%"],
+    ["1~3개", "1~", "3개"],
+    ["3~6개월", "3~", "6개월"],
+    ["3개월~6개월", "3개월~", "6개월"],
+    ["3개월~6개월간", "3개월~", "6개월간"],
+    ["10kg\u201320kg", "10kg\u2013", "20kg"],
+    ["1일~30일", "1일~", "30일"],
+    ["10시~12시", "10시~", "12시"],
+  ])(
+    "숫자에 붙여 쓴 단위는 모두 같은 숫자 구간 — %s 는 기호 뒤가 끊을 자리, 꼬리 글 · 날짜 · 시각도(디자인시스템 판정)",
+    (text, head, tail) => {
+      expect(html(withJoiners(text))).toBe(RUN(`${head}${BREAK}${tail}`));
+    },
+  );
+
+  it("앞 숫자에 붙은 단위와 뒤 숫자의 단위가 다르면 구간이 아니다 — 한 양의 양 끝이 아니다", () => {
+    for (const s of ["1개~3박스", "10%~20개", "1일~9월"]) {
+      expect(withJoiners(s)).toBe(s);
+    }
+  });
+
+  it("띄어 쓴 단위는 그대로 — 영어 '10–50 MB' · '1–3 items' 는 숫자 구간 '10–50' 만 묶는다", () => {
+    const box = (inner: string) =>
+      `<span data-range-word="" class="inline-block max-w-full [overflow-wrap:anywhere]">${inner}</span>`;
+    expect(html(withJoiners("10\u201350 MB"))).toBe(
+      RUN(`${box(`10\u2013${BREAK}50`)} MB`),
+    );
+    expect(html(withJoiners("1\u20133 items"))).toBe(
+      RUN(`${box(`1\u2013${BREAK}3`)} items`),
+    );
+  });
+
   it("앞이나 뒤가 숫자가 아니면 건드리지 않는다 — 날짜 구간(앞이 글자) · 맨 앞 기호 · 이미 끊는 자리를 둔 구간", () => {
     for (const s of [
       "10월 1일~10월 31일",

@@ -116,9 +116,27 @@ const JOIN_POINT =
  * 구간은 한 낱말로 묶되, 칸보다 길면 줄을 **띄어쓰기 → 구간 기호 뒤 → 쉼표 뒤(숫자 하나가 칸보다 길 때만) →
  * 칸 끝** 차례로 넘긴다(groo-design #319 — DESIGN.md 줄바꿈 절 "구간은 구간 기호 뒤에서 먼저 넘깁니다"). 기호는 앞 숫자에 붙어 앞 줄 끝에
  * 남는다 — "6,172,701–" / "6,172,800"(틀린 꼴 "6,172,701–6," / "172,800"). {@link rangeParts} 가 그 차례를 만든다.
- * 날짜 구간("10월 1일~10월 31일" · 앞이 글자)과 기호 뒤에 끊는 자리(U+200B)를 둔 구간은 건드리지 않는다 — 앱 `keepAllRange` 의 몫이다.
+ * 숫자에 붙여 쓴 단위는 모두 같다(디자인시스템 판정 — DESIGN.md 구간 줄의 원 · ₩ 은 예시): "50~100%" · "3~6개월" · "50%~100%" ·
+ * "3개월~6개월간"(단위 뒤에 글이 더 붙어도). 구간은 한 양의 양 끝이라, 앞 숫자에 단위가 붙은 구간은 뒤 숫자 뒤에 **같은 단위**가 올 때만
+ * 구간이다 — "1개~3박스" 는 구간이 아니다. 날짜 · 시각도 같다("1일~30일" · "10시~12시" — DESIGN.md 날짜 구간도 기호 뒤에서 먼저 끊는다).
+ * 띄어 쓴 단위(영어 "10–50 MB")는 숫자 구간 "10–50" 만 묶고 단위 낱말은 그대로다.
+ * 한 낱말 안에 단위가 다른 "1일~9월"("9월 1일~9월 30일" — 앞이 글자인 날짜 구간)과 기호 뒤에 끊는 자리(U+200B)를 둔 구간은 건드리지 않는다
+ * — 일정 상세는 RangePiece, 앱은 `keepAllRange` 의 몫이다.
+ * 단위를 맞춰 보느라 잡는 무리(`unit`)가 있어 `split` 에 바로 넣지 않고 {@link rangeSides} 로 나눈다.
  */
-const RANGE_POINT = /(?<=\p{Nd}(?:원|\p{Sc})?[~\u2013])(?=\p{Sc}?\p{Nd})/u;
+const RANGE_POINT =
+  /(?<=\p{Nd}\p{Sc}?[~\u2013])(?=\p{Sc}?\p{Nd})|(?<=\p{Nd}(?<unit>[\p{L}%‰°℃]+)[~\u2013])(?=\p{Sc}?\p{Nd}[\p{Nd},.]*\k<unit>)/u;
+
+/** {@link RANGE_POINT} 를 글 전체에서 찾는 짝(g) */
+const RANGE_POINTS = new RegExp(RANGE_POINT.source, "gu");
+
+/** 숫자 구간 낱말을 구간 기호 뒤마다 나눈 쪽들 — 기호는 앞쪽 끝에 남는다 */
+const rangeSides = (word: string): string[] => {
+  const cuts = [...word.matchAll(RANGE_POINTS)].map((m) => m.index);
+  return [0, ...cuts].map((start, i) =>
+    word.slice(start, cuts[i] ?? word.length),
+  );
+};
 
 /**
  * 잇는 자리({@link JOIN_POINT} — 숫자 앞 붙임표 · 부호 뒤 통화 기호)에 잇기 글자를 둔다 — 그 자리에 `<span aria-hidden="true" data-joiner>`
@@ -210,7 +228,7 @@ const FIT_BOX = "inline-block max-w-full [overflow-wrap:anywhere]";
  * WebKit 모두. display 가 inline 이 아닌 상자 앞뒤에 엔진이 띄어쓰기를 넣는다). 쉼표가 없는 구간("11~20")은 상자가 없어 원문 그대로 읽힌다.
  */
 const rangeParts = (word: string, prefix: string): ReactNode[] =>
-  word.split(RANGE_POINT).flatMap((side, i) => [
+  rangeSides(word).flatMap((side, i) => [
     ...(i === 0 ? [] : [breakPoint("range", `${prefix}r${i}`)]),
     ...(/\d,\d/.test(side)
       ? [
@@ -266,8 +284,7 @@ export const withReadableText = (
 
 /** 쉼표가 든 쪽이 있는 구간 낱말인가 — 두 쪽 원자 상자가 붙는다 */
 const hasRangeSideBox = (word: string) =>
-  RANGE_POINT.test(word) &&
-  word.split(RANGE_POINT).some((side) => /\d,\d/.test(side));
+  RANGE_POINT.test(word) && rangeSides(word).some((side) => /\d,\d/.test(side));
 
 /**
  * 낱말 하나를 그리는 조각 — 구간 낱말은 {@link rangeParts}, 금액 낱말(숫자,숫자)은 쉼표 뒤 자리, 나머지는 잇는 자리만. 앞뒤에 다른 말이 있으면
