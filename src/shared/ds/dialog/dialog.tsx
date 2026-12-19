@@ -45,10 +45,9 @@ import {
   DIALOG_HEADER_WITH_CLOSE,
   DIALOG_MAX_HEIGHT_RATIO,
   DIALOG_HEADER_ACTION,
-  DIALOG_HEADER_ACTION_BUTTON,
+  DIALOG_HEADER_ACTION_ANCHOR,
   DIALOG_HEADER_ACTION_CLOSE_BLEED,
   DIALOG_HEADER_ACTION_NO_CLOSE_BLEED,
-  DIALOG_HEADER_ACTION_STRUT,
   DIALOG_TITLE_ROW,
   DIALOG_TITLE_ROW_CLOSE,
   DIALOG_TITLE_ROW_NO_CLOSE,
@@ -379,12 +378,10 @@ const DialogContent = React.forwardRef<
                         : DIALOG_HEADER_ACTION_NO_CLOSE_BLEED,
                     )}
                   >
-                    <span aria-hidden className={DIALOG_HEADER_ACTION_STRUT}>
+                    <span aria-hidden className={DIALOG_HEADER_ACTION_ANCHOR}>
                       {"\u200B"}
                     </span>
-                    <div className={DIALOG_HEADER_ACTION_BUTTON}>
-                      {headerAction}
-                    </div>
+                    <div className="flex">{headerAction}</div>
                   </div>
                 </div>
               ) : (

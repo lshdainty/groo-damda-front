@@ -56,14 +56,16 @@ export const DIALOG_HEADER_WITH_CLOSE = "pr-x13";
 export const DIALOG_TITLE_ROW =
   "flex flex-wrap items-baseline gap-y-x2 [&>:first-child:not(:last-child)]:min-w-auto [&>:first-child:not(:last-child)]:max-w-full [&>:first-child:not(:last-child)]:grow [&>:first-child:not(:last-child)]:basis-1/2 [&>:last-child:not(:first-child)]:ml-auto";
 export const DIALOG_TITLE_ROW_WITH_BACK = "pl-[36px]";
-// 동작 자리 — 맨 앞에 제목과 같은 글(t8)의 폭 0 받침을 두어, 줄의 기준선 맞춤으로 받침이 제목 첫 줄에 겹친다. 단추는 받침 위에서 제목 첫 줄
-// 가운데(위 24 + 제목 줄 높이 ÷ 2 — 닫기 아이콘 · ← 와 같다)에 선다. 위 · 아래 여백은 한 줄일 때 자리가 제목 첫 줄 높이를 넘지 않게(머리 높이
-// 그대로), 내려갔을 때 줄이 보이는 단추 36 하나가 되게(제목 끝 ↔ 단추 8) 줄인다
+// 동작 자리 — 단추를 세로 가운데(items-center)에 두고, 맨 앞에 높이 0 받침(DIALOG_HEADER_ACTION_ANCHOR)을 둔다. 받침의 기준선이 자리
+// 가운데에서 제목 첫 줄의 기준선 ↔ 가운데 거리만큼 아래에 오므로, 줄의 기준선 맞춤으로 단추 가운데가 제목 첫 줄 가운데(위 24 + 제목 줄 높이
+// ÷ 2 — 닫기 아이콘 · ← 와 같다)에 선다 — 단추 높이와 상관없고, 제목 글자가 커지면 줄 높이를 따라 내려간다. 자리 높이는 제목 첫 줄 높이를
+// 넘지 않아(max-h) 한 줄일 때 머리 높이를 늘리지 않고, 그보다 큰 단추(글자 100% 의 36)는 위아래로 넘친다. 내려갔을 때는 자리가 단추 높이
+// 그대로라 제목 끝 ↔ 보이는 단추 8 이다(groo-design #317)
 export const DIALOG_HEADER_ACTION =
-  "flex shrink-0 items-start mt-[min(0px,calc(18px-var(--text-t8--line-height)/2))] mb-[min(calc(var(--text-t8--line-height)/2-18px),calc(18px-var(--text-t8--line-height)/2))]";
-export const DIALOG_HEADER_ACTION_STRUT = "w-0 text-t8";
-export const DIALOG_HEADER_ACTION_BUTTON =
-  "flex mt-[calc(var(--text-t8--line-height)/2-18px)]";
+  "flex shrink-0 items-center max-h-(--text-t8--line-height)";
+// 받침 — 제목과 같은 글(t8) · 같은 줄 높이의 높이 0 상자를 위로 줄 높이만큼 당겨, 글 줄이 자리 가운데 − 줄 높이 ÷ 2 에서 시작하게 한다
+export const DIALOG_HEADER_ACTION_ANCHOR =
+  "h-0 w-0 text-t8 -mt-(--text-t8--line-height)";
 // 닫기가 있으면 — 머리는 닫기 몫 52 를 비우고(제목 줄 오른쪽 끝), 동작은 2 내어 걸어 닫기 아이콘(22) 왼쪽 사이 4 에 선다. 사이 14 — 제목은
 // 오른쪽 100(52 + 4 + 36 + 8)을 비운다. 닫기가 없는 입력 폼은 — 동작은 8 내어 걸어 단추 상자가 오른쪽 16 에 선다. 사이 8 — 제목은 60(16 + 36 + 8)을
 // 비운다. 설명은 제목 줄 밖이라 닫기 몫(머리 pr-x13)만 비운다 — 시트의 설명과 같다

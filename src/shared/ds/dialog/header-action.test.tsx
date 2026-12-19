@@ -1,7 +1,7 @@
 // 머리 오른쪽 동작(headerAction) — 제목과 한 줄(제목 줄)에 들고 카드 머리와 같은 줄바꿈 판정(바탕 50% · 최소 가장 긴 낱말 · 줄바꿈 —
-// groo-design #308 ~ #312) · 첫 기준선 맞춤(폭 0 t8 받침) · 끝 블리드(시트 ⋮ 닫기 있으면 8 · 없으면 0, [완료] 14 / 대화상자 닫기 있으면 2 ·
-// 없으면 8) · 초점 차례(제목 → 동작 → 닫기). 실제 배치(내려가는 경계)는 크로미움에서 잰다(jsdom 은 배치를 하지 않는다) — 여기서는 클래스의
-// 블리드 식을 브라우저처럼 풀어 오른쪽 끝 자리를 본다
+// groo-design #308 ~ #312) · 첫 기준선 맞춤(높이 0 · 폭 0 t8 받침 — 단추는 세로 가운데, #316 · #317) · 끝 블리드(시트 ⋮ 닫기 있으면 8 ·
+// 없으면 0, [완료] 14 / 대화상자 닫기 있으면 2 · 없으면 8) · 초점 차례(제목 → 동작 → 닫기). 실제 배치(내려가는 경계)는 크로미움에서
+// 잰다(jsdom 은 배치를 하지 않는다) — 여기서는 클래스의 블리드 식을 브라우저처럼 풀어 오른쪽 끝 자리를 본다
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -126,10 +126,24 @@ describe("시트 머리 동작", () => {
       q("[data-slot=bottom-sheet-header-action]"),
     ]);
     const box = q("[data-slot=bottom-sheet-header-action]");
-    // 맨 앞 폭 0 t8 받침 + 단추 자리
-    const [strut, button] = [...box.children] as HTMLElement[];
-    expect(strut!.getAttribute("aria-hidden")).toBe("true");
-    expect(strut!.className.split(" ")).toEqual(["w-0", "text-t8"]);
+    // 단추를 세로 가운데에 두는 자리(max-h 제목 첫 줄 − 2) — 맨 앞 높이 0 · 폭 0 t8 받침(위로 줄 높이 − 2 당김) + 단추 감싸개(groo-design #316)
+    expect(box.className.split(" ")).toEqual(
+      expect.arrayContaining([
+        "flex",
+        "shrink-0",
+        "items-center",
+        "max-h-[calc(var(--text-t8--line-height)-2px)]",
+      ]),
+    );
+    const [anchor, button] = [...box.children] as HTMLElement[];
+    expect(anchor!.getAttribute("aria-hidden")).toBe("true");
+    expect(anchor!.className.split(" ")).toEqual([
+      "h-0",
+      "w-0",
+      "text-t8",
+      "-mt-[calc(var(--text-t8--line-height)-2px)]",
+    ]);
+    expect(button!.className).toBe("flex");
     expect(button!.querySelector("button")).not.toBeNull();
     // 보이는 단추 오른쪽 끝 = 화면 끝 24 + 닫기 몫 40 − 끝 블리드 = 24 + 28 + 4
     expect(bleed(box.className)).toBe(8);
@@ -269,8 +283,23 @@ describe("대화상자 머리 동작", () => {
     const box = q("[data-slot=dialog-header-action]");
     expect(bleed(box.className)).toBe(8);
     expect(24 - bleed(box.className)).toBe(16);
-    const [strut] = [...box.children] as HTMLElement[];
-    expect(strut!.className.split(" ")).toEqual(["w-0", "text-t8"]);
+    // 단추를 세로 가운데에 두는 자리(max-h 제목 첫 줄) — 맨 앞 높이 0 · 폭 0 t8 받침(위로 줄 높이 당김) + 단추 감싸개(groo-design #317)
+    expect(box.className.split(" ")).toEqual(
+      expect.arrayContaining([
+        "flex",
+        "shrink-0",
+        "items-center",
+        "max-h-(--text-t8--line-height)",
+      ]),
+    );
+    const [anchor, button] = [...box.children] as HTMLElement[];
+    expect(anchor!.className.split(" ")).toEqual([
+      "h-0",
+      "w-0",
+      "text-t8",
+      "-mt-(--text-t8--line-height)",
+    ]);
+    expect(button!.className).toBe("flex");
     expect(box.className).not.toContain("absolute");
     expect(q("[data-slot=dialog-header]").className).not.toMatch(/pr-\[calc/);
   });
