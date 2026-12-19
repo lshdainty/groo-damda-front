@@ -521,13 +521,13 @@ asset,assetDetail.sortAmount,고액순,Amount
 asset,assetDetail.sortCategory,카테고리별,Category
 asset,assetDetail.periodPick,결제 회차,Billing cycle
 asset,assetDetail.noUsage,이용 내역이 없어요.,No usage history yet.
-asset,assetDetail.paymentDateLabel,결제일,Payment date
-asset,assetDetail.setPaymentDate,결제일 설정,Set payment date
+asset,assetDetail.paymentDayLabel,결제일,Payment day
+asset,assetDetail.setPaymentDay,결제일 설정,Set payment day
 asset,assetDetail.payConfirm,결제 예정액 {{amount}}을 지금 결제할까요?,Pay the {{amount}} due now?
 asset,assetDetail.paymentDateNote,{{date}} 결제 예정분이에요.,This is the amount due {{date}}.
 asset,assetDetail.payAction,결제하기,Pay
 asset,assetDetail.payAmount,결제 금액,Payment amount
-asset,assetDetail.payRemainder,남은 {{amount}}은 결제일에 빠져요.,The remaining {{amount}} will be paid on the payment date.
+asset,assetDetail.payRemainder,남은 {{amount}}은 결제일에 빠져요.,The remaining {{amount}} will be paid on the payment day.
 asset,editDialog.balanceEditHelp,잔액을 바꾸면 지금 이전의 내역은 이 잔액에 이미 들어 있는 것으로 보고 이후 내역만 더해져요.,Changing the balance treats everything before now as already included. Only later transactions are added.
 asset,assetDetail.payMoveNote,계좌에서는 사용액으로 잡힌 {{amount}}만 빠져요. 나머지는 청구 기록으로만 남아요.,Only {{amount}} counted as card usage will leave the account. The rest is recorded as billed only.
 asset,assetDetail.payNoAccountNote,연결된 결제 계좌가 없어 이체 없이 사용액만 정리돼요.,No payment account is linked so the usage is settled without a transfer.
@@ -819,7 +819,7 @@ notification,push.on,모든 알림이 켜져 있어요,All notifications are on
 notification,push.off,알림이 꺼져 있어요,Notifications are off
 notification,types.title,알림 종류,Notification types
 notification,rows.payment.title,결제 알림,Payment alerts
-notification,rows.payment.desc,"결제 예정일 D-1, 결제일 당일 알림",Notify the day before and on the payment date
+notification,rows.payment.desc,"결제 예정일 D-1, 결제일 당일 알림",Notify the day before and on the payment day
 notification,rows.budget.title,예산 알림,Budget alerts
 notification,rows.budget.desc,카테고리 예산 {{threshold}}% · 100% 도달,Category budget reaches {{threshold}}% and 100%
 notification,rows.autoRecord.title,자동 기록 알림,Auto-record alerts

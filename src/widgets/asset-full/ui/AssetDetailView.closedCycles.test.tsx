@@ -471,8 +471,8 @@ describe("결제일 없는 신용카드(D8 · QA 26차 6)", () => {
     const edited: number[] = [];
     render(noDay, (a) => edited.push(a.rowId));
 
-    expect(shown(missing()!)).toContain("assetDetail.setPaymentDate");
-    click(buttonWith("assetDetail.setPaymentDate")!);
+    expect(shown(missing()!)).toContain("assetDetail.setPaymentDay");
+    click(buttonWith("assetDetail.setPaymentDay")!);
     expect(edited).toEqual([9]);
     expect(nav.to).toEqual([]);
   });
