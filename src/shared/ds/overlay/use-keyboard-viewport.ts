@@ -184,7 +184,15 @@ export function keyboardBottomInset(
  * (head-scroll · cramped)를 단다. 딤은 손대지 않는다 — 늘 화면 위아래로 넘쳐 키보드 아래 띠까지 덮는다(dim-bounds.ts).
  *
  * 듣는 것: visualViewport `resize` · `scroll`(iOS 는 높이를 바꾸지 않고 밀기만 하거나 resize 없이 끝난다) ·
- * window `resize` · 문서 `focusin` · `focusout`. 마운트 때도 한 번 — 키보드가 떠 있는 채 열린 겹친 시트가 바로 맞게.
+ * window `resize` · 문서 `focusin` · `focusout`. 표면이 붙을 때도 한 번 — 키보드가 떠 있는 채 열린 겹친 시트가 바로 맞게,
+ * 키보드 없이 넘치는 시트가 연 직후부터 head-scroll 이게(2026-12-20 QA 5차 20).
+ *   - 표면은 요소(`target`)로 받는다 — ref 객체로 받으면 표면이 포털에 붙는 때를 모른다. Radix 포털은 첫 그림에서 비어 있다가
+ *     다음 그림에 표면을 붙이고(누름으로 연 시트는 그 사이에 이 효과가 먼저 돈다), 자동 초점 칸의 `focusin` 도 표면의 ref 가
+ *     붙기 전에 난다(자식 먼저). 그래서 연 직후의 셈이 모두 빈 표면에서 끝나 다음 resize · 초점 이동까지 넘침이 걸리지 않았다.
+ *     부르는 쪽은 표면을 상태(useState)에 담아 넘긴다 — 붙으면 효과가 그 표면으로 다시 돈다.
+ *   - 표면과 그 바로 아래 자식(머리 · 본문 · 바닥)의 크기 변화(ResizeObserver) — 글꼴이 늦게 와 바뀌거나 글 · 단계가 바뀌어 머리 ·
+ *     바닥 높이가 달라지면 이벤트가 없어도 다시 센다. 한 프레임에 한 번으로 모은다(짜임을 건 것이 다시 크기를 바꿔 관찰자가 같은
+ *     프레임에 거듭 불리는 고리를 피한다). 바로 아래 자식이 바뀌면(MutationObserver) 새 자식을 지켜본다.
  * 그때그때 바로 고친다(다음 프레임으로 미루면 밀리는 동안 시트가 한 박자씩 늦게 따라와 흔들린다).
  *
  * vaul 의 `repositionInputs` 는 끈다(bottom-sheet.tsx) — 이 일을 vaul 도 하는데, 키보드 높이(innerHeight − height)만
@@ -192,7 +200,7 @@ export function keyboardBottomInset(
  * 글자 키보드에서 어긋났다(2026-09-18 · 11-10). 한 자리에서 한 규칙으로만 정한다.
  */
 export function useKeyboardViewport(
-  targetRef: React.RefObject<HTMLElement | null>,
+  target: HTMLElement | null,
   placement: "bottom" | "center",
   ratio: number,
   {
@@ -222,7 +230,7 @@ export function useKeyboardViewport(
       return Math.floor(visible * ratio);
     };
     const apply = (reveal: boolean) => {
-      const el = targetRef.current;
+      const el = target;
       if (!el) return;
       const body = bodyOf(el);
       const layoutHeight = layoutViewportHeight();
@@ -316,6 +324,34 @@ export function useKeyboardViewport(
     window.addEventListener("resize", onChange);
     document.addEventListener("focusin", onFocus);
     document.addEventListener("focusout", onChange);
+    // 크기 변화 — 표면 · 머리 · 본문 · 바닥. 다음 프레임에 한 번으로 모은다
+    let frame = 0;
+    const onResize = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        onChange();
+      });
+    };
+    const sizes =
+      target && typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(onResize)
+        : null;
+    const watchParts = () => {
+      if (!sizes || !target) return;
+      sizes.disconnect();
+      sizes.observe(target);
+      for (const child of Array.from(target.children)) sizes.observe(child);
+    };
+    watchParts();
+    const parts =
+      sizes && target && typeof MutationObserver !== "undefined"
+        ? new MutationObserver(() => {
+            watchParts();
+            onResize();
+          })
+        : null;
+    if (target) parts?.observe(target, { childList: true });
     onChange();
     return () => {
       vvAtMount?.removeEventListener("resize", onChange);
@@ -323,8 +359,11 @@ export function useKeyboardViewport(
       window.removeEventListener("resize", onChange);
       document.removeEventListener("focusin", onFocus);
       document.removeEventListener("focusout", onChange);
+      if (frame) cancelAnimationFrame(frame);
+      sizes?.disconnect();
+      parts?.disconnect();
     };
-  }, [targetRef, placement, ratio, headScroll]);
+  }, [target, placement, ratio, headScroll]);
 }
 
 /** 표면의 본문 — 바로 아래 자식 중 data-slot 이 "-body" 로 끝나는 것(bottom-sheet-body · dialog-body). */
