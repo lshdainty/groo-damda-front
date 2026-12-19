@@ -428,7 +428,7 @@ describe("가로 화면 — 본문 자리가 칸보다 작으면 머리를 밀�
     expect(sheet().style.overflowY).toBe("");
   });
 
-  it("초점이 본문 글 입력 칸이 아니면(단추) 머리를 밀어내지 않는다", async () => {
+  it("초점이 본문 글 입력 칸이 아니면(단추) 머리를 밀어내지 않는다 — 본문 자리(180 − 78 − 76 = 26)가 남아 있으면", async () => {
     fakeHeights();
     render(<Sheet />);
     await act(async () =>
@@ -440,9 +440,231 @@ describe("가로 화면 — 본문 자리가 칸보다 작으면 머리를 밀�
       value: 874,
       configurable: true,
     });
+    setViewport({ layout: 402, visual: 200 });
+    await fire(vv, "resize");
+    expect(sheet().getAttribute("data-keyboard")).toBe("fit");
+  });
+
+  // 넘침은 초점과 상관없다(groo-design #315) — 본문 자리가 0 이하(135 − 78 − 76 < 0)면 단추에 초점이 있어도 머리를 밀어낸다
+  it("본문 자리가 0 이하면(보이는 높이 150) 단추 초점이어도 넘침이라 head-scroll", async () => {
+    fakeHeights();
+    render(<Sheet />);
+    await act(async () =>
+      sheet()
+        .querySelector<HTMLButtonElement>("button:not([aria-label])")
+        ?.focus(),
+    );
     setViewport({ layout: 402, visual: 150 });
     await fire(vv, "resize");
-    expect(sheet().getAttribute("data-keyboard")).not.toBe("head-scroll");
+    expect(sheet().getAttribute("data-keyboard")).toBe("head-scroll");
+  });
+});
+
+// 넘침 — 키보드가 없어도 머리 + 바닥이 높이 상한(보이는 높이 × 0.9 — 클래스의 90dvh)을 넘어 본문 자리가 0 이하이면 같은
+// head-scroll 이다(groo-design #313 · #315). 가로 812 × 375 · 확대 200% 처럼 머리 · 바닥이 큰 때
+describe("넘침 — 키보드 없이도 머리 + 바닥이 높이 상한을 넘으면 머리가 본문과 함께 스크롤", () => {
+  /** 머리 · 바닥 · 금액 칸(56) 높이를 잰 것처럼 만든다. 표면(스크롤 상자가 되면)은 0 ~ surface, 칸은 그 아래 field 에서 표면 스크롤만큼 올라간다 */
+  function fakeHeights({
+    header,
+    footer,
+    surface,
+    field = { top: 400, bottom: 456 },
+  }: {
+    header: number;
+    footer: number;
+    surface: () => number;
+    field?: { top: number; bottom: number };
+  }) {
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        const slot = this.getAttribute("data-slot") ?? "";
+        if (slot === "bottom-sheet-content") {
+          const h = surface();
+          return { top: 0, bottom: h, height: h } as DOMRect;
+        }
+        if (this.getAttribute("aria-label") === "금액") {
+          // 표면이 스크롤 상자면 그만큼 올라간다
+          const scrolled =
+            this.closest<HTMLElement>("[data-slot=bottom-sheet-content]")
+              ?.scrollTop ?? 0;
+          return {
+            top: field.top - scrolled,
+            bottom: field.bottom - scrolled,
+            height: field.bottom - field.top,
+          } as DOMRect;
+        }
+        const h =
+          slot === "bottom-sheet-header"
+            ? header
+            : slot === "bottom-sheet-footer"
+              ? footer
+              : 0;
+        return { height: h, top: 0, bottom: h } as DOMRect;
+      },
+    );
+  }
+
+  const parts = () => {
+    const el = sheet();
+    return {
+      el,
+      body: el.querySelector<HTMLElement>("[data-slot=bottom-sheet-body]")!,
+      footer: el.querySelector<HTMLElement>("[data-slot=bottom-sheet-footer]")!,
+      input: el.querySelector<HTMLInputElement>("input")!,
+    };
+  };
+
+  // 가로 폰(높이 375) — 상한 floor(375 × 0.9) = 337 < 머리 230 + 바닥 127(큰 글자 · 확대로 머리 · 바닥이 큰 때)
+  const landscape200 = () => {
+    Object.defineProperty(window, "innerWidth", {
+      value: 812,
+      configurable: true,
+    });
+    setViewport({ layout: 375, visual: 375 });
+  };
+
+  it("가로 375 높이 · 머리 230 + 바닥 127 > 상한 337 — 키보드 없이 열자마자 head-scroll · 바닥은 아래 끝에 붙는다", async () => {
+    landscape200();
+    fakeHeights({ header: 230, footer: 127, surface: () => 337 });
+    render(<Sheet />);
+    const { el, body, footer } = parts();
+    expect(el.getAttribute("data-overflow")).toBe("head-scroll");
+    // 키보드 짜임이 아니다 — 키보드 값(bottom · max-height)은 박지 않는다(클래스의 bottom-0 · 90dvh 그대로)
+    expect(el.hasAttribute("data-keyboard")).toBe(false);
+    expect(el.style.bottom).toBe("");
+    expect(el.style.maxHeight).toBe("");
+    // 표면이 스크롤 상자 · 본문은 내용 높이 · 바닥은 표면 아래 끝(sticky · 시트 바탕)
+    expect(el.style.overflowY).toBe("auto");
+    expect(body.style.flexShrink).toBe("0");
+    expect(body.style.overflowY).toBe("visible");
+    expect(footer.style.position).toBe("sticky");
+    expect(footer.style.bottom).toBe("0px");
+    expect(footer.style.backgroundColor).toBe("var(--color-bg-layer-floating)");
+    expect(el.style.scrollPaddingBottom).toBe("127px");
+    // 머리는 숨기지 않는다 — 낭독 · 초점 차례 그대로
+    const header = el.querySelector("[data-slot=bottom-sheet-header]")!;
+    expect(header.closest("[inert]")).toBeNull();
+    expect(header.closest("[aria-hidden=true]")).toBeNull();
+    // vaul 의 바탕 늘림(::after)을 걷는 클래스가 넘침에도 걸린다
+    expect(el.className).toContain("data-[overflow=head-scroll]:after:hidden!");
+  });
+
+  it("넘치는 칸 하나 차이 — 본문 자리가 딱 0 이면 head-scroll, 1 남으면 지금 짜임(fit) 그대로", async () => {
+    landscape200();
+    // 337 − 210 − 127 = 0 → 넘침
+    fakeHeights({ header: 210, footer: 127, surface: () => 337 });
+    render(<Sheet />);
+    expect(sheet().getAttribute("data-overflow")).toBe("head-scroll");
+    act(() => root.unmount());
+    root = createRoot(container);
+    vi.restoreAllMocks();
+    // 337 − 209 − 127 = 1 → 본문 자리가 있다
+    fakeHeights({ header: 209, footer: 127, surface: () => 337 });
+    render(<Sheet />);
+    expect(sheet().hasAttribute("data-overflow")).toBe(false);
+    expect(sheet().style.overflowY).toBe("");
+  });
+
+  it("100% ko 세로(844, 머리 78 · 바닥 76) — 키보드가 없으면 지금 짜임 그대로, 아무 값도 박지 않는다", async () => {
+    fakeHeights({ header: 78, footer: 76, surface: () => 300 });
+    render(<Sheet />);
+    await fire(vv, "resize");
+    const { el, body, footer } = parts();
+    expect(el.hasAttribute("data-overflow")).toBe(false);
+    expect(el.hasAttribute("data-keyboard")).toBe(false);
+    expect(el.style.overflowY).toBe("");
+    expect(body.style.flex).toBe("");
+    expect(footer.style.position).toBe("");
+  });
+
+  it("조건이 풀리면(세로로 돌려 자리가 넉넉해지면) 원래 짜임 — 입력값 · 초점 그대로, 다시 가로면 다시 head-scroll", async () => {
+    landscape200();
+    fakeHeights({ header: 230, footer: 127, surface: () => 337 });
+    render(<Sheet />);
+    const { el, body, footer, input } = parts();
+    expect(el.getAttribute("data-overflow")).toBe("head-scroll");
+    await act(async () => {
+      input.focus();
+      input.value = "12000";
+    });
+    setViewport({ layout: 812, visual: 812 });
+    await fire(window, "resize");
+    expect(el.hasAttribute("data-overflow")).toBe(false);
+    expect(el.style.overflowY).toBe("");
+    expect(el.style.scrollPaddingBottom).toBe("");
+    expect(body.style.flex).toBe("");
+    expect(footer.style.position).toBe("");
+    expect(footer.style.backgroundColor).toBe("");
+    expect(document.activeElement).toBe(input);
+    expect(input.value).toBe("12000");
+    setViewport({ layout: 375, visual: 375 });
+    await fire(window, "resize");
+    expect(el.getAttribute("data-overflow")).toBe("head-scroll");
+  });
+
+  it("손가락 확대(scale 2)로 보이는 높이가 준 것은 넘침이 아니다 — 상한은 확대 전 높이로 센다", async () => {
+    fakeHeights({ header: 300, footer: 127, surface: () => 600 });
+    render(<Sheet />);
+    // 844 × 0.9 = 759 > 427 — 확대해 보이는 높이가 422 가 되어도 그대로
+    setViewport({ visual: 422, scale: 2 });
+    await fire(vv, "resize");
+    expect(sheet().hasAttribute("data-overflow")).toBe(false);
+  });
+
+  // 키보드 조건 → 넘침 조건 — 가로 AX5 en 거래 1단계에서 키보드를 올렸다 내린다. 키보드를 내려도 여전히 넘치므로 짜임이 한 번도
+  // 풀리지 않고(표면 스크롤을 걷었다 다시 걸지 않는다 — 걷으면 브라우저가 스크롤 위치를 버린다) 위치 · 값 · 초점을 이어받는다
+  it("가로에서 키보드를 올렸다 내려도 넘치면 head-scroll 이 이어진다 — 풀렸다 다시 걸리지 않고 스크롤 위치를 잃지 않는다", async () => {
+    landscape200();
+    let surface = 337;
+    fakeHeights({
+      header: 230,
+      footer: 127,
+      surface: () => surface,
+      field: { top: 300, bottom: 356 },
+    });
+    render(<Sheet />);
+    const { el, footer, input } = parts();
+    expect(el.getAttribute("data-overflow")).toBe("head-scroll");
+    // 키보드(보이는 높이 230 → 상한 207) — 표면이 그대로 스크롤 상자, 칸을 바닥 위로 드러낸다
+    await act(async () => input.focus());
+    surface = 207;
+    setViewport({ layout: 375, visual: 230 });
+    await fire(vv, "resize");
+    expect(el.getAttribute("data-keyboard")).toBe("head-scroll");
+    expect(el.hasAttribute("data-overflow")).toBe(false);
+    // 칸을 바닥 위로 드러내려 표면을 스크롤했다(가짜 자리는 스크롤을 따라 움직이지 않아 값은 보지 않는다)
+    expect(el.scrollTop).toBeGreaterThan(0);
+    await act(async () => {
+      input.value = "12000";
+    });
+    const at = el.scrollTop;
+
+    // 키보드를 내린다 — 그동안 표면 스크롤 · 바닥 고정을 한 번도 걷지 않는다
+    const removed: string[] = [];
+    const remove = CSSStyleDeclaration.prototype.removeProperty;
+    vi.spyOn(
+      CSSStyleDeclaration.prototype,
+      "removeProperty",
+    ).mockImplementation(function (this: CSSStyleDeclaration, name: string) {
+      removed.push(name);
+      return remove.call(this, name);
+    });
+    surface = 337;
+    setViewport({ layout: 375, visual: 375 });
+    await fire(vv, "resize");
+    expect(removed).not.toContain("overflow-y");
+    expect(removed).not.toContain("position");
+    expect(el.hasAttribute("data-keyboard")).toBe(false);
+    expect(el.getAttribute("data-overflow")).toBe("head-scroll");
+    expect(el.style.overflowY).toBe("auto");
+    expect(footer.style.position).toBe("sticky");
+    // 키보드 값만 걷는다
+    expect(el.style.bottom).toBe("");
+    expect(el.style.maxHeight).toBe("");
+    // 넣은 스크롤을 처음 자리(0)로 되돌리지 않는다 — 머리가 함께 스크롤되어 라벨이 가릴 일이 없다. 칸은 이미 보여 그대로
+    expect(el.scrollTop).toBe(at);
+    expect(document.activeElement).toBe(input);
+    expect(input.value).toBe("12000");
   });
 });
 

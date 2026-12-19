@@ -176,8 +176,12 @@ export function keyboardBottomInset(
  *     보통 글자에서는 걸리지 않는다. 조건이 풀리면 원래 짜임으로 돌아온다(DOM 을 옮기지 않아 입력값 · 초점이 그대로다).
  *   - 머리를 밀어낸 뒤에도 바닥만으로 차 본문에 초점 칸 하나도 안 들어가면(가로 화면의 폰) — 가장 가까운 대비책으로 바닥까지
  *     표면 전체가 스크롤하고 초점 칸을 그 안에서 보이게 한다(cramped). 대화상자는 머리 밀어내기 없이 이 규칙만 건다.
- * 키보드가 없으면 박은 값을 모두 걷는다 — 그때는 클래스(dvh)가 정한다. 키보드가 떠 있는 동안 표면에
- * `data-keyboard`(fit · head-scroll · cramped)를 단다. 딤은 손대지 않는다 — 늘 화면 위아래로 넘쳐 키보드 아래 띠까지 덮는다(dim-bounds.ts).
+ *   - 넘침(시트 — headScroll, groo-design #313 · #315) — 키보드가 없어도 머리 + 바닥 + 여백이 높이 상한(보이는 높이 × ratio,
+ *     클래스의 90dvh)을 넘어 본문 보이는 자리가 0 이하이면 같은 head-scroll 이다(가로 폰 812 × 375 · 확대 200% 처럼). 키보드가
+ *     떴다 내려가도 여전히 넘치면 짜임이 풀리지 않고 이어진다 — 표면 스크롤 위치를 이어받고, 넣은 스크롤도 되돌리지 않는다.
+ * 키보드가 없으면 박은 값(bottom · top · max-height)을 모두 걷는다 — 그때는 클래스(dvh)가 정한다. 넘치지 않으면 짜임도 걷는다.
+ * 키보드가 떠 있는 동안 표면에 `data-keyboard`(fit · head-scroll · cramped)를, 키보드 없이 넘치는 동안 `data-overflow`
+ * (head-scroll · cramped)를 단다. 딤은 손대지 않는다 — 늘 화면 위아래로 넘쳐 키보드 아래 띠까지 덮는다(dim-bounds.ts).
  *
  * 듣는 것: visualViewport `resize` · `scroll`(iOS 는 높이를 바꾸지 않고 밀기만 하거나 resize 없이 끝난다) ·
  * window `resize` · 문서 `focusin` · `focusout`. 마운트 때도 한 번 — 키보드가 떠 있는 채 열린 겹친 시트가 바로 맞게.
@@ -195,8 +199,8 @@ export function useKeyboardViewport(
     headScroll = false,
   }: {
     /**
-     * 본문 자리가 초점 칸보다 작으면 머리가 본문과 함께 스크롤되게 한다(시트 — bottom-sheet.md 키보드(폰), groo-design #313 ·
-     * DESIGN.md 화면 키보드 #314). 대화상자는 지금 규칙 그대로다.
+     * 본문 자리가 초점 칸보다 작으면(키보드) · 0 이하이면(넘침, 키보드와 상관없이) 머리가 본문과 함께 스크롤되게 한다(시트 —
+     * bottom-sheet.md 키보드(폰) · 넘침, groo-design #313 · #315 · DESIGN.md 화면 키보드 #314). 대화상자는 지금 규칙 그대로다.
      */
     headScroll?: boolean;
   } = {},
@@ -209,6 +213,14 @@ export function useKeyboardViewport(
     // 키보드가 떠 있는 동안 초점 칸을 보이려고 넣은 스크롤 — 상자 · 넣기 전 자리(from) · 넣은 뒤 자리(to)
     let revealed: { scroller: HTMLElement; from: number; to: number } | null =
       null;
+    // 지난번에 건 짜임 — 키보드 조건과 넘침 조건 사이를 오갈 때 짜임이 이어지는지 본다(처음은 클래스 그대로인 fit)
+    let lastLayout: KeyboardLayout = "fit";
+    // 키보드가 없을 때의 높이 상한 — 보이는 높이 × ratio(클래스의 90dvh · 80dvh 와 같은 값). 손가락 확대로 준 높이는 되돌린다
+    const restingMaxHeight = (layoutHeight: number) => {
+      const vv = window.visualViewport;
+      const visible = vv ? vv.height * (vv.scale || 1) : layoutHeight;
+      return Math.floor(visible * ratio);
+    };
     const apply = (reveal: boolean) => {
       const el = targetRef.current;
       if (!el) return;
@@ -219,20 +231,45 @@ export function useKeyboardViewport(
         // 키보드가 막 내려갔는가 — 지난번엔 떠 있었다. 처음부터 없던 때(마우스 · 하드웨어 키보드)는 아무것도 맞추지 않는다
         const closed = lastHeight !== null;
         lastHeight = null;
+        // 넘침(시트) — 키보드가 없어도 머리 + 바닥이 높이 상한(보이는 높이 × ratio — 클래스의 90dvh)을 넘으면 머리가 본문과 함께
+        // 스크롤된다. 박은 값을 걷기 전에 센다 — 머리 · 바닥 높이는 짜임과 상관없고, 표면 스크롤을 한 번 걷으면 그 위치를 잃는다
+        const layout: KeyboardLayout =
+          headScroll && body
+            ? keyboardLayout(
+                el,
+                body,
+                restingMaxHeight(layoutHeight),
+                true,
+                false,
+              )
+            : "fit";
+        const was = lastLayout;
+        lastLayout = layout;
         el.style.removeProperty("max-height");
         el.style.removeProperty(placement === "bottom" ? "bottom" : "top");
-        setKeyboardLayout(el, body, "fit");
+        setKeyboardLayout(el, body, layout);
         el.removeAttribute("data-keyboard");
+        if (layout === "fit") el.removeAttribute("data-overflow");
+        else el.setAttribute("data-overflow", layout);
+        // 표면 스크롤이 그대로 이어지는가 — 키보드 조건 → 넘침 조건(키보드를 내려도 여전히 넘친다). 같은 스크롤 상자가 위치를
+        // 이어받고 머리도 함께 스크롤되므로 넣은 스크롤을 되돌리지 않는다(라벨이 머리 밑에 가릴 일이 없다)
+        const continued = layout !== "fit" && was !== "fit";
         // 넣은 스크롤을 되돌린다 — 높이 상한을 걷은 뒤라 본문이 다시 길어진 상태에서 맞춘다. 넣은 뒤 자리에서
         // 움직였으면(사용자가 직접 밀었다) 손대지 않는다
-        if (revealed && revealed.scroller.scrollTop === revealed.to) {
+        if (
+          !continued &&
+          revealed &&
+          revealed.scroller.scrollTop === revealed.to
+        ) {
           revealed.scroller.scrollTop = revealed.from;
         }
         revealed = null;
         // 초점이 본문에 남은 채 키보드만 내려갔으면(안드로이드 뒤로 · 키보드 내림 단추) 되돌린 자리에서 칸을 한 번 더
         // 맞춘다 — 되돌린 자리가 라벨이 머리 밑에 가렸던 처음 자리일 수 있다(라벨이 가린 칸을 눌러 들어간 경우).
-        // DESIGN.md 「화면 키보드」(groo-design #282) "초점이 남은 채 키보드가 닫힌 뒤에도 다시 맞춘다". 이미 보이면 그대로
-        if (closed && body) revealFocused(el, body);
+        // DESIGN.md 「화면 키보드」(groo-design #282) "초점이 남은 채 키보드가 닫힌 뒤에도 다시 맞춘다". 이미 보이면 그대로.
+        // 넘쳐 머리가 함께 스크롤되면 표면이 스크롤 상자다
+        const scroller = layout === "fit" ? body : el;
+        if (closed && scroller) revealFocused(el, scroller);
         return;
       }
       // 바닥 고정 버튼을 도구줄 몫만큼 띄운다 — 그만큼 쓸 수 있는 높이도 준다
@@ -247,9 +284,11 @@ export function useKeyboardViewport(
       }
       const layout =
         body == null ? "fit" : keyboardLayout(el, body, maxHeight, headScroll);
-      const wasLayout = el.getAttribute("data-keyboard");
+      const wasLayout = lastLayout;
+      lastLayout = layout;
       setKeyboardLayout(el, body, layout);
       el.setAttribute("data-keyboard", layout);
+      el.removeAttribute("data-overflow");
       const resized = lastHeight !== kb.height;
       lastHeight = kb.height;
       if (reveal || resized || layout !== wasLayout) {
@@ -343,7 +382,10 @@ function revealBox(
   return focused.getBoundingClientRect();
 }
 
-/** 키보드가 떠 있는 동안의 짜임 — 본문만 스크롤(fit) · 머리가 본문과 함께 스크롤(head-scroll) · 표면 전체가 스크롤(cramped). */
+/**
+ * 표면의 짜임 — 본문만 스크롤(fit) · 머리가 본문과 함께 스크롤(head-scroll) · 표면 전체가 스크롤(cramped). 키보드가 떠 있는 동안,
+ * 그리고 시트(headScroll)는 키보드가 없어도 머리 + 바닥이 높이 상한을 넘으면(넘침) 고른다.
+ */
 export type KeyboardLayout = "fit" | "head-scroll" | "cramped";
 
 /** 글 입력 칸인가 — 글을 치는 input(체크 · 라디오 · 단추 · 범위 등 빼고) · textarea · contenteditable. */
@@ -372,20 +414,26 @@ function chromeHeights(el: HTMLElement, body: HTMLElement) {
 }
 
 /**
- * 키보드가 떠 있는 동안의 짜임을 고른다.
+ * 짜임을 고른다. `keyboard` — 화면 키보드가 떠 있다.
  *
- * head-scroll(headScroll 일 때만) — ① 초점이 본문 안 글 입력 칸이고 ② 지금 짜임의 본문 보이는 자리(높이 상한 − 머리 − 바닥 −
- * 표면 위아래 안 여백 − 본문 스크롤 여유 위 · 아래)가 ③ 초점 칸(Field 한 벌, Field 밖이면 입력칸 상자) 높이보다 작다. 셈은 짜임과
- * 상관없는 값(높이 상한 · 머리 · 바닥 · 칸 높이 · 본문의 scroll-padding)이라 두 짜임을 오가며 떨지 않는다.
+ * head-scroll(headScroll 일 때만) — 지금 짜임의 본문 보이는 자리(높이 상한 − 머리 − 바닥 − 표면 위아래 안 여백 − 본문 스크롤
+ * 여유 위 · 아래)가 둘 중 하나면 머리를 본문과 함께 스크롤한다.
+ *   - 넘침 — 보이는 자리가 0 이하다(머리 + 바닥 + 여백이 높이 상한을 넘는다). 키보드 · 초점과 상관없다 — 가로 폰 큰 글자처럼
+ *     키보드 없이도 본문 자리가 없을 때다(groo-design #313 · #315).
+ *   - 키보드 — 키보드가 떠 있고 ① 초점이 본문 안 글 입력 칸이고 ② 보이는 자리가 ③ 초점 칸(Field 한 벌, Field 밖이면 입력칸 상자)
+ *     높이보다 작다.
+ * 셈은 짜임과 상관없는 값(높이 상한 · 머리 · 바닥 · 칸 높이 · 본문의 scroll-padding)이라 두 짜임을 오가며 떨지 않는다.
  *
  * cramped — 쓸 수 있는 영역이 머리 · 바닥만으로(머리를 밀어냈으면 바닥만으로) 거의 차서 본문에 입력 중인 칸 하나도 들어가지
  * 않는다(가로 화면의 폰 — 보이는 높이가 100px 남짓). 입력 중인 칸이 본문 안에 있으면 그 칸의 높이, 없으면 1px 이 들어가야 한다.
+ * 키보드가 없으면 넘쳐 머리를 밀어낸 때만 이 대비책을 본다 — 그 밖은 지금 짜임(클래스) 그대로다.
  */
 function keyboardLayout(
   el: HTMLElement,
   body: HTMLElement,
   maxHeight: number,
   headScroll: boolean,
+  keyboard = true,
 ): KeyboardLayout {
   const style = getComputedStyle(el);
   const padding =
@@ -395,6 +443,17 @@ function keyboardLayout(
   const focused = document.activeElement;
   const inBody = focused instanceof HTMLElement && body.contains(focused);
   const need = inBody ? focused.getBoundingClientRect().height : 1;
+  if (headScroll) {
+    const bodyStyle = getComputedStyle(body);
+    const scrollPadding =
+      (parseFloat(bodyStyle.scrollPaddingTop) || 0) +
+      (parseFloat(bodyStyle.scrollPaddingBottom) || 0);
+    // 넘침 — 본문 자리가 없다. 키보드 · 초점과 상관없다
+    if (maxHeight - header - footer - padding - scrollPadding <= 0) {
+      return maxHeight - footer - padding < need ? "cramped" : "head-scroll";
+    }
+  }
+  if (!keyboard) return "fit";
   if (headScroll && inBody && isTextInput(focused)) {
     const box =
       focused.closest<HTMLElement>('[data-slot="field"]') ??
