@@ -49,9 +49,8 @@ import {
   SHEET_TITLE_WITH_BACK,
   SHEET_BACK,
   SHEET_HEADER_ACTION,
-  SHEET_HEADER_ACTION_BUTTON,
+  SHEET_HEADER_ACTION_ANCHOR,
   SHEET_HEADER_ACTION_CLOSE_BLEED,
-  SHEET_HEADER_ACTION_STRUT,
   SHEET_MAX_HEIGHT_RATIO,
   SHEET_FIXED_HEIGHT,
 } from "./bottom-sheet-variants";
@@ -602,10 +601,10 @@ const BottomSheetContent = React.forwardRef<
                   showCloseButton && SHEET_HEADER_ACTION_CLOSE_BLEED,
                 )}
               >
-                <span aria-hidden className={SHEET_HEADER_ACTION_STRUT}>
+                <span aria-hidden className={SHEET_HEADER_ACTION_ANCHOR}>
                   {"\u200B"}
                 </span>
-                <div className={SHEET_HEADER_ACTION_BUTTON}>{headerAction}</div>
+                <div className="flex">{headerAction}</div>
               </div>
             </div>
           ) : (

@@ -9,13 +9,13 @@ import {
   SHEET_BACK,
   SHEET_CLOSE,
   SHEET_HEADER_ACTION,
-  SHEET_HEADER_ACTION_BUTTON,
+  SHEET_HEADER_ACTION_ANCHOR,
 } from "./bottom-sheet/bottom-sheet-variants";
 import {
   DIALOG_BACK,
   DIALOG_CLOSE,
   DIALOG_HEADER_ACTION,
-  DIALOG_HEADER_ACTION_BUTTON,
+  DIALOG_HEADER_ACTION_ANCHOR,
 } from "./dialog/dialog-variants";
 import { BUBBLE_CLOSE } from "./help-bubble/help-bubble-variants";
 import { POPOVER_CLOSE } from "./popover/popover-variants";
@@ -25,9 +25,20 @@ const LINE: Record<string, number> = { t3: 18, t7: 27, t8: 30 };
 /** 여백 토큰(px — 글자 배율을 따르지 않는다) */
 const SPACING: Record<string, number> = { x6: 24, x7: 28 };
 
-/** 클래스에서 변형 없는 [prop]-[…] 의 값을 브라우저처럼 푼다(px) */
-function solve(cls: string, prop: "top" | "mt", scale: number): number {
-  const m = cls.match(new RegExp(`(?:^|\\s)${prop}-\\[([^\\s]+)\\]`));
+/**
+ * 클래스에서 변형 없는 [prop]-[…] · [prop]-(--변수) 의 값을 브라우저처럼 푼다(px). prop 이 "-mt" 처럼 - 로 시작하면 음수 여백의 크기(양수)다
+ */
+function solve(
+  cls: string,
+  prop: "top" | "mt" | "-mt" | "max-h",
+  scale: number,
+): number {
+  const esc = prop.replace(/-/g, "\\-");
+  const m =
+    cls.match(new RegExp(`(?:^|\\s)${esc}-\\[([^\\s]+)\\]`)) ??
+    cls
+      .match(new RegExp(`(?:^|\\s)${esc}-\\((--[\\w-]+)\\)`))
+      ?.map((v, i) => (i === 1 ? `var(${v})` : v));
   if (!m) throw new Error(`${prop} 값이 없다: ${cls}`);
   const expr = m[1]!
     .replace(/_/g, " ")
@@ -51,17 +62,25 @@ const box = (cls: string, size: number) =>
     : (s: number) => solve(cls, "top", s) + size / 2;
 
 /**
- * 머리 동작(⋮) 가운데(px) — 동작 자리는 제목과 한 줄(제목 줄, 위 여백 24 에서 시작 · 첫 기준선 맞춤)에 흘러 놓인다. 자리 맨 앞의 폭 0
- * t8 받침이 기준선 맞춤으로 제목 첫 줄에 겹치고(받침 위 = 24), 단추(보이는 36)는 받침 위에서 mt 만큼 내려 선다(items-start)
+ * 머리 동작(⋮ · [완료]) 가운데(px) — 동작 자리는 제목과 한 줄(제목 줄, 위 여백 24 에서 시작 · 첫 기준선 맞춤)에 흘러 놓인다. 자리는 단추를
+ * 세로 가운데(items-center)에 두고, 맨 앞의 높이 0 t8 받침을 위로 M 당긴다(-mt). 자리 높이를 S 라 하면 받침 상자 위 = (S − M) ÷ 2, 받침
+ * 기준선 = 그 아래 제목 줄의 기준선 깊이 — 기준선 맞춤으로 자리 위 = 24 − (S − M) ÷ 2 이고 단추 가운데 = 자리 가운데 = 24 + M ÷ 2 다.
+ * 단추 높이(S 는 단추 높이 · max-h 중 작은 값)가 식에서 빠진다 — 그래서 단추 높이를 받아 S 로 넣고 셈해, 그 값이 빠지는지도 본다
  */
-const inRow = (action: string, button: string) => (scale: number) => {
-  if (
-    !/(?:^|\s)items-start(?=\s|$)/.test(action) ||
-    !/(?:^|\s)flex(?=\s|$)/.test(action)
-  )
-    throw new Error(`받침 위에 단추를 세우는 자리가 아니다: ${action}`);
-  return 24 + solve(button, "mt", scale) + 18;
-};
+const inRow =
+  (action: string, anchor: string) =>
+  (scale: number, button = 36): number => {
+    const has = (cls: string, c: string) =>
+      new RegExp(`(?:^|\\s)${c.replace(/[-/]/g, "\\$&")}(?=\\s|$)`).test(cls);
+    if (!has(action, "flex") || !has(action, "items-center"))
+      throw new Error(`단추를 세로 가운데에 두는 자리가 아니다: ${action}`);
+    if (!has(anchor, "h-0") || !has(anchor, "w-0") || !has(anchor, "text-t8"))
+      throw new Error(`높이 0 · 폭 0 t8 받침이 아니다: ${anchor}`);
+    const M = solve(anchor, "-mt", scale);
+    const S = Math.min(button, solve(action, "max-h", scale));
+    const slotTop = 24 - (S - M) / 2;
+    return slotTop + S / 2;
+  };
 
 /** 제목 첫 줄 가운데 = 위 여백 24 + 제목 줄 높이 ÷ 2 */
 const titleCenter = (token: string, top: number) => (scale: number) =>
@@ -77,7 +96,7 @@ const cases: (Probe & { title: (scale: number) => number })[] = [
   },
   {
     name: "대화상자 ⋮",
-    center: inRow(DIALOG_HEADER_ACTION, DIALOG_HEADER_ACTION_BUTTON),
+    center: inRow(DIALOG_HEADER_ACTION, DIALOG_HEADER_ACTION_ANCHOR),
     at100: 39,
     title: titleCenter("t8", 24),
   },
@@ -96,7 +115,7 @@ const cases: (Probe & { title: (scale: number) => number })[] = [
   },
   {
     name: "시트 ⋮",
-    center: inRow(SHEET_HEADER_ACTION, SHEET_HEADER_ACTION_BUTTON),
+    center: inRow(SHEET_HEADER_ACTION, SHEET_HEADER_ACTION_ANCHOR),
     at100: 38,
     title: titleCenter("t8", 24),
   },
@@ -145,4 +164,41 @@ describe("머리 단추는 제목 첫 줄 가운데에 선다", () => {
       expect(Math.abs(c.center(3) - c.title(3))).toBeLessThanOrEqual(0.5);
     }
   });
+});
+
+// 머리 동작은 단추 실제 높이와 상관없이 기준(시트 닫기 원 가운데 = 제목 첫 줄 가운데 − 1 · 대화상자 제목 첫 줄 가운데)에 선다 —
+// groo-design #316 · #317. 글자 200% 의 [Done] 은 54 로 커져, 높이를 36 으로 박아 셈한 옛 레시피는 가운데가 9 아래에 섰다.
+// 자리 높이(max-h)는 제목 첫 줄을 넘지 않아 한 줄일 때 머리 높이를 늘리지 않는다
+describe("머리 동작은 단추 높이와 상관없이 기준 가운데에 선다", () => {
+  const actions = [
+    {
+      name: "시트",
+      center: inRow(SHEET_HEADER_ACTION, SHEET_HEADER_ACTION_ANCHOR),
+      action: SHEET_HEADER_ACTION,
+      ref: (s: number) => 24 + (LINE.t8! * s) / 2 - 1,
+    },
+    {
+      name: "대화상자",
+      center: inRow(DIALOG_HEADER_ACTION, DIALOG_HEADER_ACTION_ANCHOR),
+      action: DIALOG_HEADER_ACTION,
+      ref: (s: number) => 24 + (LINE.t8! * s) / 2,
+    },
+  ];
+  it.each(actions)(
+    "$name — 글자 100 · 110 · 150 · 200 · 300% × 단추 36 · 44.5 · 54 · 73 에서 d = 0",
+    (a) => {
+      for (const scale of [1, 1.1, 1.5, 2, 3])
+        for (const button of [36, 44.5, 54, 73])
+          expect(a.center(scale, button) - a.ref(scale)).toBeCloseTo(0, 5);
+    },
+  );
+  it.each(actions)(
+    "$name — 자리 높이는 제목 첫 줄 높이를 넘지 않는다(한 줄일 때 머리 높이 그대로)",
+    (a) => {
+      for (const scale of [1, 1.1, 1.5, 2, 3])
+        expect(solve(a.action, "max-h", scale)).toBeLessThanOrEqual(
+          LINE.t8! * scale,
+        );
+    },
+  );
 });

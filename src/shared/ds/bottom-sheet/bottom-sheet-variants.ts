@@ -73,13 +73,16 @@ export const SHEET_TITLE_ROW =
   "flex flex-wrap items-baseline gap-x-x3 gap-y-x2 [&>:first-child:not(:last-child)]:min-w-auto [&>:first-child:not(:last-child)]:max-w-full [&>:first-child:not(:last-child)]:grow [&>:first-child:not(:last-child)]:basis-1/2 [&>:last-child:not(:first-child)]:ml-auto";
 export const SHEET_TITLE_ROW_WITH_CLOSE = "pr-x10";
 export const SHEET_TITLE_ROW_WITH_BACK = "pl-[36px]";
-// 동작 자리 — 맨 앞에 제목과 같은 글(t8)의 폭 0 받침을 두어, 줄의 기준선 맞춤으로 받침이 제목 첫 줄에 겹친다. 단추는 받침 위에서 닫기 원
-// 가운데(제목 첫 줄 위에서 0.9375rem − 1 — 큰 글자에서는 제목 첫 줄을 따라 내려간다)에 선다. 위 · 아래 여백은 한 줄일 때 자리가 제목 첫 줄
-// 높이를 넘지 않게(머리 높이 그대로), 내려갔을 때 줄이 보이는 단추 36 하나가 되게(제목 끝 ↔ 단추 8) 줄인다
+// 동작 자리 — 단추를 세로 가운데(items-center)에 두고, 맨 앞에 높이 0 받침(SHEET_HEADER_ACTION_ANCHOR)을 둔다. 받침의 기준선이 자리
+// 가운데에서 제목 첫 줄의 기준선 ↔ 가운데 거리 + 1 아래에 오므로, 줄의 기준선 맞춤으로 단추 가운데가 닫기 원 가운데(제목 첫 줄 가운데 − 1)에
+// 선다 — 단추 높이(⋮ 36 · [완료] 36 ~ 큰 글자 54)와 상관없고, 큰 글자에서는 제목 첫 줄을 따라 내려간다. 자리 높이는 제목 첫 줄 높이 − 2 를
+// 넘지 않아(max-h) 한 줄일 때 머리 높이를 늘리지 않고, 그보다 큰 단추(글자 100% 의 36)는 위아래로 넘친다. 내려갔을 때는 자리가 단추 높이
+// 그대로라 제목 끝 ↔ 보이는 단추 8 이다(groo-design #316)
 export const SHEET_HEADER_ACTION =
-  "flex shrink-0 items-start mt-[min(0px,calc(19px-0.9375rem))] mb-[min(calc(0.9375rem-17px),calc(17px-0.9375rem))]";
-export const SHEET_HEADER_ACTION_STRUT = "w-0 text-t8";
-export const SHEET_HEADER_ACTION_BUTTON = "flex mt-[calc(0.9375rem-19px)]";
+  "flex shrink-0 items-center max-h-[calc(var(--text-t8--line-height)-2px)]";
+// 받침 — 제목과 같은 글(t8) · 같은 줄 높이의 높이 0 상자를 위로 (줄 높이 − 2) 당겨, 글 줄이 자리 가운데 − 줄 높이 ÷ 2 + 1 에서 시작하게 한다
+export const SHEET_HEADER_ACTION_ANCHOR =
+  "h-0 w-0 text-t8 -mt-[calc(var(--text-t8--line-height)-2px)]";
 // 닫기 버튼이 있으면 동작은 닫기 몫으로 8 내어 걸어 닫기 원(28) 왼쪽 사이 4 에 선다. 없으면 닫기 자리(오른쪽 화면 여백)에 그대로 선다 —
 // 한 단계 시트의 [완료] 글 버튼은 부르는 쪽이 단추에 -mr-x3_5 를 준다(Card 머리 글 동작처럼 끝 블리드 14 — 글자 끝이 화면 여백 24)
 export const SHEET_HEADER_ACTION_CLOSE_BLEED =
