@@ -48,8 +48,8 @@ const DATE_RANGE_TEXT = DATE_RANGE.join("");
 
 /**
  * 이름 · 복사 — (글, 기대 이름). 기대 이름을 적지 않으면 원문이다.
- * 두 쪽이 원자 상자인 구간(쉼표가 든 숫자 구간 · 날짜 구간)은 상자 경계에서 두 엔진 모두 띄어쓰기를 넣는다(AccName — display 가
- * inline 이 아닌 상자 앞뒤). 지금은 그 값으로 고정하고, 고치는 방법은 따로 실측 중이다.
+ * 두 쪽이 원자 상자인 구간(쉼표가 든 숫자 구간 · 날짜 구간)은 보이는 상자를 aria-hidden 으로 두고 원문 한 벌(sr-only · select-none)이
+ * 이름을 맡는다(ds withReadableText) — 이름도 원문이다.
  */
 const NAMES = [
   ["1,000,000원"],
@@ -61,14 +61,19 @@ const NAMES = [
   ["11–20"],
   ["D-1"],
   ["D-123"],
-  ["6,172,701–6,172,800", "6,172,701– 6,172,800"],
-  ["6,172,701~6,172,800", "6,172,701~ 6,172,800"],
-  ["1,231–1,240", "1,231– 1,240"],
-  [
-    "Rows 6,172,701–6,172,800 of 9,000,000",
-    "Rows 6,172,701– 6,172,800 of 9,000,000",
-  ],
-  [DATE_RANGE_TEXT, "10월 25일 (토)~ 10월 27일 (월)"],
+  ["6,172,701–6,172,800"],
+  ["6,172,701~6,172,800"],
+  ["1,231–1,240"],
+  ["Rows 6,172,701–6,172,800 of 9,000,000"],
+  [DATE_RANGE_TEXT],
+];
+
+/** 고르다 만 복사 — (글, 보이는 글 앞 몇 자까지, 기대 글) */
+const PARTIAL_COPIES = [
+  ["Rows 6,172,701–6,172,800 of 9,000,000", 24, "Rows 6,172,701–6,172,800"],
+  ["Rows 6,172,701–6,172,800 of 9,000,000", 10, "Rows 6,172"],
+  ["범위 6,172,701~6,172,800 건", 13, "범위 6,172,701~"],
+  ["6,172,701–6,172,800", 9, "6,172,701"],
 ];
 
 /** 이름을 재는 자리 — 내용으로 이름을 짓는 역할 */
@@ -183,6 +188,8 @@ body{margin:0;font:400 16px P;word-break:keep-all;overflow-wrap:break-word}
 p{margin:0}
 .inline-block{display:inline-block}.max-w-full{max-width:100%}.min-w-0{min-width:0}
 .break-keep{word-break:keep-all}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border-width:0}
+.select-none{-webkit-user-select:none;user-select:none}
 .\\[overflow-wrap\\:anywhere\\]{overflow-wrap:anywhere}
 .tile{display:inline-grid;place-items:center;width:40px;height:40px;font-size:14px;font-weight:700}
 .grid{display:grid;width:300px}
@@ -197,6 +204,8 @@ function linesIn() {
   const rows = [];
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    // 원문 한 벌(sr-only)은 보이는 줄이 아니다
+    if (n.parentElement?.closest("[data-readable-text]")) continue;
     for (let i = 0; i < n.data.length; i++) {
       const ch = n.data[i];
       if (/[\u2060\u200b]/.test(ch)) continue;
@@ -308,6 +317,42 @@ for (const name of wanted) {
       );
     }
 
+    // 2-1. 고르다 만 복사 — 구간 낱말까지만 · 구간 낱말 가운데서 끝 · 앞 말부터 금액까지. 원문 한 벌이 끼면 두 벌이 된다
+    for (const [text, upto, want] of PARTIAL_COPIES) {
+      await stage(
+        `<p data-measure>${markup(text)}</p><textarea id=paste></textarea>`,
+      );
+      await page.evaluate((upto) => {
+        // 보이는 글(원문 한 벌 · 끊을 자리 글자 제외)에서 upto 글자째까지 고른다
+        const el = document.querySelector("[data-measure]");
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        let left = upto;
+        let end = null;
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          if (n.parentElement.closest("[data-readable-text]")) continue;
+          for (let i = 0; i < n.data.length; i++) {
+            if (/[\u2060\u200b]/.test(n.data[i])) continue;
+            if (--left === 0) end = [n, i + 1];
+          }
+          if (end) break;
+        }
+        const range = document.createRange();
+        range.setStart(el, 0);
+        range.setEnd(end[0], end[1]);
+        const sel = getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }, upto);
+      await page.keyboard.press("Meta+c");
+      await page.focus("#paste");
+      await page.keyboard.press("Meta+v");
+      expectEqual(
+        `[${label}] 고르다 만 복사 · ${text} · 앞 ${upto}자`,
+        await page.inputValue("#paste"),
+        want,
+      );
+    }
+
     // 3. 줄 모양
     for (const [text, box, chromiumLines, webkitLines] of LINES) {
       await stage(
@@ -321,6 +366,43 @@ for (const name of wanted) {
         name === "webkit" ? (webkitLines ?? chromiumLines) : chromiumLines,
       );
     }
+
+    // 4. 숨긴 원문은 보이지 않는다 — 원문 한 벌을 둔 그림과 뺀 그림이 픽셀까지 같은가(보통 · 확대 200% · 고대비 · 강제 색)
+    const MODES = [
+      ["보통", {}, 1],
+      ["확대 200%", {}, 2],
+      ["고대비(prefers-contrast: more)", { contrast: "more" }, 1],
+      ...(name === "chromium"
+        ? [["강제 색(forced-colors: active)", { forcedColors: "active" }, 1]]
+        : []),
+    ];
+    for (const [text] of NAMES) {
+      if (!markup(text).includes("data-readable-text")) continue;
+      for (const [mode, media, zoom] of MODES) {
+        await page.emulateMedia({
+          contrast: null,
+          forcedColors: null,
+          ...media,
+        });
+        await stage(
+          `<div style="padding:8px;zoom:${zoom}"><p data-measure style="width:90px">${markup(text)}</p></div>`,
+        );
+        const box = page.locator("#stage > div");
+        const withText = await box.screenshot();
+        await page.evaluate(() =>
+          document
+            .querySelectorAll("[data-readable-text]")
+            .forEach((n) => n.remove()),
+        );
+        const withoutText = await box.screenshot();
+        expectEqual(
+          `[${label}] 숨긴 원문 · ${mode} · ${text}`,
+          withText.equals(withoutText),
+          true,
+        );
+      }
+    }
+    await page.emulateMedia({ contrast: null, forcedColors: null });
   } finally {
     await browser.close();
   }
