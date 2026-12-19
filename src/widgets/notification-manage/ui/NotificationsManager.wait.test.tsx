@@ -132,6 +132,33 @@ const expectSwitchFragments = (n: number) => {
   }
 };
 
+/**
+ * 받는 동안의 예산 알림 기준 슬라이더 — 기본 자리(85%)의 막힌 슬라이더는 대체값이라 그리지 않는다(slider.md "값을 받는 동안").
+ * 슬라이더 0 · 트랙 + 손잡이 전체가 값 조각 하나(손잡이 높이 20 × 트랙 폭, 알약) · aria-hidden · 그 줄에 초점이 없다 ·
+ * 양 끝 표식은 글 그대로
+ */
+const expectSliderFragment = () => {
+  expect(container.querySelectorAll("[role=slider]")).toHaveLength(0);
+  const marks = [
+    ...container.querySelectorAll<HTMLElement>("[data-value-skeleton=slider]"),
+  ];
+  expect(marks).toHaveLength(1);
+  const m = marks[0]!;
+  expect(m.dataset.slot).toBe("skeleton");
+  expect(m.getAttribute("aria-hidden")).toBe("true");
+  expect(m.className).toContain("h-[20px]");
+  expect(m.className).toContain("w-full");
+  expect(m.className).toContain("rounded-full");
+  const row = m.closest("li")!;
+  expect(row.textContent).toContain("50%");
+  expect(row.textContent).toContain("100%");
+  expect(
+    row.querySelectorAll(
+      "button, a[href], input, select, textarea, label, [tabindex]:not([tabindex='-1'])",
+    ),
+  ).toHaveLength(0);
+};
+
 /** 값 조각 시간표 — 0 ~ 1초 투명(자리만) · 1초 스켈레톤 + "불러오는 중…" 한 번 · 5초 보이는 글 없음 */
 const expectFragmentTimeline = () => {
   expect(fragments().length).toBeGreaterThan(0);
@@ -174,6 +201,7 @@ describe("설정 · 알림 — 값 조각으로 기다린다", () => {
       // 줄 이름은 처음부터 진짜 글
       expect(container.textContent).toContain("push.title");
       expectSwitchFragments(11);
+      expectSliderFragment();
       expectFragmentTimeline();
     },
   );
