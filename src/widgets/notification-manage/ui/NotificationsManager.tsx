@@ -56,6 +56,7 @@ import {
   type TimeValue,
 } from "@/shared/ds/time-picker";
 import { ManagerHead } from "@/shared/ui/groo/manager-layout";
+import { SliderSkeleton } from "@/shared/ui/groo/slider-skeleton";
 import { SwitchSkeleton } from "@/shared/ui/groo/switch-skeleton";
 import { SETTINGS_SUBPAGE_TITLE_ID } from "@/shared/ui/groo/settings-frame-context";
 
@@ -132,6 +133,11 @@ const EMAIL_FREQ_OPTIONS: { value: EmailFrequency; labelKey: string }[] = [
 ];
 
 /** 들인 줄(시작 · 종료 · 발송 주기) — 앞 아이콘 자리(22)만큼 비워 제목이 부모 제목 줄에 선다(왼쪽 58). */
+// 예산 알림 기준(%) 범위 — 슬라이더와 받는 동안의 자리(양 끝 표식)가 같은 글을 쓴다
+const THRESHOLD_MIN = 50;
+const THRESHOLD_MAX = 100;
+const pct = (v: number) => `${v}%`;
+
 const INDENT = <span aria-hidden className="inline-block w-[22px]" />;
 
 const toTime = (hhmm: string): TimeValue | undefined =>
@@ -493,28 +499,42 @@ export function NotificationsManager({ mobile }: { mobile: boolean }) {
               {t("threshold.label")}
             </span>
             {isLoading ? (
-              <Skeleton radius="4" text="t5" className="w-[40px]" />
+              // 머리 값 자리 — 머리 줄은 글 바닥선 맞춤이라 글 없는 조각만 두면 조각 바닥이 바닥선에 앉아 줄이 4 높아진다(받은 뒤 아래가
+              // 4 올라간다). 머리 값과 같은 글 상자(폭 0 글자)에 조각을 담아 바닥선 · 높이를 받은 뒤와 같게 둔다
+              <SliderValue className="inline-flex items-center">
+                {"\u200b"}
+                <Skeleton radius="4" text="t5" className="w-[40px]" />
+              </SliderValue>
             ) : (
-              <SliderValue>{shownThreshold}%</SliderValue>
+              <SliderValue>{pct(shownThreshold)}</SliderValue>
             )}
           </div>
           <div className="pt-x2">
-            <Slider
-              aria-labelledby={thresholdLabelId}
-              // 값 말풍선 자리(위 24)는 쓰지 않는다 — 머리 줄이 값을 보인다
-              className="!pt-0"
-              min={50}
-              max={100}
-              step={5}
-              value={shownThreshold}
-              formatValue={(v) => `${v}%`}
-              disabled={isLoading}
-              onValueChange={setDrag}
-              onValueCommit={(v) => {
-                setDrag(null);
-                save({ budgetAlertThreshold: v });
-              }}
-            />
+            {isLoading ? (
+              // 받는 동안 — 기본 자리(85%)의 막힌 슬라이더는 대체값이라 그리지 않고, 트랙 + 손잡이 전체를 값 조각 하나로(slider.md
+              // "값을 받는 동안", groo-design #324). 양 끝 표식은 글 그대로, 자리(손잡이 줄 44 · 표식 줄)는 Slider 와 같아 값이 와도 안 밀린다
+              <SliderSkeleton
+                className="!pt-0"
+                start={pct(THRESHOLD_MIN)}
+                end={pct(THRESHOLD_MAX)}
+              />
+            ) : (
+              <Slider
+                aria-labelledby={thresholdLabelId}
+                // 값 말풍선 자리(위 24)는 쓰지 않는다 — 머리 줄이 값을 보인다
+                className="!pt-0"
+                min={THRESHOLD_MIN}
+                max={THRESHOLD_MAX}
+                step={5}
+                value={shownThreshold}
+                formatValue={pct}
+                onValueChange={setDrag}
+                onValueCommit={(v) => {
+                  setDrag(null);
+                  save({ budgetAlertThreshold: v });
+                }}
+              />
+            )}
           </div>
           <p className="m-0 mt-x2 text-t3 text-fg-neutral-subtle">
             {t("threshold.desc")}
