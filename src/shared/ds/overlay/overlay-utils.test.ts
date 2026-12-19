@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { captureAnchor, focusOpener } from "./overlay-utils";
 
@@ -150,5 +150,61 @@ describe("focusOpener — 겹침 표면 안에서 연 표면(상세 → ⋮ → 
     $("ask").remove();
     focusOpener(null, anchor);
     expect(document.activeElement).toBe($("detail"));
+  });
+});
+
+describe("captureAnchor — 열 때 초점이 이미 빠졌으면 방금 누른 곳의 둘레", () => {
+  it("누른 단추가 열기 전에 지워졌어도(창 [삭제] → 창 닫힘 + 확인창) 누를 때의 줄 · 머리를 쓴다", () => {
+    const { $ } = page();
+    const pressed = $("menu1");
+    pressed.click();
+    pressed.remove();
+    const anchor = captureAnchor(document.body);
+    expect(anchor.opener).toBe(pressed);
+    expect(anchor.row).toBe($("row1"));
+    expect(anchor.head).toBe($("head"));
+  });
+
+  it("누른 지 오래면(1초 넘음) 쓰지 않는다 — 다른 일로 연 표면에 엉뚱한 자리를 물려주지 않는다", () => {
+    const { $ } = page();
+    vi.useFakeTimers();
+    try {
+      $("menu1").click();
+      vi.advanceTimersByTime(1500);
+      const anchor = captureAnchor(document.body);
+      expect(anchor.row).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("focusOpener — 숨긴 단추 · 곧 지워질 자리", () => {
+  it("연 자리가 숨긴 트레이(aria-hidden) 안이면 줄의 보이는 단추로", () => {
+    const { $ } = page();
+    $("row1").insertAdjacentHTML(
+      "afterbegin",
+      '<div aria-hidden="true"><button id="tray1" tabindex="-1">삭제</button></div>',
+    );
+    focusOpener(null, captureAnchor($("tray1")));
+    expect(document.activeElement).toBe($("menu1"));
+  });
+
+  it("둔 자리(줄)가 닫힌 뒤 지워지면 목록 머리로 옮긴다", async () => {
+    const { $ } = page();
+    focusOpener(null, captureAnchor($("menu1")));
+    expect(document.activeElement).toBe($("menu1"));
+    $("row1").remove();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(document.activeElement).toBe($("head"));
+  });
+
+  it("사용자가 다른 곳으로 옮긴 뒤에 지워지면 따라가지 않는다", async () => {
+    const { $ } = page();
+    focusOpener(null, captureAnchor($("menu1")));
+    $("menu2").focus();
+    $("row1").remove();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(document.activeElement).toBe($("menu2"));
   });
 });
