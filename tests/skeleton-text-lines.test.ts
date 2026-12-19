@@ -86,6 +86,8 @@ const SHAPES: Record<string, string[]> = {
   "src/pages/stats/ui/stats-trend-parts.tsx": ["h-[8px]"],
   "src/widgets/asset-full/ui/SavingGoalManager.tsx": ["h-[8px]"],
   "src/widgets/budget-manage/ui/BudgetManager.tsx": ["h-[8px]"],
+  // 스위치 트랙 — switch.md "켬 · 끔을 받는 동안"(트랙 52 × 32 그대로, 글이 아니라 커지지 않는다)
+  "src/shared/ui/groo/switch-skeleton.tsx": ["h-[32px]"],
   // 차트 · 그림
   "src/pages/asset-detail/ui/AssetDetailPage.tsx": ["h-x40"],
   "src/pages/dashboard/ui/HomeDesktop.tsx": ["h-[280px]"],

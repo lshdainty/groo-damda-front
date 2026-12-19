@@ -1,5 +1,5 @@
-// 설정 · 알림은 틀(줄 이름 · 설명 · 묶음 제목)을 다 그리고 값 자리(설명이 값에 따라 바뀌는 글 · 기준 % · 시각 · 소리 · 받기 주기)만
-// 기다린다 — skeleton.md "무엇으로 기다리나" 의 값 조각이다(디자인시스템 판정). 0 ~ 1초 투명 · 1초 스켈레톤, 5초 보이는 글 없음,
+// 설정 · 알림은 틀(줄 이름 · 설명 · 묶음 제목)을 다 그리고 값 자리(켜짐 · 꺼짐 스위치 · 설명이 값에 따라 바뀌는 글 · 기준 % · 시각 ·
+// 소리 · 받기 주기)만 기다린다 — skeleton.md "무엇으로 기다리나" 의 값 조각이다(디자인시스템 판정). 0 ~ 1초 투명 · 1초 스켈레톤, 5초 보이는 글 없음,
 // 알림은 앱 맨 위 상태 글 한 곳이 1초 "불러오는 중…" 을 한 번. 10초(요청 제한)에 못 받으면 값 자리를 "—" 로 채우지 않고
 // 화면 실패 + [다시 시도](content-placeholder.md "숫자 자리를 '—' · '0원' 으로 채우지 않습니다 … 못 받았으면 실패").
 import { act } from "react";
@@ -106,6 +106,32 @@ const fragments = () => [
   ...container.querySelectorAll<HTMLElement>("[data-slot=skeleton]"),
 ];
 
+/**
+ * 받는 동안의 스위치 자리 — 켜짐 · 꺼짐은 서버 값이라 막힌 꺼짐 스위치(대체값)로 그리지 않는다(디자인시스템 판정).
+ * 스위치 0 · 스위치 크기(52 × 32 알약) 값 조각 n 개 · 늘 aria-hidden · 그 줄은 누를 수 없고 초점이 없다
+ */
+const expectSwitchFragments = (n: number) => {
+  expect(container.querySelectorAll("[role=switch]")).toHaveLength(0);
+  const marks = [
+    ...container.querySelectorAll<HTMLElement>("[data-value-skeleton=switch]"),
+  ];
+  expect(marks).toHaveLength(n);
+  for (const m of marks) {
+    expect(m.dataset.slot).toBe("skeleton");
+    expect(m.getAttribute("aria-hidden")).toBe("true");
+    expect(m.className).toContain("h-[32px]");
+    expect(m.className).toContain("w-[52px]");
+    expect(m.className).toContain("rounded-full");
+    const row = m.closest("li") ?? m.parentElement!;
+    expect(row.matches("button, a, label, [tabindex]")).toBe(false);
+    expect(
+      row.querySelectorAll(
+        "button, a[href], input, select, textarea, label, [tabindex]:not([tabindex='-1'])",
+      ),
+    ).toHaveLength(0);
+  }
+};
+
 /** 값 조각 시간표 — 0 ~ 1초 투명(자리만) · 1초 스켈레톤 + "불러오는 중…" 한 번 · 5초 보이는 글 없음 */
 const expectFragmentTimeline = () => {
   expect(fragments().length).toBeGreaterThan(0);
@@ -147,6 +173,7 @@ describe("설정 · 알림 — 값 조각으로 기다린다", () => {
       render(mobile);
       // 줄 이름은 처음부터 진짜 글
       expect(container.textContent).toContain("push.title");
+      expectSwitchFragments(11);
       expectFragmentTimeline();
     },
   );
