@@ -493,25 +493,23 @@ describe("미리보기 표 (I-05 46 · 48)", () => {
     expect(trs[0]!.textContent).not.toContain("import.dupBadge");
   });
 
-  it("날짜 칸은 날짜 규칙 — ISO('2026-10-01')를 그대로 보이지 않는다", async () => {
+  it("날짜 칸은 원본 값 그대로 보인다 — 서식을 입히지 않는다(판정: 가져오기 미리보기 = 파일 원본 값)", async () => {
     state.analyze = {
       ...analysis,
       preview: [
         rows[0]!,
-        { ...rows[1]!, date: "2025-03-04" },
-        { ...rows[2]!, date: "읽을 수 없음" },
+        { ...rows[1]!, date: "2025-03-04T09:05" },
+        { ...rows[2]!, date: null },
       ],
     };
     await toMapping();
     const cells = [
       ...container.querySelectorAll("tbody tr td:first-child"),
     ].map((td) => td.textContent);
-    const y = new Date().getFullYear();
-    // 올해면 줄임 "10월 1일", 다른 해면 표준 "2025년 3월 4일" · 못 읽는 값은 원문 그대로
-    expect(cells[0]).toBe(y === 2026 ? "10월 1일" : "2026년 10월 1일");
-    expect(cells[1]).toBe("2025년 3월 4일");
-    expect(cells[2]).toBe("읽을 수 없음");
-    expect(container.textContent).not.toContain("2026-10-01");
+    // 날짜 규칙("10월 1일" · "2025년 3월 4일")을 입히지 않고 yyyy-MM-dd 그대로 · 값이 없으면 "—"
+    expect(cells).toEqual(["2026-10-01", "2025-03-04", "—"]);
+    expect(container.textContent).not.toContain("10월 1일");
+    expect(container.textContent).not.toContain("2025년 3월 4일");
   });
 });
 
