@@ -23,7 +23,12 @@ import {
   type ChartColor,
 } from "@/shared/ds/chart";
 import { Checkmark } from "@/shared/ds/checkbox";
-import { dsMoney, useDsText, withCommaBreaks } from "@/shared/ds/i18n";
+import {
+  dsMoney,
+  joinDigitHyphens,
+  useDsText,
+  withCommaBreaks,
+} from "@/shared/ds/i18n";
 import { List, ListButtonItem, ListItem } from "@/shared/ds/list";
 import { Progress } from "@/shared/ds/progress";
 import { ResultSection } from "@/shared/ds/result-section";
@@ -730,7 +735,7 @@ export function EventRows({
                 ? t("schedule.today")
                 : ev.daysUntil === 1
                   ? t("schedule.tomorrow")
-                  : t("date:dday", { count: ev.daysUntil })}
+                  : joinDigitHyphens(t("date:dday", { count: ev.daysUntil }))}
             </span>
           }
           onClick={onOpen}

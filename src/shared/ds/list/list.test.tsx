@@ -64,6 +64,12 @@ const byText = (text: string) =>
     (el) => el.textContent?.includes(text),
   )!;
 const click = (el: Element) => act(() => (el as HTMLElement).click());
+// 읽는 이름의 글 — aria-hidden 상자(숫자 앞 붙임표 잇기 글자 U+2060, ds/i18n joinDigitHyphens)를 뺀 글
+const readText = (el: Element) => {
+  const copy = el.cloneNode(true) as Element;
+  copy.querySelectorAll("[aria-hidden=true]").forEach((n) => n.remove());
+  return copy.textContent;
+};
 // 문서 순서로 Tab 이 닿는 것 — 막힌 것 · 숨긴 것 · tabindex -1 은 빠진다
 const tabStops = () =>
   Array.from(
@@ -461,7 +467,11 @@ describe("ListButtonItem · ListLinkItem", () => {
     const button = container.querySelector("button")!;
     expect(button.type).toBe("button");
     // 제목 · 설명 사이 보이지 않는 ", " — 이름이 "결제 알림, 결제 예정일 D-1" 로 붙지 않는다(list.md ARIA)
-    expect(button.textContent).toBe("결제 알림, 결제 예정일 D-1");
+    expect(readText(button)).toBe("결제 알림, 결제 예정일 D-1");
+    // "D-1" 은 붙임표 뒤에 숨긴 잇기 글자로 묶는다 — 읽는 이름에는 없다
+    expect(button.querySelector("[data-digit-joiner]")?.textContent).toBe(
+      "\u2060",
+    );
     expect(button.querySelector(".sr-only")?.textContent).toBe(", ");
     expect(button.getAttribute("data-list-action")).toBe("");
     expect(button.getAttribute("data-slot")).toBe("list-body");
@@ -792,7 +802,7 @@ describe("ListSwitchItem", () => {
     const label = container.querySelector("label")!;
     const toggle = container.querySelector<HTMLButtonElement>("[role=switch]")!;
     expect(label.htmlFor).toBe(toggle.id);
-    expect(label.textContent).toBe("결제 알림, 결제 예정일 D-1");
+    expect(readText(label)).toBe("결제 알림, 결제 예정일 D-1");
     expect(toggle.labels?.[0]).toBe(label);
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     // 제목 · 빈 자리 · 설명 어디를 눌러도 같다

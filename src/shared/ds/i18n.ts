@@ -1,4 +1,4 @@
-import { createElement, type ReactNode } from "react";
+import { createElement, Fragment, type ReactNode } from "react";
 import i18next from "i18next";
 import { useTranslation } from "react-i18next";
 
@@ -111,13 +111,54 @@ export const splitAmountWords = (
     amount: /\d,\d/.test(w),
   }));
 
-/** 낱말 하나를 숫자,숫자 쉼표 뒤마다 `<wbr>` 로 쪼갠다 */
+/**
+ * 숫자 앞 붙임표 — 앞이 글자 · 숫자이고 바로 뒤가 숫자인 붙임표(U+002D). "10-20" · "010-1234-5678" · "2025-11-10" · "D-3".
+ * 줄바꿈 규칙(크로미움 keep-all · normal 둘 다)은 붙임표 뒤를 끊을 자리로 두어 "10-" / "20" 으로 꺾는다. 숫자 구간 · 숫자 값은 한 덩어리다
+ * (디자인시스템 판정 2026-12-20 "나" — 숫자 · 단위 묶기 · 부호 금액 묶기와 같은 갈래). 앱 `keepAll` 의 `_hyphenBreak`(숫자 앞 붙임표는
+ * 자리가 아니다 — UAX #14 LB25)과 같은 자리다. 뒤가 글자인 붙임표("6-digit" · "already-recorded")는 그대로 끊을 자리다.
+ * 이미 이어 둔 붙임표(뒤가 U+2060)는 뒤가 숫자가 아니라 다시 잇지 않는다.
+ */
+const DIGIT_HYPHEN = /(?<=[\p{L}\p{N}]-)(?=\p{Nd})/u;
+
+/**
+ * 숫자 앞 붙임표 뒤에 잇기 글자를 둔다 — 붙임표 바로 뒤에 `<span aria-hidden="true">`U+2060`</span>`. 글자(U+2060 WORD JOINER)가
+ * 줄바꿈 자리를 막고, 한 줄보다 긴 낱말은 여전히 칸 끝에서 끊긴다(overflow-wrap: break-word — 앱도 같다). 글자를 aria-hidden 상자에 넣어
+ * 읽는 이름 · 접근성 트리에 남지 않고(크로미움 실측), 복사한 글에서는 문서 copy 처리(`shared/lib/copy-clean.ts`)가 뺀다 — 붙여 넣으면
+ * 원래 글 "10-20" 이다. 요소를 돌려주므로 글 값(입력 칸 값 · 내보내기 · API · aria-label 같은 속성)에는 들어갈 수 없다 — 화면에 그리는
+ * 자리에서만 건다. 글이 아니거나 숫자 앞 붙임표가 없으면 받은 그대로 돌려준다. {@link withCommaBreaks} 도 이것을 거친다.
+ */
+export const joinDigitHyphens = (text: ReactNode): ReactNode => {
+  if (typeof text !== "string" || !DIGIT_HYPHEN.test(text)) return text;
+  return createElement(Fragment, null, ...digitHyphenParts(text, "j"));
+};
+
+/** {@link joinDigitHyphens} 의 조각 — 글 조각과 잇기 상자를 번갈아. key 는 앞머리(prefix)로 겹치지 않게 */
+const digitHyphenParts = (text: string, prefix: string): ReactNode[] =>
+  text.split(DIGIT_HYPHEN).flatMap((part, i) =>
+    i === 0
+      ? [part]
+      : [
+          createElement(
+            "span",
+            {
+              key: `${prefix}${i}`,
+              "aria-hidden": "true",
+              "data-digit-joiner": "",
+            },
+            SIGN_JOINER,
+          ),
+          part,
+        ],
+  );
+
+/** 낱말 하나를 숫자,숫자 쉼표 뒤마다 `<wbr>` 로 쪼갠다(숫자 앞 붙임표는 잇는다 — {@link joinDigitHyphens}) */
 const breakAtCommas = (word: string): ReactNode[] =>
   word
     .split(/(?<=\d,)(?=\d)/)
-    .flatMap((part, i) =>
-      i === 0 ? [part] : [createElement("wbr", { key: i }), part],
-    );
+    .flatMap((part, i) => [
+      ...(i === 0 ? [] : [createElement("wbr", { key: i })]),
+      ...digitHyphenParts(part, `${i}-`),
+    ]);
 
 /**
  * 금액 글을 줄바꿈에 맞게 낸다(03-D 결정 2 B — Typography v114 의 예외): **금액은 띄어쓰기에서 먼저 넘기고, 쉼표 뒤는 금액 낱말 하나가
@@ -127,13 +168,15 @@ const breakAtCommas = (word: string): ReactNode[] =>
  * 글자 사이(overflow-wrap:anywhere — 평소 줄 채움에는 쓰이지 않는다)를 쓴다. 금액 하나뿐인 글은 앞에 말이 없어 탐욕 채움이 곧 정답이라 `<wbr>` 만 건다.
  * `<wbr>` · 상자는 글자가 아니라서 읽는 이름 · 복사한 글에 남지 않는다. 쉼표가 없으면(다섯 자리 이하 · 글 값) 글 그대로다.
  * 지표 · 순자산 · 목록 금액(ds 부품)은 글로 받은 금액에 이 함수를 스스로 건다. 요소로 넘기는 값은 부르는 쪽이 건다.
+ * 숫자 앞 붙임표("10-20" · "010-1234-5678")는 쉼표가 없는 글에서도 잇는다({@link joinDigitHyphens}) — 이 함수를 거치는 ds 글은 따로 걸지 않아도 된다.
  */
 export const withCommaBreaks = (text: ReactNode): ReactNode => {
-  if (typeof text !== "string" || !/\d,\d/.test(text)) return text;
+  if (typeof text !== "string" || !/\d,\d/.test(text))
+    return joinDigitHyphens(text);
   const words = splitAmountWords(text);
   if (words.length === 1) return breakAtCommas(text);
   return words.flatMap((w, i) => {
-    if (!w.amount) return [w.text];
+    if (!w.amount) return digitHyphenParts(w.text, `w${i}-`);
     const word = w.text.trimEnd();
     return [
       createElement(

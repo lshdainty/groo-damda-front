@@ -66,7 +66,10 @@ function render(over: {
       />,
     ),
   );
-  return container.textContent ?? "";
+  // 읽는 글 — 숫자 앞 붙임표 뒤 숨긴 잇기 글자(aria-hidden U+2060, ds/i18n joinDigitHyphens)는 뺀다. 날짜 꼴 그대로 보는 시험이다
+  const copy = container.cloneNode(true) as HTMLElement;
+  copy.querySelectorAll("[aria-hidden=true]").forEach((n) => n.remove());
+  return copy.textContent ?? "";
 }
 
 describe("설정 화면 구독 줄의 날짜 라벨", () => {

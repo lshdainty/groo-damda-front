@@ -20,7 +20,7 @@ import {
   rangeOf,
   rangePages,
 } from "./table-pagination-variants";
-import { useDsText } from "@/shared/ds/i18n";
+import { joinDigitHyphens, useDsText } from "@/shared/ds/i18n";
 
 /*
  * Groo Table Pagination — 구조는 SEED Table Pagination(2026-10-04). 수치 원본은 groo-design
@@ -338,7 +338,7 @@ const TablePagination = React.forwardRef<HTMLDivElement, TablePaginationProps>(
               data-slot="table-pagination-range"
               className={TABLE_PAGINATION_TEXT}
             >
-              {formatRange(range.start, range.end)}
+              {joinDigitHyphens(formatRange(range.start, range.end))}
             </span>
           )}
           <div className="flex shrink-0 items-center">
