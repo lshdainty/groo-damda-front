@@ -493,23 +493,36 @@ describe("미리보기 표 (I-05 46 · 48)", () => {
     expect(trs[0]!.textContent).not.toContain("import.dupBadge");
   });
 
-  it("날짜 칸은 원본 값 그대로 보인다 — 서식을 입히지 않는다(판정: 가져오기 미리보기 = 파일 원본 값)", async () => {
-    state.analyze = {
-      ...analysis,
-      preview: [
-        rows[0]!,
-        { ...rows[1]!, date: "2025-03-04T09:05" },
-        { ...rows[2]!, date: null },
-      ],
-    };
-    await toMapping();
-    const cells = [
-      ...container.querySelectorAll("tbody tr td:first-child"),
-    ].map((td) => td.textContent);
-    // 날짜 규칙("10월 1일" · "2025년 3월 4일")을 입히지 않고 yyyy-MM-dd 그대로 · 값이 없으면 "—"
-    expect(cells).toEqual(["2026-10-01", "2025-03-04", "—"]);
-    expect(container.textContent).not.toContain("10월 1일");
-    expect(container.textContent).not.toContain("2025년 3월 4일");
+  it("날짜 칸은 날짜 규칙 — 서버가 정규화한 값(LocalDateTime)을 ISO 그대로 보이지 않는다", async () => {
+    // 올해를 2026 으로 고정한다(Date 만 — 비동기 대기는 진짜 타이머)
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 19, 12, 0));
+    try {
+      state.analyze = {
+        ...analysis,
+        preview: [
+          { ...rows[0]!, date: "2026-10-01T00:00" },
+          { ...rows[1]!, date: "2025-03-04T09:05" },
+          { ...rows[2]!, date: null },
+          { ...rows[0]!, lineNo: 5, date: "읽을 수 없음" },
+        ],
+      };
+      await toMapping();
+      const cells = [
+        ...container.querySelectorAll("tbody tr td:first-child"),
+      ].map((td) => td.textContent);
+      // 올해면 줄임 "10월 1일", 다른 해면 표준 "2025년 3월 4일" · 값이 없으면 "—" · 못 읽는 값은 원문 그대로
+      expect(cells).toEqual([
+        "10월 1일",
+        "2025년 3월 4일",
+        "—",
+        "읽을 수 없음",
+      ]);
+      expect(container.textContent).not.toContain("2026-10-01");
+      expect(container.textContent).not.toContain("2025-03-04");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
