@@ -225,13 +225,13 @@ export function CardBilling({
       <List className="mt-x1" aria-label={t("assetDetail.billingInfo")}>
         {c.paymentDay != null ? (
           <KvRow
-            label={t("assetDetail.paymentDateLabel")}
+            label={t("assetDetail.paymentDayLabel")}
             value={t("assetDetail.paymentDayValue", { day: c.paymentDay })}
           />
         ) : (
           <ListItem
             data-testid="payment-day-missing"
-            title={t("assetDetail.paymentDateLabel")}
+            title={t("assetDetail.paymentDayLabel")}
             suffix={
               <Button
                 type="button"
@@ -240,7 +240,7 @@ export function CardBilling({
                 className={TEXT_LINK}
                 onClick={onEdit}
               >
-                {t("assetDetail.setPaymentDate")}
+                {t("assetDetail.setPaymentDay")}
               </Button>
             }
           />
