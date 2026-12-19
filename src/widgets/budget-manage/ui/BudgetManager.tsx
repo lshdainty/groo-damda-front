@@ -22,7 +22,7 @@ import { useSnackbar } from "@/shared/ds/snackbar";
 import { Callout } from "@/shared/ds/callout";
 import { Card, CardContent } from "@/shared/ds/card";
 import { List, ListButtonItem, ListTile } from "@/shared/ds/list";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { SwipeActions, type SwipeAction } from "@/shared/ds/swipe-actions";
 import { ManagerHead, ManagerShell } from "@/shared/ui/groo/manager-layout";
 import { MonthBar, MonthControls } from "@/shared/ui/groo/month-bar";
@@ -816,12 +816,20 @@ function CategoryArea({
 
 /** 불러오는 중 — 달 줄 · 틀은 그대로, 값 자리만 스켈레톤(총 예산 구역 + 목록 줄) */
 function ManagerSkeleton({ mobile }: { mobile: boolean }) {
+  // 맨 위 합계 — 화면 전체를 대신해 기다리는 첫 영역이라 5초 오래 걸림 글을 화면에 둔다(앱 budget_settings 와 같다).
+  // 아래 키-값 · 줄은 부속(알림만)
   const total = (
-    <div aria-hidden>
-      <Skeleton text="t3" className="w-1/4" />
-      <Skeleton text="t9" radius="8" className="mt-x3 w-1/2" />
-      <Skeleton className="mt-x4 h-[8px] w-full" radius="full" />
-    </div>
+    <LoadingRegion
+      pending
+      showSlowText
+      fallback={
+        <div aria-hidden>
+          <Skeleton text="t3" className="w-1/4" />
+          <Skeleton text="t9" radius="8" className="mt-x3 w-1/2" />
+          <Skeleton className="mt-x4 h-[8px] w-full" radius="full" />
+        </div>
+      }
+    />
   );
   const rows = (
     <div aria-hidden>
@@ -846,7 +854,7 @@ function ManagerSkeleton({ mobile }: { mobile: boolean }) {
     return (
       <>
         <div className="px-x6">{total}</div>
-        <KeyValueSkeleton rows={3} showSlowText />
+        <KeyValueSkeleton rows={3} />
         <div className="pb-x4" />
         {rows}
       </>

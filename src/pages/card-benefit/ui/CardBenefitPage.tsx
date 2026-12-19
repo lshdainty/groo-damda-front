@@ -12,7 +12,7 @@ import { useWideSurface } from "@/shared/ds/overlay";
 import { Pagination } from "@/shared/ds/pagination";
 import { ResultSection } from "@/shared/ds/result-section";
 import { ScrollFog } from "@/shared/ds/scroll-fog";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import {
   TopNavigation,
   TopNavigationBackButton,
@@ -55,11 +55,17 @@ function useDebounced<T>(value: T, delay: number): T {
   return debounced;
 }
 
-/** 불러오는 동안의 줄 — 카드 그림 56 · 세 줄 */
+/**
+ * 불러오는 동안의 줄 — 카드 그림 56 · 세 줄. 화면 전체를 대신해 기다리는 첫 영역이라 5초 오래 걸림 글을 화면에 둔다
+ * (skeleton.md 시간표 — 앱 card_benefits_screen 의 목록 영역과 같다). 실패(10초 요청 제한 포함)는 부르는 쪽이 그 자리에 그린다
+ */
 function RowsSkeleton({ count }: { count: number }) {
   return (
-    <div aria-busy="true">
-      {Array.from({ length: count }, (_, i) => (
+    <LoadingRegion
+      pending
+      showSlowText
+      noteClassName="px-global-gutter"
+      fallback={Array.from({ length: count }, (_, i) => (
         <div key={i} className="flex items-start gap-x4 px-global-gutter py-x3">
           <Skeleton className="aspect-[1.586] w-[56px] shrink-0" radius="6" />
           <div className="flex min-w-0 flex-1 flex-col gap-x0_5">
@@ -69,7 +75,7 @@ function RowsSkeleton({ count }: { count: number }) {
           </div>
         </div>
       ))}
-    </div>
+    />
   );
 }
 

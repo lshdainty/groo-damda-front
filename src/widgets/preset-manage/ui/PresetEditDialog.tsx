@@ -27,7 +27,7 @@ import { Input } from "@/shared/ds/input";
 import { List, ListButtonItem, ListSwitchItem } from "@/shared/ds/list";
 import { LogoTile } from "@/shared/ds/logo-tile";
 import { useWideSurface } from "@/shared/ds/overlay";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { Textarea } from "@/shared/ds/textarea";
 import { useScrollToError } from "@/features/expense/model/useScrollToError";
 import { MAX_AMOUNT, parseAmount } from "@/shared/lib/groo/amount";
@@ -797,19 +797,27 @@ export function PresetEditDialog({
                                 onRetry={() => void categoriesQ.refetch()}
                               />
                             ) : (
-                              // 다시 받는 중 — 비어 있는 목록("이 종류의 카테고리가 없어요")으로 읽히지 않게 Skeleton
-                              <div
-                                aria-hidden
-                                className="flex flex-col gap-x3 py-x3"
-                              >
-                                {[0, 1, 2].map((i) => (
-                                  <Skeleton
-                                    key={i}
-                                    text="t5"
-                                    className="w-1/2"
-                                  />
-                                ))}
-                              </div>
+                              // 다시 받는 중 — 비어 있는 목록("이 종류의 카테고리가 없어요")으로 읽히지 않게 Skeleton.
+                              // 고르기 몸 전체가 기다리는 첫 영역 — 5초 오래 걸림 글을 화면에 둔다(PickSkeleton 과 같다)
+                              <LoadingRegion
+                                pending
+                                showSlowText
+                                noteClassName="pt-x3"
+                                fallback={
+                                  <div
+                                    aria-hidden
+                                    className="flex flex-col gap-x3 py-x3"
+                                  >
+                                    {[0, 1, 2].map((i) => (
+                                      <Skeleton
+                                        key={i}
+                                        text="t5"
+                                        className="w-1/2"
+                                      />
+                                    ))}
+                                  </div>
+                                }
+                              />
                             )
                           ) : (
                             <CategoryPickList

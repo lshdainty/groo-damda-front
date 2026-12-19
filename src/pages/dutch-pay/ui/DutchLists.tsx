@@ -4,7 +4,7 @@ import { Avatar, AvatarStack } from "@/shared/ds/avatar";
 import { List, ListButtonItem, ListItem } from "@/shared/ds/list";
 import { ProgressBar } from "@/shared/ds/progress";
 import { ResultSection } from "@/shared/ds/result-section";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { TagGroup, TagGroupItem } from "@/shared/ds/tag-group";
 import type { DutchPay } from "@/entities/dutch-pay";
 import { dutchDate, friendsOf, paidCountOf } from "../model/dutch-model";
@@ -146,13 +146,17 @@ export function DutchTabContent({
         primaryAction={{ label: tc("retry"), onClick: onRetry }}
       />
     );
+  // 화면 전체를 대신해 기다리는 첫 영역 — 5초 오래 걸림 글을 화면에 둔다(앱 dutch_pay 와 같다)
   if (loading)
     return (
-      <div aria-busy="true">
-        {[0, 1, 2].map((i) => (
+      <LoadingRegion
+        pending
+        showSlowText
+        noteClassName="px-global-gutter"
+        fallback={[0, 1, 2].map((i) => (
           <DutchRowSkeleton key={i} />
         ))}
-      </div>
+      />
     );
   if (tab === "friends") {
     return friendsOf(all).length === 0 ? (

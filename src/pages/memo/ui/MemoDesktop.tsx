@@ -10,7 +10,7 @@ import {
   ListHeader,
   ListRadioGroup,
 } from "@/shared/ds/list";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { useWideSurface } from "@/shared/ds/overlay";
 import { ResultSection } from "@/shared/ds/result-section";
 import { cn } from "@/shared/lib/cn";
@@ -63,13 +63,17 @@ function MemoSections({ screen }: { screen: MemoScreen }) {
         }}
       />
     );
+  // 화면 전체를 대신해 기다리는 첫 영역 — 5초 오래 걸림 글을 화면에 둔다(앱 memo 와 같다). 왼쪽 태그 줄은 부속(맨 Skeleton)
   if (loading)
     return (
-      <div aria-busy="true">
-        {[0, 1, 2, 3].map((i) => (
+      <LoadingRegion
+        pending
+        showSlowText
+        noteClassName="px-global-gutter"
+        fallback={[0, 1, 2, 3].map((i) => (
           <MemoRowSkeleton key={i} />
         ))}
-      </div>
+      />
     );
   if (filtered.length === 0)
     return query ? (

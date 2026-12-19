@@ -24,7 +24,7 @@ import { Card } from "@/shared/ds/card";
 import { Divider } from "@/shared/ds/divider";
 import { List, ListItem } from "@/shared/ds/list";
 import { ResultSection } from "@/shared/ds/result-section";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { useNow } from "@/shared/hooks";
 import { useConfirmFail } from "@/shared/lib/confirm-fail";
 import { useAuth } from "@/features/auth/model/useAuth";
@@ -280,20 +280,27 @@ export function DevicesSection({ mobile }: { mobile: boolean }) {
   );
 }
 
-/** 불러오는 중 — 줄 모양 그대로 셋(앞 22 사각 · 제목 t5 40% · 설명 t3 25%, 위아래 12 · 좌우 24) */
+/** 불러오는 중 — 줄 모양 그대로 셋(앞 22 사각 · 제목 t5 40% · 설명 t3 25%, 위아래 12 · 좌우 24) — 화면 전체를 대신해 기다리는 첫 영역이라 5초 오래 걸림 글을 화면에 둔다(앱 devices 와 같다). */
 function DeviceSkeletonRows() {
   return (
-    <div data-device-skeleton>
-      {[0, 1, 2].map((i) => (
-        <div key={i} className="flex items-start px-global-gutter py-x3">
-          <Skeleton radius="4" className="mr-x3 size-[22px] shrink-0" />
-          <div className="flex min-w-0 flex-1 flex-col gap-x0_5">
-            <Skeleton radius="4" text="t5" className="w-2/5" />
-            <Skeleton radius="4" text="t3" className="w-1/4" />
-          </div>
+    <LoadingRegion
+      pending
+      showSlowText
+      noteClassName="px-x6"
+      fallback={
+        <div data-device-skeleton>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex items-start px-global-gutter py-x3">
+              <Skeleton radius="4" className="mr-x3 size-[22px] shrink-0" />
+              <div className="flex min-w-0 flex-1 flex-col gap-x0_5">
+                <Skeleton radius="4" text="t5" className="w-2/5" />
+                <Skeleton radius="4" text="t3" className="w-1/4" />
+              </div>
+            </div>
+          ))}
         </div>
-      ))}
-    </div>
+      }
+    />
   );
 }
 

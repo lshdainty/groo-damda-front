@@ -14,7 +14,7 @@ import { Badge } from "@/shared/ds/badge";
 import { Card, CardContent } from "@/shared/ds/card";
 import { List, ListButtonItem, ListTile } from "@/shared/ds/list";
 import { ResultSection } from "@/shared/ds/result-section";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { withCommaBreaks } from "@/shared/ds/i18n";
 import { useSnackbar } from "@/shared/ds/snackbar";
 import { AlertConfirm } from "@/shared/ui/groo/alert-confirm";
@@ -144,25 +144,33 @@ function GoalRow({
   );
 }
 
+/** 불러오는 중 — 목표 줄 셋. 화면 전체를 대신해 기다리는 첫 영역이라 5초 오래 걸림 글을 화면에 둔다(앱 saving_goal 과 같다) */
 function GoalsSkeleton() {
   return (
-    <div aria-hidden>
-      {[0, 1, 2].map((i) => (
-        <div key={i}>
-          <div className="flex items-center gap-x3 px-x6 py-x3">
-            <Skeleton radius="12" className="size-x10 shrink-0" />
-            <div className="flex min-w-0 flex-1 flex-col gap-x0_5">
-              <Skeleton text="t5" className="w-1/2" />
-              <Skeleton text="t3" className="w-1/4" />
+    <LoadingRegion
+      pending
+      showSlowText
+      noteClassName="px-x6"
+      fallback={
+        <div aria-hidden>
+          {[0, 1, 2].map((i) => (
+            <div key={i}>
+              <div className="flex items-center gap-x3 px-x6 py-x3">
+                <Skeleton radius="12" className="size-x10 shrink-0" />
+                <div className="flex min-w-0 flex-1 flex-col gap-x0_5">
+                  <Skeleton text="t5" className="w-1/2" />
+                  <Skeleton text="t3" className="w-1/4" />
+                </div>
+              </div>
+              <div className="px-x6 pb-x3 pt-x1">
+                <Skeleton text="t3" className="w-1/2" />
+                <Skeleton className="mt-x1_5 h-[8px] w-full" radius="full" />
+              </div>
             </div>
-          </div>
-          <div className="px-x6 pb-x3 pt-x1">
-            <Skeleton text="t3" className="w-1/2" />
-            <Skeleton className="mt-x1_5 h-[8px] w-full" radius="full" />
-          </div>
+          ))}
         </div>
-      ))}
-    </div>
+      }
+    />
   );
 }
 

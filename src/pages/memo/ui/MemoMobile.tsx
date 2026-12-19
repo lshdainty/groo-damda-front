@@ -25,6 +25,7 @@ import type { Memo } from "@/entities/memo";
 import type { MemoScreen } from "../model/use-memo-screen";
 import { MemoDeleteConfirm } from "./MemoDeleteConfirm";
 import { MemoRow, MemoRowSkeleton } from "./MemoRow";
+import { LoadingRegion } from "@/shared/ds/skeleton";
 import { MemoTagChips } from "./MemoTagChips";
 
 /**
@@ -88,12 +89,16 @@ export function MemoMobile({ screen }: { screen: MemoScreen }) {
       />
     );
   } else if (loading) {
+    // 화면 전체를 대신해 기다리는 첫 영역 — 5초 오래 걸림 글을 화면에 둔다(앱 memo 와 같다)
     body = (
-      <div aria-busy="true">
-        {[0, 1, 2, 3].map((i) => (
+      <LoadingRegion
+        pending
+        showSlowText
+        noteClassName="px-global-gutter"
+        fallback={[0, 1, 2, 3].map((i) => (
           <MemoRowSkeleton key={i} />
         ))}
-      </div>
+      />
     );
   } else if (filtered.length === 0) {
     body = query ? (

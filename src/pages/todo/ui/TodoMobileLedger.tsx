@@ -21,7 +21,7 @@ import { Button } from "@/shared/ds/button";
 import { List, ListSwitchItem } from "@/shared/ds/list";
 import { NotificationBadge } from "@/shared/ds/notification-badge";
 import { ResultSection } from "@/shared/ds/result-section";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { SwipeActions } from "@/shared/ds/swipe-actions";
 import { useDsText } from "@/shared/ds/i18n";
 import { formatMonthDayDow, formatMonthShort } from "@/shared/lib/date";
@@ -249,11 +249,19 @@ export function TodoMobileLedger({
       />
     );
   } else if (loading) {
+    // 화면 전체를 대신해 기다리는 첫 영역 — 5초 오래 걸림 글을 화면에 둔다 — 머리의 남은 수는 값 조각(맨 Skeleton)
     body = (
-      <div aria-busy="true">
-        <TodoDayGroupSkeleton rows={3} className={SKELETON_GROUP} />
-        <TodoDayGroupSkeleton rows={2} className={SKELETON_GROUP} />
-      </div>
+      <LoadingRegion
+        pending
+        showSlowText
+        noteClassName="px-global-gutter"
+        fallback={
+          <>
+            <TodoDayGroupSkeleton rows={3} className={SKELETON_GROUP} />
+            <TodoDayGroupSkeleton rows={2} className={SKELETON_GROUP} />
+          </>
+        }
+      />
     );
   } else if (monthTodos.length === 0) {
     body = filterActive ? (

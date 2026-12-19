@@ -21,7 +21,7 @@ import {
   ListParentItem,
   ListTile,
 } from "@/shared/ds/list";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { Icon } from "@/shared/ui/groo/primitives";
 import { isIconName } from "@/shared/lib";
 import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
@@ -234,7 +234,7 @@ export function CategoryTree({
   );
 }
 
-/** 불러오는 중 — 목록 제목 아래 부모 줄 넷(꺾쇠 자리 · 타일 40 · 한 줄) · 하위 둘(I-20 F) */
+/** 불러오는 중 — 목록 제목 아래 부모 줄 넷(꺾쇠 자리 · 타일 40 · 한 줄) · 하위 둘(I-20 F) — 화면 전체를 대신해 기다리는 첫 영역이라 5초 오래 걸림 글을 화면에 둔다(앱 category 화면과 같다). */
 export function CategoryListSkeleton() {
   const rows: { depth: 0 | 1 }[] = [
     { depth: 0 },
@@ -245,20 +245,27 @@ export function CategoryListSkeleton() {
     { depth: 0 },
   ];
   return (
-    <div aria-hidden>
-      {rows.map((r, i) => (
-        <div
-          key={i}
-          className={
-            r.depth === 0
-              ? "flex items-center gap-x3 py-x3 pl-x13 pr-global-gutter"
-              : "flex items-center gap-x3 py-x3 pl-[calc(var(--spacing-x13)*2)] pr-global-gutter"
-          }
-        >
-          <Skeleton radius="12" className="size-x10 shrink-0" />
-          <Skeleton text="t5" className="w-1/2" />
+    <LoadingRegion
+      pending
+      showSlowText
+      noteClassName="px-global-gutter"
+      fallback={
+        <div aria-hidden>
+          {rows.map((r, i) => (
+            <div
+              key={i}
+              className={
+                r.depth === 0
+                  ? "flex items-center gap-x3 py-x3 pl-x13 pr-global-gutter"
+                  : "flex items-center gap-x3 py-x3 pl-[calc(var(--spacing-x13)*2)] pr-global-gutter"
+              }
+            >
+              <Skeleton radius="12" className="size-x10 shrink-0" />
+              <Skeleton text="t5" className="w-1/2" />
+            </div>
+          ))}
         </div>
-      ))}
-    </div>
+      }
+    />
   );
 }

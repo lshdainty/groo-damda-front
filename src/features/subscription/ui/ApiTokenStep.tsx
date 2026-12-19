@@ -10,7 +10,7 @@ import {
   ResponsiveDialogFooter,
 } from "@/shared/ds/dialog";
 import { ResultSection } from "@/shared/ds/result-section";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { Textarea } from "@/shared/ds/textarea";
 import { useSnackbar } from "@/shared/ds/snackbar";
 import { useWideSurface } from "@/shared/ds/overlay";
@@ -169,25 +169,32 @@ export function ApiTokenStep({ flow }: { flow: SecuritiesLinkFlow }) {
             </Callout>
           )}
           {/* 실제 토큰 줄과 같은 줄(같은 최소 높이 · 여백) 안에 이름 · 설명 글 자리만 스켈레톤, [폐기] 는 틀이라 막힌 버튼 */}
+          {/* 이 단계가 받는 것은 토큰 목록 하나 — 화면 전체를 대신해 기다리는 첫 영역이라 5초 오래 걸림 글을 화면에 둔다 */}
           {isLoading && (
-            <List aria-busy="true">
-              {[0, 1].map((i) => (
-                <ListItem
-                  key={i}
-                  title={
-                    <Skeleton text="t5" className="w-[128px] max-w-full" />
-                  }
-                  detail={
-                    <Skeleton text="t3" className="w-[200px] max-w-full" />
-                  }
-                  suffix={
-                    <Button variant="neutralWeak" size="small" disabled>
-                      {t("apiToken.revoke")}
-                    </Button>
-                  }
-                />
-              ))}
-            </List>
+            <LoadingRegion
+              pending
+              showSlowText
+              fallback={
+                <List>
+                  {[0, 1].map((i) => (
+                    <ListItem
+                      key={i}
+                      title={
+                        <Skeleton text="t5" className="w-[128px] max-w-full" />
+                      }
+                      detail={
+                        <Skeleton text="t3" className="w-[200px] max-w-full" />
+                      }
+                      suffix={
+                        <Button variant="neutralWeak" size="small" disabled>
+                          {t("apiToken.revoke")}
+                        </Button>
+                      }
+                    />
+                  ))}
+                </List>
+              }
+            />
           )}
           {tokens && tokens.length > 0 && (
             <List>

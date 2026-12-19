@@ -12,7 +12,7 @@ import {
   ListTile,
 } from "@/shared/ds/list";
 import { ResultSection } from "@/shared/ds/result-section";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { TagGroup, TagGroupItem } from "@/shared/ds/tag-group";
 import { dsLocale, withCommaBreaks } from "@/shared/ds/i18n";
 import { cn } from "@/shared/lib/cn";
@@ -509,39 +509,46 @@ export function HistorySection({
   );
 }
 
-/** 상세 Skeleton — 타일 48 · 이름 한 줄 · 금액 · 날짜 · 키-값 넷 · "더 하기" 줄 넷 (짝표 B) */
+/** 상세 Skeleton — 타일 48 · 이름 한 줄 · 금액 · 날짜 · 키-값 넷 · "더 하기" 줄 넷 (짝표 B) — 화면 전체를 대신해 기다리는 첫 영역이라 5초 오래 걸림 글을 화면에 둔다(앱 tx_detail · transfer_detail 과 같다) */
 export function TxDetailSkeleton() {
   return (
-    <div aria-hidden data-testid="tx-detail-skeleton">
-      <div className="px-global-gutter pb-x3">
-        <div className="flex items-center gap-x3">
-          <Skeleton radius="16" className="size-x12 shrink-0" />
-          <Skeleton text="t7" className="w-[160px]" />
+    <LoadingRegion
+      pending
+      showSlowText
+      noteClassName="px-global-gutter"
+      fallback={
+        <div aria-hidden data-testid="tx-detail-skeleton">
+          <div className="px-global-gutter pb-x3">
+            <div className="flex items-center gap-x3">
+              <Skeleton radius="16" className="size-x12 shrink-0" />
+              <Skeleton text="t7" className="w-[160px]" />
+            </div>
+            <Skeleton text="t9" className="mt-x3 w-[208px]" />
+            <Skeleton text="t4" className="mt-x0_5 w-[128px]" />
+          </div>
+          {[0, 1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="flex items-center justify-between gap-x3 px-global-gutter py-x3"
+            >
+              <Skeleton text="t5" className="w-[64px]" />
+              <Skeleton text="t5" className="w-[112px]" />
+            </div>
+          ))}
+          <div className="px-global-gutter pb-x2 pt-x4">
+            <Skeleton text="t4" className="w-[64px]" />
+          </div>
+          {[0, 1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="flex items-center gap-x3 px-global-gutter py-x3"
+            >
+              <Skeleton radius="8" className="size-[22px] shrink-0" />
+              <Skeleton text="t5" className="w-[96px]" />
+            </div>
+          ))}
         </div>
-        <Skeleton text="t9" className="mt-x3 w-[208px]" />
-        <Skeleton text="t4" className="mt-x0_5 w-[128px]" />
-      </div>
-      {[0, 1, 2, 3].map((i) => (
-        <div
-          key={i}
-          className="flex items-center justify-between gap-x3 px-global-gutter py-x3"
-        >
-          <Skeleton text="t5" className="w-[64px]" />
-          <Skeleton text="t5" className="w-[112px]" />
-        </div>
-      ))}
-      <div className="px-global-gutter pb-x2 pt-x4">
-        <Skeleton text="t4" className="w-[64px]" />
-      </div>
-      {[0, 1, 2, 3].map((i) => (
-        <div
-          key={i}
-          className="flex items-center gap-x3 px-global-gutter py-x3"
-        >
-          <Skeleton radius="8" className="size-[22px] shrink-0" />
-          <Skeleton text="t5" className="w-[96px]" />
-        </div>
-      ))}
-    </div>
+      }
+    />
   );
 }

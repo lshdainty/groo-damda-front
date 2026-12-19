@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card } from "@/shared/ds/card";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import {
   TopNavigation,
   TopNavigationBackButton,
@@ -117,7 +117,12 @@ function TodayBand({
         {today ? (
           <NightSkyHero today={today} doneToday={m.doneToday} />
         ) : (
-          <Skeleton radius="16" className="h-[168px] w-full" />
+          // 화면 전체를 대신해 기다리는 첫 영역 — 5초 오래 걸림 글을 화면에 둔다(앱 night_sky 와 같다). 아래 띠는 부속
+          <LoadingRegion
+            pending
+            showSlowText
+            fallback={<Skeleton radius="16" className="h-[168px] w-full" />}
+          />
         )}
       </div>
       {today && m.skyQ.data && m.collectionQ.data ? (
@@ -167,7 +172,12 @@ function NightSkyDesktop() {
   const hero = today ? (
     <NightSkyHero today={today} doneToday={m.doneToday} wide />
   ) : (
-    <Skeleton radius="16" className="h-[220px] w-full" />
+    // 화면 전체를 대신해 기다리는 첫 영역 — 5초 오래 걸림 글을 화면에 둔다. 리포트 줄 · 나의 밤하늘 · 도감 카드는 부속
+    <LoadingRegion
+      pending
+      showSlowText
+      fallback={<Skeleton radius="16" className="h-[220px] w-full" />}
+    />
   );
   const report = (
     <Card body="list">

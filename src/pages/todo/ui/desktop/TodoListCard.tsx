@@ -5,6 +5,7 @@ import { Card } from "@/shared/ds/card";
 import { useDsText } from "@/shared/ds/i18n";
 import { List } from "@/shared/ds/list";
 import { ResultSection } from "@/shared/ds/result-section";
+import { LoadingRegion } from "@/shared/ds/skeleton";
 import { formatMonthDayDow, formatMonthShort } from "@/shared/lib/date";
 import {
   LedgerDayDate,
@@ -64,11 +65,19 @@ export function TodoListCard({
       />
     );
   } else if (loading) {
+    // 화면 전체를 대신해 기다리는 첫 영역 — 5초 오래 걸림 글을 화면에 둔다 — 왼쪽 달력 · 남은 할 일 카드는 부속(맨 Skeleton)
     body = (
-      <div aria-busy="true">
-        <TodoDayGroupSkeleton rows={3} />
-        <TodoDayGroupSkeleton rows={2} className="mt-x3" />
-      </div>
+      <LoadingRegion
+        pending
+        showSlowText
+        noteClassName="px-global-gutter"
+        fallback={
+          <>
+            <TodoDayGroupSkeleton rows={3} />
+            <TodoDayGroupSkeleton rows={2} className="mt-x3" />
+          </>
+        }
+      />
     );
   } else if (groups.length === 0) {
     body = filtered ? (

@@ -28,7 +28,7 @@ import {
 } from "@/shared/ds/list";
 import { LogoTile } from "@/shared/ds/logo-tile";
 import { ResultSection } from "@/shared/ds/result-section";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { BrokerTitle } from "@/features/subscription/ui/BrokerTitle";
 import { ApiTokenStep } from "@/features/subscription/ui/ApiTokenStep";
 import { BrokerStep } from "@/features/subscription/ui/BrokerStep";
@@ -319,19 +319,28 @@ function ListStep({
         {t("broker.pageDesc")}
       </p>
 
-      {/* 실제 증권사 줄과 같은 줄(같은 최소 높이 · 여백) — 로고 타일 40 · 이름 · 상태 글 자리만 스켈레톤, 꺾쇠는 틀 */}
+      {/* 실제 증권사 줄과 같은 줄(같은 최소 높이 · 여백) — 로고 타일 40 · 이름 · 상태 글 자리만 스켈레톤, 꺾쇠는 틀.
+          대화상자 몸 전체가 기다리는 첫 영역이라 5초 오래 걸림 글을 화면에 둔다(앱 securities_link 와 같다) */}
       {loading && (
-        <List aria-busy="true">
-          {[0, 1].map((i) => (
-            <ListItem
-              key={i}
-              prefix={<Skeleton radius="12" className="size-x10" />}
-              title={<Skeleton text="t5" className="w-[96px] max-w-full" />}
-              detail={<Skeleton text="t3" className="w-[160px] max-w-full" />}
-              suffix={<ChevronRight aria-hidden />}
-            />
-          ))}
-        </List>
+        <LoadingRegion
+          pending
+          showSlowText
+          fallback={
+            <List>
+              {[0, 1].map((i) => (
+                <ListItem
+                  key={i}
+                  prefix={<Skeleton radius="12" className="size-x10" />}
+                  title={<Skeleton text="t5" className="w-[96px] max-w-full" />}
+                  detail={
+                    <Skeleton text="t3" className="w-[160px] max-w-full" />
+                  }
+                  suffix={<ChevronRight aria-hidden />}
+                />
+              ))}
+            </List>
+          }
+        />
       )}
 
       {failed && (

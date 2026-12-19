@@ -14,7 +14,7 @@ import { useDsText } from "@/shared/ds/i18n";
 import { CardArt } from "@/shared/ds/image-frame";
 import { List, ListItem } from "@/shared/ds/list";
 import { ResultSection } from "@/shared/ds/result-section";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { TagGroup, TagGroupItem } from "@/shared/ds/tag-group";
 import { decodeHtml } from "@/shared/lib";
 import { useCardCatalogDetail } from "@/features/card-catalog";
@@ -183,33 +183,42 @@ function DetailBody({ detail }: { detail: CardCatalogDetail }) {
   );
 }
 
-/** 불러오는 동안 — 그림 312 · 이름 · 설명 · 키-값 셋 · 혜택 머리 + 항목 셋 (실제 차례와 같다) */
+/** 불러오는 동안 — 그림 312 · 이름 · 설명 · 키-값 셋 · 혜택 머리 + 항목 셋 (실제 차례와 같다) — 화면 전체를 대신해 기다리는 첫 영역이라 5초 오래 걸림 글을 화면에 둔다(앱 card_benefit_detail_sheet 와 같다) */
 export function DetailSkeleton() {
   return (
-    <div aria-busy="true">
-      <div className="flex justify-center pb-x3">
-        <Skeleton className="aspect-[1.586] w-[312px] max-w-full" radius="8" />
-      </div>
-      <Skeleton text="t6" className="mb-x2 w-2/3" />
-      <Skeleton text="t4" className="mb-x4 w-1/2" />
-      {[0, 1, 2].map((i) => (
-        <div key={i} className="flex justify-between py-x3">
-          <Skeleton text="t5" className="w-[64px]" />
-          <Skeleton text="t5" className="w-[96px]" />
+    <LoadingRegion
+      pending
+      showSlowText
+      fallback={
+        <div>
+          <div className="flex justify-center pb-x3">
+            <Skeleton
+              className="aspect-[1.586] w-[312px] max-w-full"
+              radius="8"
+            />
+          </div>
+          <Skeleton text="t6" className="mb-x2 w-2/3" />
+          <Skeleton text="t4" className="mb-x4 w-1/2" />
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex justify-between py-x3">
+              <Skeleton text="t5" className="w-[64px]" />
+              <Skeleton text="t5" className="w-[96px]" />
+            </div>
+          ))}
+          <Skeleton text="t4" className="my-x4 w-[96px]" />
+          {/* 혜택 항목 — 실제 항목과 같은 Accordion 줄(separated · 같은 최소 높이 · 여백) 안에 제목 · 설명 글 자리만 스켈레톤 */}
+          <Accordion variant="separated">
+            {[0, 1, 2].map((i) => (
+              <AccordionPlainItem
+                key={i}
+                title={<Skeleton text="t5" className="w-1/3" />}
+                description={<Skeleton text="t3" className="w-2/3" />}
+              />
+            ))}
+          </Accordion>
         </div>
-      ))}
-      <Skeleton text="t4" className="my-x4 w-[96px]" />
-      {/* 혜택 항목 — 실제 항목과 같은 Accordion 줄(separated · 같은 최소 높이 · 여백) 안에 제목 · 설명 글 자리만 스켈레톤 */}
-      <Accordion variant="separated">
-        {[0, 1, 2].map((i) => (
-          <AccordionPlainItem
-            key={i}
-            title={<Skeleton text="t5" className="w-1/3" />}
-            description={<Skeleton text="t3" className="w-2/3" />}
-          />
-        ))}
-      </Accordion>
-    </div>
+      }
+    />
   );
 }
 

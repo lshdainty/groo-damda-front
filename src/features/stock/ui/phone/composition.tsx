@@ -10,7 +10,7 @@ import {
   formatWon,
 } from "@/shared/ds/chart";
 import { ResultSection } from "@/shared/ds/result-section";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { ChartPie } from "lucide-react";
 import { BandFailure } from "@/shared/ui/groo/band-parts";
 import { cn } from "@/shared/lib/cn";
@@ -71,13 +71,22 @@ export function CompositionBody({
         />
       </div>
     );
+  // 폰 페이지는 화면 전체를 대신해 기다리는 첫 영역 — 5초 오래 걸림 글을 화면에 둔다(앱 구성 페이지와 같다). 카드 안은 부속 영역
   if (loading)
     return (
-      <div aria-busy className="flex flex-col items-center gap-x3 px-x6 py-x6">
-        <Skeleton radius="full" className="size-[112px]" />
-        <Skeleton text="t5" className="w-full" />
-        <Skeleton text="t5" className="w-full" />
-      </div>
+      <LoadingRegion
+        pending
+        showSlowText={page}
+        className="flex flex-col items-center gap-x3 px-x6 py-x6"
+        noteClassName="self-stretch"
+        fallback={
+          <>
+            <Skeleton radius="full" className="size-[112px]" />
+            <Skeleton text="t5" className="w-full" />
+            <Skeleton text="t5" className="w-full" />
+          </>
+        }
+      />
     );
   if (data.notice)
     return (

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/ds/button";
 import { List, ListButtonItem, ListItem } from "@/shared/ds/list";
 import { ResultSection } from "@/shared/ds/result-section";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { SwipeActions } from "@/shared/ds/swipe-actions";
 import { useSnackbar } from "@/shared/ds/snackbar";
 import { useConfirmFail } from "@/shared/lib/confirm-fail";
@@ -80,18 +80,29 @@ export function HistoryView({
       .join(" · ");
 
   const body = (() => {
+    // 화면 전체를 대신해 기다리는 첫 영역 — 5초 오래 걸림 글을 화면에 둔다 — 지난 대화 보기의 몸이 이 목록 하나다
     if (history.isPending)
       return (
-        <List aria-busy="true" aria-hidden>
-          {[0, 1, 2, 3].map((i) => (
-            <ListItem
-              key={i}
-              className="[&_[data-slot=list-content]]:px-0"
-              title={<Skeleton text="t5" className="w-[200px] max-w-full" />}
-              detail={<Skeleton text="t3" className="w-[120px] max-w-full" />}
-            />
-          ))}
-        </List>
+        <LoadingRegion
+          pending
+          showSlowText
+          fallback={
+            <List aria-hidden>
+              {[0, 1, 2, 3].map((i) => (
+                <ListItem
+                  key={i}
+                  className="[&_[data-slot=list-content]]:px-0"
+                  title={
+                    <Skeleton text="t5" className="w-[200px] max-w-full" />
+                  }
+                  detail={
+                    <Skeleton text="t3" className="w-[120px] max-w-full" />
+                  }
+                />
+              ))}
+            </List>
+          }
+        />
       );
     if (history.isError && items.length === 0)
       return (
