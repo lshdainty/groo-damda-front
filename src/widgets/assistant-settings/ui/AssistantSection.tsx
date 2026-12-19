@@ -21,6 +21,7 @@ import { ResultSection } from "@/shared/ds/result-section";
 import { Skeleton } from "@/shared/ds/skeleton";
 import { useSnackbar } from "@/shared/ds/snackbar";
 import { ManagerHead } from "@/shared/ui/groo/manager-layout";
+import { SwitchSkeleton } from "@/shared/ui/groo/switch-skeleton";
 import { SETTINGS_SUBPAGE_TITLE_ID } from "@/shared/ui/groo/settings-frame-context";
 import { loadFailed } from "@/shared/api";
 import {
@@ -111,18 +112,20 @@ export function AssistantSection({ mobile }: { mobile: boolean }) {
   return wrap(<Body status={status} mobile={mobile} nameId={nameId} />);
 }
 
-/** 불러오는 동안 — 스위치는 틀이라 막힌(끔) 상태로 그리고, 값에 따라 바뀌는 설명만 스켈레톤(알림 설정과 같다) */
+/**
+ * 불러오는 동안 — 줄 이름은 진짜 글, 값 자리(켜짐 · 꺼짐 · 값에 따라 바뀌는 설명)만 값 조각 스켈레톤(알림 설정과 같다).
+ * 켜짐 · 꺼짐은 서버 값이라 막힌 꺼짐 스위치로 대신하지 않는다 — 스위치 크기 스켈레톤을 둔 보기 줄(누를 수 없고 초점 없음)
+ */
 function LoadingRows({ nameId }: { nameId: string }) {
   const { t } = useTranslation("assistant");
   const skel = <Skeleton radius="4" text="t3" className="w-[160px]" />;
   return (
     <List aria-labelledby={nameId}>
-      <ListSwitchItem
+      <ListItem
         prefix={<MessageCircle {...ICON} />}
         title={t("settings.switch")}
         detail={skel}
-        checked={false}
-        disabled
+        suffix={<SwitchSkeleton />}
       />
       <ListItem
         prefix={<KeyRound {...ICON} />}

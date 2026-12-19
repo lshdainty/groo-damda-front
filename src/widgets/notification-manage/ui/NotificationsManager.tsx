@@ -56,6 +56,7 @@ import {
   type TimeValue,
 } from "@/shared/ds/time-picker";
 import { ManagerHead } from "@/shared/ui/groo/manager-layout";
+import { SwitchSkeleton } from "@/shared/ui/groo/switch-skeleton";
 import { SETTINGS_SUBPAGE_TITLE_ID } from "@/shared/ui/groo/settings-frame-context";
 
 const ICON = { "aria-hidden": true } as const;
@@ -138,7 +139,7 @@ const toTime = (hhmm: string): TimeValue | undefined =>
     ? { hour: Number(hhmm.slice(0, 2)), minute: Number(hhmm.slice(3, 5)) }
     : undefined;
 
-/** 스위치 줄 — 켬 · 끔은 누르는 순간 적용(요청 중에도 막지 않는다). 불러오는 동안은 스위치 자리만 Skeleton. */
+/** 스위치 줄 — 켬 · 끔은 누르는 순간 적용(요청 중에도 막지 않는다). 불러오는 동안은 값 자리(스위치 · 값에 따라 바뀌는 설명)만 Skeleton. */
 function SwitchRow({
   loading,
   icon,
@@ -159,11 +160,12 @@ function SwitchRow({
   disabled?: boolean;
   onChange: (next: boolean) => void;
 }) {
-  // 불러오는 동안 — 스위치는 틀 부품이라 스켈레톤으로 덮지 않고 실제 스위치를 막힌(끔) 상태로 그린다(skeleton.md "틀은 먼저,
-  // 데이터 자리만 스켈레톤"). 값에 따라 바뀌는 설명 글만 글 자리 스켈레톤이다
+  // 불러오는 동안 — 켜짐 · 꺼짐은 서버 값이라 막힌 꺼짐 스위치(값이 오기 전의 대체값)로 그리지 않고 스위치 크기 값 조각을 둔다
+  // (디자인시스템 판정 · skeleton.md "무엇으로 기다리나" 값 조각). 줄은 누를 수 없고 초점도 받지 않는 보기 줄이다. 줄 이름 · 설명은
+  // 진짜 글이고, 값에 따라 바뀌는 설명만 글 자리 스켈레톤이다
   if (loading)
     return (
-      <ListSwitchItem
+      <ListItem
         prefix={icon}
         title={title}
         detail={
@@ -173,9 +175,7 @@ function SwitchRow({
             detail
           )
         }
-        checked={false}
-        disabled
-        onCheckedChange={onChange}
+        suffix={<SwitchSkeleton />}
       />
     );
   return (
