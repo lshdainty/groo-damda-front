@@ -3,7 +3,7 @@
   "source": "specs/components/wheel-picker.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "79719955a8bc"
+    "sha256": "92a5767b3f51"
   },
   "slots": {
     "root": "휠 — 칼럼 묶음을 가운데에 모은다",

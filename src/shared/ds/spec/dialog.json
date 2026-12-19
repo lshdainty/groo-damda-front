@@ -3,7 +3,7 @@
   "source": "specs/components/dialog.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "79719955a8bc"
+    "sha256": "92a5767b3f51"
   },
   "slots": {
     "overlay": "딤 — 대화상자 뒤 화면 전체",
@@ -180,12 +180,14 @@
           "button": "Button ghost iconOnly small",
           "size": 36,
           "gap": 4,
+          "titleGap": 14,
+          "wrapGap": 8,
           "centerY": "제목 첫 줄 가운데",
           "touchTarget": "44 × 44",
           "name": "{항목 이름} 더보기",
           "focusOrder": "제목 → 동작 → 닫기"
         },
-        "header": {
+        "title": {
           "paddingRight": 100
         }
       }
@@ -421,14 +423,28 @@
       "state": "enabled",
       "slot": "headerAction",
       "prop": "gap",
-      "note": "닫기 아이콘 왼쪽 끝 ↔ 동작 단추 4. 닫기가 없는 입력 폼은 오른쪽 끝 — 단추 상자가 대화상자 오른쪽에서 16"
+      "note": "닫기 아이콘 왼쪽 끝 ↔ 동작 단추 4. 닫기가 없는 입력 폼은 오른쪽 끝 — 단추 상자가 대화상자 오른쪽에서 16. 제목 줄(머리 안쪽)에서는 그 자리까지 내어 건다(끝 블리드 — 닫기가 있으면 2, 없으면 8)"
+    },
+    {
+      "rule": 3,
+      "state": "enabled",
+      "slot": "headerAction",
+      "prop": "titleGap",
+      "note": "한 줄일 때 제목 ↔ 보이는 단추 14(아래 제목 오른쪽 100 에서 나온다) — 닫기가 없는 입력 폼은 8(60 에서). 제목과 동작은 한 줄 flex-wrap(제목 바탕 50% · 최소 폭은 가장 긴 낱말) — 보이는 상자 폭 − 끝 블리드 + 사이가 제목 줄 폭의 절반을 넘거나, 제목의 가장 긴 낱말이 동작 옆 남는 칸에 들지 않으면 동작을 제목 아래 줄 오른쪽 끝으로 내린다(bottom-sheet.yaml 의 같은 축과 같은 판정)"
+    },
+    {
+      "rule": 3,
+      "state": "enabled",
+      "slot": "headerAction",
+      "prop": "wrapGap",
+      "note": "내려갔을 때 제목 끝 ↔ 보이는 단추 8 — 머리가 8 + 단추 36 만큼 높아진다. 오른쪽 끝은 한 줄일 때와 같은 자리다"
     },
     {
       "rule": 3,
       "state": "enabled",
       "slot": "headerAction",
       "prop": "centerY",
-      "note": "대화상자 위 24 + 제목 줄 높이의 절반(30 이면 39) — 닫기 아이콘 · 머리 ← 가운데와 같다. 제목 글자가 커지면 줄 높이를 따라 내려간다"
+      "note": "한 줄일 때 — 대화상자 위 24 + 제목 줄 높이의 절반(30 이면 39) — 닫기 아이콘 · 머리 ← 가운데와 같다. 제목 글자가 커지면 줄 높이를 따라 내려간다"
     },
     {
       "rule": 3,
@@ -447,9 +463,9 @@
     {
       "rule": 3,
       "state": "enabled",
-      "slot": "header",
+      "slot": "title",
       "prop": "paddingRight",
-      "note": "닫기 자리 52 + 사이 4 + 단추 36 + 8 — 제목 · 설명은 남은 폭에서 줄을 바꾼다. 닫기가 없는 입력 폼은 60(오른쪽 16 + 단추 36 + 8)"
+      "note": "한 줄일 때 — 닫기 자리 52 + 사이 4 + 단추 36 + 8 — 제목은 남은 폭에서 줄을 바꾼다. 닫기가 없는 입력 폼은 60(오른쪽 16 + 단추 36 + 8). 동작이 아래 줄로 내려가면 제목은 닫기 몫(52 — 닫기가 없으면 24)만 비운다"
     },
     {
       "rule": 4,

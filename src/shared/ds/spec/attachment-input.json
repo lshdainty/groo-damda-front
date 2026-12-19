@@ -3,7 +3,7 @@
   "source": "specs/components/attachment-input.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "79719955a8bc"
+    "sha256": "92a5767b3f51"
   },
   "slots": {
     "root": "첨부 칸 전체 — 드롭존(있으면)과 항목 줄을 세로로 담는다. 라벨 · 설명 · 오류는 Field 가 둘레에서 그린다",
@@ -180,7 +180,7 @@
             "light": "#62697A",
             "dark": "#A2A8B7"
           },
-          "format": "9.8MB"
+          "format": "한국어 9.8MB · 영어 9.8 MB"
         },
         "backdrop": {
           "display": "none"
@@ -1034,7 +1034,7 @@
       "state": "enabled",
       "slot": "size",
       "prop": "format",
-      "note": "B · KB · MB, MB 는 소수 한 자리 · 띄어 쓰지 않는다"
+      "note": "B · KB · MB, MB 는 소수 한 자리. 한국어는 숫자와 단위를 붙여 쓴다(9.8MB). 영어는 숫자와 단위를 띄우고 끊기지 않는 띄어쓰기(U+00A0)로 묶는다(9.8 MB · 10 MB) — 영어의 다른 측정 단위(3.75 g · 5 min)와 같은 꼴"
     },
     {
       "rule": 0,
