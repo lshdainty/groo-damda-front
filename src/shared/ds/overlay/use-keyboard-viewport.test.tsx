@@ -319,7 +319,7 @@ describe("시트 — 키보드가 뜨면 보이는 영역 안에", () => {
   });
 });
 
-describe("가로 화면 — 머리 · 바닥만으로 보이는 영역이 차면 표면 전체가 스크롤", () => {
+describe("가로 화면 — 본문 자리가 칸보다 작으면 머리를 밀어내고, 그래도 안 되면 표면 전체가 스크롤", () => {
   /** 머리 78 · 바닥 76 · 입력 칸 56 으로 잰 것처럼 만든다(jsdom 은 레이아웃이 없다) */
   function fakeHeights() {
     const heights: Record<string, number> = {
@@ -342,7 +342,7 @@ describe("가로 화면 — 머리 · 바닥만으로 보이는 영역이 차면
     );
   }
 
-  it("보이는 높이 150 — 본문 몫(135 − 154)에 금액 칸이 안 들어가 표면이 스크롤 상자가 된다", async () => {
+  async function landscape(visual: number) {
     fakeHeights();
     render(<Sheet />);
     const input = document.querySelector<HTMLInputElement>("input")!;
@@ -351,31 +351,73 @@ describe("가로 화면 — 머리 · 바닥만으로 보이는 영역이 차면
       value: 874,
       configurable: true,
     });
-    setViewport({ layout: 402, visual: 150 });
+    setViewport({ layout: 402, visual });
     await fire(vv, "resize");
-
     const el = sheet();
     const body = el.querySelector<HTMLElement>(
       "[data-slot=bottom-sheet-body]",
     )!;
-    expect(el.getAttribute("data-keyboard")).toBe("cramped");
+    const footer = el.querySelector<HTMLElement>(
+      "[data-slot=bottom-sheet-footer]",
+    )!;
+    return { el, body, footer, input };
+  }
+
+  // 조건은 화면 방향을 가리지 않는다(groo-design #313) — 가로 폰도 같은 규칙
+  it("보이는 높이 150 — 본문 몫(135 − 78 − 76)이 칸 56 보다 작아 머리가 본문과 함께 스크롤되고 바닥은 아래 끝에 붙는다", async () => {
+    const { el, body, footer, input } = await landscape(150);
+    expect(el.getAttribute("data-keyboard")).toBe("head-scroll");
     expect(el.style.overflowY).toBe("auto");
-    // flex: none — 본문이 줄지 않고 내용 높이로 편다
+    // 본문은 줄지 않고 내용 높이로 편다 — 머리 · 본문이 표면 스크롤 안
     expect(body.style.flexShrink).toBe("0");
     expect(body.style.flexGrow).toBe("0");
     expect(body.style.overflowY).toBe("visible");
-    // 막 좁아졌을 때 입력 중인 칸을 표면 스크롤 안에서 보이게 한다(칸 아래 256 − 상자 아래 135)
-    expect(el.scrollTop).toBe(256 - 135);
+    // 바닥은 키보드 위(표면 아래 끝)에 붙는다 — 시트 바탕으로 덮는다
+    expect(footer.style.position).toBe("sticky");
+    expect(footer.style.bottom).toBe("0px");
+    expect(footer.style.backgroundColor).toBe("var(--color-bg-layer-floating)");
+    // 드러내기는 바닥 위에서 멈춘다 — 표면 scroll-padding 아래 = 바닥 76 + 본문 스크롤 여유(jsdom 0)
+    expect(el.style.scrollPaddingBottom).toBe("76px");
+    // 칸 아래 256 − (상자 아래 135 − 바닥 76)
+    expect(el.scrollTop).toBe(256 - (135 - 76));
+    // 머리 · 닫기는 숨기지 않는다 — 낭독 · 초점 차례 그대로
+    expect(
+      el.querySelector("[data-slot=bottom-sheet-header]")!.closest("[inert]"),
+    ).toBeNull();
+    expect(
+      el
+        .querySelector("[data-slot=bottom-sheet-header]")!
+        .closest("[aria-hidden=true]"),
+    ).toBeNull();
 
-    // 키보드를 내리면 원래대로 — 본문만 스크롤
+    // 값 · 초점은 키보드를 내려도 그대로 — DOM 을 옮기지 않는다
+    await act(async () => {
+      input.value = "12000";
+    });
     setViewport({ layout: 402, visual: 402 });
     await fire(vv, "resize");
-    expect(el.style.overflowY).toBe("");
-    expect(body.style.flex).toBe("");
     expect(el.hasAttribute("data-keyboard")).toBe(false);
+    expect(el.style.overflowY).toBe("");
+    expect(el.style.scrollPaddingBottom).toBe("");
+    expect(body.style.flex).toBe("");
+    expect(footer.style.position).toBe("");
+    expect(footer.style.backgroundColor).toBe("");
+    expect(document.activeElement).toBe(input);
+    expect(input.value).toBe("12000");
   });
 
-  it("세로 화면(보이는 높이 494)은 본문 몫이 넉넉해 본문만 스크롤한다", async () => {
+  it("보이는 높이 120 — 머리를 밀어내도 바닥만으로 차(108 − 76 < 56) 가장 가까운 대비책으로 표면 전체가 스크롤", async () => {
+    const { el, body, footer } = await landscape(120);
+    expect(el.getAttribute("data-keyboard")).toBe("cramped");
+    expect(el.style.overflowY).toBe("auto");
+    expect(body.style.overflowY).toBe("visible");
+    // 바닥도 함께 스크롤한다
+    expect(footer.style.position).toBe("");
+    // 막 좁아졌을 때 입력 중인 칸을 표면 스크롤 안에서 보이게 한다(칸 아래 256 − 상자 아래 135)
+    expect(el.scrollTop).toBe(256 - 135);
+  });
+
+  it("세로 화면(보이는 높이 494)은 본문 몫이 넉넉해 지금 짜임 그대로 — 본문만 스크롤한다", async () => {
     fakeHeights();
     render(<Sheet />);
     const input = document.querySelector<HTMLInputElement>("input")!;
@@ -384,6 +426,23 @@ describe("가로 화면 — 머리 · 바닥만으로 보이는 영역이 차면
     await fire(vv, "resize");
     expect(sheet().getAttribute("data-keyboard")).toBe("fit");
     expect(sheet().style.overflowY).toBe("");
+  });
+
+  it("초점이 본문 글 입력 칸이 아니면(단추) 머리를 밀어내지 않는다", async () => {
+    fakeHeights();
+    render(<Sheet />);
+    await act(async () =>
+      sheet()
+        .querySelector<HTMLButtonElement>("button:not([aria-label])")
+        ?.focus(),
+    );
+    Object.defineProperty(window, "innerWidth", {
+      value: 874,
+      configurable: true,
+    });
+    setViewport({ layout: 402, visual: 150 });
+    await fire(vv, "resize");
+    expect(sheet().getAttribute("data-keyboard")).not.toBe("head-scroll");
   });
 });
 
