@@ -215,9 +215,11 @@ describe("Skeleton 의 시간표 — 예외와 한 시계", () => {
 });
 
 describe("스켈레톤만 그리는 영역(pending · fallback — 화면 82곳, I-wrap-b5)", () => {
+  // 화면의 첫 영역들(showSlowText) — 한 화면에 한 번을 본다(부속 영역은 skeleton-slow-scope.test.tsx)
   const area = (id: string) => (
     <LoadingRegion
       pending
+      showSlowText
       className="contents"
       fallback={<Skeleton data-testid={id} />}
     />
@@ -426,7 +428,7 @@ describe("LoadingRegion", () => {
   });
 
   it("1초 — 스켈레톤이 보이고, 5초 — 첫 스켈레톤 위에 오래 걸림 글 한 줄", () => {
-    render(<LoadingRegion pending fallback={rows} />);
+    render(<LoadingRegion pending showSlowText fallback={rows} />);
     advance(LOADING_TIMING.showAfter);
     expect(region().dataset.state).toBe("waiting");
     expect(region().className).not.toContain("invisible");
@@ -453,7 +455,7 @@ describe("LoadingRegion", () => {
   });
 
   it("원 모드 — 영역 가운데 Progress Circle 40, 5초부터 원 아래 가운데 글", () => {
-    render(<LoadingRegion pending fallback="circle" />);
+    render(<LoadingRegion pending showSlowText fallback="circle" />);
     const el = region();
     expect(el.dataset.fallback).toBe("circle");
     expect(el.className).toContain("items-center");

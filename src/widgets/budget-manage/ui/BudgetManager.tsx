@@ -885,7 +885,7 @@ function ManagerSkeleton({ mobile }: { mobile: boolean }) {
     return (
       <>
         <div className="px-x6">{total}</div>
-        <KeyValueSkeleton rows={3} />
+        <KeyValueSkeleton rows={3} showSlowText />
         <div className="pb-x4" />
         {rows}
       </>

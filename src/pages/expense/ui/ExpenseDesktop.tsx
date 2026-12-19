@@ -105,6 +105,7 @@ export function ExpenseDesktopSkeleton() {
     <Frame>
       <LoadingRegion
         pending
+        showSlowText
         className="contents"
         fallback={
           <>

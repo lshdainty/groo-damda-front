@@ -166,6 +166,8 @@ const Timeline = ({ circle = false }: { circle?: boolean }) => {
           key={run}
           pending={status === "pending"}
           failed={status === "failed"}
+          // 화면의 첫 영역 — 5초 글을 보인다(부속 영역은 기본값대로 알림만)
+          showSlowText
           fallback={circle ? "circle" : <TransactionRowsSkeleton />}
           failure={<Failure onRetry={restart} />}
         >

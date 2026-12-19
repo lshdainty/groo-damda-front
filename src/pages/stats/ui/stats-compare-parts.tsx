@@ -89,6 +89,7 @@ export function CompareSummarySection({
       <HeadlessBody place={place}>
         <LoadingRegion
           pending
+          showSlowText
           className="contents"
           fallback={
             <>

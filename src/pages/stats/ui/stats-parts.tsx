@@ -253,6 +253,7 @@ function DonutBody({ m, place }: { m: StatsModel; place: Placement }) {
         {segmented}
         <LoadingRegion
           pending
+          showSlowText
           className="contents"
           fallback={
             <>

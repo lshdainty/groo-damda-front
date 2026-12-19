@@ -8,6 +8,7 @@ import { Skeleton, LoadingRegion } from "@/shared/ds/skeleton";
 const CalendarAgendaViewSkeleton = () => (
   <LoadingRegion
     pending
+    showSlowText
     className="contents"
     fallback={
       <>

@@ -58,10 +58,18 @@ import { lowerFirst, withJoiners } from "@/shared/ds/i18n";
 const chartHeight = (place: Placement, band: number, card: number) =>
   place === "band" ? band : card;
 
-function ChartSkeleton({ height }: { height: number }) {
+/** 차트 자리 기다림 — first 는 화면(탭)의 첫 영역(추이 탭 맨 위 차트)일 때만 — 5초 글을 화면에 둔다(skeleton.md "오래 걸림 글") */
+function ChartSkeleton({
+  height,
+  first = false,
+}: {
+  height: number;
+  first?: boolean;
+}) {
   return (
     <LoadingRegion
       pending
+      showSlowText={first}
       className="contents"
       fallback={
         <>
@@ -125,7 +133,7 @@ export function TrendSection({
       <>
         {head}
         <Body place={place}>
-          <ChartSkeleton height={height} />
+          <ChartSkeleton height={height} first />
         </Body>
       </>
     );

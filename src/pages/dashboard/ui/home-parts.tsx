@@ -243,6 +243,7 @@ export function HeroCard({ data, band }: { data: HeroData; band?: boolean }) {
       {data.loading ? (
         <LoadingRegion
           pending
+          showSlowText
           className="contents"
           noteClassName="text-static-white"
           fallback={
