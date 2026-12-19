@@ -3,6 +3,11 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
+
+/** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
+const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
+
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
 }
@@ -144,8 +149,8 @@ describe("금액 원까지 · 막대 색(I-08 8 · 12 · 14)", () => {
   it("큰 금액이 한 덩어리로 원까지 — 줄임표 · 말줄임 클래스 없음", () => {
     render();
     const total = section("total");
-    expect(total.textContent).toContain("12,345,678,901");
-    expect(total.textContent).toContain("100,000,000");
+    expect(shown(total)).toContain("12,345,678,901");
+    expect(shown(total)).toContain("100,000,000");
     expect(total.querySelector(".truncate")).toBeNull();
   });
 
@@ -154,15 +159,15 @@ describe("금액 원까지 · 막대 색(I-08 8 · 12 · 14)", () => {
     const rows = section("total").querySelectorAll("[data-slot=kv-value]");
     expect(rows).toHaveLength(3);
     // 시험 언어는 한국어다(tests/vitest.setup.ts) — 돈은 "+99,200,000원"
-    expect(rows[2]!.textContent).toBe("+99,200,000원");
+    expect(shown(rows[2]!)).toBe("+99,200,000원");
     expect(rows[2]!.className).toContain("text-fg-brand");
     state.budgets = q([budget(1, null, 100_000), budget(2, 1, 800_000)]);
     render();
     const over = section("total").querySelectorAll("[data-slot=kv-value]")[2]!;
-    expect(over.textContent).toBe("−700,000원");
+    expect(shown(over)).toBe("−700,000원");
     expect(over.className).toContain("text-fg-critical");
     // 할당 넘침 안내 상자
-    expect(section("total").textContent).toContain("manager.overCap");
+    expect(shown(section("total"))).toContain("manager.overCap");
   });
 
   it("85 ~ 100% 에서 막대 경고 색이 없다 — 넘칠 때만 over", () => {
@@ -276,12 +281,12 @@ describe("불러오는 중 · 실패 · 예산 없음(I-08 15 · 17)", () => {
     expect(
       container.querySelectorAll("[data-slot=result-section]"),
     ).toHaveLength(1);
-    expect(section("month").textContent).toContain("manager.loadFailed");
-    expect(section("month").textContent).not.toContain("0원");
+    expect(shown(section("month"))).toContain("manager.loadFailed");
+    expect(shown(section("month"))).not.toContain("0원");
     expect(container.querySelector("[data-section=categories]")).toBeNull();
     // 이행률은 따로 산다
     expect(section("compliance").querySelector("[role=meter]")).toBeNull();
-    expect(section("compliance").textContent).not.toContain("loadFailed");
+    expect(shown(section("compliance"))).not.toContain("loadFailed");
     // 서버 오류 원문을 그리지 않는다 — 다시 시도 버튼만
     const retry = section("month").querySelector(
       "button[type=button]:not([data-slot=month-bar] *)",
@@ -294,10 +299,8 @@ describe("불러오는 중 · 실패 · 예산 없음(I-08 15 · 17)", () => {
   it("이행률 실패는 그 구역만", () => {
     state.compliance = q(undefined, { isError: true });
     render();
-    expect(section("compliance").textContent).toContain(
-      "loadFailed.compliance",
-    );
-    expect(section("total").textContent).toContain("12,345,678,901");
+    expect(shown(section("compliance"))).toContain("loadFailed.compliance");
+    expect(shown(section("total"))).toContain("12,345,678,901");
   });
 
   it("틀은 처음부터 — 질의가 오기 전에도 달 줄 · 구역 머리가 있다", () => {
@@ -320,8 +323,8 @@ describe("불러오는 중 · 실패 · 예산 없음(I-08 15 · 17)", () => {
     state.compliance = q(months([0, 0, 0, 0, 0, 0]));
     render();
     expect(bands()).toHaveLength(1);
-    expect(section("month").textContent).toContain("emptyMonthTitle");
-    expect(section("month").textContent).toContain("manager.setBudget");
+    expect(shown(section("month"))).toContain("emptyMonthTitle");
+    expect(shown(section("month"))).toContain("manager.setBudget");
     state.compliance = q(months([0, 0, 0, 0, 0, 500_000]));
     render();
     expect(bands()).toHaveLength(2);
@@ -333,12 +336,12 @@ describe("금액 가리기 — 카드별(I-08 8 · 12)", () => {
   it("budget.header 만 가리면 총 예산 구역만 ••••, 목록 줄은 보인다", () => {
     render();
     act(() => setHiddenCardsLocal(["budget.header"]));
-    expect(section("total").textContent).not.toContain("12,345,678,901");
-    expect(section("total").textContent).toContain("••••");
-    expect(section("list").textContent).toContain("700,000");
+    expect(shown(section("total"))).not.toContain("12,345,678,901");
+    expect(shown(section("total"))).toContain("••••");
+    expect(shown(section("list"))).toContain("700,000");
     act(() => setHiddenCardsLocal(["budget.categories"]));
-    expect(section("total").textContent).toContain("12,345,678,901");
-    expect(section("list").textContent).not.toContain("700,000");
+    expect(shown(section("total"))).toContain("12,345,678,901");
+    expect(shown(section("list"))).not.toContain("700,000");
   });
 });
 

@@ -9,6 +9,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Asset } from "@/entities/asset";
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -134,7 +135,7 @@ function render(asset: Asset) {
       />,
     ),
   );
-  return document.body.textContent ?? "";
+  return stripInvisibleBreaks(document.body.textContent ?? "");
 }
 
 beforeEach(() => {

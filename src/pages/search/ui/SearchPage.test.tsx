@@ -4,6 +4,10 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Expense } from "@/entities/expense";
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
+
+/** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
+const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -107,7 +111,7 @@ describe("검색 날짜 머리 (I-wrap-b1 ε 3)", () => {
       "10월 29일 (목)",
       "2025년 11월 5일 (수)",
     ]);
-    expect(container.textContent).not.toMatch(/\d{2}\. \d+\. \d+\(/);
+    expect(shown(container)).not.toMatch(/\d{2}\. \d+\. \d+\(/);
   });
 });
 
@@ -116,7 +120,7 @@ describe("검색 실패 (I-wrap-b1 ε · 앱 α 검수)", () => {
     st.error = true;
     act(() => root.render(<SearchPage />));
     const result = container.querySelector("[data-slot=result-section]");
-    expect(result?.textContent).toContain("searchFailed");
+    expect(shown(result!)).toContain("searchFailed");
     const retry = [...container.querySelectorAll("button")].find(
       (b) => b.textContent === "다시 시도",
     );
@@ -145,7 +149,10 @@ describe("검색 날짜 머리 합계 (I-wrap-b1 ε)", () => {
     [...container.querySelectorAll("[data-ledger-day]")].map((g) =>
       [...g.querySelectorAll("[data-slot=ledger-day-totals] > span")].map(
         (s) => ({
-          text: s.textContent?.replace(/\u00a0/g, " "),
+          text: stripInvisibleBreaks(s.textContent ?? "").replace(
+            /\u00a0/g,
+            " ",
+          ),
           brand: s.className.includes("text-fg-brand"),
         }),
       ),

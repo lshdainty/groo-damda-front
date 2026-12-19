@@ -4,6 +4,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Asset, AssetHolding } from "@/entities/asset";
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -72,7 +73,7 @@ describe("연동 금 보유 줄", () => {
         />,
       ),
     );
-    const text = container.textContent ?? "";
+    const text = stripInvisibleBreaks(container.textContent ?? "");
     expect(text).toContain("금 99.99_1Kg");
     // 152,340 × 3.75 = 571,275
     expect(text).toContain("571,275");

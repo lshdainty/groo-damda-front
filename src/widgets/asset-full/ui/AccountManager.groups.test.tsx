@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // 저장 · 실패 알림이 useSnackbar 를 쓴다 — 앱 맨 위(src/app/index.tsx)처럼 공급자로 감싼다
 import { SnackbarProvider } from "@/shared/ds/snackbar";
 import type { Asset } from "@/entities/asset";
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -108,7 +109,7 @@ function render(mobile: boolean, addRequest = 0) {
     ),
   );
 }
-const text = () => container.textContent ?? "";
+const text = () => stripInvisibleBreaks(container.textContent ?? "");
 const headings = () =>
   [...container.querySelectorAll("h2")].map((h) => h.textContent);
 

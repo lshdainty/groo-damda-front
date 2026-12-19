@@ -131,19 +131,43 @@ describe("ds 글 — 영어", () => {
 describe("금액 줄바꿈 — 쉼표 뒤에서만(03-D 결정 2 B)", () => {
   const html = (node: ReturnType<typeof withCommaBreaks>) =>
     renderToStaticMarkup(createElement(Fragment, null, node));
-  it("세 자리 묶음 사이 쉼표 뒤마다 <wbr> 을 넣는다 — 글자는 그대로", () => {
+  /** 쉼표 뒤 끊을 자리 — aria-hidden 상자 안 U+200B */
+  const BREAK = '<span aria-hidden="true" data-comma-break="">\u200b</span>';
+  /** 읽는 글 — aria-hidden 상자를 뺀 글(엔진이 이름에 넣는 글) */
+  const readable = (el: Element) => {
+    const copy = el.cloneNode(true) as Element;
+    copy.querySelectorAll("[aria-hidden=true]").forEach((n) => n.remove());
+    return copy.textContent;
+  };
+  it("세 자리 묶음 사이 쉼표 뒤마다 aria-hidden 끊을 자리(U+200B)를 넣는다 — 읽는 글은 그대로", () => {
     // 조각이 여럿이면 한 덩이(<span data-text-run>)로 싼다 — flex · grid 부모 바로 아래에서도 한 칸
     expect(html(withCommaBreaks("−123,456,789,012원"))).toBe(
-      '<span data-text-run="">−123,<wbr/>456,<wbr/>789,<wbr/>012원</span>',
+      `<span data-text-run="">−123,${BREAK}456,${BREAK}789,${BREAK}012원</span>`,
     );
-    // <wbr> 은 글자가 아니다 — 보이는 글 · 복사한 글 · 읽는 이름이 원래 글 그대로다
+    // 끊을 자리는 aria-hidden — 읽는 이름에 남지 않는다. 복사한 글에서는 copy 처리가 U+200B 를 뺀다(copy-clean.test)
     const el = document.createElement("span");
     el.innerHTML = html(withCommaBreaks("−123,456,789,012원"));
-    expect(el.textContent).toBe("−123,456,789,012원");
+    expect(readable(el)).toBe("−123,456,789,012원");
+  });
+  it("줄바꿈 자리를 HTML 단어 끊기 요소로 내지 않는다 — 크로미움은 그것을 이름에 띄어쓰기로 남긴다", () => {
+    for (const text of [
+      "−123,456,789,012원",
+      "이체 1,000,000원 10-20일",
+      "6,172,701–6,172,800",
+      "Rows 6,172,701–6,172,800 of 9,000,000",
+    ]) {
+      const el = document.createElement("span");
+      el.innerHTML = html(withCommaBreaks(text));
+      const tags = new Set(
+        [...el.querySelectorAll("*")].map((n) => n.localName),
+      );
+      expect([...tags].sort()).toEqual(["span"]);
+      expect(readable(el)).toBe(text);
+    }
   });
   it("쉼표가 없거나 숫자 사이가 아니면 글 그대로 — 글 값(이메일 · 문장)은 건드리지 않는다", () => {
     expect(html(withCommaBreaks("4,500원"))).toBe(
-      '<span data-text-run="">4,<wbr/>500원</span>',
+      `<span data-text-run="">4,${BREAK}500원</span>`,
     );
     expect(withCommaBreaks("500원")).toBe("500원");
     expect(withCommaBreaks("서울, 강남")).toBe("서울, 강남");
@@ -151,29 +175,29 @@ describe("금액 줄바꿈 — 쉼표 뒤에서만(03-D 결정 2 B)", () => {
     const node = createElement("b", null, "1,234원");
     expect(withCommaBreaks(node)).toBe(node);
   });
-  it("dsMoneyText 는 dsMoney 와 같은 글에 <wbr> 만 더한다", () => {
+  it("dsMoneyText 는 dsMoney 와 같은 글에 끊을 자리만 더한다", () => {
     const el = document.createElement("span");
     el.innerHTML = html(dsMoneyText(1234567));
-    expect(el.textContent).toBe(dsMoney(1234567));
+    expect(readable(el)).toBe(dsMoney(1234567));
     expect(html(dsMoneyText(1234567))).toBe(
-      '<span data-text-run="">1,<wbr/>234,<wbr/>567원</span>',
+      `<span data-text-run="">1,${BREAK}234,${BREAK}567원</span>`,
     );
   });
   it("앞뒤에 다른 말이 있으면 금액 낱말을 상자로 싸 통째로 넘긴다 — 탐욕 채움(이체 1,000, / 000원) 방지", () => {
     const out = html(withCommaBreaks("이체 1,000,000원"));
     expect(out).toContain('<span data-amount-word="" class="inline-block');
-    expect(out).toContain("1,<wbr/>000,<wbr/>000원</span>");
+    expect(out).toContain(`1,${BREAK}000,${BREAK}000원</span>`);
     expect(out.startsWith('<span data-text-run="">이체 <span')).toBe(true);
     const el = document.createElement("span");
     el.innerHTML = out;
-    expect(el.textContent).toBe("이체 1,000,000원");
+    expect(readable(el)).toBe("이체 1,000,000원");
   });
   it("금액 뒤 공백은 상자 밖에 둔다 — 영어 · 여러 낱말", () => {
     const out = html(withCommaBreaks("Fee ₩1,000,000 total"));
     expect(out).toContain("</span> total");
     const el = document.createElement("span");
     el.innerHTML = out;
-    expect(el.textContent).toBe("Fee ₩1,000,000 total");
+    expect(readable(el)).toBe("Fee ₩1,000,000 total");
   });
   it("splitAmountWords — 금액 낱말만 amount, 공백은 앞 글에 붙는다", () => {
     expect(splitAmountWords("이체 1,000,000원  한도")).toEqual([
@@ -196,9 +220,9 @@ describe("금액 줄바꿈 — 쉼표 뒤에서만(03-D 결정 2 B)", () => {
     const el = document.createElement("span");
     el.innerHTML = html(withCommaBreaks("Buy 1,234\u00a0shares today"));
     // 단위가 금액 상자 안에 있다 — 상자와 단위 사이가 갈릴 수 없다
-    expect(el.querySelector("[data-amount-word]")?.textContent).toBe(
+    expect(readable(el.querySelector("[data-amount-word]")!)).toBe(
       "1,234\u00a0shares",
     );
-    expect(el.textContent).toBe("Buy 1,234\u00a0shares today");
+    expect(readable(el)).toBe("Buy 1,234\u00a0shares today");
   });
 });

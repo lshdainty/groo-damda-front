@@ -90,8 +90,8 @@ describe("한 덩이 — flex · grid 부모 바로 아래에 두어도 한 칸"
       // 덩이는 글 흐름 상자 — 모양 클래스 · 읽는 이름을 더하지 않는다
       expect((only as Element).getAttribute("class")).toBeNull();
       expect((only as Element).getAttribute("aria-hidden")).toBeNull();
-      // 보이는 글 · 읽는 글은 원래 글 그대로
-      expect(el.textContent?.replace(/\u2060/g, "")).toBe(text);
+      // 보이는 글(잇기 · 끊을 자리 글자를 걷은 글) · 읽는 글은 원래 글 그대로
+      expect(el.textContent?.replace(/[\u2060\u200b]/g, "")).toBe(text);
       expect(readable(el)).toBe(text);
     }
   });
@@ -175,6 +175,47 @@ describe("한 덩이 — flex · grid 부모 바로 아래에 두어도 한 칸"
   });
 });
 
+describe("쉼표 뒤 끊을 자리 — aria-hidden U+200B 상자(읽는 이름 · 복사는 원문)", () => {
+  // 쉼표 뒤 줄바꿈 자리는 구간 기호 뒤와 같은 aria-hidden U+200B 상자다. HTML 단어 끊기 요소는 크로미움이 내용으로 짓는 이름에
+  // 띄어쓰기로 남겨 "1, 000, 000원" 이 되었다(크로미움 141 실측). 엔진 이름 · 클립보드 · 줄 모양 실측은 scripts/check-a11y-text.mjs.
+  it.each(["1,000,000원", "−₩42,000", "Balance −₩1,234,567 left"])(
+    "%s — 쉼표 뒤마다 aria-hidden 끊을 자리, 읽는 글 · 복사한 글은 원문",
+    (text) => {
+      const uninstall = installCopyClean(document);
+      try {
+        const el = draw(<p>{withCommaBreaks(text)}</p>).querySelector("p")!;
+        const points = [...el.querySelectorAll("[data-comma-break]")];
+        expect(points).toHaveLength(text.match(/\d,\d/g)!.length);
+        for (const point of points) {
+          expect(point.getAttribute("aria-hidden")).toBe("true");
+          expect(point.textContent).toBe("\u200b");
+        }
+        expect(readable(el)).toBe(text);
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const sel = document.getSelection()!;
+        sel.removeAllRanges();
+        sel.addRange(range);
+        expect(sel.toString()).toContain("\u200b");
+        const store = new Map<string, string>();
+        const event = new Event("copy", { bubbles: true, cancelable: true });
+        Object.defineProperty(event, "clipboardData", {
+          value: {
+            setData: (type: string, value: string) => store.set(type, value),
+            getData: (type: string) => store.get(type) ?? "",
+          },
+        });
+        el.dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(true);
+        expect(store.get("text/plain")).toBe(text);
+        expect(store.get("text/html")).not.toMatch(/[\u200b\u2060]/);
+      } finally {
+        uninstall();
+      }
+    },
+  );
+});
+
 describe("크로미움 실측 — flex · grid 부모에서 전 갈림 → 후 한 줄, 글 상자 줄바꿈은 전 · 후 같다", () => {
   // (글, 부모, 전 줄, 후 줄)
   const CHROMIUM: [string, string, string[], string[]][] = [
@@ -249,8 +290,12 @@ describe("숫자 구간 — 구간 기호 뒤 끊을 자리가 쉼표 뒤보다 
         text.match(/(?<=[~\u2013])[\d,]+/)![0],
       ]);
       // 쉼표 뒤 자리는 쪽 상자 안에만 — 기호 뒤 자리와 같은 높이에 있지 않다
-      for (const wbr of el.querySelectorAll("wbr"))
-        expect(wbr.closest("[data-range-side]")).not.toBeNull();
+      const commaBreaks = el.querySelectorAll("[data-comma-break]");
+      expect(commaBreaks.length).toBeGreaterThan(0);
+      for (const point of commaBreaks) {
+        expect(point.getAttribute("aria-hidden")).toBe("true");
+        expect(point.closest("[data-range-side]")).not.toBeNull();
+      }
       expect(readable(el)).toBe(text);
       expect(kids(el)).toHaveLength(1);
     },
@@ -265,7 +310,7 @@ describe("숫자 구간 — 구간 기호 뒤 끊을 자리가 쉼표 뒤보다 
     expect(word.querySelectorAll("[data-range-side]")).toHaveLength(2);
     expect(readable(word)).toBe("6,172,701\u20136,172,800");
     expect(
-      [...el.querySelectorAll("[data-amount-word]")].map((n) => n.textContent),
+      [...el.querySelectorAll("[data-amount-word]")].map((n) => readable(n)),
     ).toEqual(["9,000,000"]);
     expect(readable(el)).toBe("Rows 6,172,701\u20136,172,800 of 9,000,000");
   });

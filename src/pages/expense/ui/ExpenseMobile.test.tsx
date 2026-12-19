@@ -6,8 +6,12 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Expense } from "@/entities/expense";
 import { SnackbarProvider } from "@/shared/ds/snackbar";
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
 import { setHiddenCardsLocal } from "@/shared/lib/groo/hide-amounts-core";
 import { CALENDAR_CELL_CARDS } from "@/pages/expense/model/mobile-consts";
+
+/** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
+const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -253,7 +257,7 @@ describe("머리 — 단추 · 요약 · 달력 (I-07 7 · 8 · 11)", () => {
     // 걸린 조건은 아래 칩 줄이 말한다 — 거르기 단추 안에 숫자가 없다
     st.search = "assetId=1";
     render();
-    expect(byName("필터")!.textContent).toBe("");
+    expect(shown(byName("필터")!)).toBe("");
     expect(byName("필터")!.querySelector("span")).toBeNull();
   });
 
@@ -294,8 +298,8 @@ describe("머리 — 단추 · 요약 · 달력 (I-07 7 · 8 · 11)", () => {
     expect(summary, "요약 목록").toBeTruthy();
     expect(summary!.closest("[data-slot=card]")).toBeNull();
     expect(summary!.className).not.toMatch(/shadow|animate/);
-    expect(summary!.textContent).toContain("+450,000");
-    expect(summary!.textContent).toContain("−12,000");
+    expect(shown(summary!)).toContain("+450,000");
+    expect(shown(summary!)).toContain("−12,000");
     // 화면 끝까지 — ds List 는 w-full 이라 음수 여백만으로는 왼쪽으로 밀리기만 한다(오른쪽 48 모자람). 폭을 +2×gutter 로 준다
     const list = container.querySelector("ul[data-slot=list]")!;
     expect(list.className).toContain(
@@ -325,7 +329,7 @@ describe("머리 — 단추 · 요약 · 달력 (I-07 7 · 8 · 11)", () => {
     const head = container.querySelector("[data-scroll-auto-hide]");
 
     expect(head).not.toBeNull();
-    expect(head!.textContent).toContain("소비 요약");
+    expect(shown(head!)).toContain("소비 요약");
     expect(container.querySelector("[data-ledger-collapse]")).toBeNull();
   });
 });
@@ -338,8 +342,8 @@ describe("고정 덩어리 — 달 줄 + (주 달력 또는 칩 줄)", () => {
     )!;
     const keep = pin.querySelector<HTMLElement>("[data-ledger-keep]")!;
     expect(keep.querySelector('[aria-label="월 달력"]')).not.toBeNull();
-    expect(keep.textContent).not.toContain("소비 요약");
-    expect(pin.textContent).toContain("소비 요약");
+    expect(shown(keep)).not.toContain("소비 요약");
+    expect(shown(pin)).toContain("소비 요약");
     expect(
       container.querySelector("[data-ledger-bar]")!.className.split(" "),
     ).toContain("sticky");
@@ -354,10 +358,10 @@ describe("고정 덩어리 — 달 줄 + (주 달력 또는 칩 줄)", () => {
     const keep = pin.querySelector<HTMLElement>("[data-ledger-keep]")!;
     expect(pin.className.split(" ")).toContain("sticky");
     // 칩 줄 — 걸린 자산 이름이 Keep 안에 있다
-    expect(keep.textContent).toContain("생활비 통장");
+    expect(shown(keep)).toContain("생활비 통장");
     // 숨는 부분이 없다 — Keep 이 Pin 의 첫 자식
     expect(pin.firstElementChild).toBe(keep);
-    expect(pin.textContent).not.toContain("소비 요약");
+    expect(shown(pin)).not.toContain("소비 요약");
     expect(container.querySelector("[data-ledger-bar]")).not.toBeNull();
   });
 
@@ -395,11 +399,11 @@ describe("날짜 묶음 (I-07 14)", () => {
     const h = headers[0]!;
     expect(h.className).toContain("text-t4");
     expect(h.className).toContain("font-medium");
-    expect(h.querySelector("h2")?.textContent).toContain("10월 15일 (목)");
-    expect(h.querySelector("h2")?.textContent).toContain("오늘");
+    expect(shown(h.querySelector("h2")!)).toContain("10월 15일 (목)");
+    expect(shown(h.querySelector("h2")!)).toContain("오늘");
     // 합계는 h2 밖이라 머리말 이름에 섞이지 않는다
-    expect(h.querySelector("h2")?.textContent).not.toContain("12,000");
-    expect(h.textContent).toContain("12,000");
+    expect(shown(h.querySelector("h2")!)).not.toContain("12,000");
+    expect(shown(h)).toContain("12,000");
   });
 
   it("날짜 글은 요일 형식이다 — 올해 '10월 14일 (수)' + 어제, 할 일 원장과 같은 꼴(옛 '26. 10. 14(수)' 이 아니다)", () => {
@@ -426,7 +430,7 @@ describe("날짜 묶음 (I-07 14)", () => {
   it("영어는 'E, MMM d' — 'Thu, Oct 15'", async () => {
     await i18n.changeLanguage("en");
     render();
-    expect(container.querySelector("h2")?.textContent).toContain("Thu, Oct 15");
+    expect(shown(container.querySelector("h2")!)).toContain("Thu, Oct 15");
   });
 
   it("지출 합계는 fg-neutral · 수입은 fg-brand + '+' 다", () => {
@@ -438,8 +442,8 @@ describe("날짜 묶음 (I-07 14)", () => {
     const out = second.querySelector("span.text-fg-neutral");
     const inc = second.querySelector("span.text-fg-brand");
 
-    expect(out?.textContent).toContain("5,000");
-    expect(inc?.textContent).toContain("+450,000");
+    expect(shown(out!)).toContain("5,000");
+    expect(shown(inc!)).toContain("+450,000");
   });
 });
 
@@ -467,7 +471,7 @@ describe("비어 있음 · 실패 · 불러오기 (I-07 16)", () => {
     render();
     const result = container.querySelector("[data-slot=result-section]");
 
-    expect(result?.textContent).toContain("10월 거래가 없어요");
+    expect(shown(result!)).toContain("10월 거래가 없어요");
     expect(result?.querySelector("button")).toBeNull();
   });
 
@@ -479,8 +483,8 @@ describe("비어 있음 · 실패 · 불러오기 (I-07 16)", () => {
       "[data-slot=result-section]",
     );
 
-    expect(result?.textContent).toContain("조건에 맞는 거래가 없어요");
-    expect(result?.textContent).toContain("조건을 바꾸거나 지워보세요.");
+    expect(shown(result!)).toContain("조건에 맞는 거래가 없어요");
+    expect(shown(result!)).toContain("조건을 바꾸거나 지워보세요.");
     expect(result?.querySelector("svg.lucide-funnel-x")).not.toBeNull();
     expect(result?.querySelector("button")).toBeNull();
   });
@@ -492,11 +496,11 @@ describe("비어 있음 · 실패 · 불러오기 (I-07 16)", () => {
       "[data-slot=result-section]",
     );
 
-    expect(result?.textContent).toContain("거래를 불러오지 못했어요");
-    expect(result?.textContent).not.toMatch(/Error|undefined|500/);
+    expect(shown(result!)).toContain("거래를 불러오지 못했어요");
+    expect(shown(result!)).not.toMatch(/Error|undefined|500/);
     expect(result?.querySelector("button")).not.toBeNull();
     // 0원 · 빈 달로 거짓말하지 않는다
-    expect(container.textContent).not.toContain("거래가 없어요");
+    expect(shown(container)).not.toContain("거래가 없어요");
   });
 
   it("실패 · 0건 — 결과가 머리 · 주 달력 아래 남은 자리의 세로 가운데(원장 · 목록이 세로 flex 로 늘어난다)", () => {
@@ -512,16 +516,16 @@ describe("비어 있음 · 실패 · 불러오기 (I-07 16)", () => {
 
   it("달을 옮기면 달 이름은 바로 바뀌고 숫자 · 목록 자리만 기다린다 — 옛 달 숫자를 남기지 않는다", () => {
     render();
-    expect(container.textContent).toContain("10월");
-    expect(container.textContent).toContain("12,000원");
+    expect(shown(container)).toContain("10월");
+    expect(shown(container)).toContain("12,000원");
 
     st.otherMonthLoading = true;
     click(byName("이전 달"));
 
-    expect(container.textContent).toContain("9월");
+    expect(shown(container)).toContain("9월");
     expect(container.querySelector("[aria-busy=true]")).not.toBeNull();
     // 옛 달(10월)의 합계 · 거래가 9월 머리 아래 남아 있지 않다
-    expect(container.textContent).not.toContain("12,000원");
+    expect(shown(container)).not.toContain("12,000원");
     expect(
       container.querySelectorAll("[data-slot=list-header] h2").length,
     ).toBe(0);
@@ -551,7 +555,7 @@ describe("알림 · 검색에서 들어온 줄 (I-07 6 · ?txId=)", () => {
     const hl = container
       .querySelector('[class*="bg-bg-brand-weak"]')
       ?.closest("[data-slot=list-item]");
-    expect(hl?.textContent).toContain("가게2");
+    expect(shown(hl!)).toContain("가게2");
     expect(container.innerHTML).toContain("bg-bg-brand-weak-pressed");
     expect(container.innerHTML).not.toContain("before:bg-bg-brand-weak");
     expect(container.innerHTML).not.toContain("brand-subtle");
@@ -572,7 +576,7 @@ describe("검수 고침 — 요약 0 원 · 실패 틀 · 빼기 부호", () => 
     const lists = Array.from(
       container.querySelectorAll<HTMLElement>("ul[data-slot=list]"),
     ).filter((l) => l.textContent?.includes("합계"));
-    for (const l of lists) expect(l.textContent).not.toMatch(/[+−]0원|0원/);
+    for (const l of lists) expect(shown(l)).not.toMatch(/[+−]0원|0원/);
   });
 
   it("불러오지 못해도 머리 · 주 달력은 그대로 그린다(틀 먼저) — 합계는 비고 [소비 요약] 은 막힌다", () => {
@@ -590,10 +594,10 @@ describe("검수 고침 — 요약 0 원 · 실패 틀 · 빼기 부호", () => 
   it("빼기는 U+2212 다 — 그날 합계 · 칸 금액", () => {
     render();
     const head = container.querySelector("[data-slot=list-header]")!;
-    expect(head.textContent).toContain("−12,000");
-    expect(head.textContent).not.toContain("-12,000");
+    expect(shown(head)).toContain("−12,000");
+    expect(shown(head)).not.toContain("-12,000");
     const cell = container.querySelector("button[data-sel]")!;
-    expect(container.textContent).toContain("−5,000");
+    expect(shown(container)).toContain("−5,000");
     expect(cell).toBeTruthy();
   });
 
@@ -695,7 +699,7 @@ describe("고른 달은 주소에 (I-wrap-b1 ε 9)", () => {
     expect(p.get("month")).toBe("2026-09");
     // 다른 달로 옮기면 들어온 줄 강조는 남기지 않는다(넓은 화면과 같다)
     expect(p.get("txId")).toBeNull();
-    expect(container.textContent).toContain("9월");
+    expect(shown(container)).toContain("9월");
   });
 });
 
@@ -705,9 +709,9 @@ describe("주소의 달이 이상하면 이번 달 (I-wrap-b1 ε 9)", () => {
     (raw) => {
       st.search = `month=${raw}`;
       render();
-      expect(container.textContent).toContain("10월");
-      expect(container.textContent).not.toMatch(/9999|NaN/);
-      expect(container.textContent).toContain("12,000원");
+      expect(shown(container)).toContain("10월");
+      expect(shown(container)).not.toMatch(/9999|NaN/);
+      expect(shown(container)).toContain("12,000원");
     },
   );
 });
@@ -724,7 +728,7 @@ describe("주소가 달을 바꿔도 같은 정리 (I-wrap-b1 ε 검수 L4)", ()
     st.search = "month=2026-09";
     render();
 
-    expect(container.textContent).toContain("9월");
+    expect(shown(container)).toContain("9월");
     expect(month().getAttribute("aria-expanded")).toBe("false");
   });
 });

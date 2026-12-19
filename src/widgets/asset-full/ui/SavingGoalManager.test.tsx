@@ -3,6 +3,11 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
+
+/** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
+const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
+
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
 }
@@ -99,10 +104,10 @@ describe("저축 목표 폰 — 흰 면 하나(I-08 24)", () => {
   });
   it("전체 진행률은 막대 없이 큰 숫자 + %, 목록 제목은 '목표 목록 · N개'", () => {
     render();
-    expect(container.textContent).toContain("savingGoal.overallProgress");
-    expect(container.textContent).toContain("500,000");
-    expect(container.textContent).toContain("2,000,000");
-    expect(container.textContent).toContain('savingGoal.goalCount{"n":2}');
+    expect(shown(container)).toContain("savingGoal.overallProgress");
+    expect(shown(container)).toContain("500,000");
+    expect(shown(container)).toContain("2,000,000");
+    expect(shown(container)).toContain('savingGoal.goalCount{"n":2}');
     // 막대는 줄마다 하나(둘) — 요약에는 없다
     expect(container.querySelectorAll("[role=meter]")).toHaveLength(2);
   });
@@ -134,13 +139,13 @@ describe("막대 · % 는 한 색(fg-brand) — 목표 색은 타일에만(I-08 
 describe("저축 목표 금액 가림(asset.savingGoals) — 웹도 앱처럼(I-08 27)", () => {
   it("켜면 요약 · 줄 금액이 ••••, 막대 · % 는 보인다", () => {
     render();
-    expect(container.textContent).toContain("250,000");
+    expect(shown(container)).toContain("250,000");
     act(() => setHiddenCardsLocal(["asset.savingGoals"]));
-    expect(container.textContent).not.toContain("250,000");
-    expect(container.textContent).not.toContain("1,000,000");
-    expect(container.textContent).toContain("••••");
+    expect(shown(container)).not.toContain("250,000");
+    expect(shown(container)).not.toContain("1,000,000");
+    expect(shown(container)).toContain("••••");
     expect(container.querySelectorAll("[role=meter]")).toHaveLength(2);
-    expect(container.textContent).toContain("25%");
+    expect(shown(container)).toContain("25%");
   });
 });
 
@@ -162,14 +167,14 @@ describe("저축 목표 — 빈 · 불러오는 중 · 실패(I-08 28)", () => {
     const result = container.querySelector<HTMLElement>(
       "[data-slot=result-section]",
     )!;
-    expect(result.textContent).toContain("savingGoal.emptyTitle");
-    expect(result.textContent).toContain("savingGoal.emptyDesc");
+    expect(shown(result)).toContain("savingGoal.emptyTitle");
+    expect(shown(result)).toContain("savingGoal.emptyDesc");
     // 아이콘 piggy-bank
     expect(result.querySelector("svg.lucide-piggy-bank")).not.toBeNull();
     // 제목 22(large)
     expect(result.querySelector("h2")!.className).toContain("text-t8");
-    expect(container.textContent).not.toContain("savingGoal.goalCount");
-    expect(container.textContent).not.toContain("savingGoal.overallProgress");
+    expect(shown(container)).not.toContain("savingGoal.goalCount");
+    expect(shown(container)).not.toContain("savingGoal.overallProgress");
     // [목표 추가] 는 결과의 첫 버튼 하나뿐이다(목록 제목의 글 버튼이 없다)
     const adds = Array.from(container.querySelectorAll("button")).filter(
       (b) => b.textContent === "addGoal",
@@ -197,7 +202,7 @@ describe("저축 목표 — 빈 · 불러오는 중 · 실패(I-08 28)", () => {
       const add = container.querySelector<HTMLButtonElement>(
         "[data-slot=result-section] button",
       )!;
-      expect(add.textContent).toBe("addGoal");
+      expect(shown(add)).toBe("addGoal");
       act(() => add.click());
       const sheet = container.querySelector("[data-testid=goal-sheet]");
       expect(sheet?.getAttribute("data-new")).toBe("true");
@@ -211,15 +216,15 @@ describe("저축 목표 — 빈 · 불러오는 중 · 실패(I-08 28)", () => {
     const result = container.querySelector<HTMLElement>(
       "[data-slot=card] [data-slot=result-section]",
     )!;
-    expect(result.textContent).toContain("savingGoal.emptyTitle");
+    expect(shown(result)).toContain("savingGoal.emptyTitle");
     expect(result.querySelector("h2")!.className).toContain("text-t5");
-    expect(container.textContent).not.toContain("savingGoal.goalCount");
+    expect(shown(container)).not.toContain("savingGoal.goalCount");
   });
 
   it("목록이 있으면(폰) 결과가 없고 늘어나는 자식이 없다 — 요약 · 목록은 위에 그대로", () => {
     render();
     expect(phone().querySelector("[data-slot=result-section]")).toBeNull();
-    expect(container.textContent).toContain("savingGoal.goalCount");
+    expect(shown(container)).toContain("savingGoal.goalCount");
     for (const child of Array.from(phone().children)) {
       expect(classes(child)).not.toContain("grow");
       expect(classes(child)).not.toContain("flex-1");
@@ -251,7 +256,7 @@ describe("저축 목표 — 빈 · 불러오는 중 · 실패(I-08 28)", () => {
   it("실패 → 다시 시도(오류 원문 없음), 누르면 다시 받는다", () => {
     goalsState.q = { data: undefined, isError: true, refetch: vi.fn() };
     render();
-    expect(container.textContent).toContain("savingGoal.loadFailed");
+    expect(shown(container)).toContain("savingGoal.loadFailed");
     const retry = container.querySelector(
       "[data-slot=result-section] button",
     ) as HTMLButtonElement;
@@ -301,8 +306,8 @@ describe("저축 목표 삭제 확인창 — ds Alert Dialog (I-28 3-6)", () => 
     await openDelete();
     const d = document.querySelector("[role=alertdialog]");
     expect(d?.getAttribute("aria-modal")).toBe("true");
-    expect(d?.textContent).toContain("savingGoal.deleteTitle");
-    expect(d?.textContent).toContain("목표 1");
+    expect(shown(d!)).toContain("savingGoal.deleteTitle");
+    expect(shown(d!)).toContain("목표 1");
     const ok = document.querySelector("[data-slot=alert-dialog-action]");
     expect(ok?.className).toContain("bg-bg-critical-solid");
     await act(async () => {

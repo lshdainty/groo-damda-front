@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { List, ListButtonItem } from "@/shared/ds/list";
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
 import { trackInputModality } from "@/shared/lib/input-modality";
 import {
   pressKey,
@@ -24,6 +25,11 @@ import {
   CardTitle,
   Delta,
 } from "./card";
+
+/** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
+const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
+/** 쉼표 뒤 끊을 자리 — aria-hidden 상자 안 U+200B(ds breakPoint) */
+const COMMA = '<span aria-hidden="true" data-comma-break="">\u200b</span>';
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -512,22 +518,22 @@ describe("CardStat — 지표", () => {
         <CardStat label="순자산" value="−123,456,789,012원" />
       </Card>,
     );
-    expect(slot("card-stat-value")!.textContent).toBe("−123,456,789,012원");
+    expect(shown(slot("card-stat-value")!)).toBe("−123,456,789,012원");
     expect(slot("card-stat-value")!.className).not.toContain("truncate");
   });
 
-  it("금액은 쉼표 뒤에서만 줄을 바꾼다 — <wbr> 이 쉼표 뒤마다, 글자는 그대로(03-D 결정 2 B)", () => {
+  it("금액은 쉼표 뒤에서만 줄을 바꾼다 — 끊을 자리(aria-hidden U+200B)가 쉼표 뒤마다, 글자는 그대로(03-D 결정 2 B)", () => {
     render(
       <Card>
         <CardStat label="순자산" value="−123,456,789,012원" />
       </Card>,
     );
     const value = slot("card-stat-value")!;
-    expect(value.querySelectorAll("wbr")).toHaveLength(3);
+    expect(value.querySelectorAll("[data-comma-break]")).toHaveLength(3);
     expect(value.innerHTML).toBe(
-      '<span data-text-run="">−123,<wbr>456,<wbr>789,<wbr>012원</span>',
+      `<span data-text-run="">−123,${COMMA}456,${COMMA}789,${COMMA}012원</span>`,
     );
-    expect(value.textContent).toBe("−123,456,789,012원");
+    expect(shown(value)).toBe("−123,456,789,012원");
     // 묶음 하나가 칸보다 길 때만 칸 끝 끊기 — flex 항목이라 min-content 까지 줄도록 anywhere + 칸 폭
     expect(value.className).toContain("[overflow-wrap:anywhere]");
     expect(value.className).toContain("max-w-full");
@@ -548,9 +554,9 @@ describe("순자산 카드(hero)", () => {
     hero();
     const amount = slot("card-hero-amount")!;
     expect(amount.innerHTML).toBe(
-      '<span data-text-run="">42,<wbr>898,<wbr>100원</span>',
+      `<span data-text-run="">42,${COMMA}898,${COMMA}100원</span>`,
     );
-    expect(amount.textContent).toBe("42,898,100원");
+    expect(shown(amount)).toBe("42,898,100원");
   });
 
   it("브랜드 채움 그라디언트 — 다크는 끝 색이 다르다 · 테두리 없음 · 여백 24", () => {

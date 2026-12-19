@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
 import {
   changeTickScale,
   edgeLabelBox,
@@ -14,6 +15,9 @@ import {
   DAILY_AVERAGE_CASES,
   monthKeyOf,
 } from "@/shared/lib/groo/daily-average.test-utils";
+
+/** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
+const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -476,8 +480,8 @@ describe("월 요약을 받는 동안 수입 · 지출 타일에 0원 · 대체�
     expect(
       container.querySelector("[data-slot=legend-total-skeleton]"),
     ).toBeNull();
-    expect(totals()[0]!.textContent).toContain("200,000");
-    expect(totals()[1]!.textContent).toContain("50,000");
+    expect(shown(totals()[0]!)).toContain("200,000");
+    expect(shown(totals()[1]!)).toContain("50,000");
     expect(note()).toBeNull();
   });
 });

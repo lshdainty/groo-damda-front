@@ -7,6 +7,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Expense, ExpenseCategory } from "@/entities/expense";
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
 import { todayLocalKey } from "@/shared/lib/date";
 import {
   click,
@@ -17,6 +18,9 @@ import {
   pressEsc,
   setupDetailDom,
 } from "./test-utils";
+
+/** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
+const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -368,7 +372,9 @@ const title = () =>
   sheet().querySelector("[data-slot=bottom-sheet-title]")!.textContent;
 const dialogs = () => document.querySelectorAll("[role=dialog]");
 const kv = () =>
-  document.body.querySelector("[data-slot=tx-detail-kv]")?.textContent ?? "";
+  stripInvisibleBreaks(
+    document.body.querySelector("[data-slot=tx-detail-kv]")?.textContent ?? "",
+  );
 const footerButtons = () => [
   ...sheet().querySelectorAll("[data-slot=bottom-sheet-footer] button"),
 ];
@@ -384,10 +390,10 @@ describe("B 8 · 9 — 머리와 값 줄", () => {
     render();
     expect(title()).toBe("txDetail.expenseTitle");
     const head = document.querySelector("[data-slot=tx-detail-head]")!;
-    expect(head.textContent).toContain("김밥천국");
-    expect(head.textContent).toContain("−3,000원");
+    expect(shown(head)).toContain("김밥천국");
+    expect(shown(head)).toContain("−3,000원");
     expect(
-      document.querySelector("[data-slot=tx-detail-datetime]")!.textContent,
+      shown(document.querySelector("[data-slot=tx-detail-datetime]")!),
     ).toContain("9월 5일");
     expect(kv()).not.toContain("form.amount");
     expect(kv()).not.toContain("dateTime");
@@ -577,16 +583,16 @@ describe("B 11 — 나눈 내역 묶음은 접지 않고 처음부터 다 보인
     expect(
       document.querySelector("[data-slot=tx-detail-split-bar]"),
     ).not.toBeNull();
-    expect(document.body.textContent).toContain("txDetail.splitHeader");
-    expect(document.body.textContent).toContain("txDetail.splitSum");
+    expect(shown(document.body)).toContain("txDetail.splitHeader");
+    expect(shown(document.body)).toContain("txDetail.splitSum");
   });
 
   it("나눔 줄 비율은 금액에서 계산한 몫이라 점유율 규칙(소수 첫째 자리)이다", () => {
     api.splits = [split(1, 1000), split(2, 2000)];
     render();
     const sec = document.querySelector("[data-slot=tx-detail-splits]")!;
-    expect(sec.textContent).toContain("33.3%");
-    expect(sec.textContent).toContain("66.7%");
+    expect(shown(sec)).toContain("33.3%");
+    expect(shown(sec)).toContain("66.7%");
   });
 
   it("영어 — 나눔 합계 · 줄 금액에 ₩ 를 붙인다(한국어는 뒤에 원)", async () => {
@@ -594,9 +600,9 @@ describe("B 11 — 나눈 내역 묶음은 접지 않고 처음부터 다 보인
     api.splits = [split(1, 1000), split(2, 2000)];
     render();
     const sec = document.querySelector("[data-slot=tx-detail-splits]")!;
-    expect(sec.textContent).toContain("₩1,000");
-    expect(sec.textContent).toContain("₩2,000");
-    expect(document.body.textContent).toMatch(/txDetail\.splitSum ₩[\d,]+/);
+    expect(shown(sec)).toContain("₩1,000");
+    expect(shown(sec)).toContain("₩2,000");
+    expect(shown(document.body)).toMatch(/txDetail\.splitSum ₩[\d,]+/);
   });
 
   it("나눈 것이 없으면 묶음이 없다", () => {
@@ -607,7 +613,7 @@ describe("B 11 — 나눈 내역 묶음은 접지 않고 처음부터 다 보인
   it("나눈 내역을 못 불러오면 묶음 자리 실패 안내 + 다시 시도 — 서버 글은 없다", () => {
     api.splitsError = true;
     render();
-    expect(document.body.textContent).toContain("txDetail.splitLoadFailed");
+    expect(shown(document.body)).toContain("txDetail.splitLoadFailed");
     expect(hasButton("retry")).toBe(true);
   });
 });
@@ -617,8 +623,8 @@ describe("B 12 — 이 가맹점 이번 달", () => {
     api.history = [baseExpense, other(1), other(2), other(3)];
     render();
     expect(history()!.querySelectorAll("li")).toHaveLength(3);
-    expect(document.body.textContent).toContain("txDetail.merchantTitle");
-    expect(document.body.textContent).toContain("txDetail.countCases");
+    expect(shown(document.body)).toContain("txDetail.merchantTitle");
+    expect(shown(document.body)).toContain("txDetail.countCases");
     expect(
       document.querySelector("[data-slot=tx-detail-recent-only]"),
     ).toBeNull();
@@ -629,7 +635,7 @@ describe("B 12 — 이 가맹점 이번 달", () => {
     render();
     expect(history()!.querySelectorAll("li")).toHaveLength(5);
     const note = document.querySelector("[data-slot=tx-detail-recent-only]")!;
-    expect(note.textContent).toBe("txDetail.recentOnly");
+    expect(shown(note)).toBe("txDetail.recentOnly");
     expect(note.querySelector("button")).toBeNull();
   });
 
@@ -664,7 +670,7 @@ describe("B 12 — 합계에서 환불된 거래를 뺀다", () => {
     ];
     render();
     // 3,000 + 3,000 = 6,000 — 환불된 3,000 을 더한 9,000 이 아니다
-    const bar = document.body.textContent ?? "";
+    const bar = stripInvisibleBreaks(document.body.textContent ?? "");
     expect(bar).toContain("6,000");
     expect(bar).not.toContain("9,000");
   });
@@ -673,7 +679,7 @@ describe("B 12 — 합계에서 환불된 거래를 뺀다", () => {
 describe("B 9 — 상태 Callout", () => {
   it("환불됨 — 문장 · [환불 취소]만 있고 수정 · 분할 · 환불은 없다", () => {
     render(refunded);
-    expect(document.body.textContent).toContain("txDetail.refundedAt");
+    expect(shown(document.body)).toContain("txDetail.refundedAt");
     expect(hasButton("txDetail.refundCancel")).toBe(true);
     expect(moreRow("refund")).toBeNull();
     expect(moreRow("split")).toBeNull();
@@ -683,9 +689,7 @@ describe("B 9 — 상태 Callout", () => {
   it("자동 거래 — 바닥이 없고 왜 못 고치는지 말한다", () => {
     render({ ...baseExpense, autoSource: "CARD_CARRYOVER" });
     expect(footerButtons()).toHaveLength(0);
-    expect(document.body.textContent).toContain(
-      "addTx.autoSource.CARD_CARRYOVER",
-    );
+    expect(shown(document.body)).toContain("addTx.autoSource.CARD_CARRYOVER");
   });
 
   it("자동 거래 + deletable:true — [삭제]만 있고 수정 · 환불 · 분할은 없다", () => {
@@ -703,7 +707,7 @@ describe("B 9 — 상태 Callout", () => {
   it("기록만 — 닫힌 회차에 적은 카드 지출", () => {
     render({ ...baseExpense, cardSettledThrough: "2026-08-31" });
     expect(
-      document.querySelector("[data-testid=record-only-note]")!.textContent,
+      shown(document.querySelector("[data-testid=record-only-note]")!),
     ).toContain("txDetail.recordOnlyNote");
   });
 
@@ -714,7 +718,7 @@ describe("B 9 — 상태 Callout", () => {
       recordOnlyAmount: 1000,
     });
     expect(
-      document.querySelector("[data-testid=record-only-note]")!.textContent,
+      shown(document.querySelector("[data-testid=record-only-note]")!),
     ).toContain("txDetail.recordOnlyPartNote");
   });
 
@@ -749,8 +753,8 @@ describe("B 7 · J 49 — 삭제는 확인창을 거치고 실패는 호출처�
   it("바닥은 왼쪽 [삭제] · 오른쪽 [수정] — 삭제는 ghost + critical", () => {
     render();
     const [del, edit] = footerButtons();
-    expect(del!.textContent).toBe("delete");
-    expect(edit!.textContent).toBe("edit");
+    expect(shown(del!)).toBe("delete");
+    expect(shown(edit!)).toBe("edit");
     // 큰 빨간 채움이 아니다
     expect(del!.className).toContain("text-fg-critical");
   });
@@ -854,7 +858,7 @@ describe("I 46 — 환불은 같은 표면 안 한 단계다", () => {
       document.querySelector("[data-testid=refund-date-row]")!.closest("li")!
         .textContent,
     ).toContain("txDetail.refundDateToday");
-    expect(document.querySelector("[data-slot=refund-hint]")!.textContent).toBe(
+    expect(shown(document.querySelector("[data-slot=refund-hint]")!)).toBe(
       "txDetail.refundDateHint",
     );
   });
@@ -869,7 +873,7 @@ describe("I 46 — 환불은 같은 표면 안 한 단계다", () => {
     ]);
     expect(document.querySelector("[data-testid=refund-step]")).toBeNull();
     expect(title()).toBe("txDetail.expenseTitle");
-    expect(document.body.textContent).toContain("txDetail.refundedAt");
+    expect(shown(document.body)).toContain("txDetail.refundedAt");
     // 환불한 뒤엔 환불 · 분할 줄과 [수정] 이 사라진다
     expect(moreRow("refund")).toBeNull();
     expect(footerButtons().map((b) => b.textContent)).toEqual(["delete"]);
@@ -883,7 +887,7 @@ describe("I 46 — 환불은 같은 표면 안 한 단계다", () => {
     openRefund();
     click(lastButton("txDetail.refundConfirm"));
     expect(document.querySelector("[data-testid=refund-step]")).not.toBeNull();
-    expect(document.body.textContent).not.toContain("txDetail.refundedAt");
+    expect(shown(document.body)).not.toContain("txDetail.refundedAt");
   });
 
   it("실패하면 단계에 남고 고정 글 Callout 이 뜬다 — 서버 글은 없다", () => {
@@ -892,7 +896,7 @@ describe("I 46 — 환불은 같은 표면 안 한 단계다", () => {
     openRefund();
     click(lastButton("txDetail.refundConfirm"));
     expect(document.querySelector("[data-testid=refund-step]")).not.toBeNull();
-    expect(document.body.textContent).toContain("txDetail.refundFailed");
+    expect(shown(document.body)).toContain("txDetail.refundFailed");
     expect(api.refundCalls[0]!.silent).toBe(true);
   });
 
@@ -932,8 +936,8 @@ describe("I 46 — 환불은 같은 표면 안 한 단계다", () => {
     render();
     openRefund();
     const step = document.querySelector("[data-testid=refund-step]")!;
-    expect(step.textContent).toContain("txDetail.refundConfirmBodyClosed");
-    expect(step.textContent).toContain("closedCycle.note");
+    expect(shown(step)).toContain("txDetail.refundConfirmBodyClosed");
+    expect(shown(step)).toContain("closedCycle.note");
   });
 
   it("열린 회차 · 계좌 있음이면 돌아가요 문장(Trans) — Callout 이 없다", () => {
@@ -941,7 +945,7 @@ describe("I 46 — 환불은 같은 표면 안 한 단계다", () => {
     render();
     openRefund();
     const step = document.querySelector("[data-testid=refund-step]")!;
-    expect(step.textContent).toContain("txDetail.refundConfirmBody");
+    expect(shown(step)).toContain("txDetail.refundConfirmBody");
     expect(step.querySelector("[data-slot=callout]")).toBeNull();
   });
 
@@ -950,7 +954,7 @@ describe("I 46 — 환불은 같은 표면 안 한 단계다", () => {
     render();
     openRefund();
     expect(
-      document.querySelector("[data-testid=refund-step]")!.textContent,
+      shown(document.querySelector("[data-testid=refund-step]")!),
     ).toContain("txDetail.refundConfirmBodyCardNoAccount");
   });
 
@@ -958,8 +962,8 @@ describe("I 46 — 환불은 같은 표면 안 한 단계다", () => {
     render({ ...baseExpense, assetRowId: null, assetName: null });
     openRefund();
     const step = document.querySelector("[data-testid=refund-step]")!;
-    expect(step.textContent).toContain("txDetail.refundConfirmBodyClosed");
-    expect(step.textContent).not.toContain("none");
+    expect(shown(step)).toContain("txDetail.refundConfirmBodyClosed");
+    expect(shown(step)).not.toContain("none");
   });
 });
 
@@ -984,7 +988,7 @@ describe("J 49 — 환불 취소 확인창", () => {
     click(lastButton("txDetail.refundCancel"));
     click(confirmOk());
     expect(api.cancelCalls).toEqual([{ id: 77, silent: true }]);
-    expect(document.body.textContent).not.toContain("txDetail.refundedAt");
+    expect(shown(document.body)).not.toContain("txDetail.refundedAt");
     expect(moreRow("refund")).not.toBeNull();
   });
 
@@ -1026,7 +1030,7 @@ describe("7a — [수정] 은 상세 위에서 수정 폼을 열고 저장하면
     expect(
       document.querySelectorAll("[data-slot=bottom-sheet-content]").length,
     ).toBe(1);
-    expect(document.body.textContent).toContain("addTx.editTitle");
+    expect(shown(document.body)).toContain("addTx.editTitle");
   });
 
   it("값 하나를 치는 단계에는 mobile 이 아니어도(768 ~ 1279 시트) 머리에 완료가 있다 (H2)", () => {
@@ -1088,7 +1092,7 @@ describe("7a — [수정] 은 상세 위에서 수정 폼을 열고 저장하면
     act(() => api.parts!.onBack());
     expect(document.querySelector("[data-testid=add-tx-sheet]")).toBeNull();
     expect(
-      document.querySelector("[data-slot=tx-detail-head]")!.textContent,
+      shown(document.querySelector("[data-slot=tx-detail-head]")!),
     ).toContain("김밥천국");
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -1102,7 +1106,7 @@ describe("7a — [수정] 은 상세 위에서 수정 폼을 열고 저장하면
     });
     expect(document.querySelector("[data-testid=add-tx-sheet]")).toBeNull();
     expect(
-      document.querySelector("[data-slot=tx-detail-head]")!.textContent,
+      shown(document.querySelector("[data-slot=tx-detail-head]")!),
     ).toContain("새 가맹점");
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -1122,7 +1126,7 @@ describe("7a — [수정] 은 상세 위에서 수정 폼을 열고 저장하면
     click(lastButton("edit"));
     act(() => api.addTx!.onClose());
     expect(
-      document.querySelector("[data-slot=tx-detail-head]")!.textContent,
+      shown(document.querySelector("[data-slot=tx-detail-head]")!),
     ).toContain("김밥천국");
   });
 

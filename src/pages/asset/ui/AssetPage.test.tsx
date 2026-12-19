@@ -18,6 +18,9 @@ import { i18n } from "@/shared/i18n/config";
 import type { Asset } from "@/entities/asset";
 import type { SavingGoal } from "@/entities/savingGoal";
 
+/** 쉼표 뒤 끊을 자리 — aria-hidden 상자 안 U+200B(ds breakPoint) */
+const COMMA = '<span aria-hidden="true" data-comma-break="">\u200b</span>';
+
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
 }
@@ -178,7 +181,7 @@ describe("자산 구성 도넛 합계", () => {
     expect(a).toEqual(expect.arrayContaining(["ms-auto", "max-w-full"]));
     expect(a).not.toContain("min-w-0");
     expect(amount!.innerHTML).toBe(
-      '<span data-text-run="">29,<wbr>430원</span>',
+      `<span data-text-run="">29,${COMMA}430원</span>`,
     );
   });
 

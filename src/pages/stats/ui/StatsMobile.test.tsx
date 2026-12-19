@@ -9,6 +9,10 @@ import {
   fontPxAt100,
   grid,
 } from "@/shared/ds/date-picker/weekday-fit.test-utils";
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
+
+/** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
+const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -226,8 +230,8 @@ describe("금액은 원까지(I-08 32 · 39)", () => {
   it("도넛 합계 줄이 원까지 — 줄여 쓴 억 단위가 없다", () => {
     render();
     const total = container.querySelector("[data-slot=stats-donut-total]")!;
-    expect(total.textContent).toContain("2,222,222,211원");
-    expect(total.textContent).not.toMatch(/억|만/);
+    expect(shown(total)).toContain("2,222,222,211원");
+    expect(shown(total)).not.toMatch(/억|만/);
     // 폰은 가운데 글 없음 — 늘 목록 위 합계 줄
     expect(
       container.querySelector("[data-slot=chart-donut-center]"),
@@ -250,16 +254,16 @@ describe("금액은 원까지(I-08 32 · 39)", () => {
   it("범례 이름이 줄바꿈(말줄임 없음) — 24자 이름 전체 + 금액 원까지", () => {
     render();
     const legend = container.querySelector("[data-slot=chart-donut-legend]")!;
-    expect(legend.textContent).toContain(LONG);
-    expect(legend.textContent).toContain("987,654,321원");
+    expect(shown(legend)).toContain(LONG);
+    expect(shown(legend)).toContain("987,654,321원");
   });
 
   it("가리면 도넛 합계 · 범례 금액이 ••••", () => {
     act(() => setHiddenCardsLocal(["stats.category"]));
     render();
     const total = container.querySelector("[data-slot=stats-donut-total]")!;
-    expect(total.textContent).toContain("••••");
-    expect(total.textContent).not.toContain("2,222");
+    expect(shown(total)).toContain("••••");
+    expect(shown(total)).not.toContain("2,222");
   });
 });
 
@@ -273,7 +277,7 @@ describe("열지도 칸 글 — 칸 폭 112 규칙(I-08 34)", () => {
     expect(cells.length).toBeGreaterThan(0);
     for (const c of cells) expect(c.textContent?.replace("—", "")).toBe("");
     expect(
-      container.querySelector("[data-slot=chart-data-table]")!.textContent,
+      shown(container.querySelector("[data-slot=chart-data-table]")!),
     ).toContain("원");
   });
 
@@ -295,11 +299,11 @@ describe("구역별 실패 · 원문 없음(I-08 41)", () => {
     state.merchants = q(undefined, { isError: true });
     render();
     const merchants = container.querySelector("[data-section=merchants]")!;
-    expect(merchants.textContent).toContain("loadFailed.merchant");
-    expect(merchants.textContent).not.toContain("server error");
-    expect(
-      container.querySelector("[data-section=donut]")!.textContent,
-    ).toContain("2,222,222,211원");
+    expect(shown(merchants)).toContain("loadFailed.merchant");
+    expect(shown(merchants)).not.toContain("server error");
+    expect(shown(container.querySelector("[data-section=donut]")!)).toContain(
+      "2,222,222,211원",
+    );
     // 다시 시도는 그 질의만
     const retry = merchants.querySelector("button") as HTMLButtonElement;
     act(() => retry.click());
@@ -311,8 +315,8 @@ describe("구역별 실패 · 원문 없음(I-08 41)", () => {
     state.range = q(undefined, { isError: true });
     render();
     const donut = container.querySelector("[data-section=donut]")!;
-    expect(donut.textContent).toContain("loadFailed.category");
-    expect(donut.textContent).not.toContain("0원");
+    expect(shown(donut)).toContain("loadFailed.category");
+    expect(shown(donut)).not.toContain("0원");
   });
 });
 
@@ -323,9 +327,9 @@ describe("폰은 질의 하나 = 실패 상자 하나(I-08 41 · 08-1 과 같은
     state.range = q(undefined, { isError: true });
     render();
     expect(boxes()).toHaveLength(1);
-    expect(
-      container.querySelector("[data-section=donut]")!.textContent,
-    ).toContain("loadFailed.category");
+    expect(shown(container.querySelector("[data-section=donut]")!)).toContain(
+      "loadFailed.category",
+    );
   });
 
   it("카테고리 탭 — 합계 · 가맹점이 둘 다 실패해도 상자는 각 질의마다 하나(둘)", () => {
@@ -349,9 +353,9 @@ describe("폰은 질의 하나 = 실패 상자 하나(I-08 41 · 08-1 과 같은
     render();
     clickTab("tab.compare");
     expect(boxes()).toHaveLength(1);
-    expect(
-      container.querySelector("[data-section=weekday]")!.textContent,
-    ).toContain("loadFailed.weekday");
+    expect(shown(container.querySelector("[data-section=weekday]")!)).toContain(
+      "loadFailed.weekday",
+    );
   });
 });
 
@@ -360,8 +364,8 @@ describe("통계 글 · 색 규칙", () => {
     render();
     clickTab("tab.compare");
     const summary = container.querySelector("[data-section=summary]")!;
-    expect(summary.textContent).toContain("compare.same");
-    expect(summary.textContent).not.toContain("compare.dirLess");
+    expect(shown(summary)).toContain("compare.same");
+    expect(shown(summary)).not.toContain("compare.dirLess");
   });
 
   it("요일 비교 지난 기간은 회색(--chart-prev-period) — 점은 ds 클래스 위에 이 줄이 덮고, 막대는 var 로 칠한다", () => {
@@ -414,7 +418,7 @@ describe("통계 글 · 색 규칙", () => {
     const center = Array.from(ring.querySelectorAll("span")).find((e) =>
       /%/.test(e.textContent ?? ""),
     )!;
-    expect(center.textContent).toMatch(/^\d+%$/);
+    expect(shown(center)).toMatch(/^\d+%$/);
     expect(center.className).toContain("text-t9-static");
     // 300% — 고리 안 글(이름 · 값)은 100% 와 같고, 옆 문장(같은 % 를 읽는 글)은 세 배
     grid.scale = 3;
@@ -424,7 +428,7 @@ describe("통계 글 · 색 규칙", () => {
       const readable = container.querySelector(
         "[data-slot=stats-savings-insight]",
       )!;
-      expect(readable.textContent).toContain(center.textContent!);
+      expect(shown(readable)).toContain(center.textContent!);
       expect(fontPx(readable)).toBe(fontPxAt100(readable) * 3);
     } finally {
       grid.scale = 1;
@@ -452,9 +456,9 @@ describe("통계 글 · 색 규칙", () => {
     render();
     clickTab("tab.compare");
     const weekday = container.querySelector("[data-section=weekday]")!;
-    expect(weekday.textContent).toContain("compare.weekdayInsightSame");
-    expect(weekday.textContent).not.toContain("compare.weekdayInsightUp");
-    expect(weekday.textContent).not.toContain("compare.weekdayInsightDown");
+    expect(shown(weekday)).toContain("compare.weekdayInsightSame");
+    expect(shown(weekday)).not.toContain("compare.weekdayInsightUp");
+    expect(shown(weekday)).not.toContain("compare.weekdayInsightDown");
   });
 
   it("고정 탭 월별 Segmented 자리 — 내용 폭(w-max)이고 넘치면 머리 아래로 내려가게 감싼다", () => {
@@ -473,11 +477,11 @@ describe("통계 글 · 색 규칙", () => {
     render();
     // 평균 전월 대비 Delta(카테고리 탭 요약)
     expect(
-      container.querySelector("[data-section=highlights]")!.textContent,
+      shown(container.querySelector("[data-section=highlights]")!),
     ).toContain("30.41%");
     clickTab("tab.compare");
-    expect(
-      container.querySelector("[data-section=summary]")!.textContent,
-    ).toContain("30.41%");
+    expect(shown(container.querySelector("[data-section=summary]")!)).toContain(
+      "30.41%",
+    );
   });
 });

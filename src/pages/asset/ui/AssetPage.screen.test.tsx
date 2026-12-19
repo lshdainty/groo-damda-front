@@ -12,7 +12,11 @@ import {
   vi,
 } from "vitest";
 import { i18n } from "@/shared/i18n/config";
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
 import { MINUS } from "@/shared/lib/groo/format";
+
+/** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
+const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -320,8 +324,8 @@ describe("구성 도넛(58)", () => {
     render();
     const debts = container.querySelector("[data-slot=asset-donut-debts]")!;
     expect(debts.querySelectorAll("li")).toHaveLength(2);
-    expect(debts.textContent).toContain(`${MINUS}29,345,678원`);
-    expect(debts.textContent).toContain(`${MINUS}230,000,000원`);
+    expect(shown(debts)).toContain(`${MINUS}29,345,678원`);
+    expect(shown(debts)).toContain(`${MINUS}230,000,000원`);
     expect(debts.querySelector("[data-slot=chart-donut-swatch]")).toBeNull();
   });
 

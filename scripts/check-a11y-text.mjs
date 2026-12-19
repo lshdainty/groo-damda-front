@@ -1,0 +1,336 @@
+#!/usr/bin/env node
+/**
+ * 줄바꿈 · 잇기 글의 읽는 이름 · 복사한 글 · 줄 모양을 크로미움과 WebKit 에서 잰다. 대상은 shared/ds/i18n.ts 의 withJoiners ·
+ * withCommaBreaks 와 일정 상세 날짜 구간(widgets/calendar … event-detail-body RangePiece)이다.
+ * jsdom 에는 접근성 이름 계산 · 줄 배치 · 클립보드가 없어 이 셋을 잴 수 없다. 그래서 진짜 엔진으로 잰다.
+ *
+ * 1. 이름 — 단추 · 제목(h2) · 목록 줄(li > button) · 링크에 글을 그린다. 엔진의 접근성 트리(page.accessibility.snapshot — 크로미움은
+ *    CDP, WebKit 은 WebKit 의 트리)에서 이름을 읽어 원문과 정확히 같은지 본다. 띄어쓰기가 하나라도 끼면 실패다.
+ * 2. 복사 — 문서에 copy 처리(shared/lib/copy-clean.ts)를 건다. 글을 고르고 키보드로 복사(⌘C) · 붙여넣기(⌘V)해, 붙은 글이 원문인지
+ *    본다. 원문이면 U+200B · U+2060 도 0 이다(aria-hidden 은 복사를 막지 못한다).
+ * 3. 줄 모양 — 칸 폭을 정해 그리고, 글자마다 Range.getClientRects 의 top 으로 줄을 가른다. 엔진마다 적어 둔 줄 목록과 같은지 본다.
+ *    글꼴은 앱에 묶인 PretendardVariable.ttf 다(A11Y_TEXT_FONT, 없으면 옆 폴더 groo-damda-app 의 것). 줄 목록은 이 글꼴로 잰 값이다.
+ *
+ * 사용: node scripts/check-a11y-text.mjs            (크로미움 · WebKit)
+ *       A11Y_TEXT_BROWSERS=chromium node scripts/check-a11y-text.mjs
+ * Playwright 의 Chromium · WebKit 이 필요하다. 처음 한 번 `npx playwright install chromium webkit`.
+ * 하나라도 어긋나면 어긋난 자리를 적고 1 로 끝난다.
+ */
+import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium, webkit } from "playwright";
+import ts from "typescript";
+import { createServer } from "vite";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+// 옆 폴더 — 레포 체크아웃이면 ../groo-damda-app, 워크트리(.worktrees/<이름>)면 ../../groo-damda-app
+const FONT_PATH =
+  process.env.A11Y_TEXT_FONT ??
+  ["..", "../.."]
+    .map((up) =>
+      resolve(ROOT, up, "groo-damda-app/assets/fonts/PretendardVariable.ttf"),
+    )
+    .find(existsSync);
+if (!FONT_PATH || !existsSync(FONT_PATH)) {
+  console.error(
+    "글꼴이 없다 — A11Y_TEXT_FONT 로 PretendardVariable.ttf 경로를 준다",
+  );
+  process.exit(2);
+}
+
+// ── 잴 글 ──────────────────────────────────────────────
+
+/** 날짜 구간(RangePiece) — 앞 · 뒤 날짜 */
+const DATE_RANGE = ["10월 25일 (토)~", "10월 27일 (월)"];
+const DATE_RANGE_TEXT = DATE_RANGE.join("");
+
+/**
+ * 이름 · 복사 — (글, 기대 이름). 기대 이름을 적지 않으면 원문이다.
+ * 두 쪽이 원자 상자인 구간(쉼표가 든 숫자 구간 · 날짜 구간)은 상자 경계에서 두 엔진 모두 띄어쓰기를 넣는다(AccName — display 가
+ * inline 이 아닌 상자 앞뒤). 지금은 그 값으로 고정하고, 고치는 방법은 따로 실측 중이다.
+ */
+const NAMES = [
+  ["1,000,000원"],
+  ["−₩42,000"],
+  ["−₩1,234,567"],
+  ["Balance −₩1,234,567 left"],
+  ["이체 1,000,000원 10-20일"],
+  ["11~20"],
+  ["11–20"],
+  ["D-1"],
+  ["D-123"],
+  ["6,172,701–6,172,800", "6,172,701– 6,172,800"],
+  ["6,172,701~6,172,800", "6,172,701~ 6,172,800"],
+  ["1,231–1,240", "1,231– 1,240"],
+  [
+    "Rows 6,172,701–6,172,800 of 9,000,000",
+    "Rows 6,172,701– 6,172,800 of 9,000,000",
+  ],
+  [DATE_RANGE_TEXT, "10월 25일 (토)~ 10월 27일 (월)"],
+];
+
+/** 이름을 재는 자리 — 내용으로 이름을 짓는 역할 */
+const ROLES = {
+  button: { wrap: (h) => `<button>${h}</button>`, role: "button" },
+  heading: { wrap: (h) => `<h2>${h}</h2>`, role: "heading" },
+  listRow: {
+    wrap: (h) => `<ul><li><button>${h}</button></li></ul>`,
+    role: "button",
+  },
+  link: { wrap: (h) => `<a href="#a">${h}</a>`, role: "link" },
+};
+
+/**
+ * 줄 모양 — (글, 칸, 크로미움 줄, WebKit 줄). 칸은 폭(px — 블록 · 16px) · "tile"(ListTile 짜임 — inline-grid 40×40 · 14px 굵게) ·
+ * "grid"(폭 300). 금액은 sign-joiner · text-run 시험 표, 구간은 table-pagination-range 시험 표(#319)와 같은 글 · 폭이다.
+ * WebKit 줄을 적지 않으면 크로미움과 같다(글자 폭 · 칸 끝 끊기가 엔진마다 달라 다른 줄만 따로 적었다).
+ */
+const LINES = [
+  ["−₩230,000", 40, ["−₩2", "30,", "000"], ["−₩23", "0,", "000"]],
+  ["−₩230,000", 60, ["−₩230,", "000"]],
+  ["Balance −₩1,234,567 left", 120, ["Balance", "−₩1,234,567", "left"]],
+  ["Today +₩12,345 · 1.23%", 110, ["Today", "+₩12,345 ·", "1.23%"]],
+  ["−$1,186", 40, ["−$1,", "186"]],
+  ["$50.00 → −$1,186", 110, ["$50.00 →", "−$1,186"]],
+  ["−1,000원 남음", 50, ["−1,", "000원", "남음"]],
+  ["−₩1,000", 60, ["−₩1,", "000"]],
+  ["−₩1,234,567", 60, ["−₩1,", "234,", "567"]],
+  ["1,234,567원", 60, ["1,234,", "567원"]],
+  ["이체 1,000,000원 10-20일", 60, ["이체", "1,000,", "000원", "10-20일"]],
+  ["이체 1,000,000원 10-20일", 120, ["이체 1,000,000원", "10-20일"]],
+  ["6,172,701–6,172,800", 200, ["6,172,701–6,172,800"]],
+  ["6,172,701–6,172,800", 90, ["6,172,701–", "6,172,800"]],
+  ["6,172,701–6,172,800", 60, ["6,172,", "701–", "6,172,", "800"]],
+  ["6,172,701~6,172,800", 90, ["6,172,701~", "6,172,800"]],
+  ["6,172,701~6,172,800", 60, ["6,172,", "701~", "6,172,", "800"]],
+  ["1,231–1,240", 60, ["1,231–", "1,240"]],
+  ["1,231~1,240", 60, ["1,231~", "1,240"]],
+  ["11~20", 30, ["11~", "20"]],
+  ["11~20", 20, ["11", "~", "20"], ["11~", "20"]],
+  [
+    "범위 6,172,701~6,172,800 건",
+    90,
+    ["범위", "6,172,701~", "6,172,800", "건"],
+  ],
+  [
+    "Rows 6,172,701–6,172,800 of 9,000,000",
+    120,
+    ["Rows", "6,172,701–", "6,172,800", "of 9,000,000"],
+  ],
+  ["D-1", "tile", ["D-1"]],
+  ["D-12", "tile", ["D-12"]],
+  ["D-123", "tile", ["D-123"]],
+  ["D-1", "grid", ["D-1"]],
+  [DATE_RANGE_TEXT, 240, [DATE_RANGE_TEXT]],
+  [DATE_RANGE_TEXT, 150, ["10월 25일 (토)~", "10월 27일 (월)"]],
+  [DATE_RANGE_TEXT, 80, ["10월 25일", "(토)~", "10월 27일", "(월)"]],
+];
+
+// ── 마크업 — 앱 코드 그대로(vite 로 불러 react-dom/server 로 그린다) ──
+
+const server = await createServer({
+  root: ROOT,
+  configFile: false,
+  logLevel: "error",
+  resolve: { alias: { "@": resolve(ROOT, "src") } },
+  server: { middlewareMode: true, hmr: false },
+  appType: "custom",
+});
+let ds, eventDetail;
+try {
+  ds = await server.ssrLoadModule("/src/shared/ds/i18n.ts");
+  eventDetail = await server.ssrLoadModule(
+    "/src/widgets/calendar/ui/event-detail/event-detail-body.tsx",
+  );
+} finally {
+  await server.close();
+}
+const require = createRequire(resolve(ROOT, "package.json"));
+const { renderToStaticMarkup } = require("react-dom/server");
+const { createElement } = require("react");
+const draw = (node) =>
+  renderToStaticMarkup(createElement("div", null, node))
+    .replace(/^<div>/, "")
+    .replace(/<\/div>$/, "");
+const markup = (text) =>
+  text === DATE_RANGE_TEXT
+    ? draw(
+        createElement(eventDetail.RangePiece, {
+          start: DATE_RANGE[0].slice(0, -1),
+          end: DATE_RANGE[1],
+        }),
+      )
+    : draw(ds.withCommaBreaks(text));
+
+const copyClean = ts
+  .transpileModule(
+    readFileSync(resolve(ROOT, "src/shared/lib/copy-clean.ts"), "utf8"),
+    {
+      compilerOptions: {
+        module: ts.ModuleKind.ESNext,
+        target: ts.ScriptTarget.ES2022,
+      },
+    },
+  )
+  .outputText.replace(/^export /gm, "");
+
+// 앱 클래스 가운데 이 글들이 쓰는 것만 — 원자 상자(FIT_BOX · RangePiece)
+const CSS = `
+@font-face{font-family:P;src:url(/font.ttf)}
+body{margin:0;font:400 16px P;word-break:keep-all;overflow-wrap:break-word}
+p{margin:0}
+.inline-block{display:inline-block}.max-w-full{max-width:100%}.min-w-0{min-width:0}
+.break-keep{word-break:keep-all}
+.\\[overflow-wrap\\:anywhere\\]{overflow-wrap:anywhere}
+.tile{display:inline-grid;place-items:center;width:40px;height:40px;font-size:14px;font-weight:700}
+.grid{display:grid;width:300px}
+`;
+const PAGE = `<!doctype html><meta charset=utf-8><style>${CSS}</style><body><div id=stage></div>
+<script>${copyClean};installCopyClean(document);</script></body>`;
+const FONT = readFileSync(FONT_PATH);
+
+/** 엔진 안에서 — [data-measure] 의 줄 목록(글자마다 top 으로 가른다, 잇기 · 끊기 글자는 뺀다) */
+function linesIn() {
+  const el = document.querySelector("[data-measure]");
+  const rows = [];
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    for (let i = 0; i < n.data.length; i++) {
+      const ch = n.data[i];
+      if (/[\u2060\u200b]/.test(ch)) continue;
+      const range = document.createRange();
+      range.setStart(n, i);
+      range.setEnd(n, i + 1);
+      const rect = [...range.getClientRects()].find(
+        (r) => r.width > 0 || ch !== " ",
+      );
+      if (!rect) {
+        rows.at(-1)?.chars.push(ch);
+        continue;
+      }
+      const top = Math.round(rect.top);
+      let row = rows.find((r) => Math.abs(r.top - top) < 4);
+      if (!row) rows.push((row = { top, chars: [] }));
+      row.chars.push(ch);
+    }
+  }
+  return rows.sort((a, b) => a.top - b.top).map((r) => r.chars.join("").trim());
+}
+
+const findRole = (node, role) => {
+  if (!node) return null;
+  if (node.role === role) return node;
+  for (const c of node.children ?? []) {
+    const hit = findRole(c, role);
+    if (hit) return hit;
+  }
+  return null;
+};
+
+const show = (s) =>
+  JSON.stringify(s)
+    ?.replace(/\u200b/g, "\\u200b")
+    .replace(/\u2060/g, "\\u2060");
+
+// ── 재기 ──────────────────────────────────────────────
+
+const ENGINES = { chromium, webkit };
+const wanted = (process.env.A11Y_TEXT_BROWSERS ?? "chromium,webkit").split(",");
+const failures = [];
+const passed = [];
+let checks = 0;
+const expectEqual = (where, got, want) => {
+  checks++;
+  if (JSON.stringify(got) === JSON.stringify(want))
+    passed.push(`${where} = ${show(got)}`);
+  else failures.push(`${where}\n    받음 ${show(got)}\n    기대 ${show(want)}`);
+};
+
+for (const name of wanted) {
+  const engine = ENGINES[name];
+  if (!engine) throw new Error(`모르는 엔진: ${name}`);
+  const browser = await engine.launch();
+  try {
+    const context = await browser.newContext();
+    await context.route("http://a11y-text.test/**", (route) =>
+      route.request().url().endsWith("/font.ttf")
+        ? route.fulfill({ body: FONT, contentType: "font/ttf" })
+        : route.fulfill({ body: PAGE, contentType: "text/html" }),
+    );
+    const page = await context.newPage();
+    await page.goto("http://a11y-text.test/");
+    await page.evaluate(async () => {
+      await document.fonts.load("16px P");
+      await document.fonts.load("700 14px P");
+    });
+    const stage = (html) =>
+      page.evaluate((h) => {
+        document.getElementById("stage").innerHTML = h;
+      }, html);
+    const label = `${name} ${browser.version()}`;
+
+    // 1. 이름
+    for (const [text, name = text] of NAMES) {
+      for (const [roleName, { wrap, role }] of Object.entries(ROLES)) {
+        await stage(wrap(markup(text)));
+        const tree = await page.accessibility.snapshot({
+          interestingOnly: false,
+        });
+        expectEqual(
+          `[${label}] 이름 · ${roleName} · ${text}`,
+          findRole(tree, role)?.name,
+          name,
+        );
+      }
+    }
+
+    // 2. 복사 — 고르고 ⌘C, 칸에 ⌘V
+    for (const [text] of NAMES) {
+      await stage(
+        `<p data-measure>${markup(text)}</p><textarea id=paste></textarea>`,
+      );
+      await page.evaluate(() => {
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector("[data-measure]"));
+        const sel = getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      });
+      await page.keyboard.press("Meta+c");
+      await page.focus("#paste");
+      await page.keyboard.press("Meta+v");
+      expectEqual(
+        `[${label}] 복사 · ${text}`,
+        await page.inputValue("#paste"),
+        text,
+      );
+    }
+
+    // 3. 줄 모양
+    for (const [text, box, chromiumLines, webkitLines] of LINES) {
+      await stage(
+        typeof box === "number"
+          ? `<p data-measure style="width:${box}px">${markup(text)}</p>`
+          : `<span class="${box}" data-measure>${markup(text)}</span>`,
+      );
+      expectEqual(
+        `[${label}] 줄 · ${text} @${box}`,
+        await page.evaluate(linesIn),
+        name === "webkit" ? (webkitLines ?? chromiumLines) : chromiumLines,
+      );
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
+if (process.env.A11Y_TEXT_VERBOSE)
+  for (const p of passed) console.log(`  ✓ ${p}`);
+if (failures.length) {
+  console.error(`어긋남 ${failures.length} / ${checks}\n`);
+  for (const f of failures) console.error(`  ✗ ${f}`);
+  process.exit(1);
+}
+console.log(`통과 ${checks} / ${checks} (${wanted.join(" · ")})`);

@@ -4,6 +4,7 @@ import { act, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
 import { trackInputModality } from "@/shared/lib/input-modality";
 import {
   pressKey,
@@ -27,6 +28,11 @@ import {
   ListSwitchItem,
   ListTile,
 } from "./list";
+
+/** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
+const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
+/** 쉼표 뒤 끊을 자리 — aria-hidden 상자 안 U+200B(ds breakPoint) */
+const COMMA = '<span aria-hidden="true" data-comma-break="">\u200b</span>';
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -222,7 +228,7 @@ describe("List — 좁은 줄(03-D 결정 1 B · 결정 2 B)", () => {
     expect(wrapped!.matches(mixed)).toBe(false);
   });
 
-  it("글로 넘긴 금액은 쉼표 뒤에 <wbr> — 글 값(이메일)은 그대로", () => {
+  it("글로 넘긴 금액은 쉼표 뒤에 끊을 자리(aria-hidden U+200B) — 글 값(이메일)은 그대로", () => {
     render(
       <List>
         <ListItem title="점심" suffix="-123,456,789,012원" />
@@ -231,9 +237,9 @@ describe("List — 좁은 줄(03-D 결정 1 B · 결정 2 B)", () => {
     );
     const [amount, mail] = slots("list-suffix");
     expect(amount!.innerHTML).toBe(
-      '<span data-text-run="">-123,<wbr>456,<wbr>789,<wbr>012원</span>',
+      `<span data-text-run="">-123,${COMMA}456,${COMMA}789,${COMMA}012원</span>`,
     );
-    expect(amount!.textContent).toBe("-123,456,789,012원");
+    expect(shown(amount!)).toBe("-123,456,789,012원");
     expect(mail!.innerHTML).toBe("groo@example.com");
   });
 });

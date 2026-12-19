@@ -4,6 +4,10 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Asset } from "@/entities/asset";
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
+
+/** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
+const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -95,9 +99,9 @@ describe("보유 종목 — 시세 실패", () => {
     st.failed = true;
     draw();
     const band = container.querySelector("[data-slot=price-fail-band]");
-    expect(band?.textContent).toContain("detail.priceFail");
+    expect(shown(band!)).toContain("detail.priceFail");
     expect(skeletons()).toHaveLength(0);
-    expect(container.textContent).toContain("—");
+    expect(shown(container)).toContain("—");
     const retry = [...band!.querySelectorAll("button")].find((b) =>
       /retry|다시/.test(b.textContent ?? ""),
     );
@@ -109,7 +113,7 @@ describe("보유 종목 — 시세 실패", () => {
     st.failed = true;
     st.price = 70_000;
     draw();
-    expect(container.textContent).toContain("210,000");
+    expect(shown(container)).toContain("210,000");
     expect(container.querySelector("[data-slot=price-fail-band]")).toBeNull();
     expect(
       container.querySelector("[data-slot=price-stale-callout]"),
@@ -120,7 +124,7 @@ describe("보유 종목 — 시세 실패", () => {
     st.pending = false;
     draw();
     expect(skeletons()).toHaveLength(0);
-    expect(container.textContent).toContain("—");
+    expect(shown(container)).toContain("—");
   });
 
   it("실패가 아니면 띠가 없다(받는 중에는 Skeleton 그대로)", () => {

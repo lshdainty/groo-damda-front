@@ -5,6 +5,11 @@ import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
+
+/** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
+const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
+
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
 }
@@ -167,7 +172,7 @@ describe("기간 · 형식 Select Box (I-05 41 · 43)", () => {
     expect(radios[4]!.getAttribute("aria-checked")).toBe("true");
     // 펼침은 고른 상자 안에 있고, 그 안에 기간 칸(Date Picker 기간)이 하나 있다
     const box = radios[4]!.closest('[data-slot="select-box"]')!;
-    expect(box.textContent).toContain("section.customRangeLabel");
+    expect(shown(box)).toContain("section.customRangeLabel");
   });
 });
 
@@ -197,15 +202,13 @@ describe("데이터 종류 (I-05 42)", () => {
 
   it("개수를 받으면 값 자리에 건수가, 못 받으면 오류 글 + 다시 시도가 보인다", async () => {
     await render(false);
-    expect(container.textContent).toContain(
-      'section.countGeon{"count":"123,456"}',
-    );
+    expect(shown(container)).toContain('section.countGeon{"count":"123,456"}');
     act(() => root.unmount());
     root = createRoot(container);
     state.countsFail = true;
     await render(false);
-    expect(container.textContent).toContain("section.countsFailed");
-    expect(container.textContent).toMatch(/common\.retry|다시 시도|Try again/);
+    expect(shown(container)).toContain("section.countsFailed");
+    expect(shown(container)).toMatch(/common\.retry|다시 시도|Try again/);
   });
 });
 
@@ -262,8 +265,8 @@ describe("내보내기 결과 알림 (I-05 47)", () => {
     state.previewFail = true;
     await render(false);
     await click(btnExact("preview"));
-    expect(container.textContent).toContain("section.previewFailed");
-    expect(container.textContent).not.toContain("서버 원문");
+    expect(shown(container)).toContain("section.previewFailed");
+    expect(shown(container)).not.toContain("서버 원문");
     // [다시 시도] 는 ds 고정 글(dsT("common.retry"))이라 목 키가 아니라 한국어로 나온다
     const retry = [...container.querySelectorAll("button")].find((b) =>
       b.textContent?.includes("다시 시도"),
@@ -342,7 +345,7 @@ describe("표기 한 벌(사용자 결정 · date-picker.md:181)", () => {
 
   it("형식 이름은 'CSV (.csv)' 꼴이다", async () => {
     await render(false);
-    expect(groups()[1]!.textContent).toContain("CSV (.csv)");
+    expect(shown(groups()[1]!)).toContain("CSV (.csv)");
   });
 
   it("'직접' 기간 칸은 한 줄 값(말줄임) 그대로이고 달력 아이콘이 있다 — 줄바꿈으로 덮지 않는다", async () => {

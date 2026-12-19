@@ -89,6 +89,8 @@ const readable = (el: HTMLElement) => {
 const html = (node: ReactNode) =>
   renderToStaticMarkup(createElement(Fragment, null, node));
 const BREAK = '<span aria-hidden="true" data-range-break="">\u200b</span>';
+const COMMA = '<span aria-hidden="true" data-comma-break="">\u200b</span>';
+
 const SIDE = (inner: string) =>
   `<span data-range-side="" class="inline-block max-w-full [overflow-wrap:anywhere]">${inner}</span>`;
 const RUN = (inner: string) => `<span data-text-run="">${inner}</span>`;
@@ -192,7 +194,7 @@ describe("withJoiners — 숫자 사이 구간 기호(`~` · `–`) 뒤에 끊�
 
   it("쉼표가 든 숫자는 원자 상자로 — 기호 뒤가 쉼표 뒤보다 먼저", () => {
     expect(html(withJoiners("1,231~1,240"))).toBe(
-      RUN(`${SIDE("1,<wbr/>231~")}${BREAK}${SIDE("1,<wbr/>240")}`),
+      RUN(`${SIDE(`1,${COMMA}231~`)}${BREAK}${SIDE(`1,${COMMA}240`)}`),
     );
   });
 

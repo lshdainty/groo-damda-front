@@ -14,6 +14,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // 저장 · 실패 알림이 useSnackbar 를 쓴다 — 앱 맨 위(src/app/index.tsx)처럼 공급자로 감싼다
 import { SnackbarProvider } from "@/shared/ds/snackbar";
 import type { Asset } from "@/entities/asset";
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
+
+/** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
+const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -283,7 +287,7 @@ describe("닫힌 회차 머리 = 지금 기록 합(D10)", () => {
     pick("125,000");
 
     expect(bodyText()).toContain("125,000");
-    expect(byTestId("recorded-diff-note")?.textContent).toBe(
+    expect(shown(byTestId("recorded-diff-note")!)).toBe(
       "assetDetail.recordedMoreNote",
     );
     expect(bodyText()).toContain("assetDetail.paidDone");
@@ -295,7 +299,7 @@ describe("닫힌 회차 머리 = 지금 기록 합(D10)", () => {
     render();
     pick("50,000");
 
-    expect(byTestId("recorded-diff-note")?.textContent).toBe(
+    expect(shown(byTestId("recorded-diff-note")!)).toBe(
       "assetDetail.recordedLessNote",
     );
   });
@@ -312,14 +316,14 @@ describe("닫힌 회차 머리 = 지금 기록 합(D10)", () => {
     render();
     pick("40,000");
 
-    expect(byTestId("record-cycle-label")?.textContent).toBe(
+    expect(shown(byTestId("record-cycle-label")!)).toBe(
       "assetDetail.recordCycle",
     );
     // "계좌에서 나간 돈은 0원이에요…" 는 라벨과 같은 말이라 붙이지 않는다(QA 26차).
     expect(byTestId("recorded-diff-note")).toBeNull();
     expect(bodyText()).not.toContain("assetDetail.paidDone");
     // 카드 등록 전 회차 주의(R4)는 그대로다.
-    expect(byTestId("pre-registration-note")?.textContent).toBe(
+    expect(shown(byTestId("pre-registration-note")!)).toBe(
       "assetDetail.preRegistrationNote",
     );
   });
@@ -332,7 +336,7 @@ describe("닫힌 회차 머리 = 지금 기록 합(D10)", () => {
     render();
     pick("125,000");
 
-    expect(byTestId("recorded-diff-note")?.textContent).toBe(
+    expect(shown(byTestId("recorded-diff-note")!)).toBe(
       "assetDetail.recordedMoreNote",
     );
   });
@@ -353,12 +357,12 @@ describe("닫힌 회차 화면", () => {
 
     const rows = byTestId("closed-installments");
     expect(rows).not.toBeNull();
-    expect(rows!.textContent).toContain("QC90000");
-    expect(rows!.textContent).toContain("assetDetail.installmentSeq");
+    expect(shown(rows!)).toContain("QC90000");
+    expect(shown(rows!)).toContain("assetDetail.installmentSeq");
     // 원금 — 다가오는 회차 줄·앱과 같은 모양(사용자 결정 2026-09-22).
-    expect(rows!.textContent).toContain("assetDetail.installmentPrincipal");
-    expect(rows!.textContent).toContain("recordOnly");
-    expect(rows!.textContent).toContain("30,000");
+    expect(shown(rows!)).toContain("assetDetail.installmentPrincipal");
+    expect(shown(rows!)).toContain("recordOnly");
+    expect(shown(rows!)).toContain("30,000");
   });
 
   it("다가오는 회차에는 닫힌 회차 줄이 없다", () => {
@@ -467,7 +471,7 @@ describe("결제일 없는 신용카드(D8 · QA 26차 6)", () => {
     const edited: number[] = [];
     render(noDay, (a) => edited.push(a.rowId));
 
-    expect(missing()?.textContent).toContain("assetDetail.setPaymentDate");
+    expect(shown(missing()!)).toContain("assetDetail.setPaymentDate");
     click(buttonWith("assetDetail.setPaymentDate")!);
     expect(edited).toEqual([9]);
     expect(nav.to).toEqual([]);

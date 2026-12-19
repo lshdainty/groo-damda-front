@@ -4,6 +4,11 @@ import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
+
+/** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
+const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
+
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
 }
@@ -100,7 +105,7 @@ describe("투자자별 매매동향 폰 띠 (I-13b 22)", () => {
     }));
     const el = mount(<InvestorBand q={q(rows)} />);
     expect(el.querySelectorAll("li").length).toBe(5);
-    const first = el.querySelector("li")!.textContent!;
+    const first = shown(el.querySelector("li")!);
     expect(first).toContain("12,345");
     expect(first).not.toContain("-");
     expect(first).not.toContain("+");
@@ -191,18 +196,18 @@ describe("호가 · 체결 — 칸이 비어 올 수 있다 (M4) · 상세 시�
     expect(bars.some((b) => b.style.width === "0%")).toBe(true);
     expect(bars.every((b) => !b.style.width.includes("NaN"))).toBe(true);
   });
-  it("잔량은 쉼표 뒤 <wbr> 로만 줄을 바꾸고 말줄임 · 폭 0 칸을 쓰지 않는다 — 글자를 줄이지 않는다(DESIGN.md 돈)", () => {
+  it("잔량은 쉼표 뒤 끊을 자리로만 줄을 바꾸고 말줄임 · 폭 0 칸을 쓰지 않는다 — 글자를 줄이지 않는다(DESIGN.md 돈)", () => {
     const el = render(
       book(
         [{ price: "1010", volume: "12345678" }],
         [{ price: "990", volume: "1234567" }],
       ),
     );
-    expect(el.querySelectorAll("tbody td wbr").length).toBeGreaterThanOrEqual(
-      2,
-    );
-    expect(el.textContent).toContain("12,345,678");
-    expect(el.textContent).toContain("1,234,567");
+    expect(
+      el.querySelectorAll("tbody td [data-comma-break]").length,
+    ).toBeGreaterThanOrEqual(2);
+    expect(shown(el)).toContain("12,345,678");
+    expect(shown(el)).toContain("1,234,567");
     expect(el.innerHTML).not.toContain("truncate");
     expect(el.innerHTML).not.toContain("max-w-0");
     expect(el.innerHTML).not.toContain("text-ellipsis");

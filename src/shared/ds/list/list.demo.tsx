@@ -63,7 +63,7 @@ const Tile = ({
 const stay = (e: { preventDefault: () => void }) => e.preventDefault();
 const noop = () => {};
 
-// 목록 금액 — 쉼표 뒤에서만 줄을 바꾼다(금액 글 함수 withCommaBreaks 의 <wbr>)
+// 목록 금액 — 쉼표 뒤에서만 줄을 바꾼다(금액 글 함수 withCommaBreaks 의 끊을 자리 상자)
 const Amount = ({ children }: { children: string }) => (
   <b className="font-bold text-fg-neutral">{withCommaBreaks(children)}</b>
 );

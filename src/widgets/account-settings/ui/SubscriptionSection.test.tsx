@@ -8,6 +8,11 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
+
+/** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
+const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
+
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
 }
@@ -161,7 +166,7 @@ afterEach(() => {
 
 const mount = (mobile: boolean) =>
   act(() => root.render(<SubscriptionSection mobile={mobile} />));
-const text = () => container.textContent ?? "";
+const text = () => stripInvisibleBreaks(container.textContent ?? "");
 const buttonLabels = () =>
   [...container.querySelectorAll("button")].map((b) => b.textContent ?? "");
 const asPro = (sub: unknown = subscription()) => {
@@ -207,8 +212,8 @@ describe("기능 비교 (30)", () => {
       "minus",
       "check",
     ]);
-    expect(sec.textContent).toContain("featureNo");
-    expect(sec.textContent).toContain("featureYes");
+    expect(shown(sec)).toContain("featureNo");
+    expect(shown(sec)).toContain("featureYes");
   });
 
   it("없는 제한을 광고하지 않는다 — 거래 건수 · 가져오기/내보내기 · 캘린더 공유 · 카드 혜택 줄이 없다", () => {
@@ -366,7 +371,7 @@ describe("가격 · 주기 (29 · 32)", () => {
     );
     mount(true);
     const checked = container.querySelector("[role=radio][aria-checked=true]");
-    expect(checked?.textContent).toContain("cycleYearly");
+    expect(shown(checked!)).toContain("cycleYearly");
   });
 
   it("연간 행이 없으면 주기 고르기를 그리지 않고 월간 하나로 보인다", () => {
@@ -453,8 +458,8 @@ describe("해지 확인 (46)", () => {
     asPro();
     mount(true);
     const dialog = openConfirm();
-    expect(dialog.textContent).toContain("cancelConfirmTitle");
-    expect(dialog.textContent).toContain("keepSub");
+    expect(shown(dialog)).toContain("cancelConfirmTitle");
+    expect(shown(dialog)).toContain("keepSub");
     const ok = [...dialog.querySelectorAll("button")].find(
       (b) => b.textContent === "cancelSub",
     )!;
@@ -499,7 +504,7 @@ describe("껍데기 (27)", () => {
     expect(
       container.querySelector("[data-slot=subscription-page]"),
     ).not.toBeNull();
-    expect(container.querySelector("header h1")?.textContent).toBe("title");
+    expect(shown(container.querySelector("header h1")!)).toBe("title");
     expect(container.querySelector("[data-manager-head]")).toBeNull();
     expect(container.querySelector("[data-slot=card]")).toBeNull();
   });
@@ -507,13 +512,13 @@ describe("껍데기 (27)", () => {
   it("데스크톱 · 태블릿: ManagerHead 제목만 + 카드 하나 + 카드 바닥 줄에 버튼", () => {
     setWide(true);
     mount(false);
-    expect(container.querySelector("[data-manager-head]")?.textContent).toBe(
+    expect(shown(container.querySelector("[data-manager-head]")!)).toBe(
       "title",
     );
     expect(container.querySelectorAll("[data-slot=card]")).toHaveLength(1);
     expect(container.querySelector("[data-slot=subscription-page]")).toBeNull();
     const card = container.querySelector("[data-slot=card]")!;
-    expect(card.textContent).toContain("startPro");
+    expect(shown(card)).toContain("startPro");
   });
 });
 
@@ -528,9 +533,9 @@ describe("검수 반영 (J1 ~ J5)", () => {
   it("J1 안내 Callout 은 제목 없이 본문 한 문단이다", () => {
     mount(true);
     const callout = container.querySelector("[data-slot=callout]")!;
-    expect(callout.textContent).toContain("spotlight");
-    expect(callout.textContent).not.toContain("spotlightTitle");
-    expect(callout.textContent).not.toContain("spotlightDesc");
+    expect(shown(callout)).toContain("spotlight");
+    expect(shown(callout)).not.toContain("spotlightTitle");
+    expect(shown(callout)).not.toContain("spotlightDesc");
   });
 
   it("J2 현재 플랜 배지는 고른 주기가 구독 주기와 같을 때만 — 다른 주기를 보면 그 가격만", () => {
@@ -594,7 +599,7 @@ describe("검수 반영 (J1 ~ J5)", () => {
     mount(true);
     expect(text()).toContain("99,000");
     expect(
-      container.querySelector("[role=radio][aria-checked=true]")?.textContent,
+      shown(container.querySelector("[role=radio][aria-checked=true]")!),
     ).toContain("cycleYearly");
   });
 
@@ -664,8 +669,8 @@ describe("날짜 꼴", () => {
       (b) => b.textContent === "cancelSub",
     )!;
     act(() => open.click());
-    expect(
-      document.body.querySelector("[role=alertdialog]")?.textContent,
-    ).toContain(formatDateSmart("2031-03-05"));
+    expect(shown(document.body.querySelector("[role=alertdialog]")!)).toContain(
+      formatDateSmart("2031-03-05"),
+    );
   });
 });

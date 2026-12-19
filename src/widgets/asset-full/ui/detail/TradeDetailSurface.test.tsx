@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AssetTrade } from "@/entities/asset";
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -53,7 +54,7 @@ afterEach(() => {
 });
 
 const mask = (s: string) => s;
-const text = () => document.body.textContent ?? "";
+const text = () => stripInvisibleBreaks(document.body.textContent ?? "");
 
 describe("TradeDetailSurface", () => {
   it("종류 · 종목 · 수량 · 단가 · 금액 · 실현손익 · 일시를 키-값 줄로 보인다", () => {
