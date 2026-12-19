@@ -222,6 +222,22 @@ const ALLOWED: Record<string, string> = {
   "features/stock/lib/market-state.ts": "장 시각 셈(보일 때 clock12)",
 };
 
+/**
+ * ④ 만의 허용 — 자른 ISO 를 그대로 보이는 게 맞는 자리. 파일 하나를 통째로 빼지 않고 그 줄(코드 그대로)만 뺀다
+ * (파일 → 줄 · 까닭). 같은 파일의 다른 줄 · ⑤ 검사는 그대로 걸린다.
+ */
+const ISO_CUT_ALLOWED: { p: string; line: string; why: string }[] = [
+  {
+    p: "widgets/data-transfer/ui/DataImportSection.tsx",
+    line: '{r.date ? r.date.slice(0, 10) : "—"}',
+    // 디자인시스템 판정(2026-12-19) — 사용자가 올린 파일의 값을 그대로 보이는 자리라 날짜 규칙을 입히지 않는다
+    why: "가져오기 미리보기 표 = 파일 원본 값, 판정",
+  },
+];
+
+const isoCutAllowed = (p: string, line: string) =>
+  ISO_CUT_ALLOWED.some((a) => a.p === p && a.line === line.trim());
+
 const hitsOf = (bad: (p: string, line: string) => boolean) =>
   files
     .filter(({ p }) => !(p in ALLOWED))
@@ -255,8 +271,22 @@ describe("④ 화면 코드가 ISO 일시를 잘라 그대로 보이지 않는�
     for (const s of ok) expect(isoCut("x.tsx", s), s).toBe(false);
   });
 
-  it("src 에 없다(.ts · .tsx 모두 — 포매터가 .ts 에 있다)", () => {
-    expect(hitsOf(isoCut)).toEqual([]);
+  it("src 에 없다(.ts · .tsx 모두 — 포매터가 .ts 에 있다 · ④ 허용 줄은 뺀다)", () => {
+    expect(
+      hitsOf((p, line) => isoCut(p, line) && !isoCutAllowed(p, line)),
+    ).toEqual([]);
+  });
+
+  it("④ 허용 줄은 아직 있고 검사기에 걸리는 꼴이다(지워졌거나 바뀌었으면 목록에서도 뺀다)", () => {
+    for (const a of ISO_CUT_ALLOWED) {
+      const f = files.find(({ p }) => p === a.p);
+      expect(f, a.p).toBeDefined();
+      expect(
+        codeLines(f!.text).some(({ line }) => line.trim() === a.line),
+        `${a.p} — ${a.why}`,
+      ).toBe(true);
+      expect(isoCut(a.p, a.line), a.line).toBe(true);
+    }
   });
 });
 
