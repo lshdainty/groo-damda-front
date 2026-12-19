@@ -15,6 +15,7 @@ import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
 import type { Asset } from "@/entities/asset";
 import { assetLabel } from "../lib/asset-label";
 import type { ExpenseCategory } from "@/entities/expense";
+import { withJoiners } from "@/shared/ds/i18n";
 
 /*
  * 반복 폼의 줄 칸 부품(I-20 D 26) — 고르는 값은 PickerRow(1280 미만 고르기 시트 · 이상 Popover), 짧게 치는 값은 한 단계 들어가는 줄(StepRow).
@@ -57,7 +58,7 @@ export function StepRow({
           suffix={
             <>
               <span className={has ? undefined : "text-fg-placeholder"}>
-                {has ? value : placeholder}
+                {has ? withJoiners(value) : placeholder}
               </span>
               <ChevronRight aria-hidden className="size-[18px]" />
             </>

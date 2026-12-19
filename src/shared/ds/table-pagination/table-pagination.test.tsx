@@ -180,7 +180,7 @@ describe("TablePagination — 전체 수", () => {
     // 범위의 숫자 앞 붙임표는 숨긴 잇기 글자(U+2060)로 묶는다 — "11-" / "20" 으로 꺾이지 않게
     expect(range.textContent).toBe("11-\u206020");
     expect(
-      range.querySelector("[data-digit-joiner]")?.getAttribute("aria-hidden"),
+      range.querySelector("[data-joiner]")?.getAttribute("aria-hidden"),
     ).toBe("true");
     expect(one("[data-slot=table-pagination-total]")).toBeNull();
     expect(

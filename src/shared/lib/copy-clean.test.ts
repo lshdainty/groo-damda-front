@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { installCopyClean, stripInvisibleBreaks } from "./copy-clean";
 
-// 영어 부호 금액 — 부호 뒤 U+2060(SIGN_JOINER) 이 든 화면 글 "−₩13,900"
+// 영어 부호 금액 — 부호 뒤 U+2060(ds withJoiners 의 잇기 상자) 이 든 화면 글 "−₩13,900"
 const SIGNED = "\u2212\u2060\u20a913,900";
 
 /** 붙여 넣은 금액을 숫자로 — −→- · ₩ · 쉼표를 걷고 Number(계산기 · 표가 하는 일) */

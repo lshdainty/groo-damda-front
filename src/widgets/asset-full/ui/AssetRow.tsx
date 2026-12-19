@@ -3,7 +3,12 @@ import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
 import { Badge } from "@/shared/ds/badge";
 import { Delta } from "@/shared/ds/card";
-import { withCommaBreaks, dsLocale, useDsText } from "@/shared/ds/i18n";
+import {
+  withCommaBreaks,
+  dsLocale,
+  useDsText,
+  withJoiners,
+} from "@/shared/ds/i18n";
 import { ListButtonItem } from "@/shared/ds/list";
 import { LogoTile } from "@/shared/ds/logo-tile";
 import { Skeleton, LoadingRegion } from "@/shared/ds/skeleton";
@@ -12,13 +17,7 @@ import {
   formatAssetAmount,
   isForeignCurrency,
 } from "@/shared/lib/groo/currency";
-import {
-  MINUS,
-  formatChangeRate,
-  plusOf,
-  joinSign,
-  joinWonSign,
-} from "@/shared/lib/groo/format";
+import { MINUS, formatChangeRate, plusOf } from "@/shared/lib/groo/format";
 import type { HideCardKey } from "@/shared/lib/groo/hide-amounts-cards";
 import { HIDE_AMOUNTS_MASK } from "@/shared/lib/groo/hide-amounts-core";
 import { won } from "@/shared/lib/groo/money-text";
@@ -100,7 +99,7 @@ export function AssetRow({
   const foreign = isForeignCurrency(asset.currency);
   const cash = asset.cashBalance ?? asset.balance;
   const foreignCash =
-    joinSign(cash < 0 ? MINUS : "") +
+    (cash < 0 ? MINUS : "") +
     formatAssetAmount(Math.abs(cash), asset.currency, dsLocale());
 
   const tags: ReactNode[] = [];
@@ -159,7 +158,7 @@ export function AssetRow({
   const main =
     checkCardMonthly != null
       ? won(checkCardMonthly)
-      : joinWonSign(neg ? MINUS : "") + won(Math.abs(krw));
+      : (neg ? MINUS : "") + won(Math.abs(krw));
   const small = "text-t3 font-medium tabular-nums text-fg-neutral-subtle";
   const suffix = (
     <>
@@ -172,7 +171,7 @@ export function AssetRow({
           asset.assetType !== "INVESTMENT" && (
             // 외화 계좌의 자산 통화 잔액(정수 — "$100"). 투자는 줄에 두지 않는다 — 예수금만 자산 통화라 작은 글이 기관 · 종목 설명을
             // 밀어 자른다(I-13 검수). 투자 예수금 "$100 + 약 130,000원" 은 상세에서만.
-            <span className={small}>{m(foreignCash)}</span>
+            <span className={small}>{withJoiners(m(foreignCash))}</span>
           )}
         {investVal?.changePct != null && (
           <Delta

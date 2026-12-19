@@ -2,13 +2,8 @@ import { useTranslation } from "react-i18next";
 import { ExpenseRow, isRefundedTx, type Expense } from "@/entities/expense";
 import { TransferRow, type AssetTransfer, type Asset } from "@/entities/asset";
 import { useAssetCurrencyOf } from "@/features/asset";
-import {
-  KRW,
-  MINUS,
-  formatDay,
-  plusOf,
-  joinWonSign,
-} from "@/shared/lib/groo/format";
+import { KRW, MINUS, formatDay, plusOf } from "@/shared/lib/groo/format";
+import { withJoiners } from "@/shared/ds/i18n";
 import { MaskAmount, WonUnit } from "@/shared/lib/groo/hide-amounts";
 import { wonPre } from "@/shared/lib/groo/hide-amounts-core";
 import {
@@ -102,9 +97,7 @@ function DayHead({
           {out > 0 && (
             <span className="text-fg-neutral">
               <MaskAmount card="ledger.txList" kind="expense">
-                {joinWonSign(MINUS)}
-                {wonPre()}
-                {KRW(out)}
+                {withJoiners(`${MINUS}${wonPre()}${KRW(out)}`)}
               </MaskAmount>
               <WonUnit card="ledger.txList" kind="expense" />
               <span className="sr-only">{t("assetDetail.daySumOut")}</span>
@@ -113,9 +106,7 @@ function DayHead({
           {inn > 0 && (
             <span className="ml-x2 text-fg-brand">
               <MaskAmount card="ledger.txList" kind="income">
-                {plusOf(inn)}
-                {wonPre()}
-                {KRW(inn)}
+                {withJoiners(`${plusOf(inn)}${wonPre()}${KRW(inn)}`)}
               </MaskAmount>
               <WonUnit card="ledger.txList" kind="income" />
               <span className="sr-only">{t("assetDetail.daySumIn")}</span>

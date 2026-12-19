@@ -19,6 +19,7 @@ import { BandFailure } from "@/shared/ui/groo/band-parts";
 import { MonthHead } from "@/shared/ui/groo/month-head";
 import { MonthKv } from "./MonthKv";
 import { useDayLabel } from "./use-day-label";
+import { withJoiners } from "@/shared/ds/i18n";
 
 /**
  * 날마다 지출 세기 막대 — 장식이다(`aria-hidden`). 날 숫자 아래 3 · 20 × 4 · 모서리 2, 라이트 bg-brand-solid · 다크 fg-brand.
@@ -152,9 +153,7 @@ export function MiniCalendar({
           value={
             monthIn == null ? null : (
               <MaskAmount card="ledger.monthSummary" kind="income">
-                {plusOf(monthIn)}
-                {wonPre()}
-                {KRW(monthIn)}
+                {withJoiners(`${plusOf(monthIn)}${wonPre()}${KRW(monthIn)}`)}
               </MaskAmount>
             )
           }
@@ -166,9 +165,9 @@ export function MiniCalendar({
           value={
             monthOut == null ? null : (
               <MaskAmount card="ledger.monthSummary" kind="expense">
-                {minusOf(monthOut)}
-                {wonPre()}
-                {KRW(Math.abs(monthOut))}
+                {withJoiners(
+                  `${minusOf(monthOut)}${wonPre()}${KRW(Math.abs(monthOut))}`,
+                )}
               </MaskAmount>
             )
           }
@@ -180,9 +179,9 @@ export function MiniCalendar({
           value={
             monthIn == null || monthOut == null ? null : (
               <MaskAmount card="ledger.monthSummary" kind="net">
-                {plusOf(monthIn - monthOut)}
-                {wonPre()}
-                {KRW(Math.abs(monthIn - monthOut))}
+                {withJoiners(
+                  `${plusOf(monthIn - monthOut)}${wonPre()}${KRW(Math.abs(monthIn - monthOut))}`,
+                )}
               </MaskAmount>
             )
           }

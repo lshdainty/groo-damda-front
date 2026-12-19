@@ -14,6 +14,7 @@ import type { ExpenseTemplate } from "@/entities/expense-template";
 import type { TxForm, TxType } from "../model/use-tx-form";
 import { AmountEntry } from "./AmountEntry";
 import { RowError } from "./tx-parts";
+import { withJoiners } from "@/shared/ds/i18n";
 
 /** 종류 칩 (D 20) — Chip outlineStrong medium 하나 고르기. 수정 · 고쳐 쓰기는 지금 종류만 고르고 다른 칩은 막힌다 */
 export function TypeChips({ f }: { f: TxForm }) {
@@ -157,7 +158,7 @@ function PresetBlock({ f }: { f: TxForm }) {
                 {p.lockAmount === "Y" && p.amount != null && p.amount > 0 && (
                   <span className="ml-x1_5 text-fg-neutral-subtle">
                     {/* 금액 칩도 돈이라 줄이지 않는다(International Design "돈", #252) */}
-                    {money(p.amount)}
+                    {withJoiners(money(p.amount))}
                   </span>
                 )}
               </Chip>

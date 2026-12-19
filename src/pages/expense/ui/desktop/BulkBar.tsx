@@ -1,7 +1,7 @@
 import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/ds/button";
-import { useDsText } from "@/shared/ds/i18n";
+import { useDsText, withJoiners } from "@/shared/ds/i18n";
 import { KRW, plusOf } from "@/shared/lib/groo/format";
 import { MaskAmount, WonUnit } from "@/shared/lib/groo/hide-amounts";
 import { wonPre } from "@/shared/lib/groo/hide-amounts-core";
@@ -51,9 +51,7 @@ export function BulkBar({
             {t("bulk.sum")}{" "}
             <b className="font-bold">
               <MaskAmount card="ledger.txList" kind="net">
-                {plusOf(sum)}
-                {wonPre()}
-                {KRW(Math.abs(sum))}
+                {withJoiners(`${plusOf(sum)}${wonPre()}${KRW(Math.abs(sum))}`)}
               </MaskAmount>
               <WonUnit card="ledger.txList" kind="net" />
             </b>

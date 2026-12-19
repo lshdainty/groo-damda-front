@@ -35,6 +35,7 @@ import {
 } from "@/shared/ui/groo/band-parts";
 import { Body, HeadlessBody, type Placement } from "./stats-parts";
 import { WK_KEYS, type StatsModel } from "./stats-model";
+import { withJoiners } from "@/shared/ds/i18n";
 
 /*
  * 통계 · 비교 탭 구역(I-08 37) — 요약(큰 숫자 + 증감 + 견줌 막대) · 지표 셋 · 카테고리별 증감 · 요일별 지출 비교(ds 막대 두 계열).
@@ -332,8 +333,7 @@ export function CompareCategorySection({
                   r.diff === 0 ? "text-fg-neutral" : tone,
                 )}
               >
-                {plusOf(r.diff)}
-                {mask(won(Math.abs(r.diff)))}
+                {withJoiners(`${plusOf(r.diff)}${mask(won(Math.abs(r.diff)))}`)}
               </span>
               {/* 증감률은 ds 증감 줄 — 읽기는 "404.29% 늘었어요" · "Up 404.29%" 한 문장(화살표 기호를 읽지 않는다, 앱 PDelta 와
                   같은 문장 · delta-sentence.cases.json). 지난 기간이 0 이면 비율이 없다 — "—" 는 보이기만 */}
@@ -361,7 +361,8 @@ export function CompareCategorySection({
               title={r.name}
               detail={
                 <>
-                  {mask(won(r.prev))} → {mask(won(r.now))}
+                  {withJoiners(mask(won(r.prev)))} →{" "}
+                  {withJoiners(mask(won(r.now)))}
                 </>
               }
               suffix={

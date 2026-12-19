@@ -22,7 +22,12 @@ import {
   cardHeaderVariants,
   cardVariants,
 } from "./card-variants";
-import { dsText, useDsText, withCommaBreaks } from "@/shared/ds/i18n";
+import {
+  dsText,
+  useDsText,
+  withCommaBreaks,
+  withJoiners,
+} from "@/shared/ds/i18n";
 
 /*
  * Groo Card — 면은 SEED Elevation · stroke.neutral-weak · Feedback(2026-10-08). 수치 원본은 groo-design
@@ -421,10 +426,9 @@ const plain = (node: React.ReactNode) =>
   typeof node === "string" || typeof node === "number"
     ? String(node).trim()
     : "";
-// 앞의 부호를 떼어 낸다 — "+12%" · "−12%" · "+-12.5%" 를 화살표와 겹쳐 쓰지 않는다. 부호 뒤 잇기 글자(U+2060 `SIGN_JOINER` —
-// 영어 원화 "−⁠₩1,000")도 함께 뗀다 — 남기면 "▲ ⁠₩1,000" 처럼 화살표 뒤에 보이지 않는 글자가 붙어 남는다
+// 앞의 부호를 떼어 낸다 — "+12%" · "−12%" · "+-12.5%" 를 화살표와 겹쳐 쓰지 않는다
 const unsigned = (node: React.ReactNode) =>
-  typeof node === "string" ? node.replace(/^[\s+\-−\u2060]+/, "") : node;
+  typeof node === "string" ? node.replace(/^[\s+\-−]+/, "") : node;
 
 // 읽는 문장의 틀 — 어순은 언어가 정한다. 한국어는 자연스러운 어순 "{기준}보다 {값} 늘었어요"(지난달보다 12% 늘었어요) · flat
 // "{기준}과 같아요"(지난달과 같아요) — 보이는 순서(▲ 12% 지난달보다)와 달라도 된다. 영어는 보이는 순서(▼ 12% vs. last month)와 같은
@@ -457,8 +461,6 @@ const withGwaWa = (word: string): string => {
   return `${word.trimEnd()}${batchim ? "과" : "와"}`;
 };
 
-const noJoiner = (s: string) => s.replace(/\u2060/g, "");
-
 function deltaSentence({
   direction,
   value,
@@ -479,13 +481,13 @@ function deltaSentence({
       text: plain(text),
       basis: name,
       basisWith: name ? withGwaWa(name) : "",
-      value: direction === "flat" ? "" : noJoiner(plain(unsigned(value))),
+      value: direction === "flat" ? "" : plain(unsigned(value)),
     },
   )
     .replace(/ {2,}/g, " ")
     .replace(/^ +| +$/g, "");
   return amount
-    ? dsText("card.sentenceAmount", { sentence, amount: noJoiner(amount) })
+    ? dsText("card.sentenceAmount", { sentence, amount })
     : sentence;
 }
 
@@ -525,8 +527,8 @@ const Delta = React.forwardRef<HTMLSpanElement, DeltaProps>(
         >
           {arrow != null ? (
             <>
-              {arrow} {unsigned(value)}
-              {amountShown && amount ? ` (${amount})` : null}
+              {arrow} {withJoiners(unsigned(value))}
+              {amountShown && amount ? withJoiners(` (${amount})`) : null}
             </>
           ) : (
             dsT("card.noChange")

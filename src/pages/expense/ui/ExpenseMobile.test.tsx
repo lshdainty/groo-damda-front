@@ -731,9 +731,10 @@ describe("주소가 달을 바꿔도 같은 정리 (I-wrap-b1 ε 검수 L4)", ()
 
 // 디자인시스템 판정(2026-12-15) — 영어 칸 툴팁이 "−" | "₩230,000" 으로 줄이 끊겼다. 부호(− · +)와 ₩ 는 줄바꿈 규칙에서 둘 다
 // 앞붙이라 그 사이가 끊을 자리가 된다. 스펙 돈 규칙에서 부호와 금액 사이는 끊을 자리가 아니다 — 부호 뒤에 U+2060(WORD JOINER)을
-// 두어 한 덩어리로 묶는다(공용 minusOf · plusOf · kindSign · money 가 붙인다). 칸 이름(낭독)은 그대로다.
+// 두어 한 덩어리로 묶는다. 판정(2026-12-20): 잇기 글자는 글 값이 아니라 그리는 자리의 aria-hidden 상자(ds withJoiners — #773 과 같은
+// 방식)에 둔다 — 글에 바로 넣으면 크로미움이 읽는 이름에 남는다. 칸 이름(낭독)은 그대로다.
 describe("영어 칸 툴팁 — 부호와 ₩ 금액은 한 덩어리", () => {
-  it("올리면 뜨는 툴팁의 지출 · 수입은 부호 뒤가 U+2060 으로 ₩ 에 이어진다", async () => {
+  it("올리면 뜨는 툴팁의 지출 · 수입은 부호 뒤가 aria-hidden U+2060 상자로 ₩ 에 이어진다", async () => {
     await i18n.changeLanguage("en");
     render();
     const cell = Array.from(
@@ -746,10 +747,17 @@ describe("영어 칸 툴팁 — 부호와 ₩ 금액은 한 덩어리", () => {
       );
     });
     const text = container.textContent ?? "";
-    expect(text).toContain("−⁠₩5,000");
-    expect(text).toContain("+⁠₩450,000");
+    expect(text).toContain("−\u2060₩5,000");
+    expect(text).toContain("+\u2060₩450,000");
     // 이어 두지 않은 부호 + ₩ 가 하나도 없다
     expect(text).not.toMatch(/[−+]₩/);
+    // 잇기 글자는 모두 aria-hidden 상자 안 — 읽는 글에 남지 않는다
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (!/\u2060/.test(n.nodeValue ?? "")) continue;
+      expect(n.nodeValue).toBe("\u2060");
+      expect(n.parentElement?.getAttribute("aria-hidden")).toBe("true");
+    }
     // 칸 이름(낭독)은 숫자를 그대로 읽는다 — 잇는 글자가 들지 않는다
     expect(cell!.getAttribute("aria-label") ?? "").not.toContain("⁠");
   });

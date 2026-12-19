@@ -9,7 +9,7 @@ import {
   formatAssetAmount,
   isForeignCurrency,
 } from "@/shared/lib/groo/currency";
-import { dsLocale } from "@/shared/ds/i18n";
+import { dsLocale, withJoiners } from "@/shared/ds/i18n";
 import { HideUnit, MaskAmount } from "@/shared/lib/groo/hide-amounts";
 import {
   isScheduledDate,
@@ -133,15 +133,16 @@ export function TransferRow({
     >
       {isForeignCurrency(shownCurrency) ? (
         <MaskAmount card="ledger.txList" kind="transfer">
-          {signed == null ? "" : plusOf(signed)}
-          {foreignText(signed ?? transfer.amount, shownCurrency)}
+          {withJoiners(
+            `${signed == null ? "" : plusOf(signed)}${foreignText(signed ?? transfer.amount, shownCurrency)}`,
+          )}
         </MaskAmount>
       ) : (
         <>
           <MaskAmount card="ledger.txList" kind="transfer">
-            {signed == null ? "" : plusOf(signed)}
-            {isEn() ? "₩" : ""}
-            {KRW(signed ?? transfer.amount, { abs: true })}
+            {withJoiners(
+              `${signed == null ? "" : plusOf(signed)}${isEn() ? "₩" : ""}${KRW(signed ?? transfer.amount, { abs: true })}`,
+            )}
           </MaskAmount>
           <HideUnit card="ledger.txList" kind="transfer">
             {isEn() ? "" : "원"}

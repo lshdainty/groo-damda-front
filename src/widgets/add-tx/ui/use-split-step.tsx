@@ -56,6 +56,7 @@ import { LeafCategoryPick } from "./split-parts";
 import { Won } from "@/shared/ui/groo/won-text";
 import { PickSkeleton } from "@/shared/ui/groo/pick-load";
 import type { TxEmbedParts } from "./use-tx-sheet-parts";
+import { withJoiners } from "@/shared/ds/i18n";
 
 const NAME_MAX = 50;
 
@@ -496,8 +497,10 @@ export function useSplitStep(o: SplitStepOptions): TxEmbedParts {
                         amount: fmt(o.recordedTotal ?? persistedTotal),
                       })}
                     </span>
-                    <s aria-hidden>{fmt(o.recordedTotal ?? persistedTotal)}</s>
-                    <span aria-hidden> → {fmt(targetTotal)}</span>
+                    <s aria-hidden>
+                      {withJoiners(fmt(o.recordedTotal ?? persistedTotal))}
+                    </s>
+                    <span aria-hidden> → {withJoiners(fmt(targetTotal))}</span>
                   </span>
                 ) : (
                   t("splitTx.sourceTransaction")

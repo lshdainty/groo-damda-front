@@ -63,7 +63,9 @@ describe("증감 낭독 — 웹 · 앱 같은 목록", () => {
             value={c.value}
             text={c.text}
             basis={c.basis}
-            amount={c.amount}
+            // 웹 금액 글에는 잇기 글자(U+2060)가 없다 — 부호 뒤 잇기는 그리는 자리의 aria-hidden 상자(ds withJoiners)가 맡는다.
+            // 같은 목록을 쓰는 앱은 글에 U+2060 을 넣어 두므로(앱 꼴 입력) 웹에 넣을 때는 뺀다
+            amount={c.amount?.replace(/\u2060/g, "")}
           />,
         ),
       );

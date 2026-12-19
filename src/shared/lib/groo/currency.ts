@@ -1,4 +1,4 @@
-import { MINUS, isEn, joinSign } from "@/shared/lib/groo/format";
+import { MINUS, isEn } from "@/shared/lib/groo/format";
 
 /**
  * 지원 통화 — 외화통장·해외 결제에서 쓴다.
@@ -82,7 +82,7 @@ export const formatOriginalAmount = (
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
-  return `${joinSign(amount < 0 ? MINUS : "")}${currencySymbol(code)}${body}`;
+  return `${amount < 0 ? MINUS : ""}${currencySymbol(code)}${body}`;
 };
 
 /**
@@ -97,7 +97,7 @@ export const formatAssetAmount = (
   const body = Math.abs(Math.round(amount)).toLocaleString(locale, {
     maximumFractionDigits: 0,
   });
-  return `${joinSign(amount < 0 ? MINUS : "")}${currencySymbol(code)}${body}`;
+  return `${amount < 0 ? MINUS : ""}${currencySymbol(code)}${body}`;
 };
 
 /**

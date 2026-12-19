@@ -1,5 +1,5 @@
 import type * as React from "react";
-import { dsLanguage, dsMoney, joinWonSign } from "@/shared/ds/i18n";
+import { dsLanguage, dsMoney } from "@/shared/ds/i18n";
 /*
  * Groo Chart 의 값 · 모양 · 숫자 — 수치 원본은 groo-design specs/components/chart.yaml(값은 src/shared/ds/spec/chart.json),
  * 색은 DESIGN.md v110(차트 10색 — 라이트 팔레트 700 · 다크 800-dark) · v111(옅은 바탕).
@@ -226,7 +226,7 @@ export const chartDonutRadii = (diameter: number) => {
 
 /** 돈은 줄이지 않고 원까지(툴팁 · 지표 타일 · 도넛 가운데 · 열지도 칸 · 대체 표) — 빼기는 U+2212 */
 export const formatWon = (value: number) =>
-  joinWonSign(value < 0 ? MINUS : "") + dsMoney(Math.abs(value));
+  (value < 0 ? MINUS : "") + dsMoney(Math.abs(value));
 
 // ── 축 · 격자 ─────────────────────────────────────────────────
 export interface ChartAxisOptions {

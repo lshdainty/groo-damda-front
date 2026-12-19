@@ -1,11 +1,11 @@
 // 숫자 앞 붙임표 잇기 — 디자인시스템 판정(2026-12-20) "나": 숫자 구간 · 숫자 값("10-20" · "010-1234-5678" · "D-1")은 한 덩어리다.
-// 숫자 · 단위 묶기(U+00A0) · 부호 금액 묶기(U+2060, #750)와 같은 갈래 — 화면 글에만 잇기 글자를 두고, 복사 · 낭독에는 원래 글이 간다.
+// 숫자 · 단위 묶기(U+00A0) · 부호 금액 묶기(sign-joiner.test.tsx — 같은 withJoiners)와 같은 갈래 — 화면 글에만 잇기 글자를 두고, 복사 · 낭독에는 원래 글이 간다.
 //
 // 웹 · 앱 비교 — 앱(groo-damda-app `lib/shared/ds/text/keep_all.dart` 의 `_hyphenBreak`, #737 · #739)은 하이픈 뒤를 "앞이 글자 · 숫자,
 // 뒤가 글자" 일 때만 끊는 자리로 두고 숫자 앞 하이픈은 잇는다(UAX #14 LB25). 웹(크로미움 keep-all + break-word)은 그 자리에서 "10-" / "20"
 // 으로 꺾었다. 아래 CHROMIUM 표는 크로미움 실측이다 — Chromium 141.0.7390.37 headless(playwright 1.56.1), 앱에 묶인 PretendardVariable.ttf
 // (@font-face), `word-break: keep-all; overflow-wrap: break-word`, 굵기 400, 글자마다 Range.getClientRects 의 top 으로 줄을 갈랐다
-// (2026-12-20). "전" 은 글 그대로, "후" 는 withCommaBreaks(= joinDigitHyphens) 가 낸 마크업이다. 줄의 U+2060 은 걷어 적었다.
+// (2026-12-20). "전" 은 글 그대로, "후" 는 withCommaBreaks(= withJoiners) 가 낸 마크업이다. 줄의 U+2060 은 걷어 적었다.
 import { act, createElement, Fragment, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { installCopyClean } from "@/shared/lib/copy-clean";
 
-import { joinDigitHyphens, withCommaBreaks } from "./i18n";
+import { withJoiners, withCommaBreaks } from "./i18n";
 import { List, ListItem } from "./list";
 
 const html = (node: ReactNode) =>
@@ -56,18 +56,18 @@ const webJoinedHyphens = (node: ReactNode): number[] => {
   return out;
 };
 
-describe("joinDigitHyphens — 숫자 앞 붙임표 뒤에 aria-hidden 잇기 상자", () => {
+describe("withJoiners — 숫자 앞 붙임표 뒤에 aria-hidden 잇기 상자", () => {
   it('"10-20" 은 붙임표 뒤에 <span aria-hidden> U+2060 — 글자는 그대로', () => {
-    expect(html(joinDigitHyphens("매월 10-20일"))).toBe(
-      '매월 10-<span aria-hidden="true" data-digit-joiner="">\u2060</span>20일',
+    expect(html(withJoiners("매월 10-20일"))).toBe(
+      '매월 10-<span aria-hidden="true" data-joiner="">\u2060</span>20일',
     );
-    const el = box(joinDigitHyphens("문의 010-1234-5678"));
-    expect(el.querySelectorAll("[data-digit-joiner]")).toHaveLength(2);
+    const el = box(withJoiners("문의 010-1234-5678"));
+    expect(el.querySelectorAll("[data-joiner]")).toHaveLength(2);
     expect(el.textContent?.replace(/\u2060/g, "")).toBe("문의 010-1234-5678");
   });
 
   it("잇기 글자는 aria-hidden 상자 밖에 없다 — 읽는 이름 · 접근성 트리에 남지 않는다", () => {
-    const el = box(joinDigitHyphens("2025-11-10 · D-1 · 1-10"));
+    const el = box(withJoiners("2025-11-10 · D-1 · 1-10"));
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       if (!/\u2060/.test(n.nodeValue ?? "")) continue;
@@ -81,30 +81,30 @@ describe("joinDigitHyphens — 숫자 앞 붙임표 뒤에 aria-hidden 잇기 �
       "Enter the 6-digit verification code.",
       "All already-recorded transactions",
       "-1,000",
-      "−₩13,900",
+      "−13,900원",
       "Move to-dos",
       "10 - 20",
     ])
-      expect(joinDigitHyphens(s)).toBe(s);
+      expect(withJoiners(s)).toBe(s);
   });
 
   it("글이 아니면 그대로 · 이미 이은 붙임표(뒤가 U+2060)는 다시 잇지 않는다", () => {
     const node = <b>10-20</b>;
-    expect(joinDigitHyphens(node)).toBe(node);
-    expect(joinDigitHyphens(null)).toBeNull();
-    expect(joinDigitHyphens("10-\u206020")).toBe("10-\u206020");
+    expect(withJoiners(node)).toBe(node);
+    expect(withJoiners(null)).toBeNull();
+    expect(withJoiners("10-\u206020")).toBe("10-\u206020");
   });
 
   it("withCommaBreaks 도 잇는다 — 쉼표 없는 글 · 금액 상자 밖 · 금액 낱말 안", () => {
     expect(webJoinedHyphens(withCommaBreaks("D-1"))).toEqual([1]);
     const mixed = box(withCommaBreaks("이체 1,000,000원 10-20일"));
-    expect(mixed.querySelectorAll("[data-digit-joiner]")).toHaveLength(1);
+    expect(mixed.querySelectorAll("[data-joiner]")).toHaveLength(1);
     expect(mixed.querySelector("[data-amount-word]")?.textContent).toBe(
       "1,000,000원",
     );
     const range = box(withCommaBreaks("1,000-2,000원"));
     expect(range.querySelectorAll("wbr")).toHaveLength(2);
-    expect(range.querySelectorAll("[data-digit-joiner]")).toHaveLength(1);
+    expect(range.querySelectorAll("[data-joiner]")).toHaveLength(1);
     expect(range.textContent?.replace(/\u2060/g, "")).toBe("1,000-2,000원");
     // 붙임표가 없으면 글 그대로(옛 동작)
     expect(withCommaBreaks("500원")).toBe("500원");
@@ -129,9 +129,7 @@ describe("웹 · 앱 같은 모양 — 숫자 앞 붙임표는 앱도 웹도 잇
   ];
 
   it.each(TEXTS)("%s — 잇는 하이픈 자리가 앱 규칙과 같다", (text) => {
-    expect(webJoinedHyphens(joinDigitHyphens(text))).toEqual(
-      appJoinedHyphens(text),
-    );
+    expect(webJoinedHyphens(withJoiners(text))).toEqual(appJoinedHyphens(text));
   });
 
   // (글, 글자 크기 px, 칸 폭 px, 전 줄, 후 줄) — 크로미움 실측(파일 머리)
@@ -244,8 +242,8 @@ describe("화면에서 — ds 목록 제목 · 설명, 복사는 원래 글", ()
     );
     const title = container.querySelector('[data-slot="list-title"]')!;
     const detail = container.querySelector('[data-slot="list-detail"]')!;
-    expect(title.querySelectorAll("[data-digit-joiner]")).toHaveLength(2);
-    expect(detail.querySelectorAll("[data-digit-joiner]")).toHaveLength(1);
+    expect(title.querySelectorAll("[data-joiner]")).toHaveLength(2);
+    expect(detail.querySelectorAll("[data-joiner]")).toHaveLength(1);
 
     const range = document.createRange();
     range.selectNodeContents(detail);

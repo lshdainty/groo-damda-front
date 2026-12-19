@@ -38,7 +38,7 @@ import {
 import { useOpenHideAmountsSettings } from "@/shared/lib/groo/hide-amounts-nav";
 import { MonthTitle } from "@/shared/ui/groo/month-title";
 import { PageHead } from "@/shared/ui/groo/page-head";
-import { dsMoney, joinDigitHyphens } from "@/shared/ds/i18n";
+import { dsMoney, withJoiners } from "@/shared/ds/i18n";
 import { useDashboardSummary } from "@/features/dashboard";
 import { useAssetSummary } from "@/features/asset";
 import {
@@ -458,7 +458,7 @@ function BalancePrefix({ balance }: { balance: number }) {
     <>
       {t("balance")}{" "}
       <b className="font-bold tabular-nums text-fg-neutral">
-        {m(plusOf(balance) + dsMoney(Math.abs(balance)))}
+        {withJoiners(m(plusOf(balance) + dsMoney(Math.abs(balance))))}
       </b>{" "}
       ·{" "}
     </>
@@ -671,12 +671,12 @@ function PaymentRows({
                   : "bg-bg-neutral-weak text-fg-neutral-muted",
               )}
             >
-              {joinDigitHyphens(t("date:dday", { count: p.d }))}
+              {withJoiners(t("date:dday", { count: p.d }))}
             </ListTile>
           }
           suffix={
             <span className="whitespace-nowrap font-bold tabular-nums text-fg-neutral">
-              {m(wonOut(p.amount))}
+              {withJoiners(m(wonOut(p.amount)))}
             </span>
           }
         />

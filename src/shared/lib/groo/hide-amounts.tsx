@@ -5,6 +5,7 @@ import {
   useHideCard,
   useHideForce,
 } from "@/shared/lib/groo/hide-card-context";
+import { withJoiners } from "@/shared/ds/i18n";
 import { isEn } from "@/shared/lib/groo/format";
 import {
   HIDE_AMOUNTS_MASK,
@@ -92,7 +93,10 @@ export function MaskAmount({
   const hidden = byCard || forced;
   return (
     <>
-      <Activity mode={hidden ? "hidden" : "visible"}>{children}</Activity>
+      {/* 글로 받은 금액은 부호 뒤 통화 기호를 잇는다("−₩1,000" — ds withJoiners). 요소는 받은 그대로 */}
+      <Activity mode={hidden ? "hidden" : "visible"}>
+        {withJoiners(children)}
+      </Activity>
       <Activity mode={hidden ? "visible" : "hidden"}>{mask}</Activity>
     </>
   );

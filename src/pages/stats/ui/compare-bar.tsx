@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/shared/lib/cn";
+import { withJoiners } from "@/shared/ds/i18n";
 
 /**
  * 비교 막대 줄(이름 + 막대 + 금액) — progress.md:33 "이름과 오른쪽 글은 양 끝에 두고 사이는 적어도 8,
@@ -91,7 +92,7 @@ export function CompareBar({
           "pointer-events-none invisible absolute left-0 top-0 whitespace-nowrap",
         )}
       >
-        {amount}
+        {withJoiners(amount)}
       </span>
       {wide ? (
         <div className="flex items-center gap-x2_5">
@@ -101,7 +102,9 @@ export function CompareBar({
             {label}
           </span>
           {bar}
-          <span className={cn(amountCls, "shrink-0")}>{amount}</span>
+          <span className={cn(amountCls, "shrink-0")}>
+            {withJoiners(amount)}
+          </span>
         </div>
       ) : (
         <div className="flex flex-col gap-x1">
@@ -116,7 +119,7 @@ export function CompareBar({
               data-slot="compare-bar-amount"
               className={cn(amountCls, "ms-auto flex-none")}
             >
-              {amount}
+              {withJoiners(amount)}
             </span>
           </div>
           {bar}

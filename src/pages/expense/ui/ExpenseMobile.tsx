@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Trans, useTranslation } from "react-i18next";
 import { FunnelX, Plus, ReceiptText, SlidersHorizontal } from "lucide-react";
-import { useDsText, withCommaBreaks } from "@/shared/ds/i18n";
+import { useDsText, withCommaBreaks, withJoiners } from "@/shared/ds/i18n";
 import { ResultSection } from "@/shared/ds/result-section";
 import { Skeleton, LoadingRegion } from "@/shared/ds/skeleton";
 import { cn } from "@/shared/lib/cn";
@@ -793,9 +793,9 @@ export function ExpenseMobile({
                               card={CALENDAR_CELL_CARDS}
                               kind="expense"
                             >
-                              {minusOf(tipDay.out)}
-                              {wonPre()}
-                              {KRW(Math.abs(tipDay.out))}
+                              {withJoiners(
+                                `${minusOf(tipDay.out)}${wonPre()}${KRW(Math.abs(tipDay.out))}`,
+                              )}
                             </MaskAmount>
                             <WonUnit
                               card={CALENDAR_CELL_CARDS}
@@ -814,9 +814,9 @@ export function ExpenseMobile({
                               card={CALENDAR_CELL_CARDS}
                               kind="income"
                             >
-                              {plusOf(tipDay.inn)}
-                              {wonPre()}
-                              {KRW(tipDay.inn)}
+                              {withJoiners(
+                                `${plusOf(tipDay.inn)}${wonPre()}${KRW(tipDay.inn)}`,
+                              )}
                             </MaskAmount>
                             <WonUnit card={CALENDAR_CELL_CARDS} kind="income" />
                           </>

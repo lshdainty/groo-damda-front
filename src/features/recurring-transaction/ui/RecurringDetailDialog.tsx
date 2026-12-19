@@ -292,8 +292,7 @@ export function RecurringDetailDialog({
               )}
             >
               <MaskAmount card="etc.recurring">
-                {tone.sign}
-                {money(Math.abs(item.amount))}
+                {`${tone.sign}${money(Math.abs(item.amount))}`}
               </MaskAmount>
             </p>
             {/* 주기를 문장으로 — 위 4 · 아래 8 */}

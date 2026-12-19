@@ -127,13 +127,9 @@ describe("formatOriginalAmount", () => {
   });
 
   it("음수는 부호가 통화 기호 앞 U+2212 — −$5.50 · −¥1,280 (I-31)", () => {
-    // 부호와 기호 사이는 U+2060 으로 잇는다 — 줄이 그 사이에서 꺾이지 않게
-    expect(formatOriginalAmount(-5.5, "USD", "ko-KR")).toBe(
-      "\u2212\u2060$5.50",
-    );
-    expect(formatOriginalAmount(-1280, "JPY", "en-US")).toBe(
-      "\u2212\u2060¥1,280",
-    );
+    // 글 값이다 — 부호와 기호 사이 잇기 글자(U+2060)는 넣지 않는다(잇기는 그리는 자리의 ds withJoiners)
+    expect(formatOriginalAmount(-5.5, "USD", "ko-KR")).toBe("\u2212$5.50");
+    expect(formatOriginalAmount(-1280, "JPY", "en-US")).toBe("\u2212¥1,280");
     expect(formatOriginalAmount(-5.5, "USD", "ko-KR")).not.toContain("-");
   });
 });
@@ -145,7 +141,7 @@ describe("formatAssetAmount — 외화 예수금 · 잔액 · 이체는 정수 1
     expect(formatAssetAmount(897, "EUR", "ko-KR")).toBe("€897");
   });
   it("음수는 기호 앞 U+2212", () => {
-    expect(formatAssetAmount(-900, "USD", "ko-KR")).toBe("\u2212\u2060$900");
+    expect(formatAssetAmount(-900, "USD", "ko-KR")).toBe("\u2212$900");
   });
   it("시세 · 단가는 지금 규칙(formatOriginalAmount) 그대로 — 소수 둘째 자리", () => {
     expect(formatOriginalAmount(100, "USD", "en-US")).toBe("$100.00");

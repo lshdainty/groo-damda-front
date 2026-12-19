@@ -55,7 +55,6 @@ import {
 } from "@/shared/lib/groo/chart-palette";
 import {
   MINUS,
-  joinWonSign,
   formatChangeRate,
   formatPercent,
 } from "@/shared/lib/groo/format";
@@ -297,9 +296,7 @@ export function SummarySection({
       key: "cards",
       name: t("cardBalance"),
       value: mask(
-        g.cardsTotal > 0
-          ? joinWonSign(MINUS) + won(g.cardsTotal)
-          : won(g.cardsTotal),
+        g.cardsTotal > 0 ? MINUS + won(g.cardsTotal) : won(g.cardsTotal),
       ),
     },
   ];
@@ -601,9 +598,7 @@ export function AssetCompositionCard({
                           {d.name}
                         </span>
                         <b className="shrink-0 text-end tabular-nums text-fg-neutral">
-                          {withCommaBreaks(
-                            m(joinWonSign(MINUS) + won(d.amount)),
-                          )}
+                          {withCommaBreaks(m(MINUS + won(d.amount)))}
                         </b>
                       </li>
                     ))}
@@ -624,7 +619,7 @@ export function AssetCompositionCard({
               ...debts.map((d) => [
                 `${t("debt")} · ${d.name}`,
                 "",
-                m(joinWonSign(MINUS) + won(d.amount)),
+                m(MINUS + won(d.amount)),
               ]),
             ]}
           />
@@ -809,7 +804,7 @@ export function UpcomingBillsSection() {
             }
             suffix={
               <span className="text-t5 font-bold tabular-nums text-fg-neutral">
-                {withCommaBreaks(m(joinWonSign(MINUS) + won(it.amount)))}
+                {withCommaBreaks(m(MINUS + won(it.amount)))}
               </span>
             }
             onClick={() => goToSettings(it.rowId)}
@@ -857,11 +852,7 @@ export function GroupSection({
         g.assetsLoading || g.assetsFailed ? undefined : (
           <span className="shrink-0 text-end text-t5 font-bold tabular-nums text-fg-neutral">
             {withCommaBreaks(
-              m(
-                negativeTotal && total !== 0
-                  ? joinWonSign(MINUS) + won(total)
-                  : won(total),
-              ),
+              m(negativeTotal && total !== 0 ? MINUS + won(total) : won(total)),
             )}
           </span>
         )

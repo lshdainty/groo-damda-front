@@ -56,9 +56,7 @@ export function SummaryRows({
             )}
           >
             <MaskAmount card="ledger.monthSummary" kind="income">
-              {plusOf(monthIn)}
-              {wonPre()}
-              {withCommaBreaks(KRW(monthIn))}
+              {withCommaBreaks(`${plusOf(monthIn)}${wonPre()}${KRW(monthIn)}`)}
             </MaskAmount>
             <WonUnit card="ledger.monthSummary" kind="income" />
           </span>,
@@ -69,9 +67,9 @@ export function SummaryRows({
         suffix={val(
           <span className="num font-bold tabular-nums text-fg-neutral">
             <MaskAmount card="ledger.monthSummary" kind="expense">
-              {minusOf(monthOut)}
-              {wonPre()}
-              {withCommaBreaks(KRW(Math.abs(monthOut)))}
+              {withCommaBreaks(
+                `${minusOf(monthOut)}${wonPre()}${KRW(Math.abs(monthOut))}`,
+              )}
             </MaskAmount>
             <WonUnit card="ledger.monthSummary" kind="expense" />
           </span>,
@@ -82,9 +80,9 @@ export function SummaryRows({
         suffix={val(
           <span className="num font-bold tabular-nums text-fg-neutral">
             <MaskAmount card="ledger.monthSummary" kind="net">
-              {plusOf(monthIn - monthOut)}
-              {wonPre()}
-              {withCommaBreaks(KRW(Math.abs(monthIn - monthOut)))}
+              {withCommaBreaks(
+                `${plusOf(monthIn - monthOut)}${wonPre()}${KRW(Math.abs(monthIn - monthOut))}`,
+              )}
             </MaskAmount>
             <WonUnit card="ledger.monthSummary" kind="net" />
           </span>,

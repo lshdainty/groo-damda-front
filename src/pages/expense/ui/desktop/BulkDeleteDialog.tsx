@@ -14,6 +14,7 @@ import { useHideAmounts } from "@/shared/lib/groo/hide-amounts-core";
 import { HIDE_AMOUNTS_MASK } from "@/shared/lib/groo/hide-amounts-core";
 import type { ClosedCycleSpan } from "@/entities/expense";
 import { ClosedCycleNote } from "@/features/expense/ui/ClosedCycleNote";
+import { withJoiners } from "@/shared/ds/i18n";
 
 /**
  * 고른 거래 일괄 삭제 확인창 (I-07 36) — ds Alert Dialog. 제목 "거래 {n}건을 삭제할까요?" · 설명 "삭제한 거래는 되돌릴 수 없어요.
@@ -56,7 +57,7 @@ export function BulkDeleteDialog({
       <AlertDialogContent>
         <AlertDialogTitle>{t("bulk.deleteTitle", { count })}</AlertDialogTitle>
         <AlertDialogDescription>
-          {t("bulk.deleteMessage", { amount, month: monthLabel })}
+          {withJoiners(t("bulk.deleteMessage", { amount, month: monthLabel }))}
           <ClosedCycleNote span={closedSpan} />
         </AlertDialogDescription>
         <AlertDialogFooter>

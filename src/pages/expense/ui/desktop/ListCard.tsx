@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Card, CardAction, CardHeader, CardTitle } from "@/shared/ds/card";
 import { ListHeader } from "@/shared/ds/list";
 import { ResultSection } from "@/shared/ds/result-section";
-import { useDsText } from "@/shared/ds/i18n";
+import { useDsText, withJoiners } from "@/shared/ds/i18n";
 import { Skeleton } from "@/shared/ds/skeleton";
 import { cn } from "@/shared/lib/cn";
 import { List, ListItem } from "@/shared/ds/list";
@@ -241,9 +241,9 @@ export function ListCard({
               ) : (
                 <b className="num whitespace-nowrap font-bold text-fg-neutral">
                   <MaskAmount card="ledger.txList" kind="expense">
-                    {minusOf(out)}
-                    {wonPre()}
-                    {KRW(Math.abs(out))}
+                    {withJoiners(
+                      `${minusOf(out)}${wonPre()}${KRW(Math.abs(out))}`,
+                    )}
                   </MaskAmount>
                   <WonUnit card="ledger.txList" kind="expense" />
                 </b>
@@ -259,9 +259,7 @@ export function ListCard({
                   )}
                 >
                   <MaskAmount card="ledger.txList" kind="income">
-                    {plusOf(inn)}
-                    {wonPre()}
-                    {KRW(inn)}
+                    {withJoiners(`${plusOf(inn)}${wonPre()}${KRW(inn)}`)}
                   </MaskAmount>
                   <WonUnit card="ledger.txList" kind="income" />
                 </b>

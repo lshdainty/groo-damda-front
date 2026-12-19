@@ -26,7 +26,7 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@/shared/ds/segmented-control";
-import { lowerFirst, withCommaBreaks } from "@/shared/ds/i18n";
+import { lowerFirst, withCommaBreaks, withJoiners } from "@/shared/ds/i18n";
 import { cn } from "@/shared/lib/cn";
 import { formatMonthTicks, monthAxisTicks } from "@/shared/lib/date";
 import { formatPercent } from "@/shared/lib/groo/format";
@@ -300,7 +300,7 @@ export function FixedOverviewSection({
                     : "가",
               })}{" "}
               <strong className="font-bold text-fg-neutral">
-                {mask(won(split.variable))}
+                {withJoiners(mask(won(split.variable)))}
               </strong>
               {t("fixed.insight.tail")}
             </Desc>
@@ -666,7 +666,7 @@ export function FixedCategorySection({
                     {r.name}
                   </span>
                   <span className="shrink-0 whitespace-nowrap text-t4 font-bold tabular-nums text-fg-neutral">
-                    {mask(won(s.total))}
+                    {withJoiners(mask(won(s.total)))}
                   </span>
                 </div>
                 {/* 장식 막대 — 값은 옆 금액이 말한다 */}
@@ -699,7 +699,8 @@ export function FixedCategorySection({
                     {t("fixed.category.fixedPart", {
                       pct: formatPercent(s.fixedPercent, "share"),
                     })}
-                    {place === "card" && ` · ${mask(won(s.fixed))}`}
+                    {place === "card" &&
+                      withJoiners(` · ${mask(won(s.fixed))}`)}
                   </p>
                 )}
               </li>
