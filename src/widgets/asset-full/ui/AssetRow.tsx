@@ -268,17 +268,23 @@ export function AssetRow({
   );
 }
 
-/** 자산 줄 스켈레톤 — 실제 줄(두 줄 66)과 같은 높이 */
+/**
+ * 자산 줄 스켈레톤 — 실제 줄(두 줄 66)과 같은 높이.
+ * showSlowText — 화면의 첫 영역일 때만(화면이 통째로 기다림) 5초 글을 화면에 둔다. 기본은 부속 영역(알림만)
+ */
 export function GroupRowsSkeleton({
   rows,
   band,
+  showSlowText = false,
 }: {
   rows: number;
   band?: boolean;
+  showSlowText?: boolean;
 }) {
   return (
     <LoadingRegion
       pending
+      showSlowText={showSlowText}
       className="contents"
       fallback={
         <>

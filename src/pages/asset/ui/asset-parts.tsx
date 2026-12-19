@@ -351,6 +351,7 @@ export function SummarySkeleton({ place }: { place: Placement }) {
       <Body place={place} className={band ? "pb-0 pt-x6" : undefined}>
         <LoadingRegion
           pending
+          showSlowText
           className="contents"
           fallback={
             <>

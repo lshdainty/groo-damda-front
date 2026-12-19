@@ -286,11 +286,21 @@ export function BarCaption({
   );
 }
 
-/** 스켈레톤 키-값 줄 — 실제 줄(38 = 8 + 22 + 8)과 같은 높이 */
-export function KeyValueSkeleton({ rows = 2 }: { rows?: number }) {
+/**
+ * 스켈레톤 키-값 줄 — 실제 줄(38 = 8 + 22 + 8)과 같은 높이.
+ * showSlowText — 화면의 첫 영역일 때만(화면이 통째로 기다림) 5초 글을 화면에 둔다. 기본은 부속 영역(알림만)
+ */
+export function KeyValueSkeleton({
+  rows = 2,
+  showSlowText = false,
+}: {
+  rows?: number;
+  showSlowText?: boolean;
+}) {
   return (
     <LoadingRegion
       pending
+      showSlowText={showSlowText}
       className="contents"
       fallback={
         <>

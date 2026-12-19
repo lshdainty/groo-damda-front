@@ -233,6 +233,7 @@ export function TotalSkeleton({ place }: { place: Placement }) {
     <Body place={place}>
       <LoadingRegion
         pending
+        showSlowText
         className="contents"
         fallback={
           <>

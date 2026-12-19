@@ -18,6 +18,7 @@ const CalendarWeekViewSkeleton = () => {
   return (
     <LoadingRegion
       pending
+      showSlowText
       className="contents"
       fallback={
         <>

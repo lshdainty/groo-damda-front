@@ -301,7 +301,7 @@ export function AccountManager({
               first={i === 0}
               mobile={mobile}
             />
-            <GroupRowsSkeleton rows={2} />
+            <GroupRowsSkeleton rows={2} showSlowText={i === 0} />
           </div>
         ))}
       </div>

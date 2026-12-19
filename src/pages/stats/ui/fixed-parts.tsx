@@ -168,6 +168,7 @@ export function FixedOverviewSection({
         <Body place={place}>
           <LoadingRegion
             pending
+            showSlowText={kind === "expense"}
             className="contents"
             fallback={
               <>

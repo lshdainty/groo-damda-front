@@ -12,6 +12,7 @@ export function CalendarMonthViewMobileSkeleton() {
   return (
     <LoadingRegion
       pending
+      showSlowText
       className="contents"
       fallback={
         <>

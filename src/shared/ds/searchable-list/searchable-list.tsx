@@ -775,6 +775,7 @@ const SearchableListSkeleton = React.forwardRef<
   return (
     <LoadingRegion
       pending
+      showSlowText
       phase={phase}
       fallback={lines}
       noteClassName="px-global-gutter"

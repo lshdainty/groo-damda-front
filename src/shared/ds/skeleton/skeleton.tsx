@@ -35,7 +35,7 @@ import { dsText } from "@/shared/ds/i18n";
  * 스켈레톤은 늘 보조 기술에 숨긴다(aria-hidden) — 기다리는 상태는 영역의 aria-busy 와 화면의 상태 글이 알린다.
  *   영역(LoadingRegion)으로 감싸지 않은 화면의 스켈레톤은 스스로 시간표를 따른다 — 0 ~ 1초 투명, 1초 · 5초에 상태 글에 알림(숨은 것은 알리지 않는다).
  *   영역 안의 스켈레톤은 영역의 시계 하나를 따른다. `wait="none"` 은 처음부터 보이고 알리지 않는다(이미지 자리 — skeleton.md 이미지 줄).
- *   영역 가운데 문서 순서로 맨 위 하나만 5초 글을 화면에 보인다(한 화면에 한 번 — 앱과 같다)
+ *   5초 글은 화면의 첫 영역(LoadingRegion showSlowText) 가운데 문서 순서로 맨 위 하나만 화면에 보인다(한 화면에 한 번 — 앱과 같다)
  *   span(블록)으로 그려 글 자리(span · p) 안에도 둘 수 있다. 누르지 않고 초점을 받지 않는다.
  *
  * 기다리는 영역(LoadingRegion) — skeleton.yaml 의 region
@@ -45,6 +45,10 @@ import { dsText } from "@/shared/ds/i18n";
  *   failure   실패 때 — Result Section failure + "다시 시도"
  *   children  내용
  *   phase     기다린 시간을 밖에서 센다(주지 않으면 영역이 센다) — 기다림의 처음부터 붙어 있지 않은 영역(서버 검색 — 이전 결과를 1초 둔 뒤)
+ *   showSlowText  화면의 첫 영역인가 — 화면(시트 · 대화상자가 열려 있으면 그것)이 통째로 기다릴 때 그 화면을 대신해 기다리는 영역이면
+ *             켠다. 켠 영역만 5초 오래 걸림 글을 화면에 보인다(skeleton.md "오래 걸림 글" — 한 화면에 한 번). 기본은 꺼짐(부속 영역 —
+ *             카드 하나 · 섹션 하나): 이미 떠 있는 내용 옆에서 이 자리만 기다릴 때 글 한 줄이 아래 내용을 밀었다가 되돌리지 않게.
+ *             꺼도 aria-busy · 상태 글(1초 · 5초 한 번씩)은 그대로다 — 앱 PLoadingRegion.showSlowText 와 같다
  *   시간표 — 0 ~ 1초는 fallback 을 보이지 않게 그려(visibility) 높이만 지킨다 — 1초 안에 오면 아무것도 깜빡이지 않는다.
  *   1초부터 fallback, 5초부터 오래 걸림 글 "평소보다 오래 걸리고 있어요." 한 줄(t4 · 400 · fg-neutral-muted · 단어 단위 줄바꿈) —
  *   스켈레톤이면 첫 스켈레톤 위에 왼쪽 맞춤으로 16 띄워, 원이면 원 아래에 가운데 맞춤으로 16 띄워 둔다. 스켈레톤 · 원은 그대로다.
@@ -373,6 +377,12 @@ export interface LoadingRegionProps extends Omit<
   /** 오래 걸림 글의 덧입힘 — 채움(순자산 카드) 위에서는 흰 글자 */
   noteClassName?: string;
   /**
+   * 화면의 첫 영역인가 — 화면이 통째로 기다릴 때 그 화면을 대신해 기다리는 영역이면 켠다. 켠 영역만 5초 오래 걸림 글을 화면에
+   * 보인다(한 화면에 한 번 — 켠 영역 가운데 문서 순서로 맨 위). 기본 false(부속 영역 — 카드 하나 · 섹션 하나): 보이는 글 없이
+   * aria-busy · 상태 글만. skeleton.md "오래 걸림 글"
+   */
+  showSlowText?: boolean;
+  /**
    * 기다린 시간을 밖에서 센다 — 영역이 기다림의 처음부터 붙어 있지 않을 때(서버 검색은 이전 결과를 1초 둔 뒤에 영역을 그린다).
    * 주지 않으면 영역이 pending 이 된 때부터 스스로 센다(useWaitPhase)
    */
@@ -388,6 +398,7 @@ const LoadingRegion = React.forwardRef<HTMLDivElement, LoadingRegionProps>(
       failure,
       className,
       noteClassName,
+      showSlowText = false,
       phase: phaseProp,
       children,
       ...props
@@ -401,7 +412,8 @@ const LoadingRegion = React.forwardRef<HTMLDivElement, LoadingRegionProps>(
     const announcer = React.useContext(LoadingAnnouncerContext);
     const circle = fallback === "circle";
 
-    // 5초 글은 한 화면에 한 번 — 기다리는 영역 가운데 문서 순서로 맨 위 하나만 글을 보인다(나머지는 aria-busy 만, 알림은 상태 글 하나라 한 번)
+    // 5초 글은 한 화면에 한 번 — 화면의 첫 영역(showSlowText) 가운데 문서 순서로 맨 위 하나만 글을 보인다(부속 영역 · 나머지는
+    // aria-busy 만, 알림은 상태 글 하나라 한 번). 부속 영역은 줄에 서지 않는다 — 먼저 있어도 첫 영역의 자리를 뺏지 않는다
     const [box, setBox] = React.useState<HTMLDivElement | null>(null);
     const top = React.useSyncExternalStore(
       subscribeWaiting,
@@ -409,14 +421,14 @@ const LoadingRegion = React.forwardRef<HTMLDivElement, LoadingRegionProps>(
       () => null,
     );
     React.useEffect(() => {
-      if (!waiting || !box) return;
+      if (!waiting || !box || !showSlowText) return;
       waitingBoxes.add(box);
       notifyWaiting();
       return () => {
         waitingBoxes.delete(box);
         notifyWaiting();
       };
-    }, [waiting, box]);
+    }, [waiting, box, showSlowText]);
     const setRefs = (el: HTMLDivElement | null) => {
       setBox(el);
       if (typeof ref === "function") ref(el);
@@ -451,7 +463,12 @@ const LoadingRegion = React.forwardRef<HTMLDivElement, LoadingRegionProps>(
     }, [waiting, announcer]);
 
     const state = failed ? "failed" : waiting ? phase : "ready";
-    const slow = waiting && phase === "slow" && box !== null && top === box;
+    const slow =
+      showSlowText &&
+      waiting &&
+      phase === "slow" &&
+      box !== null &&
+      top === box;
 
     let body: React.ReactNode;
     if (failed) body = failure;

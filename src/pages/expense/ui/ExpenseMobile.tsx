@@ -196,6 +196,7 @@ export function ExpenseMobileSkeleton({
       <LedgerList className="-mx-global-gutter">
         <LoadingRegion
           pending
+          showSlowText
           className="contents"
           fallback={
             <>
@@ -508,6 +509,7 @@ export function ExpenseMobile({
     body = (
       <LoadingRegion
         pending
+        showSlowText
         className="contents"
         fallback={
           <>

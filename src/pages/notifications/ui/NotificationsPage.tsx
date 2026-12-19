@@ -41,6 +41,7 @@ function NotificationsPageSkeleton() {
   return (
     <LoadingRegion
       pending
+      showSlowText
       className="contents"
       fallback={
         <>

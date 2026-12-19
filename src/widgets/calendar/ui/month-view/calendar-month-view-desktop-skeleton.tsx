@@ -18,6 +18,7 @@ export function CalendarMonthViewDesktopSkeleton() {
       <WeekdayHead />
       <LoadingRegion
         pending
+        showSlowText
         className="contents"
         fallback={
           <>
