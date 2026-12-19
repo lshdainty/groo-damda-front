@@ -25,10 +25,15 @@ vi.mock("react-router-dom", () => ({
   useLocation: () => ({ pathname: "/", search: "" }),
 }));
 // 추가 · 수정 시트는 열렸는지(새 목표인지)만 본다 — 안의 폼은 SavingGoalAddDialog.test 가 본다
+// 수정 폼 바닥 [삭제] 는 onDelete — 시험이 그 자리를 누르려고 붙잡아 둔다
+const sheetProps = vi.hoisted(() => ({
+  last: null as null | { goal: unknown; onDelete?: () => void },
+}));
 vi.mock("./SavingGoalAddDialog", () => ({
-  SavingGoalAddDialog: (p: { goal: unknown }) => (
-    <div data-testid="goal-sheet" data-new={String(p.goal === null)} />
-  ),
+  SavingGoalAddDialog: (p: { goal: unknown; onDelete?: () => void }) => {
+    sheetProps.last = p;
+    return <div data-testid="goal-sheet" data-new={String(p.goal === null)} />;
+  },
 }));
 
 const goalsState = {
@@ -255,30 +260,45 @@ describe("저축 목표 — 빈 · 불러오는 중 · 실패(I-08 28)", () => {
   });
 });
 
-describe("저축 목표 데스크톱 — 줄 끝 수정 · 삭제 아이콘", () => {
-  it("이름이 목표를 말한다", () => {
+describe("저축 목표 데스크톱 — 줄을 누르면 수정(list.md · menu.md 줄의 동작)", () => {
+  it("줄 끝 수정 · 삭제 아이콘이 없다 — 목록 안 누르는 것은 줄뿐", () => {
     render(false);
-    const names = Array.from(container.querySelectorAll("button")).map((b) =>
-      b.getAttribute("aria-label"),
-    );
-    expect(names.some((n) => n?.startsWith("savingGoal.editNamed"))).toBe(true);
-    expect(names.some((n) => n?.startsWith("savingGoal.deleteNamed"))).toBe(
-      true,
-    );
+    const list = container.querySelector("[data-slot=list]")!;
+    const buttons = Array.from(list.querySelectorAll("button"));
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const x of buttons)
+      expect(x.getAttribute("data-slot")).toBe("list-body");
+  });
+
+  it("줄을 누르면 그 목표의 수정 시트, 시트 바닥 [삭제] 가 확인창으로 간다", async () => {
+    render(false);
+    await openDelete();
+    // 시트를 닫고 확인창 하나만 — 한 번에 표면 하나
+    expect(document.querySelector("[data-testid=goal-sheet]")).toBeNull();
+    const d = document.querySelector("[role=alertdialog]");
+    expect(d?.textContent).toContain("savingGoal.deleteTitle");
+    expect(d?.textContent).toContain("목표 1");
   });
 });
+
+/** 줄을 눌러 수정 시트 → 시트 바닥 [삭제] → 확인창(폰 · 데스크톱 같은 길) */
+async function openDelete() {
+  await act(async () => {
+    (container.querySelector("[data-slot=list] button") as HTMLElement).click();
+  });
+  expect(
+    document
+      .querySelector("[data-testid=goal-sheet]")
+      ?.getAttribute("data-new"),
+  ).toBe("false");
+  await act(async () => sheetProps.last!.onDelete!());
+}
 
 describe("저축 목표 삭제 확인창 — ds Alert Dialog (I-28 3-6)", () => {
   it("제목이 이름을 짚고 확정은 criticalSolid, 끝나면 닫는다", async () => {
     deleteAsync.mockClear();
     render(false);
-    await act(async () => {
-      (
-        container.querySelector(
-          "[aria-label^='savingGoal.deleteNamed']",
-        ) as HTMLElement
-      ).click();
-    });
+    await openDelete();
     const d = document.querySelector("[role=alertdialog]");
     expect(d?.getAttribute("aria-modal")).toBe("true");
     expect(d?.textContent).toContain("savingGoal.deleteTitle");
@@ -297,13 +317,7 @@ describe("저축 목표 삭제 확인창 — ds Alert Dialog (I-28 3-6)", () => 
     deleteAsync.mockClear();
     deleteAsync.mockRejectedValueOnce(new Error("x"));
     render(false);
-    await act(async () => {
-      (
-        container.querySelector(
-          "[aria-label^='savingGoal.deleteNamed']",
-        ) as HTMLElement
-      ).click();
-    });
+    await openDelete();
     await act(async () => {
       (
         document.querySelector("[data-slot=alert-dialog-action]") as HTMLElement

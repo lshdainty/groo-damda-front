@@ -21,7 +21,7 @@ import { Button } from "@/shared/ds/button";
 import { useSnackbar } from "@/shared/ds/snackbar";
 import { Callout } from "@/shared/ds/callout";
 import { Card, CardContent } from "@/shared/ds/card";
-import { List, ListButtonItem, ListItem, ListTile } from "@/shared/ds/list";
+import { List, ListButtonItem, ListTile } from "@/shared/ds/list";
 import { Skeleton } from "@/shared/ds/skeleton";
 import { SwipeActions, type SwipeAction } from "@/shared/ds/swipe-actions";
 import { ManagerHead, ManagerShell } from "@/shared/ui/groo/manager-layout";
@@ -718,8 +718,7 @@ function CategoryArea({
             cat?.categoryName ??
             b.categoryName ??
             t("manager.categoryFallback", { id: catId });
-          // 밀면 수정 · 삭제가 바로 나온다. 탭은 그대로 수정으로 — 스와이프는 지름길이지 유일한 경로가 아니다(swipe-actions.md · WCAG 2.1.1).
-          // 데스크톱은 줄 끝에 수정 · 삭제 아이콘이 있어 통과시킨다.
+          // 폰은 밀면 수정 · 삭제가 바로 나온다. 탭은 그대로 수정으로 — 스와이프는 지름길이지 유일한 경로가 아니다(swipe-actions.md · WCAG 2.1.1).
           const swipeActions: SwipeAction[] = [
             {
               label: tCommon("edit"),
@@ -776,53 +775,15 @@ function CategoryArea({
                 </SwipeActions>
               )}
               row={
-                mobile ? (
-                  <ListButtonItem
-                    as="div"
-                    align="top"
-                    {...common}
-                    suffix={values}
-                    onClick={() => onEdit(b)}
-                  />
-                ) : (
-                  <ListItem
-                    as="div"
-                    align="top"
-                    {...common}
-                    suffix={
-                      <>
-                        {values}
-                        <span className="inline-flex shrink-0 items-center">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            layout="iconOnly"
-                            size="small"
-                            aria-label={t("manager.editNamed", {
-                              name: label,
-                            })}
-                            onClick={() => onEdit(b)}
-                          >
-                            <Pencil aria-hidden />
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            layout="iconOnly"
-                            size="small"
-                            ghostColor="critical"
-                            aria-label={t("manager.deleteNamed", {
-                              name: label,
-                            })}
-                            onClick={() => onDelete(b)}
-                          >
-                            <Trash2 aria-hidden />
-                          </Button>
-                        </span>
-                      </>
-                    }
-                  />
-                )
+                // 줄을 누르면 수정 — 폰 · 데스크톱 같다. 삭제는 수정 폼 바닥 왼쪽 [삭제](list.md "줄의 동작은 들어간 화면에" ·
+                // menu.md "줄의 동작"). 줄 끝에 수정 · 삭제 아이콘을 늘어놓지 않는다
+                <ListButtonItem
+                  as="div"
+                  align="top"
+                  {...common}
+                  suffix={values}
+                  onClick={() => onEdit(b)}
+                />
               }
               bar={
                 <MeterBar

@@ -21,11 +21,16 @@ vi.mock("react-router-dom", () => ({
 vi.mock("@/shared/ui/groo/primitives", () => ({
   Icon: () => <svg />,
 }));
+type FormProps = {
+  budget: { rowId: number } | null;
+  onSave: (d: unknown) => void;
+  onDelete?: () => void;
+};
 const formProps = vi.hoisted(() => ({
-  last: null as null | { onSave: (d: unknown) => void },
+  last: null as null | FormProps,
 }));
 vi.mock("./BudgetFormDialog", () => ({
-  BudgetFormDialog: (p: { onSave: (d: unknown) => void }) => {
+  BudgetFormDialog: (p: FormProps) => {
     formProps.last = p;
     return null;
   },
@@ -244,15 +249,34 @@ describe("예산 설정 — 불러오는 중 · 실패(I-08 23)", () => {
   });
 });
 
-describe("예산 설정 데스크톱 — 카드 그대로, 줄 끝 수정 · 삭제 아이콘 이름", () => {
-  it("아이콘 버튼 이름이 카테고리를 말한다", () => {
+describe("예산 설정 데스크톱 — 카드 그대로, 줄을 누르면 수정(list.md · menu.md 줄의 동작)", () => {
+  it("줄 끝 수정 · 삭제 아이콘이 없다 — 목록 안 누르는 것은 줄 하나뿐", () => {
     render(false);
     expect(container.querySelector("[data-slot=card]")).not.toBeNull();
-    const names = Array.from(container.querySelectorAll("button")).map((x) =>
-      x.getAttribute("aria-label"),
+    const buttons = Array.from(
+      container.querySelectorAll("[data-slot=list] button"),
     );
-    expect(names.some((n) => n?.startsWith("manager.editNamed"))).toBe(true);
-    expect(names.some((n) => n?.startsWith("manager.deleteNamed"))).toBe(true);
+    // 카테고리 예산 줄 하나(카테고리 1) — 줄 자체가 단추이고, 아이콘 단추 둘이 더 붙지 않는다
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]!.getAttribute("data-slot")).toBe("list-body");
+  });
+
+  it("줄을 누르면 그 예산의 수정 폼이 열리고, 폼 바닥 [삭제] 가 확인창으로 간다", async () => {
+    formProps.last = null;
+    render(false);
+    await act(async () =>
+      (
+        container.querySelector("[data-slot=list] li button") as HTMLElement
+      ).click(),
+    );
+    // 위에서 null 을 넣어 좁혀진 타입을 다시 넓힌다 — 값은 눌린 뒤 폼이 채운다
+    const opened = formProps.last as FormProps | null;
+    expect(opened?.budget?.rowId).toBe(2);
+    expect(opened?.onDelete).toBeTypeOf("function");
+    await act(async () => opened!.onDelete!());
+    const d = document.querySelector("[role=alertdialog]");
+    expect(d?.textContent).toContain("deleteTitle");
+    expect(d?.textContent).toContain("카테고리명 1");
   });
 });
 
@@ -269,11 +293,16 @@ describe("예산 확인창 — ds Alert Dialog (I-28 3-6)", () => {
     Array.from(document.querySelectorAll("button")).find((x) =>
       x.textContent?.includes(name),
     );
+  // 줄을 눌러 수정 폼 → 폼 바닥 [삭제] → 확인창(데스크톱도 폰과 같은 길)
+  const openDelete = async () => {
+    await press(container.querySelector("[data-slot=list] li button"));
+    await act(async () => formProps.last!.onDelete!());
+  };
 
   it("삭제 — 제목이 이름을 짚고, 확정은 criticalSolid · 취소는 neutralWeak, 바깥은 닫지 않는다", async () => {
     deleteAsync.mockClear();
     render(false);
-    await press(container.querySelector("[aria-label^='manager.deleteNamed']"));
+    await openDelete();
     const d = dialog();
     expect(d?.getAttribute("aria-modal")).toBe("true");
     expect(d?.textContent).toContain("deleteTitle");
@@ -414,7 +443,7 @@ describe("예산 확인창 — ds Alert Dialog (I-28 3-6)", () => {
     deleteAsync.mockClear();
     deleteAsync.mockRejectedValueOnce(new Error("x"));
     render(false);
-    await press(container.querySelector("[aria-label^='manager.deleteNamed']"));
+    await openDelete();
     await press(action());
     expect(dialog()).toBeNull();
     const opt = show.mock.calls[0]![0];
@@ -610,9 +639,7 @@ describe("예산 폼 저장 이중 제출", () => {
     render(false);
     await act(async () =>
       (
-        container.querySelector(
-          "[aria-label^='manager.editNamed']",
-        ) as HTMLElement
+        container.querySelector("[data-slot=list] li button") as HTMLElement
       ).click(),
     );
     const p = formProps.last!;
