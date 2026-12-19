@@ -419,7 +419,8 @@ const BottomSheetSurface = React.forwardRef<
     const own = React.useRef<HTMLDivElement>(null);
     const openerRef = React.useRef<FocusAnchor | null>(null);
     // 키보드가 떠 있는 동안 시트를 보이는 영역(키보드 · 떠 있는 알약 · 입력 도구줄 위)에 두고 초점 칸을 바닥 위에 보인다 — 높이 상한도
-    // 보이는 높이의 90%(겹친 시트도 각자). 본문 자리가 초점 칸보다 작으면 머리가 본문과 함께 스크롤된다(bottom-sheet.md 키보드(폰))
+    // 보이는 높이의 90%(겹친 시트도 각자). 본문 자리가 초점 칸보다 작으면 머리가 본문과 함께 스크롤된다(bottom-sheet.md 키보드(폰)).
+    // 키보드가 없어도 머리 + 바닥이 높이 상한을 넘으면(넘침) 같다(groo-design #315)
     useKeyboardViewport(own, "bottom", SHEET_MAX_HEIGHT_RATIO, {
       headScroll: true,
     });
