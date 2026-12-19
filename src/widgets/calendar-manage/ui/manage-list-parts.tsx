@@ -4,7 +4,7 @@ import { Info } from "lucide-react";
 import { cn } from "@/shared/lib/cn";
 import { Callout } from "@/shared/ds/callout";
 import { ListHeader } from "@/shared/ds/list";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 
 /*
  * 캘린더 관리 · 공유 / 라벨 화면이 함께 쓰는 조각 (I-09 09-3 · 37 ~ 49).
@@ -81,19 +81,26 @@ export function ManageEmpty({ title, hint }: { title: string; hint?: string }) {
   );
 }
 
-/** 불러오는 중 — 줄 모양 그대로(앞 타일 40 · 제목 t5 · 설명 t3), 카드 · 선 없이. 실제 줄은 위아래 12 · 높이 64 */
+/** 불러오는 중 — 줄 모양 그대로(앞 타일 40 · 제목 t5 · 설명 t3), 카드 · 선 없이. 실제 줄은 위아래 12 · 높이 64 — 화면 전체를 대신해 기다리는 첫 영역이라 5초 오래 걸림 글을 화면에 둔다(앱 calendar_share · calendar_labels 와 같다). */
 export function ManageRowsSkeleton({ rows = 2 }: { rows?: number }) {
   return (
-    <div aria-busy="true">
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex items-center gap-x3 px-x6 py-x3">
-          <Skeleton radius="12" className="size-x10 shrink-0" />
-          <div className="flex min-w-0 flex-1 flex-col gap-x0_5">
-            <Skeleton text="t5" className="w-1/2" />
-            <Skeleton text="t3" className="w-1/3" />
-          </div>
+    <LoadingRegion
+      pending
+      showSlowText
+      noteClassName="px-x6"
+      fallback={
+        <div>
+          {Array.from({ length: rows }, (_, i) => (
+            <div key={i} className="flex items-center gap-x3 px-x6 py-x3">
+              <Skeleton radius="12" className="size-x10 shrink-0" />
+              <div className="flex min-w-0 flex-1 flex-col gap-x0_5">
+                <Skeleton text="t5" className="w-1/2" />
+                <Skeleton text="t3" className="w-1/3" />
+              </div>
+            </div>
+          ))}
         </div>
-      ))}
-    </div>
+      }
+    />
   );
 }

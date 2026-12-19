@@ -13,7 +13,7 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@/shared/ds/segmented-control";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import {
   Table,
   TableBody,
@@ -184,7 +184,7 @@ export function SubscriptionSection({
   // ── 지금 플랜 · 요금 ──────────────────────────────────────────
   const currentPrice = priceText(own.price, own.durationMonths);
   const currentPlan = loading ? (
-    <SkeletonRows count={1} />
+    <SkeletonRows count={1} showSlowText />
   ) : (
     <List>
       <ListItem
@@ -467,19 +467,32 @@ function FeatureMark({ on }: { on: boolean }) {
   );
 }
 
-/** 불러오는 중 — 줄 모양 그대로(앞 22 사각 · 제목 t5 · 설명 t3, 위아래 12 · 좌우 24) */
-function SkeletonRows({ count }: { count: number }) {
+/** 불러오는 중 — 줄 모양 그대로(앞 22 사각 · 제목 t5 · 설명 t3, 위아래 12 · 좌우 24). 5초 오래 걸림 글은 맨 위 지금 플랜만(showSlowText — 첫 영역), 아래 요금은 부속 */
+function SkeletonRows({
+  count,
+  showSlowText = false,
+}: {
+  count: number;
+  showSlowText?: boolean;
+}) {
   return (
-    <div data-subscription-skeleton aria-hidden>
-      {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="flex items-start px-global-gutter py-x3">
-          <Skeleton radius="4" className="mr-x3 size-[22px] shrink-0" />
-          <div className="flex min-w-0 flex-1 flex-col gap-x0_5">
-            <Skeleton radius="4" text="t5" className="w-2/5" />
-            <Skeleton radius="4" text="t3" className="w-1/3" />
-          </div>
+    <LoadingRegion
+      pending
+      showSlowText={showSlowText}
+      noteClassName="px-x6"
+      fallback={
+        <div data-subscription-skeleton aria-hidden>
+          {Array.from({ length: count }, (_, i) => (
+            <div key={i} className="flex items-start px-global-gutter py-x3">
+              <Skeleton radius="4" className="mr-x3 size-[22px] shrink-0" />
+              <div className="flex min-w-0 flex-1 flex-col gap-x0_5">
+                <Skeleton radius="4" text="t5" className="w-2/5" />
+                <Skeleton radius="4" text="t3" className="w-1/3" />
+              </div>
+            </div>
+          ))}
         </div>
-      ))}
-    </div>
+      }
+    />
   );
 }

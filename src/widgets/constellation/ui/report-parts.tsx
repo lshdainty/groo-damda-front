@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Telescope } from "lucide-react";
 import { Badge } from "@/shared/ds/badge";
 import { Button } from "@/shared/ds/button";
 import { List, ListItem } from "@/shared/ds/list";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { cn } from "@/shared/lib/cn";
 import { useWeekdayFit, WeekdayProbe } from "@/shared/ds/date-picker";
 import {
@@ -448,27 +448,34 @@ export function MissedSection({ m, place }: { m: ReportModel; place: Place }) {
   );
 }
 
-/** 불러오는 동안 — 틀(주 · 날 줄)은 지금 날짜로 그리고, 관측 결과 · 지표 · 막대 · 줄 자리만 스켈레톤 */
+/** 불러오는 동안 — 틀(주 · 날 줄)은 지금 날짜로 그리고, 관측 결과 · 지표 · 막대 · 줄 자리만 스켈레톤 — 화면 전체를 대신해 기다리는 첫 영역이라 5초 오래 걸림 글을 화면에 둔다(앱 forest_report 와 같다) */
 export function ReportSkeleton({ place }: { place: Place }) {
   const pad = place === "band" ? "px-x6" : "";
   return (
-    <div aria-hidden data-slot="report-skeleton">
-      <div className={cn("flex items-center gap-x3 pb-x4 pt-x4", pad)}>
-        <Skeleton radius="12" className="size-[32px] shrink-0" />
-        <div className="min-w-0 flex-1">
-          <Skeleton text="t3" className="w-1/4" />
-          <Skeleton text="t5" className="mt-x1 w-2/3" />
+    <LoadingRegion
+      pending
+      showSlowText
+      noteClassName={pad}
+      fallback={
+        <div aria-hidden data-slot="report-skeleton">
+          <div className={cn("flex items-center gap-x3 pb-x4 pt-x4", pad)}>
+            <Skeleton radius="12" className="size-[32px] shrink-0" />
+            <div className="min-w-0 flex-1">
+              <Skeleton text="t3" className="w-1/4" />
+              <Skeleton text="t5" className="mt-x1 w-2/3" />
+            </div>
+          </div>
+          <div className={cn("pt-x5", pad)}>
+            <Skeleton text="t5" className="w-1/3" />
+            <Skeleton text="t9" className="mt-x3 w-1/4" />
+            <Skeleton text="t9" className="mt-x4 w-1/4" />
+          </div>
+          <div className={cn("pt-x5", pad)}>
+            <Skeleton text="t5" className="w-1/3" />
+            <Skeleton className="mt-x3 h-[120px] w-full" />
+          </div>
         </div>
-      </div>
-      <div className={cn("pt-x5", pad)}>
-        <Skeleton text="t5" className="w-1/3" />
-        <Skeleton text="t9" className="mt-x3 w-1/4" />
-        <Skeleton text="t9" className="mt-x4 w-1/4" />
-      </div>
-      <div className={cn("pt-x5", pad)}>
-        <Skeleton text="t5" className="w-1/3" />
-        <Skeleton className="mt-x3 h-[120px] w-full" />
-      </div>
-    </div>
+      }
+    />
   );
 }

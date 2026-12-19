@@ -13,7 +13,7 @@ import { Button } from "@/shared/ds/button";
 import { Card } from "@/shared/ds/card";
 import { List, ListButtonItem, ListHeader, ListTile } from "@/shared/ds/list";
 import { ResultSection } from "@/shared/ds/result-section";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { useSnackbar } from "@/shared/ds/snackbar";
 import { useConfirmFail } from "@/shared/lib/confirm-fail";
 import { SwipeActions } from "@/shared/ds/swipe-actions";
@@ -440,36 +440,43 @@ export function RecurringManager({
   );
 }
 
-/** 불러오는 중 — 묶음 머리 둘(t4) + 줄 넷(타일 40 · 이름 t5 · 설명 t3 · 금액 t5). 글 자리는 올 글의 줄 높이(skeleton.md "크기") */
+/** 불러오는 중 — 묶음 머리 둘(t4) + 줄 넷(타일 40 · 이름 t5 · 설명 t3 · 금액 t5). 글 자리는 올 글의 줄 높이(skeleton.md "크기") — 화면 전체를 대신해 기다리는 첫 영역이라 5초 오래 걸림 글을 화면에 둔다(앱 recurring 화면과 같다). */
 function RecurringSkeleton() {
   return (
-    <div aria-hidden className="flex flex-col pb-x6">
-      {[0, 1].map((g) => (
-        <div key={g}>
-          <div
-            className={cn(
-              "flex justify-between px-global-gutter py-x2",
-              g === 0 ? "mt-x2" : "mt-x4",
-            )}
-          >
-            <Skeleton text="t4" className="w-[96px]" />
-            <Skeleton text="t4" className="w-[128px]" />
-          </div>
-          {[0, 1].map((r) => (
-            <div
-              key={r}
-              className="flex items-center gap-x3 px-global-gutter py-x3"
-            >
-              <Skeleton className="size-x10 rounded-r3" />
-              <div className="flex min-w-0 flex-1 flex-col gap-x0_5">
-                <Skeleton text="t5" className="w-2/5" />
-                <Skeleton text="t3" className="w-3/5" />
+    <LoadingRegion
+      pending
+      showSlowText
+      noteClassName="px-global-gutter pt-x2"
+      fallback={
+        <div aria-hidden className="flex flex-col pb-x6">
+          {[0, 1].map((g) => (
+            <div key={g}>
+              <div
+                className={cn(
+                  "flex justify-between px-global-gutter py-x2",
+                  g === 0 ? "mt-x2" : "mt-x4",
+                )}
+              >
+                <Skeleton text="t4" className="w-[96px]" />
+                <Skeleton text="t4" className="w-[128px]" />
               </div>
-              <Skeleton text="t5" className="w-[80px]" />
+              {[0, 1].map((r) => (
+                <div
+                  key={r}
+                  className="flex items-center gap-x3 px-global-gutter py-x3"
+                >
+                  <Skeleton className="size-x10 rounded-r3" />
+                  <div className="flex min-w-0 flex-1 flex-col gap-x0_5">
+                    <Skeleton text="t5" className="w-2/5" />
+                    <Skeleton text="t3" className="w-3/5" />
+                  </div>
+                  <Skeleton text="t5" className="w-[80px]" />
+                </div>
+              ))}
             </div>
           ))}
         </div>
-      ))}
-    </div>
+      }
+    />
   );
 }

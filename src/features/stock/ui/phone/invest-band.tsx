@@ -4,7 +4,7 @@ import { ChartPie, ChevronRight } from "lucide-react";
 import { CardStat, type DeltaProps } from "@/shared/ds/card";
 import { withCommaBreaks } from "@/shared/ds/i18n";
 import { List, ListButtonItem, ListTile } from "@/shared/ds/list";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { BandFailure } from "@/shared/ui/groo/band-parts";
 import { KvListItem } from "./phone-parts";
 import { PriceStaleCallout } from "./price-fail-band";
@@ -94,12 +94,24 @@ export function InvestBand({
           )}
           <div className="px-x6">
             {loading ? (
-              <div aria-busy className="flex flex-col items-start">
+              // 화면 맨 위 내 투자 금액 — 화면 전체를 대신해 기다리는 첫 영역이라 5초 오래 걸림 글을 화면에 둔다(앱 토스 · 나무 띠와
+              // 같다). 이름(label)은 틀이라 영역 밖, 아래 값 칸 · 보유 목록은 부속(알림만)
+              <div className="flex flex-col items-start">
                 <span className="text-t3 font-medium text-fg-neutral-subtle">
                   {label}
                 </span>
-                <Skeleton text="t9" className="mt-x1 w-3/5" />
-                <Skeleton text="t4" className="mt-x1 w-2/5" />
+                <LoadingRegion
+                  pending
+                  showSlowText
+                  className="flex w-full flex-col items-start"
+                  noteClassName="mt-x1"
+                  fallback={
+                    <>
+                      <Skeleton text="t9" className="mt-x1 w-3/5" />
+                      <Skeleton text="t4" className="mt-x1 w-2/5" />
+                    </>
+                  }
+                />
               </div>
             ) : (
               <CardStat label={label} value={amount} delta={delta} />

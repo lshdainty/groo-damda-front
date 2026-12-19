@@ -21,7 +21,7 @@ import {
   ListTile,
 } from "@/shared/ds/list";
 import { RadioSelectBox, RadioSelectBoxGroup } from "@/shared/ds/select-box";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { Textarea } from "@/shared/ds/textarea";
 import { MAX_AMOUNT } from "@/shared/lib/groo/amount";
 import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
@@ -325,12 +325,23 @@ export function useDutchStep(o: DutchStepOptions): TxEmbedParts {
       </Field>
     );
   } else if (loading) {
+    // 화면 전체를 대신해 기다리는 첫 영역 — 5초 오래 걸림 글을 화면에 둔다 — 이 단계의 몸 전체가 기다린다(앱 split_step 과 같다)
     body = (
-      <div aria-hidden className="flex flex-col gap-x4 px-global-gutter py-x2">
-        {[0, 1, 2].map((i) => (
-          <Skeleton key={i} text="t5" className="w-2/3" />
-        ))}
-      </div>
+      <LoadingRegion
+        pending
+        showSlowText
+        noteClassName="px-global-gutter pt-x2"
+        fallback={
+          <div
+            aria-hidden
+            className="flex flex-col gap-x4 px-global-gutter py-x2"
+          >
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} text="t5" className="w-2/3" />
+            ))}
+          </div>
+        }
+      />
     );
   } else {
     body = (

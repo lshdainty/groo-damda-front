@@ -10,7 +10,7 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@/shared/ds/segmented-control";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { useSnackbar } from "@/shared/ds/snackbar";
 import { useUnconfirmedSnack } from "@/shared/lib/confirm-fail";
 import { SwipeActions, type SwipeAction } from "@/shared/ds/swipe-actions";
@@ -321,23 +321,29 @@ function PresetListSkeleton({ sortControl }: { sortControl: ReactNode }) {
         <Skeleton text="t4" className="w-1/4" />
       </div>
       {sortControl}
-      {[0, 1, 2, 3].map((i) => (
-        <div
-          key={i}
-          aria-hidden
-          className="flex items-start gap-x3 px-global-gutter py-x3"
-        >
-          <Skeleton radius="12" className="size-x10 shrink-0" />
-          <div className="flex min-w-0 flex-1 flex-col gap-x1">
-            <Skeleton text="t5" className="w-1/2" />
-            <Skeleton text="t3" className="w-1/3" />
+      {/* 화면 전체를 대신해 기다리는 첫 영역 — 5초 오래 걸림 글을 화면에 둔다(앱 preset 화면과 같다) — 정렬 칸은 틀이라 영역 밖에 둔다(0 ~ 1초에도 보인다) */}
+      <LoadingRegion
+        pending
+        showSlowText
+        noteClassName="px-global-gutter pt-x2"
+        fallback={[0, 1, 2, 3].map((i) => (
+          <div
+            key={i}
+            aria-hidden
+            className="flex items-start gap-x3 px-global-gutter py-x3"
+          >
+            <Skeleton radius="12" className="size-x10 shrink-0" />
+            <div className="flex min-w-0 flex-1 flex-col gap-x1">
+              <Skeleton text="t5" className="w-1/2" />
+              <Skeleton text="t3" className="w-1/3" />
+            </div>
+            <div className="flex w-x20 shrink-0 flex-col items-end gap-x1">
+              <Skeleton text="t5" className="w-full" />
+              <Skeleton text="t3" className="w-1/2" />
+            </div>
           </div>
-          <div className="flex w-x20 shrink-0 flex-col items-end gap-x1">
-            <Skeleton text="t5" className="w-full" />
-            <Skeleton text="t3" className="w-1/2" />
-          </div>
-        </div>
-      ))}
+        ))}
+      />
     </div>
   );
 }

@@ -26,7 +26,7 @@ import {
 } from "@/shared/ds/menu";
 import { ResultSection } from "@/shared/ds/result-section";
 import { Card } from "@/shared/ds/card";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { useSnackbar } from "@/shared/ds/snackbar";
 import { Toggle } from "@/shared/ds/toggle";
 import {
@@ -101,17 +101,25 @@ export function AssetDetailPage() {
         parent={parent}
         title={t("assetDetail.titleDefault")}
       >
-        <div aria-hidden className="px-global-gutter pt-x4">
-          <div className="flex items-center gap-x3">
-            <Skeleton radius="12" className="size-x12 shrink-0" />
-            <div className="flex-1">
-              <Skeleton text="t6" className="w-1/2" />
-              <Skeleton text="t3" className="mt-x1 w-1/3" />
+        {/* 화면 전체를 대신해 기다리는 첫 영역 — 5초 오래 걸림 글을 화면에 둔다(앱 asset_detail 과 같다) */}
+        <LoadingRegion
+          pending
+          showSlowText
+          className="px-global-gutter pt-x4"
+          fallback={
+            <div aria-hidden>
+              <div className="flex items-center gap-x3">
+                <Skeleton radius="12" className="size-x12 shrink-0" />
+                <div className="flex-1">
+                  <Skeleton text="t6" className="w-1/2" />
+                  <Skeleton text="t3" className="mt-x1 w-1/3" />
+                </div>
+              </div>
+              <Skeleton text="t9" className="mt-x6 w-2/3" radius="8" />
+              <Skeleton className="mt-x6 h-x40 w-full" radius="8" />
             </div>
-          </div>
-          <Skeleton text="t9" className="mt-x6 w-2/3" radius="8" />
-          <Skeleton className="mt-x6 h-x40 w-full" radius="8" />
-        </div>
+          }
+        />
       </Frame>
     );
   }

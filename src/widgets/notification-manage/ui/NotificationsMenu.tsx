@@ -19,7 +19,7 @@ import {
   PopoverTrigger,
 } from "@/shared/ds/popover";
 import { ResultSection } from "@/shared/ds/result-section";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { TopNavigationIconButton } from "@/shared/ds/top-navigation";
 import {
   NotificationMoreMenu,
@@ -105,18 +105,26 @@ export function NotificationsMenu({
 
   const list: ReactNode = isLoading ? (
     // 실제 알림 줄(NotificationRow)과 같은 List 줄 — 타일 40 · 제목 t5 · 내용 t3 · 시각 t3 글 자리만 스켈레톤(같은 최소 높이 · 여백)
-    <List aria-labelledby={titleId} aria-busy="true">
-      {Array.from({ length: 5 }).map((_, i) => (
-        <ListItem
-          key={i}
-          align="top"
-          prefix={<Skeleton radius="12" className="size-x10" />}
-          title={<Skeleton text="t5" className="w-2/3" />}
-          detail={<Skeleton text="t3" className="w-full" />}
-          suffix={<Skeleton text="t3" className="w-[32px]" />}
-        />
-      ))}
-    </List>
+    // 알림 창의 몸 전체가 기다리는 첫 영역 — 5초 오래 걸림 글을 화면에 둔다(앱 notification 화면과 같다)
+    <LoadingRegion
+      pending
+      showSlowText
+      noteClassName="px-x6"
+      fallback={
+        <List aria-labelledby={titleId}>
+          {Array.from({ length: 5 }).map((_, i) => (
+            <ListItem
+              key={i}
+              align="top"
+              prefix={<Skeleton radius="12" className="size-x10" />}
+              title={<Skeleton text="t5" className="w-2/3" />}
+              detail={<Skeleton text="t3" className="w-full" />}
+              suffix={<Skeleton text="t3" className="w-[32px]" />}
+            />
+          ))}
+        </List>
+      }
+    />
   ) : isError && data === undefined ? (
     <ResultSection
       kind="failure"

@@ -7,7 +7,7 @@ import { ChipRadio, ChipRadioGroup } from "@/shared/ds/chip";
 import { List, ListButtonItem, ListItem } from "@/shared/ds/list";
 import { ResultSection } from "@/shared/ds/result-section";
 import { ScrollAutoHide } from "@/shared/ds/scroll-auto-hide";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { cn } from "@/shared/lib/cn";
 import { useShellScroller } from "@/shared/lib/groo/shell-scroller";
 import { formatMonthDayDow, todayLocalKey } from "@/shared/lib/date";
@@ -121,34 +121,45 @@ export function SearchPage() {
     if (query.isLoading || query.isFetching)
       return (
         // 실제 결과와 같은 묶음 · 날짜 머리(List Header) · 거래 줄(ExpenseRow 의 List 줄) 안에 글 자리만 스켈레톤 — 100% 에서는
-        // 실제 줄과 높이가 같고 큰 글자에서는 함께 커진다(skeleton.md "크기 — 글은 글줄 높이")
-        <LedgerList aria-busy="true">
-          {[3, 2].map((rows) => (
-            <LedgerDayGroup key={rows}>
-              <LedgerDayHead>
-                <Skeleton text="t4" className="w-[96px]" />
-              </LedgerDayHead>
-              {Array.from({ length: rows }, (_, i) => (
-                <List
-                  key={i}
-                  aria-hidden
-                  className="[&_[data-slot=list-content]]:px-0"
-                >
-                  <ListItem
-                    prefix={<Skeleton radius="12" className="size-x10" />}
-                    title={
-                      <Skeleton text="t5" className="w-[160px] max-w-full" />
-                    }
-                    detail={
-                      <Skeleton text="t3" className="w-[96px] max-w-full" />
-                    }
-                    suffix={<Skeleton text="t5" className="w-[64px]" />}
-                  />
-                </List>
+        // 실제 줄과 높이가 같고 큰 글자에서는 함께 커진다(skeleton.md "크기 — 글은 글줄 높이").
+        // 화면 전체를 대신해 기다리는 첫 영역 — 5초 오래 걸림 글을 화면에 둔다(앱 search 와 같다)
+        <LoadingRegion
+          pending
+          showSlowText
+          noteClassName="px-global-gutter"
+          fallback={
+            <LedgerList>
+              {[3, 2].map((rows) => (
+                <LedgerDayGroup key={rows}>
+                  <LedgerDayHead>
+                    <Skeleton text="t4" className="w-[96px]" />
+                  </LedgerDayHead>
+                  {Array.from({ length: rows }, (_, i) => (
+                    <List
+                      key={i}
+                      aria-hidden
+                      className="[&_[data-slot=list-content]]:px-0"
+                    >
+                      <ListItem
+                        prefix={<Skeleton radius="12" className="size-x10" />}
+                        title={
+                          <Skeleton
+                            text="t5"
+                            className="w-[160px] max-w-full"
+                          />
+                        }
+                        detail={
+                          <Skeleton text="t3" className="w-[96px] max-w-full" />
+                        }
+                        suffix={<Skeleton text="t5" className="w-[64px]" />}
+                      />
+                    </List>
+                  ))}
+                </LedgerDayGroup>
               ))}
-            </LedgerDayGroup>
-          ))}
-        </LedgerList>
+            </LedgerList>
+          }
+        />
       );
     if (groups.length === 0)
       return <ResultSection icon={<Receipt />} title={t("searchNoResults")} />;

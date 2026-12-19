@@ -12,7 +12,7 @@ import {
   ResponsiveMenuItem,
   ResponsiveMenuTrigger,
 } from "@/shared/ds/menu";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { useSnackbar } from "@/shared/ds/snackbar";
 import { useConfirmFail, useToggleFail } from "@/shared/lib/confirm-fail";
 import { hasPreviousEntry } from "@/shared/ds/top-navigation/top-navigation-context";
@@ -97,29 +97,34 @@ export function CalendarManagePage({
   }
 
   if (!calendar) {
-    // 불러오는 동안(또는 부모로 가는 동안) — 제목 자리는 비우고 목록 제목 셋 + 줄 모양
+    // 불러오는 동안(또는 부모로 가는 동안) — 제목 자리는 비우고 목록 제목 셋 + 줄 모양.
+    // 화면 전체를 대신해 기다리는 첫 영역 — 5초 오래 걸림 글을 화면에 둔다(앱 calendar_manage 와 같다). 아래 구성원 줄은 부속
     return (
-      <div
-        aria-busy="true"
-        className={mobile ? "pb-x6" : "flex flex-col gap-x2"}
-      >
-        {[2, 1, 2].map((rows, i) => (
-          <ListFrame key={i} mobile={mobile}>
-            <div className="px-x6 py-x2">
-              <Skeleton text="t4" className="w-1/4" />
-            </div>
-            {Array.from({ length: rows }, (_, r) => (
-              <div key={r} className="flex items-center gap-x3 px-x6 py-x3">
-                <Skeleton radius="full" className="size-x9 shrink-0" />
-                <div className="flex min-w-0 flex-1 flex-col gap-x0_5">
-                  <Skeleton text="t5" className="w-1/2" />
-                  <Skeleton text="t3" className="w-1/3" />
+      <LoadingRegion
+        pending
+        showSlowText
+        noteClassName="px-x6"
+        fallback={
+          <div className={mobile ? "pb-x6" : "flex flex-col gap-x2"}>
+            {[2, 1, 2].map((rows, i) => (
+              <ListFrame key={i} mobile={mobile}>
+                <div className="px-x6 py-x2">
+                  <Skeleton text="t4" className="w-1/4" />
                 </div>
-              </div>
+                {Array.from({ length: rows }, (_, r) => (
+                  <div key={r} className="flex items-center gap-x3 px-x6 py-x3">
+                    <Skeleton radius="full" className="size-x9 shrink-0" />
+                    <div className="flex min-w-0 flex-1 flex-col gap-x0_5">
+                      <Skeleton text="t5" className="w-1/2" />
+                      <Skeleton text="t3" className="w-1/3" />
+                    </div>
+                  </div>
+                ))}
+              </ListFrame>
             ))}
-          </ListFrame>
-        ))}
-      </div>
+          </div>
+        }
+      />
     );
   }
 

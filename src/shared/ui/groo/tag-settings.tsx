@@ -21,7 +21,7 @@ import { Field } from "@/shared/ds/field";
 import { Input } from "@/shared/ds/input";
 import { List, ListButtonItem, ListHeader, ListTile } from "@/shared/ds/list";
 import { ResultSection } from "@/shared/ds/result-section";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { useSnackbar } from "@/shared/ds/snackbar";
 import { useUnconfirmedSnack } from "@/shared/lib/confirm-fail";
 import { SwipeActions } from "@/shared/ds/swipe-actions";
@@ -170,9 +170,13 @@ export function TagSettings<T extends TagLike>({
       />
     );
   } else if (loading) {
+    // 화면 전체를 대신해 기다리는 첫 영역 — 5초 오래 걸림 글을 화면에 둔다(앱 tag_settings 와 같다)
     body = (
-      <div aria-busy="true">
-        {[0, 1, 2].map((i) => (
+      <LoadingRegion
+        pending
+        showSlowText
+        noteClassName="px-x6"
+        fallback={[0, 1, 2].map((i) => (
           <div key={i} className="flex items-center gap-x3 px-x6 py-x3">
             <Skeleton className="size-x10 shrink-0" radius="12" />
             <div className="flex min-w-0 flex-1 flex-col gap-x0_5">
@@ -181,7 +185,7 @@ export function TagSettings<T extends TagLike>({
             </div>
           </div>
         ))}
-      </div>
+      />
     );
   } else if (tags.length === 0) {
     body = (

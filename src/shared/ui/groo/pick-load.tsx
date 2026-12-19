@@ -2,23 +2,33 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ResultSection } from "@/shared/ds/result-section";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 
-/** 고르기 시트 · 팝오버 안의 받는 중 줄 — Skeleton 넷(타일 40 + 글줄) */
+/**
+ * 고르기 시트 · 팝오버 안의 받는 중 줄 — Skeleton 넷(타일 40 + 글줄). 시트 몸 전체가 기다리는 첫 영역이라 5초 오래 걸림 글을
+ * 화면에 둔다(skeleton.md 시간표 — 앱 category_pick · asset_pick_gate 와 같다). 실패(10초 요청 제한 포함)는 PickFailure
+ */
 export function PickSkeleton() {
   return (
-    <div
-      aria-hidden
-      data-slot="pick-skeleton"
-      className="flex flex-col gap-x4 px-global-gutter py-x2"
-    >
-      {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="flex items-center gap-x3">
-          <Skeleton radius="12" className="size-[40px] shrink-0" />
-          <Skeleton text="t5" className="w-2/3" />
+    <LoadingRegion
+      pending
+      showSlowText
+      noteClassName="px-global-gutter pt-x2"
+      fallback={
+        <div
+          aria-hidden
+          data-slot="pick-skeleton"
+          className="flex flex-col gap-x4 px-global-gutter py-x2"
+        >
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="flex items-center gap-x3">
+              <Skeleton radius="12" className="size-[40px] shrink-0" />
+              <Skeleton text="t5" className="w-2/3" />
+            </div>
+          ))}
         </div>
-      ))}
-    </div>
+      }
+    />
   );
 }
 
