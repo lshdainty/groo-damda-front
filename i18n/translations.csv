@@ -452,8 +452,6 @@ asset,savingGoal.goalCount,목표 목록 · {{n}}개,Goals · {{n}}
 asset,savingGoal.emptyTitle,아직 저축 목표가 없어요,No savings goals yet
 asset,savingGoal.emptyDesc,목표를 만들면 모은 금액과 남은 기간을 여기서 볼 수 있어요.,Create a goal to track how much you've saved and how long is left.
 asset,savingGoal.loadFailed,저축 목표를 불러오지 못했어요,Couldn't load the saving goals
-asset,savingGoal.editNamed,{{name}} 목표 수정,Edit {{name}} goal
-asset,savingGoal.deleteNamed,{{name}} 목표 삭제,Delete {{name}} goal
 asset,savingGoal.saveFailed,저축 목표를 저장하지 못했어요.,Couldn't save the saving goal.
 asset,savingGoal.firstContributeFailed,목표는 만들었지만 첫 납입을 기록하지 못했어요.,"Created the goal, but couldn't record the first deposit."
 asset,savingGoal.errName,목표 이름을 입력해주세요.,Enter a goal name.
@@ -1021,8 +1019,6 @@ budget,loadFailed.status,예산 현황을 불러오지 못했어요,Couldn't loa
 budget,loadFailed.categories,카테고리별 예산을 불러오지 못했어요,Couldn't load the category budgets
 budget,loadFailed.compliance,예산 이행률을 불러오지 못했어요,Couldn't load the budget compliance
 budget,manager.loadFailed,예산을 불러오지 못했어요,Couldn't load budgets
-budget,manager.editNamed,{{name}} 예산 수정,Edit {{name}} budget
-budget,manager.deleteNamed,{{name}} 예산 삭제,Delete {{name}} budget
 card,benefit.headerTitle,카드 혜택,Card benefits
 card,benefit.headerSub,신용 · 체크 카드의 혜택을 한 번에,Credit & check card benefits in one place
 card,benefit.searchPlaceholder,"카드 이름, 카드사로 검색",Search by card name or issuer

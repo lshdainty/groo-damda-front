@@ -11,9 +11,8 @@ import { won, useMasked } from "@/shared/lib/groo/money-text";
 import { useDeleteSavingGoal, useSavingGoals } from "@/features/savingGoal";
 import type { SavingGoal } from "@/entities/savingGoal";
 import { Badge } from "@/shared/ds/badge";
-import { Button } from "@/shared/ds/button";
 import { Card, CardContent } from "@/shared/ds/card";
-import { List, ListButtonItem, ListItem, ListTile } from "@/shared/ds/list";
+import { List, ListButtonItem, ListTile } from "@/shared/ds/list";
 import { ResultSection } from "@/shared/ds/result-section";
 import { Skeleton } from "@/shared/ds/skeleton";
 import { withCommaBreaks } from "@/shared/ds/i18n";
@@ -44,7 +43,7 @@ function GoalRow({
   goal: SavingGoal;
   mobile: boolean;
   onEdit: (g: SavingGoal) => void;
-  /** 확인창을 연다 — 데스크톱 삭제 버튼 · 스와이프의 삭제 모두(밀기의 옛 확인 메시지는 걷었다) */
+  /** 확인창을 연다 — 폰 밀기의 삭제(수정 시트의 [삭제] 는 SavingGoalManager 가 같은 확인창으로 잇는다) */
   onDelete: (g: SavingGoal) => void;
 }) {
   const { t } = useTranslation("asset");
@@ -84,7 +83,8 @@ function GoalRow({
     detail: formatDeadline(goal.deadlineDate) ?? t("savingGoal.noDeadline"),
   };
   return (
-    // 모바일 = 줄을 누르면 수정, 밀면 수정 · 삭제(지름길). 데스크톱 = 줄 끝 수정 · 삭제 아이콘.
+    // 줄을 누르면 수정 — 폰 · 데스크톱 같다. 삭제는 수정 시트 바닥 왼쪽 [삭제](list.md "줄의 동작은 들어간 화면에" ·
+    // menu.md "줄의 동작"). 폰은 밀면 수정 · 삭제(지름길). 줄 끝에 수정 · 삭제 아이콘을 늘어놓지 않는다
     <BarredItem
       className="pt-0"
       wrap={(inner) => (
@@ -111,49 +111,12 @@ function GoalRow({
         </SwipeActions>
       )}
       row={
-        mobile ? (
-          <ListButtonItem
-            as="div"
-            align="top"
-            {...common}
-            onClick={() => onEdit(goal)}
-          />
-        ) : (
-          <ListItem
-            as="div"
-            align="top"
-            {...common}
-            suffix={
-              <span className="inline-flex shrink-0 items-center">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  layout="iconOnly"
-                  size="small"
-                  aria-label={t("savingGoal.editNamed", {
-                    name: goal.title,
-                  })}
-                  onClick={() => onEdit(goal)}
-                >
-                  <Pencil aria-hidden />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  layout="iconOnly"
-                  size="small"
-                  ghostColor="critical"
-                  aria-label={t("savingGoal.deleteNamed", {
-                    name: goal.title,
-                  })}
-                  onClick={() => onDelete(goal)}
-                >
-                  <Trash2 aria-hidden />
-                </Button>
-              </span>
-            }
-          />
-        )
+        <ListButtonItem
+          as="div"
+          align="top"
+          {...common}
+          onClick={() => onEdit(goal)}
+        />
       }
       bar={
         <>
