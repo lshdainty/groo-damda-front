@@ -1559,6 +1559,8 @@ settings,sections.assistant.label,담다 챗봇,Damda chatbot
 settings,sections.assistant.desc,내 가계부에 대해 묻기,Ask about your records
 settings,sections.data.label,데이터 내보내기,Data export
 settings,sections.data.desc,CSV · Excel · JSON으로 데이터 백업,Back up data as CSV · Excel · JSON
+settings,sections.data.importLabel,데이터 가져오기,Data import
+settings,sections.data.importDesc,CSV · Excel 파일에서 거래 가져오기,Import transactions from CSV · Excel files
 settings,sections.account.label,계정,Account
 settings,sections.account.desc,프로필 · 보안 · 로그아웃,Profile · security · logout
 settings,sections.privacy.label,개인정보 처리방침,Privacy policy

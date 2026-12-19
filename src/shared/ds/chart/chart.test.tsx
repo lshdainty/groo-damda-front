@@ -860,7 +860,7 @@ describe("ChartLegendTiles — 지표 타일", () => {
     const tile = q("[data-slot=chart-legend-tile]")!;
     expect(tile.className).toContain("min-w-[max(100px,min-content)]");
     expect(q("[data-slot=chart-legend-total]")!.innerHTML).toBe(
-      "1,<wbr>234,<wbr>567,<wbr>890원",
+      '<span data-text-run="">1,<wbr>234,<wbr>567,<wbr>890원</span>',
     );
   });
 
@@ -1063,7 +1063,9 @@ describe("ChartDonutLegend · ChartDonutCenter", () => {
     const a = amount!.className.split(/\s+/);
     expect(a).toContain("@max-[16rem]/donut:max-w-full");
     expect(a.some((c) => /min-w-0/.test(c))).toBe(false);
-    expect(amount!.innerHTML).toBe("₩10,<wbr>000,<wbr>040,<wbr>005");
+    expect(amount!.innerHTML).toBe(
+      '<span data-text-run="">₩10,<wbr>000,<wbr>040,<wbr>005</span>',
+    );
     // 격자는 색 네모 칸 + 글 칸 둘 — % 칸을 따로 두지 않는다
     expect(q("[data-slot=chart-donut-row]")!.className).toContain(
       "@max-[16rem]/donut:grid-cols-[auto_minmax(0,1fr)]",
@@ -1096,7 +1098,7 @@ describe("ChartDonutLegend · ChartDonutCenter", () => {
       />,
     );
     expect(q("[data-slot=chart-donut-amount]")!.innerHTML).toBe(
-      "1,<wbr>234,<wbr>567,<wbr>890원",
+      '<span data-text-run="">1,<wbr>234,<wbr>567,<wbr>890원</span>',
     );
   });
 

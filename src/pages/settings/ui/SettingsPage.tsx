@@ -22,7 +22,10 @@ import {
 import { useUserCalendars } from "@/features/user-calendar";
 import { MemoTagManager } from "@/widgets/memo-manage";
 import { NotificationsManager } from "@/widgets/notification-manage";
-import { DataExportSection } from "@/widgets/data-transfer";
+import {
+  DataExportSection,
+  type DataTransferMode,
+} from "@/widgets/data-transfer";
 import {
   AccountSection,
   AppearanceSection,
@@ -79,10 +82,22 @@ export const SettingsPage = () => {
   const section: SectionId | "menu" =
     querySection ?? (mobile || !twoColumn ? "menu" : "categories");
 
-  const activeSection =
+  const foundSection =
     section === "menu"
       ? null
       : (SECTIONS.find((s) => s.id === section) ?? null);
+  // 데이터 화면의 탭 — 머리 제목(폰 상단 바 · 넓은 화면 제목 줄) · 문서 제목이 탭을 따라간다. 가져오기 탭이면 "데이터 가져오기"
+  // (QA 5차 관찰 — 가져오기 탭에서도 "데이터 내보내기" 였다). 다른 구역으로 가면 내보내기로 돌아간다(본문이 새로 붙을 때와 같다)
+  const [dataMode, setDataMode] = useState<DataTransferMode>("export");
+  if (section !== "data" && dataMode !== "export") setDataMode("export");
+  const activeSection =
+    foundSection?.id === "data" && dataMode === "import"
+      ? {
+          ...foundSection,
+          labelKey: "sections.data.importLabel",
+          descKey: "sections.data.importDesc",
+        }
+      : foundSection;
 
   const goBack = useSettingsBack(activeSection);
   // 목록 묶음 — 쓸 수 있을 때만 보이는 구역(담다 챗봇)을 거른 것을 세 틀이 같이 쓴다
@@ -222,7 +237,13 @@ export const SettingsPage = () => {
       case "assistant":
         return <AssistantSection mobile={m} />;
       case "data":
-        return <DataExportSection mobile={m} />;
+        return (
+          <DataExportSection
+            mobile={m}
+            mode={dataMode}
+            onModeChange={setDataMode}
+          />
+        );
       case "account":
         return (
           <AccountSection

@@ -230,7 +230,9 @@ describe("List — 좁은 줄(03-D 결정 1 B · 결정 2 B)", () => {
       </List>,
     );
     const [amount, mail] = slots("list-suffix");
-    expect(amount!.innerHTML).toBe("-123,<wbr>456,<wbr>789,<wbr>012원");
+    expect(amount!.innerHTML).toBe(
+      '<span data-text-run="">-123,<wbr>456,<wbr>789,<wbr>012원</span>',
+    );
     expect(amount!.textContent).toBe("-123,456,789,012원");
     expect(mail!.innerHTML).toBe("groo@example.com");
   });

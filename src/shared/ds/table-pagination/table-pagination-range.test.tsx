@@ -2,13 +2,13 @@
 // 앞뒤를 붙인다. 기호는 로케일 문구(레시피 `labels.rangeSeparator`, 웹 키 `ds:tablePagination.rangeSeparator` — translations.csv)이고
 // 코드에 직접 쓰지 않는다. 보이는 범위 · 범위 목록 · 숨은 알림(`tablePagination.summary`) 셋이 같은 글을 쓴다.
 //
-// 잇기 — 숫자 사이 구간 기호 뒤에 aria-hidden 잇기 상자(withJoiners, #773 과 같은 상자). 앱은 keepAll 이 낱말 안 글자를 모두 잇는다
-// (`lib/shared/ds/text/keep_all.dart` — 구간 기호 뒤에서 끊는 것은 키-값 줄의 날짜 구간 `keepAllRange` 뿐). 아래 CHROMIUM 표는
-// 크로미움 실측이다 — Chromium 141.0.7390.37 headless, 앱에 묶인 PretendardVariable.ttf(@font-face) 16px, `word-break: keep-all;
-// overflow-wrap: break-word`, 글자마다 Range.getClientRects 의 top 으로 줄을 갈랐다(2026-12-20). "전" 은 글 그대로, "후" 는 잇기 상자를
-// 넣은 마크업 — 줄의 U+2060 은 걷어 적었다. `~`(UAX #14 AL)는 원래 끊는 자리가 아니라 전 · 후가 같고, en dash(BA)는 전에는 기호 뒤에서
-// 꺾였다("1,231–" / "1,240"). 후에는 범위가 한 덩어리라 칸보다 길 때만 칸 끝에서 끊긴다(앱 keepAll 과 같은 마지막 수단).
-// 표 넘김 줄 자체는 `whitespace-nowrap` 이라 줄 모양이 바뀌지 않는다 — 잇기는 같은 withJoiners 를 쓰는 다른 자리(목록 · 칸 설명)의 몫이다.
+// 구간 기호 뒤 — groo-design #319(DESIGN.md 줄바꿈 절 "구간은 구간 기호 뒤에서 먼저 넘깁니다"): 숫자 구간은 한 낱말로 묶되, 칸보다 길면
+// 줄을 띄어쓰기 → 구간 기호(`~` · `–`) 뒤 → 쉼표 뒤(숫자 하나가 칸보다 길 때만) → 칸 끝 차례로 넘긴다. 기호는 앞 줄 끝에 남는다
+// ("6,172,701–" / "6,172,800" — "6,172,701–6," / "172,800" 이 아니다). withJoiners · withCommaBreaks 가 기호 뒤에 aria-hidden 끊을 자리
+// (`data-range-break` U+200B)를 두고, 쉼표가 든 쪽 숫자를 원자 상자(`data-range-side`)로 싼다. 아래 CHROMIUM 표는 크로미움 실측이다 —
+// Chromium 141.0.7390.37 headless, 앱에 묶인 PretendardVariable.ttf(@font-face, data URL) 16px, `word-break: keep-all;
+// overflow-wrap: break-word`, 글자마다 Range.getClientRects 의 top 으로 줄을 갈랐다(2026-12-20). "전" 은 #775 의 잇기 상자 마크업, "후" 는 이
+// 마크업이다. 표 넘김 줄 자체는 `whitespace-nowrap` 이라 줄 모양이 바뀌지 않는다 — 같은 함수를 쓰는 다른 자리(목록 · 칸 설명)의 몫이다.
 import { act, createElement, Fragment, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -88,7 +88,10 @@ const readable = (el: HTMLElement) => {
 };
 const html = (node: ReactNode) =>
   renderToStaticMarkup(createElement(Fragment, null, node));
-const JOINER = '<span aria-hidden="true" data-joiner="">\u2060</span>';
+const BREAK = '<span aria-hidden="true" data-range-break="">\u200b</span>';
+const SIDE = (inner: string) =>
+  `<span data-range-side="" class="inline-block max-w-full [overflow-wrap:anywhere]">${inner}</span>`;
+const RUN = (inner: string) => `<span data-text-run="">${inner}</span>`;
 
 describe.each([
   {
@@ -138,7 +141,7 @@ describe.each([
     expect(options[23]).toBe(c.last);
   });
 
-  it("전체를 모를 때의 범위 글 — 기호 뒤에 aria-hidden 잇기 상자, 읽는 글은 원래 범위", () => {
+  it("전체를 모를 때의 범위 글 — 기호 뒤에 aria-hidden 끊을 자리, 읽는 글은 원래 범위", () => {
     render(
       <TablePagination
         hasPreviousPage
@@ -148,7 +151,7 @@ describe.each([
       />,
     );
     const range = one("[data-slot=table-pagination-range]");
-    expect(range.innerHTML).toBe(`11${c.sep}${JOINER}20`);
+    expect(range.innerHTML).toBe(RUN(`11${c.sep}${BREAK}20`));
     expect(readable(range)).toBe(c.range);
   });
 
@@ -181,14 +184,30 @@ describe("구간 기호 — labels 로 바꿀 수 있고, 코드에 직접 쓰�
   });
 });
 
-describe("withJoiners — 숫자 사이 구간 기호(`~` · `–`) 뒤를 잇는다", () => {
-  it("숫자~숫자 · 숫자–숫자는 기호 뒤에 잇기 상자 — 글자는 그대로", () => {
-    expect(html(withJoiners("11~20"))).toBe(`11~${JOINER}20`);
-    expect(html(withJoiners("11\u201320"))).toBe(`11\u2013${JOINER}20`);
-    expect(html(withJoiners("1,231~1,240"))).toBe(`1,231~${JOINER}1,240`);
-    expect(html(withJoiners("p. 1\u201310, 11\u201320"))).toBe(
-      `p. 1\u2013${JOINER}10, 11\u2013${JOINER}20`,
+describe("withJoiners — 숫자 사이 구간 기호(`~` · `–`) 뒤에 끊을 자리(groo-design #319)", () => {
+  it("숫자~숫자 · 숫자–숫자는 기호 뒤에 aria-hidden 끊을 자리 — 글자는 그대로, 기호는 앞쪽에", () => {
+    expect(html(withJoiners("11~20"))).toBe(RUN(`11~${BREAK}20`));
+    expect(html(withJoiners("11\u201320"))).toBe(RUN(`11\u2013${BREAK}20`));
+  });
+
+  it("쉼표가 든 숫자는 원자 상자로 — 기호 뒤가 쉼표 뒤보다 먼저", () => {
+    expect(html(withJoiners("1,231~1,240"))).toBe(
+      RUN(`${SIDE("1,<wbr/>231~")}${BREAK}${SIDE("1,<wbr/>240")}`),
     );
+  });
+
+  it("앞뒤에 다른 말이 있으면 구간 낱말을 묶음 상자로 — 띄어쓰기에서 먼저 넘긴다", () => {
+    const box = (inner: string) =>
+      `<span data-range-word="" class="inline-block max-w-full [overflow-wrap:anywhere]">${inner}</span>`;
+    expect(html(withJoiners("p. 1\u201310, 11\u201320"))).toBe(
+      RUN(`p. ${box(`1\u2013${BREAK}10,`)} ${box(`11\u2013${BREAK}20`)}`),
+    );
+  });
+
+  it("읽는 글(aria-hidden 을 뺀 글)은 원래 구간", () => {
+    const el = document.createElement("div");
+    el.innerHTML = html(withJoiners("6,172,701\u20136,172,800"));
+    expect(readable(el)).toBe("6,172,701\u20136,172,800");
   });
 
   it("앞이나 뒤가 숫자가 아니면 건드리지 않는다 — 날짜 구간(앞이 글자) · 맨 앞 기호 · 이미 끊는 자리를 둔 구간", () => {
@@ -204,36 +223,83 @@ describe("withJoiners — 숫자 사이 구간 기호(`~` · `–`) 뒤를 잇�
   });
 });
 
-// 크로미움 실측(머리 주석) — 칸 폭(px)별 줄. 전 = 글 그대로, 후 = withJoiners 마크업
+// 크로미움 실측(머리 주석) — 칸 폭(px)별 줄. 전 = #775 마크업(기호 뒤 잇기), 후 = 이 마크업(기호 뒤 끊을 자리)
 const CHROMIUM = [
-  { text: "11~20", w: 40, before: ["11~2", "0"], after: ["11~2", "0"] },
-  { text: "11\u201320", w: 40, before: ["11\u201320"], after: ["11\u201320"] },
   {
-    text: "1,231\u20131,240",
-    w: 60,
-    before: ["1,231\u2013", "1,240"],
-    after: ["1,231\u20131,", "240"],
-  },
-  {
-    text: "6,172,701~6,172,800",
-    w: 90,
-    before: ["6,172,701~6,", "172,800"],
-    after: ["6,172,701~6,", "172,800"],
+    text: "6,172,701\u20136,172,800",
+    w: 200,
+    before: ["6,172,701\u20136,172,800"],
+    after: ["6,172,701\u20136,172,800"],
   },
   {
     text: "6,172,701\u20136,172,800",
     w: 90,
-    before: ["6,172,701\u2013", "6,172,800"],
-    after: ["6,172,701\u20136,", "172,800"],
+    before: ["6,172,701\u20136,", "172,800"],
+    after: ["6,172,701\u2013", "6,172,800"],
+  },
+  {
+    text: "6,172,701\u20136,172,800",
+    w: 60,
+    before: ["6,172,", "701\u20136,", "172,800"],
+    after: ["6,172,", "701\u2013", "6,172,", "800"],
+  },
+  {
+    text: "6,172,701~6,172,800",
+    w: 90,
+    before: ["6,172,", "701~6,172,", "800"],
+    after: ["6,172,701~", "6,172,800"],
+  },
+  {
+    text: "6,172,701~6,172,800",
+    w: 60,
+    before: ["6,172,", "701~6,", "172,800"],
+    after: ["6,172,", "701~", "6,172,", "800"],
+  },
+  {
+    text: "1,231\u20131,240",
+    w: 60,
+    before: ["1,231\u20131,", "240"],
+    after: ["1,231\u2013", "1,240"],
+  },
+  {
+    text: "1,231~1,240",
+    w: 60,
+    before: ["1,231~1,", "240"],
+    after: ["1,231~", "1,240"],
+  },
+  { text: "11~20", w: 30, before: ["11~", "20"], after: ["11~", "20"] },
+  { text: "11~20", w: 20, before: ["11", "~2", "0"], after: ["11", "~", "20"] },
+  {
+    text: "범위 6,172,701~6,172,800 건",
+    w: 90,
+    before: ["범위", "6,172,", "701~6,172,", "800", "건"],
+    after: ["범위", "6,172,701~", "6,172,800", "건"],
+  },
+  {
+    text: "Rows 6,172,701\u20136,172,800 of 9,000,000",
+    w: 120,
+    before: ["Rows", "6,172,701\u20136,172,", "800", "of 9,000,000"],
+    after: ["Rows", "6,172,701\u2013", "6,172,800", "of 9,000,000"],
   },
 ] as const;
 
-describe("크로미움 줄 — 구간 기호가 줄 끝에 남지 않는다", () => {
-  it("후에는 어느 줄도 구간 기호로 끝나지 않는다 · `~` 는 전 · 후가 같다", () => {
+/** 줄 하나가 숫자 묶음을 갈랐나 — 쉼표 뒤에서 끝났는데 다음 줄이 같은 숫자의 묶음으로 이어진다 */
+const commaSplitBeforeRange = (lines: readonly string[]) =>
+  lines.some((l, i) => /[~\u2013]\d[\d,]*,$/.test(l) && i < lines.length - 1);
+
+describe("크로미움 줄 — 구간은 구간 기호 뒤에서 먼저 넘긴다(groo-design #319)", () => {
+  it("후에는 기호 뒤 숫자가 쉼표 앞에서 줄을 바꾸지 않는다 — 기호는 앞 줄 끝, 뒤 숫자는 새 줄 맨 앞", () => {
     for (const row of CHROMIUM) {
-      expect(row.after.join("")).toBe(row.text);
-      for (const line of row.after) expect(line).not.toMatch(/[~\u2013]$/);
-      if (row.text.includes("~")) expect(row.after).toEqual(row.before);
+      expect(row.after.join("").replace(/ /g, "")).toBe(
+        row.text.replace(/ /g, ""),
+      );
+      expect(commaSplitBeforeRange(row.after)).toBe(false);
     }
+  });
+
+  it('전(#775)은 칸이 좁으면 "…–6," / "172,800" 처럼 뒤 숫자를 갈랐다', () => {
+    expect(CHROMIUM.some((row) => commaSplitBeforeRange(row.before))).toBe(
+      true,
+    );
   });
 });

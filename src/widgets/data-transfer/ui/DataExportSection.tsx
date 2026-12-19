@@ -112,15 +112,35 @@ const PERIODS: { v: ExportPeriod; labelKey: string }[] = [
 
 // ─── 메인 섹션 ─────────────────────────────────────────────────
 
-export function DataExportSection({ mobile }: { mobile: boolean }) {
+/** 데이터 화면의 탭 — 내보내기 · 가져오기 */
+export type DataTransferMode = "export" | "import";
+
+export function DataExportSection({
+  mobile,
+  mode: modeProp,
+  onModeChange,
+}: {
+  mobile: boolean;
+  /**
+   * 고른 탭(제어) — 화면 머리 제목이 탭을 따라가도록 설정 화면이 든다(QA 5차: 가져오기 탭에서도 머리가 "데이터 내보내기" 였다).
+   * 주지 않으면 안에서 든다
+   */
+  mode?: DataTransferMode;
+  onModeChange?: (mode: DataTransferMode) => void;
+}) {
   const { t } = useTranslation("export");
-  const [mode, setMode] = useState<"export" | "import">("export");
+  const [inner, setInner] = useState<DataTransferMode>("export");
+  const mode = modeProp ?? inner;
+  const setMode = (next: DataTransferMode) => {
+    setInner(next);
+    onModeChange?.(next);
+  };
 
   // 내보내기 ↔ 가져오기를 바꿔도 안의 입력(고른 파일 · 기간)이 남도록 두 칸을 모두 그려 둔다(Tabs 내용 칸 — 숨김만).
   return (
     <Tabs
       value={mode}
-      onValueChange={(v) => setMode(v as "export" | "import")}
+      onValueChange={(v) => setMode(v as DataTransferMode)}
       className="flex flex-col gap-x6"
     >
       <TabsList aria-label={t("section.tabsLabel")}>
