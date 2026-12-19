@@ -15,7 +15,10 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { i18n } from "@/shared/i18n/config";
-import { installCopyClean } from "@/shared/lib/copy-clean";
+import {
+  installCopyClean,
+  stripInvisibleBreaks,
+} from "@/shared/lib/copy-clean";
 
 import { withCommaBreaks, withJoiners } from "./i18n";
 import { List, ListItem, ListTile } from "./list";
@@ -308,7 +311,13 @@ describe("숫자 구간 — 구간 기호 뒤 끊을 자리가 쉼표 뒤보다 
     const word = el.querySelector("[data-range-word]")!;
     expect(word.className).toContain("inline-block");
     expect(word.querySelectorAll("[data-range-side]")).toHaveLength(2);
-    expect(readable(word)).toBe("6,172,701\u20136,172,800");
+    // 두 쪽 상자가 붙어 이름에 경계 띄어쓰기가 끼므로 보이는 상자는 aria-hidden, 이름은 바로 앞 원문 한 벌(sr-only · select-none)
+    expect(word.getAttribute("aria-hidden")).toBe("true");
+    const twin = word.previousElementSibling!;
+    expect(twin.hasAttribute("data-readable-text")).toBe(true);
+    expect(twin.className).toBe("sr-only select-none");
+    expect(twin.textContent).toBe("6,172,701\u20136,172,800");
+    expect(stripInvisibleBreaks(word.textContent!)).toBe(twin.textContent);
     expect(
       [...el.querySelectorAll("[data-amount-word]")].map((n) => readable(n)),
     ).toEqual(["9,000,000"]);
@@ -337,8 +346,11 @@ describe("숫자 구간 — 구간 기호 뒤 끊을 자리가 쉼표 뒤보다 
       });
       el.dispatchEvent(event);
       expect(event.defaultPrevented).toBe(true);
-      expect(store.get("text/plain")).toBe("1,231~1,240");
+      // 원문 한 벌(sr-only)은 글을 읽는 동안 display: none 으로 빠진다 — jsdom 은 배치가 없어 두 벌이 그대로 읽히므로
+      // 글(text/plain)은 scripts/check-a11y-text.mjs 가 크로미움 · WebKit 에서 잰다(한 벌). 여기서는 서식(html)만 본다.
       expect(store.get("text/html")).not.toMatch(/\u200b/);
+      expect(store.get("text/html")).not.toContain("data-readable-text");
+      expect(store.get("text/html")).toContain("data-visual-text");
     } finally {
       uninstall();
     }

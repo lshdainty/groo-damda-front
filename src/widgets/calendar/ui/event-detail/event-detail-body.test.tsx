@@ -76,7 +76,11 @@ const rowText = (key: string) => {
   const row = [...container.querySelectorAll("[data-slot=list-item]")].find(
     (r) => r.textContent?.startsWith(key),
   );
-  return row ? stripInvisibleBreaks(row.textContent ?? "") : undefined;
+  if (!row) return undefined;
+  // 보이는 글 — 읽는 원문 한 벌(sr-only)은 뺀다
+  const copy = row.cloneNode(true) as Element;
+  copy.querySelectorAll("[data-readable-text]").forEach((n) => n.remove());
+  return stripInvisibleBreaks(copy.textContent ?? "");
 };
 
 describe("줄 차례 · 없는 값", () => {
@@ -148,7 +152,12 @@ describe("줄 차례 · 없는 값", () => {
     expect(rowText("form.allDay")).toMatch(/10월 22일 \(목\)~10월 24일 \(토\)/);
     // 줄은 "~" 뒤에서만 바뀐다 — 앞 조각은 "~" 로 끝나 한 덩어리, 뒤 조각도 한 덩어리, 사이는 끊을 자리 하나
     const range = container.querySelector("[data-slot=event-detail-range]")!;
-    const [head, , tail] = [...range.children] as HTMLElement[];
+    // 이름은 원문 한 벌(sr-only · select-none), 보이는 조각은 aria-hidden — 두 inline-block 경계가 이름에 띄어쓰기를 넣어서다
+    const [twin, visual] = [...range.children] as HTMLElement[];
+    expect(twin!.hasAttribute("data-readable-text")).toBe(true);
+    expect(twin!.textContent).toBe("10월 22일 (목)~10월 24일 (토)");
+    expect(visual!.getAttribute("aria-hidden")).toBe("true");
+    const [head, , tail] = [...visual!.children] as HTMLElement[];
     expect(head!.textContent).toMatch(/\(목\)~$/);
     // 앞 조각은 "~" 까지, 뒤 조각은 날짜 하나 — 둘 다 칸에 들어가면 통째로 내려가는 덩어리, 낱말은 자르지 않는다
     expect(head!.className).toContain("inline-block");
@@ -159,7 +168,7 @@ describe("줄 차례 · 없는 값", () => {
     const point = range.querySelector("[data-range-break]")!;
     expect(point.getAttribute("aria-hidden")).toBe("true");
     expect(point.textContent).toBe("\u200b");
-    expect(range.children[1]).toBe(point);
+    expect(visual!.children[1]).toBe(point);
   });
 
   it("여러 날 종일 — 하나라도 올해가 아니면 양끝에 연도(끝만 다른 해 · 시작만 다른 해)", () => {
@@ -188,7 +197,9 @@ describe("줄 차례 · 없는 값", () => {
     );
     // 줄바꿈 규칙은 그대로 — 앞 조각은 "~" 로 끝난다
     const range = container.querySelector("[data-slot=event-detail-range]")!;
-    expect(range.children[0]!.textContent).toMatch(/\(.\)~$/);
+    expect(
+      range.querySelector("[data-visual-text]")!.children[0]!.textContent,
+    ).toMatch(/\(.\)~$/);
   });
 
   it("꺾쇠가 없다 — 보기만 하는 줄이고 누르는 버튼도 없다", () => {

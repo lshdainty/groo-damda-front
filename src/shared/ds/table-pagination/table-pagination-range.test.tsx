@@ -192,9 +192,12 @@ describe("withJoiners — 숫자 사이 구간 기호(`~` · `–`) 뒤에 끊�
     expect(html(withJoiners("11\u201320"))).toBe(RUN(`11\u2013${BREAK}20`));
   });
 
-  it("쉼표가 든 숫자는 원자 상자로 — 기호 뒤가 쉼표 뒤보다 먼저", () => {
+  it("쉼표가 든 숫자는 원자 상자로 — 기호 뒤가 쉼표 뒤보다 먼저. 보이는 상자는 aria-hidden, 이름은 원문 한 벌", () => {
     expect(html(withJoiners("1,231~1,240"))).toBe(
-      RUN(`${SIDE(`1,${COMMA}231~`)}${BREAK}${SIDE(`1,${COMMA}240`)}`),
+      RUN(
+        `<span data-readable-text="" class="sr-only select-none">1,231~1,240</span>` +
+          `<span aria-hidden="true" data-visual-text="">${SIDE(`1,${COMMA}231~`)}${BREAK}${SIDE(`1,${COMMA}240`)}</span>`,
+      ),
     );
   });
 

@@ -224,6 +224,48 @@ const rangeParts = (word: string, prefix: string): ReactNode[] =>
       : joinerParts(side, `${prefix}s${i}-`)),
   ]);
 
+/** 원문 한 벌 — 눈에 안 보이고(sr-only) 고를 수 없다(select-none). {@link withReadableText} 만 쓴다 */
+const READABLE_TEXT = "sr-only select-none";
+
+/**
+ * 읽는 원문과 보이는 상자를 나눈다 — `[<span data-readable-text class="sr-only select-none">원문</span>, <span aria-hidden data-visual-text>보이는 조각</span>]`.
+ * 붙은 두 원자 상자(inline-block)는 내용으로 짓는 이름에서 경계에 띄어쓰기를 만든다(크로미움 · WebKit — display 가 inline 이 아닌 상자 앞뒤).
+ * 그래서 보이는 상자는 aria-hidden 으로 이름에서 빼고, 이름은 원문 한 벌이 맡는다. 원문 한 벌은 고를 수 없어(user-select: none) 복사에는 보이는
+ * 상자만 들어간다(끊을 자리 U+200B 는 copy 처리가 뺀다) — 붙여 넣은 글은 원문 한 벌이다. 두 원자 상자가 붙는 자리(쉼표가 든 숫자 구간 · 날짜
+ * 구간)에만 쓴다 — 다른 글은 상자가 띄어쓰기와 맞닿아 이 나눔이 필요 없다. 원문 두 벌은 이 함수만 만든다(사용처에서 따로 쓰지 않는다).
+ */
+export const withReadableText = (
+  text: string,
+  visual: ReactNode,
+  key?: string,
+  visualProps: Record<string, string> = {},
+): ReactNode[] => [
+  createElement(
+    "span",
+    {
+      key: key === undefined ? undefined : `${key}t`,
+      "data-readable-text": "",
+      className: READABLE_TEXT,
+    },
+    text,
+  ),
+  createElement(
+    "span",
+    {
+      key: key === undefined ? undefined : `${key}v`,
+      "aria-hidden": "true",
+      "data-visual-text": "",
+      ...visualProps,
+    },
+    visual,
+  ),
+];
+
+/** 쉼표가 든 쪽이 있는 구간 낱말인가 — 두 쪽 원자 상자가 붙는다 */
+const hasRangeSideBox = (word: string) =>
+  RANGE_POINT.test(word) &&
+  word.split(RANGE_POINT).some((side) => /\d,\d/.test(side));
+
 /**
  * 낱말 하나를 그리는 조각 — 구간 낱말은 {@link rangeParts}, 금액 낱말(숫자,숫자)은 쉼표 뒤 자리, 나머지는 잇는 자리만. 앞뒤에 다른 말이 있으면
  * (`alone` 아님) 구간 · 금액 낱말을 원자 상자로 싸 띄어쓰기에서 먼저 넘긴다 — 상자는 한 덩어리로 다음 줄에 가고, 칸보다 길 때만 안의 자리가 먹는다.
@@ -239,7 +281,21 @@ const wordParts = (
   const inner = range
     ? rangeParts(word, `w${i}-`)
     : breakAtCommas(word, `w${i}-`);
-  if (alone) return [...inner, w.text.slice(word.length)];
+  // 쉼표가 든 구간 — 보이는 상자는 aria-hidden, 이름은 원문 한 벌({@link withReadableText})
+  const dual = range && hasRangeSideBox(word);
+  if (alone)
+    return [
+      ...(dual ? withReadableText(word, inner, `w${i}-`) : inner),
+      w.text.slice(word.length),
+    ];
+  if (dual)
+    return [
+      ...withReadableText(word, inner, `w${i}-`, {
+        "data-range-word": "",
+        className: FIT_BOX,
+      }),
+      w.text.slice(word.length),
+    ];
   return [
     createElement(
       "span",
