@@ -5,6 +5,7 @@ import { Badge } from "@/shared/ds/badge";
 import { Button } from "@/shared/ds/button";
 import { List, ListItem } from "@/shared/ds/list";
 import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
+import { DateRangeText } from "@/shared/ds/i18n";
 import { cn } from "@/shared/lib/cn";
 import { useWeekdayFit, WeekdayProbe } from "@/shared/ds/date-picker";
 import {
@@ -51,7 +52,9 @@ export function WeekPicker({ m, place }: { m: ReportModel; place: Place }) {
           <ChevronLeft aria-hidden />
         </Button>
         <span className="min-w-0 text-center text-t5 font-bold tabular-nums text-fg-neutral">
-          {m.rangeLabel}
+          {m.rangeParts && (
+            <DateRangeText start={m.rangeParts.start} end={m.rangeParts.end} />
+          )}
         </span>
         <Button
           type="button"

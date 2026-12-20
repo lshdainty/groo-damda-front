@@ -281,6 +281,18 @@ const byTestId = (id: string) =>
 
 const bodyText = () => document.body.textContent ?? "";
 
+describe("이용 기간 — ds 날짜 구간(DESIGN.md 2859)", () => {
+  it("이용 기간 값은 앞 날짜+기호 · 끊을 자리 · 뒤 날짜 — 이름은 원문 한 벌", () => {
+    render();
+    const range = document.body.querySelector("[data-slot=date-range-text]")!;
+    expect(range).not.toBeNull();
+    expect(range.querySelector("[data-range-break]")).not.toBeNull();
+    expect(range.querySelector("[data-readable-text]")!.textContent).toMatch(
+      /9월 1일~9월 30일$/,
+    );
+  });
+});
+
 describe("닫힌 회차 머리 = 지금 기록 합(D10)", () => {
   it("기록이 결제보다 많으면 머리는 기록 합이고, 나간 돈과 나머지를 한 줄로 말한다", () => {
     render();

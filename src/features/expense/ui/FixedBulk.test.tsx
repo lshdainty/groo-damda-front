@@ -1,5 +1,5 @@
 // 거래를 고정으로 정리하기 — 1280 미만 페이지 · 이상 대화상자(I-wrap-b1 δ 1). 고른 체크는 둘을 넘나들어도 남고, 적용 중에는 닫지 않는다
-import { act } from "react";
+import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,6 +14,19 @@ vi.mock("react-i18next", () => ({
       o ? `${k}${JSON.stringify(o)}` : k,
     i18n: { language: "ko" },
   }),
+  // 문장 속 요소(`<range/>`) — 키 뒤에 받은 요소를 그대로 그린다
+  Trans: ({
+    i18nKey,
+    components,
+  }: {
+    i18nKey: string;
+    components?: Record<string, ReactNode>;
+  }) => (
+    <>
+      {i18nKey}
+      {components?.range}
+    </>
+  ),
   initReactI18next: { type: "3rdParty", init: () => {} },
 }));
 const snacks: { message: string; tone?: string }[] = [];
@@ -410,6 +423,15 @@ describe("적용 중 · 실패 뒤", () => {
     expect(document.getElementById(id)?.textContent).toContain(
       "fixed.bulk.desc",
     );
+  });
+
+  it("설명 문장 속 기간은 ds 날짜 구간 — 구간 기호 뒤에 끊을 자리, 이름은 원문 한 벌(DESIGN.md 2859)", () => {
+    renderIt(false);
+    const range = document.querySelector("[data-slot=date-range-text]")!;
+    expect(range).not.toBeNull();
+    expect(range.querySelector("[data-range-break]")).not.toBeNull();
+    const twin = range.querySelector("[data-readable-text]")!;
+    expect(twin.textContent).toMatch(/^.+~.+$/);
   });
 
   it("‹ 통계 링크: Ctrl · 가운데 누르기는 막지 않는다(새 탭), 그냥 누르면 닫기를 청한다", () => {

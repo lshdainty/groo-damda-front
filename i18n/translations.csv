@@ -2728,7 +2728,7 @@ stats,fixed.category.title,카테고리별 고정 · 변동,Fixed vs. variable b
 stats,fixed.category.fixedPart,그중 고정 {{pct}},Fixed {{pct}}
 stats,fixed.bulk.title,거래를 고정으로 정리하기,Fixed item cleanup
 stats,fixed.bulk.parent,통계,Stats
-stats,fixed.bulk.desc,{{range}} 기간의 거래예요. 매달 같은 이름으로 나가는 돈은 한 줄로 묶여 있어요. 돈이나 잔액은 달라지지 않고 통계의 분류만 바뀌어요.,"Transactions for {{range}}. Items with the same name are grouped. Balances don't change, only how statistics classify them."
+stats,fixed.bulk.desc,<range/> 기간의 거래예요. 매달 같은 이름으로 나가는 돈은 한 줄로 묶여 있어요. 돈이나 잔액은 달라지지 않고 통계의 분류만 바뀌어요.,"Transactions for <range/>. Items with the same name are grouped. Balances don't change, only how statistics classify them."
 stats,fixed.bulk.untitled,이름 없는 거래,Untitled
 stats,fixed.bulk.targetAria,바꿀 방향,Change to
 stats,fixed.bulk.toFixed,고정으로 표시,Mark as fixed

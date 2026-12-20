@@ -153,13 +153,18 @@ describe("날짜 규칙 — 기간 줄 · 월 눈금 · 점 연월 (웹 B3 가.5
     });
   });
   it("해가 다른 직접 기간 한 줄 — 두 자리 연도(7C) · 구간 기호는 로케일 문구", async () => {
-    // NBSP(날짜 안) · ZWSP(기호 뒤 줄바꿈 자리) 를 걷으면 스펙 문자열 그대로다
-    const plain = (s: string) =>
-      s.replace(/\u00a0/g, " ").replace(/\u200b/g, "");
+    // NBSP(날짜 안)를 걷으면 스펙 문자열 그대로다. 끊을 자리(U+200B)는 글에 넣지 않는다 — 한 줄 라벨이고, 넣으면 이름 · 고른 글에 섞인다
+    const plain = (s: string) => s.replace(/\u00a0/g, " ");
+    expect(formatDateRangeShortYear("2025-11-10", "2026-11-10")).not.toMatch(
+      /\u200b/,
+    );
     expect(plain(formatDateRangeShortYear("2025-11-10", "2026-11-10"))).toBe(
       "25. 11. 10.~26. 11. 10.",
     );
     await i18n.changeLanguage("en");
+    expect(formatDateRangeShortYear("2025-11-10", "2026-11-10")).not.toMatch(
+      /\u200b/,
+    );
     expect(plain(formatDateRangeShortYear("2025-11-10", "2026-11-10"))).toBe(
       "Nov 10, '25–Nov 10, '26",
     );

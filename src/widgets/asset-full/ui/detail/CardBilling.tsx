@@ -8,8 +8,8 @@ import { Skeleton } from "@/shared/ds/skeleton";
 import { MINUS, money } from "@/shared/lib/groo/format";
 import { MaskAmount } from "@/shared/lib/groo/hide-amounts";
 import { won } from "@/shared/lib/groo/money-text";
-import { withCommaBreaks } from "@/shared/ds/i18n";
-import { formatDateRange } from "@/shared/lib/date";
+import { DateRangeText, withCommaBreaks } from "@/shared/ds/i18n";
+import { formatDateRangeParts } from "@/shared/lib/date";
 import { BandFailure, BigAmount, ListTitle } from "@/shared/ui/groo/band-parts";
 import type { Asset } from "@/entities/asset";
 import { useAssetMask } from "../../lib/asset-groups";
@@ -67,10 +67,14 @@ export function CardBilling({
 
   const closed = st != null && !st.scheduled;
   const noCycle = st == null;
-  const period =
+  // 이용 기간 — 날짜 구간은 구간 기호 뒤에서 먼저 줄을 바꾼다(ds DateRangeText — DESIGN.md 2859)
+  const periodParts =
     st?.periodStart && st?.periodEnd
-      ? formatDateRange(st.periodStart, st.periodEnd)
+      ? formatDateRangeParts(st.periodStart, st.periodEnd)
       : null;
+  const period = periodParts ? (
+    <DateRangeText start={periodParts.start} end={periodParts.end} />
+  ) : null;
   const mix = st?.scheduled && (st.installments?.length ?? 0) > 0;
   const closedMix = closed && (st.installments?.length ?? 0) > 0;
   const dueRows = (st?.installments ?? []).map((due) => (

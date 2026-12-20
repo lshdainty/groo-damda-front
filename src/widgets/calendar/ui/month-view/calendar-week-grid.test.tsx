@@ -214,7 +214,7 @@ describe("별자리 리포트 7일 띠(WeekPicker) — 320(칸 (320 − 48 + 24)
     canNext: false,
     prevWeek: () => {},
     nextWeek: () => {},
-    rangeLabel: "",
+    rangeParts: null,
     dateLabel: "",
     isToday: false,
     asOf: "",
