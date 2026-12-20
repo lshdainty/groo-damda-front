@@ -167,7 +167,8 @@ export const formatDateRangeParts = (
 /**
  * 해가 다른 직접 기간의 한 줄 — 두 자리 연도(결정 7C, 2026-11-10): ko "25. 11. 10.~26. 11. 10." / en "Nov 10, '25–Nov 10, '26"(앱과 같은 꼴).
  * 구간 기호는 로케일 문구(`ds` datePicker.rangeSeparator) · 날짜 꼴은 로케일별 — 둘을 따로 둔다.
- * 날짜 안 공백은 줄바꿈 금지(NBSP), 구간 기호 뒤에만 줄바꿈 자리(ZWSP)를 둔다 — 글자 200% 에서 넘치는 대신 기호 뒤에서 꺾인다.
+ * 날짜 안 공백은 줄바꿈 금지(NBSP). 쓰는 곳(통계 기간 버튼)은 한 줄 라벨이라 끊을 자리를 두지 않는다 — 넘치면 버튼이 끝을 "…" 로
+ * 줄인다(button.md "긴 라벨"). 글에 U+200B 를 넣지 않는다(이름 · 고른 글에 섞인다 — 끊을 자리는 ds breakPoint 로만).
  * 같은 해 기간은 이 함수를 쓰지 않는다([formatDateRange] 의 올해 줄임 그대로).
  */
 export const formatDateRangeShortYear = (
@@ -180,7 +181,7 @@ export const formatDateRangeShortYear = (
       return format(d, "MMM d, ''yy", { locale: enUS }).replace(/ /g, "\u00a0");
     return `${format(d, "yy")}.\u00a0${d.getMonth() + 1}.\u00a0${d.getDate()}.`;
   };
-  return `${one(from)}${dsText("datePicker.rangeSeparator")}\u200b${one(to)}`;
+  return `${one(from)}${dsText("datePicker.rangeSeparator")}${one(to)}`;
 };
 
 /**

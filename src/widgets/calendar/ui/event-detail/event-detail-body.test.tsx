@@ -151,7 +151,7 @@ describe("줄 차례 · 없는 값", () => {
     ]);
     expect(rowText("form.allDay")).toMatch(/10월 22일 \(목\)~10월 24일 \(토\)/);
     // 줄은 "~" 뒤에서만 바뀐다 — 앞 조각은 "~" 로 끝나 한 덩어리, 뒤 조각도 한 덩어리, 사이는 끊을 자리 하나
-    const range = container.querySelector("[data-slot=event-detail-range]")!;
+    const range = container.querySelector("[data-slot=date-range-text]")!;
     // 이름은 원문 한 벌(sr-only · select-none), 보이는 조각은 aria-hidden — 두 inline-block 경계가 이름에 띄어쓰기를 넣어서다
     const [twin, visual] = [...range.children] as HTMLElement[];
     expect(twin!.hasAttribute("data-readable-text")).toBe(true);
@@ -196,7 +196,7 @@ describe("줄 차례 · 없는 값", () => {
       new RegExp(`${y - 1}년 12월 29일 \\(.\\)~${y}년 1월 2일 \\(.\\)$`),
     );
     // 줄바꿈 규칙은 그대로 — 앞 조각은 "~" 로 끝난다
-    const range = container.querySelector("[data-slot=event-detail-range]")!;
+    const range = container.querySelector("[data-slot=date-range-text]")!;
     expect(
       range.querySelector("[data-visual-text]")!.children[0]!.textContent,
     ).toMatch(/\(.\)~$/);

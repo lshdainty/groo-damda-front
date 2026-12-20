@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { ReceiptText } from "lucide-react";
 import { Button } from "@/shared/ds/button";
 import { Callout } from "@/shared/ds/callout";
@@ -31,7 +31,8 @@ import { ParentLink } from "@/shared/ui/groo/parent-link";
 import { PageHead } from "@/shared/ui/groo/page-head";
 import { useRegisterLeaveGuard } from "@/shared/ui/groo/leave-guard-context";
 import { won, useMasked } from "@/shared/lib/groo/money-text";
-import { formatDateRange } from "@/shared/lib/date";
+import { formatDateRangeParts } from "@/shared/lib/date";
+import { DateRangeText } from "@/shared/ds/i18n";
 import { useSaveFailureText } from "@/shared/lib/save-failure-text";
 import type { ExpenseType } from "@/entities/expense";
 import { groupCheck, toggleGroup } from "../lib/fixed-groups";
@@ -384,9 +385,12 @@ function FixedBulkBody({
         id={descId}
         className={`m-0 ${px} pt-x2 text-t3 text-fg-neutral-muted`}
       >
-        {t("fixed.bulk.desc", {
-          range: formatDateRange(startDate, endDate),
-        })}
+        {/* 기간은 날짜 구간 — 구간 기호 뒤에서 먼저 줄을 바꾼다(ds DateRangeText — DESIGN.md 2859) */}
+        <Trans
+          t={t}
+          i18nKey="fixed.bulk.desc"
+          components={{ range: <BulkRange from={startDate} to={endDate} /> }}
+        />
       </p>
       {!loadFailed && (
         <div className={`flex flex-col gap-x2_5 ${px} pt-x4`}>
@@ -419,4 +423,10 @@ function FixedBulkBody({
       <div className={loadFailed ? "pt-x4 pb-x4" : "pt-x3 pb-x4"}>{list}</div>
     </div>
   );
+}
+
+/** 설명 문장 속 기간 — ds 날짜 구간(앞 날짜+기호 · 끊을 자리 · 뒤 날짜). 문장(Trans)의 `<range/>` 자리에 들어간다 */
+function BulkRange({ from, to }: { from: string; to: string }) {
+  const parts = formatDateRangeParts(from, to);
+  return parts ? <DateRangeText start={parts.start} end={parts.end} /> : null;
 }

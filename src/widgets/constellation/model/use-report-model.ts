@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { progressPercentValue } from "@/shared/lib/percent";
 import { useTranslation } from "react-i18next";
-import { formatDateRange, formatMonthDayDow } from "@/shared/lib/date";
+import { formatDateRangeParts, formatMonthDayDow } from "@/shared/lib/date";
 import { joinDayPeriod } from "@/shared/ds/i18n";
 import {
   constellationName,
@@ -133,7 +133,8 @@ export function useReportModel() {
     });
   // 날짜 규칙: 올해는 줄임 · 요일은 괄호 — "11월 6일 (금)", 기간 "11월 2일~11월 8일"(다른 해가 끼면 두 끝 모두 연도)
   const dateLabel = formatMonthDayDow(sel);
-  const rangeLabel = formatDateRange(weekStart, days[6] ?? weekStart);
+  // 주 기간 — 머리에서 ds DateRangeText 로 그린다(구간 기호 뒤에서 먼저 줄을 바꾼다 — DESIGN.md 2859)
+  const rangeParts = formatDateRangeParts(weekStart, days[6] ?? weekStart);
   // 영어는 시각과 AM/PM 사이를 U+00A0 으로 묶는다
   const asOf = joinDayPeriod(
     new Date().toLocaleTimeString(ko ? "ko-KR" : "en-US", {
@@ -171,7 +172,7 @@ export function useReportModel() {
     dowOf,
     dayName,
     dateLabel,
-    rangeLabel,
+    rangeParts,
     asOf,
     /** 오늘 하늘 · 할 일 목록을 아직 받는 중 — 틀(주 · 날 줄)은 그리고 데이터 자리만 스켈레톤 */
     loading: todayQ.isLoading || todosQ.isLoading,

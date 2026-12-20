@@ -4,7 +4,8 @@
  * 보이는 글을 aria-hidden 으로 숨기고 sr-only 원문을 따로 두는 방법은, 두 쪽 원자 상자가 붙어 이름에 경계 띄어쓰기가 끼는
  * 자리에만 쓴다(디자인시스템 결정 — 3번). 허용은 둘뿐이다:
  *   - 쉼표가 든 숫자 구간 — `src/shared/ds/i18n.ts` 의 `wordParts`(withCommaBreaks · withJoiners 가 거치는 길)
- *   - 일정 상세 날짜 구간 — `src/widgets/calendar/ui/event-detail/event-detail-body.tsx` 의 `RangePiece`
+ *   - 날짜 구간 — `src/shared/ds/i18n.ts` 의 `DateRangeText`(일정 상세 · 일정 줄 · 카드 이용 기간 · 주간 보고 머리 · 설명 문장 · 빠른 추가가 쓰는
+ *     ds 부품 — 디자인시스템 판정으로 일정 상세에서 ds 로 옮겼다)
  * 다른 곳에서 부르면 보이는 글과 읽는 글이 따로 놀 수 있는 자리가 늘어난다 — 이 시험이 실패한다. 늘리려면 디자인시스템에 먼저 묻는다.
  */
 import { readFileSync, readdirSync } from "node:fs";
@@ -13,7 +14,7 @@ import { describe, expect, it } from "vitest";
 
 const ALLOWED = [
   "src/shared/ds/i18n.ts › wordParts",
-  "src/widgets/calendar/ui/event-detail/event-detail-body.tsx › RangePiece",
+  "src/shared/ds/i18n.ts › DateRangeText",
 ];
 
 /** src 아래 제품 소스(.ts · .tsx, 시험 · 견본 제외) */
@@ -48,7 +49,7 @@ const callSites = (): string[] =>
     });
   });
 
-describe("원문 한 벌(withReadableText) 사용처 — 쉼표 구간 함수 · RangePiece 둘뿐", () => {
+describe("원문 한 벌(withReadableText) 사용처 — 쉼표 구간 함수 · DateRangeText 둘뿐", () => {
   it("허용한 두 자리 밖에서 부르지 않는다", () => {
     const outside = callSites().filter((s) => !ALLOWED.includes(s));
     expect(outside).toEqual([]);

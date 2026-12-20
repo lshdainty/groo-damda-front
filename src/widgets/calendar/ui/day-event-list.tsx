@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { List, ListButtonItem, ListItem, ListTile } from "@/shared/ds/list";
 import { eventBadgeTone } from "@/widgets/calendar/lib/helpers";
 import { eventKey } from "@/widgets/calendar/lib/event-key";
-import { eventLineDetail } from "@/widgets/calendar/lib/event-line";
+import { eventLineDetailNode } from "@/widgets/calendar/lib/event-line";
 import type { IEvent } from "@/widgets/calendar/model/interfaces";
 
 /**
@@ -45,7 +45,7 @@ export function DayEventList({
         const Icon = holiday ? Flag : e.isAllDay ? Sun : Clock;
         const common = {
           title: e.title,
-          detail: eventLineDetail(e, t, i18n.language),
+          detail: eventLineDetailNode(e, t, i18n.language),
           prefix: (
             <ListTile
               aria-hidden

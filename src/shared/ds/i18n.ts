@@ -121,7 +121,7 @@ const JOIN_POINT =
  * 구간이다 — "1개~3박스" 는 구간이 아니다. 날짜 · 시각도 같다("1일~30일" · "10시~12시" — DESIGN.md 날짜 구간도 기호 뒤에서 먼저 끊는다).
  * 띄어 쓴 단위(영어 "10–50 MB")는 숫자 구간 "10–50" 만 묶고 단위 낱말은 그대로다.
  * 한 낱말 안에 단위가 다른 "1일~9월"("9월 1일~9월 30일" — 앞이 글자인 날짜 구간)과 기호 뒤에 끊는 자리(U+200B)를 둔 구간은 건드리지 않는다
- * — 일정 상세는 RangePiece, 앱은 `keepAllRange` 의 몫이다.
+ * — 날짜 구간은 {@link DateRangeText}, 앱은 `keepAllRange` 의 몫이다.
  * 단위를 맞춰 보느라 잡는 무리(`unit`)가 있어 `split` 에 바로 넣지 않고 {@link rangeSides} 로 나눈다.
  */
 const RANGE_POINT =
@@ -192,7 +192,7 @@ const BREAK = "\u200b";
 
 /**
  * 끊을 자리 — `<span aria-hidden="true" data-{kind}-break>`U+200B`</span>`. 쉼표 뒤(`comma`) · 숫자 구간 기호 뒤(`range`) · 날짜 구간 기호
- * 뒤(일정 상세 RangePiece — `range`)가 모두 이것 하나를 쓴다. 줄바꿈 자리를 내는 방법은 이것뿐이다.
+ * 뒤({@link DateRangeText} — `range`)가 모두 이것 하나를 쓴다. 줄바꿈 자리를 내는 방법은 이것뿐이다.
  *
  * HTML 의 단어 끊기 요소(word break opportunity)를 쓰지 않는 까닭 — 크로미움은 그 요소를 내용으로 짓는 이름(단추 · 제목 · 목록 줄 · 링크)에
  * 띄어쓰기로 남긴다. "1,000,000원" 이 "1, 000, 000원" 으로 읽혔다(크로미움 141 실측, WebKit 26 은 붙여 읽는다). U+200B 는 줄바꿈 규칙에서
@@ -281,6 +281,49 @@ export const withReadableText = (
     visual,
   ),
 ];
+
+/**
+ * 날짜 구간 글 — "10월 25일 (토)~10월 27일 (월)" · "Nov 29–Dec 2" · "2025년 12월 29일~2026년 1월 4일" 한 글(DESIGN.md 2859 날짜 구간).
+ * 구간 기호는 로케일 문구(`ds` datePicker.rangeSeparator — 한국어 `~` · 영어 en dash, 앞뒤를 붙여 쓴다)이고 줄바꿈 차례는 앱과 같다:
+ * ① 줄은 기호 뒤에서 먼저 바꾼다 — 앞 날짜는 기호까지 한 덩어리라 기호가 줄 첫머리나 혼자 한 줄에 오지 않는다("11월 29일" / "~12월 2일" 금지).
+ * ② 한 덩어리가 칸보다 넓을 때만 그 날짜 안의 띄어쓰기에서 바꾼다 — "Nov" / "29–Dec 2" 처럼 날짜 안에서 먼저 꺾이지 않는다. 낱말 안은
+ *    자르지 않는다(`break-keep`: "2025년 1|2월" 금지). 덩어리를 inline-block 으로 둬 칸에 들어가면 쪼개지지 않고 통째로 내려간다.
+ * 두 덩어리 사이 끊을 자리는 {@link breakPoint} `range` 다(숫자 구간 · 금액 쉼표와 같은 것 하나). 붙은 두 원자 상자는 이름에 경계 띄어쓰기를
+ * 만들어, 보이는 상자는 aria-hidden 으로 두고 이름은 원문 한 벌({@link withReadableText})이 맡는다 — 이름 · 복사는 원문 그대로다.
+ * 여러 줄이 될 수 있는 자리(일정 상세 · 일정 줄 · 카드 이용 기간 · 주간 보고 머리 · 설명 문장 · 빠른 추가 날짜 값)에 쓴다. 한 줄 자리(칩 ·
+ * 칸 값 · 한 줄 단추)는 그 부품의 한 줄 · "…" 규칙을 따라 맨 글 그대로 둔다. 요소라 글 값(aria-label · title · 비교)에는 쓰지 않는다.
+ */
+export function DateRangeText({
+  start,
+  end,
+}: {
+  start: string;
+  end: string;
+}): ReactNode {
+  const separator = dsText("datePicker.rangeSeparator");
+  return createElement(
+    "span",
+    { "data-slot": "date-range-text", className: "min-w-0 break-keep" },
+    ...withReadableText(
+      `${start}${separator}${end}`,
+      [
+        createElement(
+          "span",
+          { key: "s", className: "inline-block max-w-full" },
+          start,
+          separator,
+        ),
+        breakPoint("range", "b"),
+        createElement(
+          "span",
+          { key: "e", className: "inline-block max-w-full" },
+          end,
+        ),
+      ],
+      "range",
+    ),
+  );
+}
 
 /** 쉼표가 든 쪽이 있는 구간 낱말인가 — 두 쪽 원자 상자가 붙는다 */
 const hasRangeSideBox = (word: string) =>

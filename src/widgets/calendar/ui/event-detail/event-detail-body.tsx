@@ -19,12 +19,7 @@ import { useTranslation } from "react-i18next";
 
 import { Badge } from "@/shared/ds/badge";
 import { formatDateValue } from "@/shared/ds/date-picker";
-import {
-  breakPoint,
-  dsText,
-  withJoiners,
-  withReadableText,
-} from "@/shared/ds/i18n";
+import { DateRangeText, withJoiners } from "@/shared/ds/i18n";
 import { List, ListItem } from "@/shared/ds/list";
 import { formatTimeValue } from "@/shared/ds/time-picker";
 import { cn } from "@/shared/lib/cn";
@@ -52,35 +47,6 @@ function Piece({ muted, children }: { muted?: boolean; children: ReactNode }) {
       className={cn("whitespace-nowrap", muted && "text-fg-neutral-subtle")}
     >
       {children}
-    </span>
-  );
-}
-
-/**
- * 여러 날 값 — "10월 25일 (토)~10월 27일 (월)" 한 글. 구간 기호는 앞뒤를 붙여 쓰고(로케일 문구) 줄바꿈 규칙은 앱과 같다:
- * ① 줄은 "~" 뒤에서 먼저 바꾼다(앞 날짜는 "~" 까지 한 덩어리 — "~" 가 줄 첫머리나 혼자 한 줄에 오지 않는다)
- * ② 한 덩어리가 칸보다 넓을 때만 그 날짜 안의 띄어쓰기에서 바꾼다("12월 29일 | (월)" 허용) — 낱말 안은 자르지 않는다
- *    (`break-keep`: "2025년 1|2월" 금지). 덩어리를 inline-block 으로 둬 칸에 들어가면 쪼개지지 않고 통째로 내려간다.
- * 두 덩어리 사이 끊을 자리는 ds 의 끊을 자리 상자(`breakPoint` — aria-hidden U+200B)다. 숫자 구간 · 금액 쉼표와 같은 것 하나를 쓴다 —
- * 읽는 이름에 끊을 자리가 띄어쓰기로 남지 않고, 복사한 글에서는 copy 처리가 U+200B 를 뺀다. 두 덩어리 상자가 붙어 있어 내용으로 짓는
- * 이름에는 상자 경계에 띄어쓰기가 하나 남는다("10월 25일 (토)~ 10월 27일 (월)" — 크로미움 · WebKit, 쉼표가 든 숫자 구간과 같다).
- * 내보내는 것은 읽는 이름 · 복사 · 줄 실측(`scripts/check-a11y-text.mjs`)이 이 짜임을 그대로 그리게 하려는 것이다.
- */
-export function RangePiece({ start, end }: { start: string; end: string }) {
-  return (
-    <span data-slot="event-detail-range" className="min-w-0 break-keep">
-      {withReadableText(
-        `${start}${dsText("datePicker.rangeSeparator")}${end}`,
-        <>
-          <span className="inline-block max-w-full">
-            {start}
-            {dsText("datePicker.rangeSeparator")}
-          </span>
-          {breakPoint("range")}
-          <span className="inline-block max-w-full">{end}</span>
-        </>,
-        "range",
-      )}
     </span>
   );
 }
@@ -230,7 +196,7 @@ export function EventDetailBody({
                 {sameDay ? (
                   <Piece>{dayText(start)}</Piece>
                 ) : (
-                  <RangePiece
+                  <DateRangeText
                     start={rangeDayText(start)}
                     end={rangeDayText(end)}
                   />

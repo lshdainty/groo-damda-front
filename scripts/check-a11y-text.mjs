@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * 줄바꿈 · 잇기 글의 읽는 이름 · 복사한 글 · 줄 모양을 크로미움과 WebKit 에서 잰다. 대상은 shared/ds/i18n.ts 의 withJoiners ·
- * withCommaBreaks 와 일정 상세 날짜 구간(widgets/calendar … event-detail-body RangePiece)이다.
+ * withCommaBreaks 와 날짜 구간 DateRangeText(일정 상세 · 일정 줄 · 카드 이용 기간 · 주간 보고 머리 · 설명 문장 · 빠른 추가)다.
  * jsdom 에는 접근성 이름 계산 · 줄 배치 · 클립보드가 없어 이 셋을 잴 수 없다. 그래서 진짜 엔진으로 잰다.
  *
  * 1. 이름 — 단추 · 제목(h2) · 목록 줄(li > button) · 링크에 글을 그린다. 엔진의 접근성 트리(page.accessibility.snapshot — 크로미움은
@@ -42,9 +42,22 @@ if (!FONT_PATH || !existsSync(FONT_PATH)) {
 
 // ── 잴 글 ──────────────────────────────────────────────
 
-/** 날짜 구간(RangePiece) — 앞 · 뒤 날짜 */
-const DATE_RANGE = ["10월 25일 (토)~", "10월 27일 (월)"];
-const DATE_RANGE_TEXT = DATE_RANGE.join("");
+/**
+ * 날짜 구간(ds DateRangeText — DESIGN.md 2859) — 글 → [앞말, 앞 날짜, 구간 기호, 뒤 날짜, 뒷말]. 앞말 · 뒷말은 일정 줄(event-line)의
+ * "종일 · " · " · {캘린더}" 처럼 구간 밖 글이다. 영어 구간 기호(en dash)는 로케일 문구라 SSR 에서는 한국어로 그려진다 — 그린 뒤 기호만 바꾼다.
+ * DateRangeText 가 없는 코드(고치기 전)에서는 그 자리들이 쓰던 길(맨 글 → withCommaBreaks)로 그린다 — 일정 상세는 예전부터 조각이었다.
+ */
+const DATES = new Map(
+  [
+    ["", "10월 25일 (토)", "~", "10월 27일 (월)", ""],
+    ["", "Sun, Nov 29", "\u2013", "Wed, Dec 2", ""],
+    ["", "2025년 12월 29일", "~", "2026년 1월 4일", ""],
+    ["", "Dec 29, 2025", "\u2013", "Jan 4, 2026", ""],
+    ["종일 · ", "11월 29일", "~", "12월 2일", " · 우리 가족 여행 공유 캘린더"],
+    ["All day · ", "Nov 29", "\u2013", "Dec 2", " · Our family trip calendar"],
+  ].map((p) => [p.join(""), p]),
+);
+const DATE_RANGE_TEXT = "10월 25일 (토)~10월 27일 (월)";
 
 /**
  * 이름 · 복사 — (글, 기대 이름). 기대 이름을 적지 않으면 원문이다.
@@ -75,7 +88,8 @@ const NAMES = [
   ["3개월~6개월간 할인"],
   ["1일~30일"],
   ["10–50 MB"],
-  [DATE_RANGE_TEXT],
+  // 날짜 구간 — 영어 · 해 넘음 · 일정 줄(앞말 · 뒷말이 붙은 구간)
+  ...[...DATES.keys()].map((text) => [text]),
 ];
 
 /** 고르다 만 복사 — (글, 보이는 글 앞 몇 자까지, 기대 글) */
@@ -159,6 +173,24 @@ const LINES = [
   [DATE_RANGE_TEXT, 240, [DATE_RANGE_TEXT]],
   [DATE_RANGE_TEXT, 150, ["10월 25일 (토)~", "10월 27일 (월)"]],
   [DATE_RANGE_TEXT, 80, ["10월 25일", "(토)~", "10월 27일", "(월)"]],
+  // 날짜 구간은 기호 뒤가 먼저 — 날짜 안 띄어쓰기는 덩어리가 칸보다 넓을 때만(2859). "~" · "–" 는 줄 첫머리에 오지 않는다
+  ["Sun, Nov 29\u2013Wed, Dec 2", 150, ["Sun, Nov 29\u2013", "Wed, Dec 2"]],
+  [
+    "2025년 12월 29일~2026년 1월 4일",
+    200,
+    ["2025년 12월 29일~", "2026년 1월 4일"],
+  ],
+  ["Dec 29, 2025\u2013Jan 4, 2026", 140, ["Dec 29, 2025\u2013", "Jan 4, 2026"]],
+  [
+    "종일 · 11월 29일~12월 2일 · 우리 가족 여행 공유 캘린더",
+    140,
+    ["종일 · 11월 29일~", "12월 2일 · 우리 가족", "여행 공유 캘린더"],
+  ],
+  [
+    "All day · Nov 29\u2013Dec 2 · Our family trip calendar",
+    140,
+    ["All day · Nov 29\u2013", "Dec 2 · Our family", "trip calendar"],
+  ],
 ];
 
 // ── 마크업 — 앱 코드 그대로(vite 로 불러 react-dom/server 로 그린다) ──
@@ -171,12 +203,9 @@ const server = await createServer({
   server: { middlewareMode: true, hmr: false },
   appType: "custom",
 });
-let ds, eventDetail;
+let ds;
 try {
   ds = await server.ssrLoadModule("/src/shared/ds/i18n.ts");
-  eventDetail = await server.ssrLoadModule(
-    "/src/widgets/calendar/ui/event-detail/event-detail-body.tsx",
-  );
 } finally {
   await server.close();
 }
@@ -187,15 +216,14 @@ const draw = (node) =>
   renderToStaticMarkup(createElement("div", null, node))
     .replace(/^<div>/, "")
     .replace(/<\/div>$/, "");
-const markup = (text) =>
-  text === DATE_RANGE_TEXT
-    ? draw(
-        createElement(eventDetail.RangePiece, {
-          start: DATE_RANGE[0].slice(0, -1),
-          end: DATE_RANGE[1],
-        }),
-      )
-    : draw(ds.withCommaBreaks(text));
+const markup = (text) => {
+  const date = DATES.get(text);
+  if (!date) return draw(ds.withCommaBreaks(text));
+  const [pre, start, sep, end, post] = date;
+  if (!ds.DateRangeText) return draw(ds.withCommaBreaks(text));
+  const range = draw(createElement(ds.DateRangeText, { start, end }));
+  return `${pre}${sep === "~" ? range : range.replaceAll("~", sep)}${post}`;
+};
 
 const copyClean = ts
   .transpileModule(
@@ -209,7 +237,7 @@ const copyClean = ts
   )
   .outputText.replace(/^export /gm, "");
 
-// 앱 클래스 가운데 이 글들이 쓰는 것만 — 원자 상자(FIT_BOX · RangePiece)
+// 앱 클래스 가운데 이 글들이 쓰는 것만 — 원자 상자(FIT_BOX · DateRangeText)
 const CSS = `
 @font-face{font-family:P;src:url(/font.ttf)}
 body{margin:0;font:400 16px P;word-break:keep-all;overflow-wrap:break-word}
