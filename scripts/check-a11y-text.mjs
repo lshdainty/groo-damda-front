@@ -3,6 +3,8 @@
  * 줄바꿈 · 잇기 글의 읽는 이름 · 복사한 글 · 줄 모양을 크로미움과 WebKit 에서 잰다. 대상은 shared/ds/i18n.ts 의 withJoiners ·
  * withCommaBreaks 와 날짜 구간 DateRangeText(일정 상세 · 일정 줄 · 카드 이용 기간 · 주간 보고 머리 · 설명 문장 · 빠른 추가)다.
  * 메타 줄 구분(joinMeta — 앞 낱말 + NBSP + · + 공백, groo-design #325)도 잰다 — "·" 가 줄 첫머리에 오지 않는지 · 이름 · 복사가 원래 글인지.
+ * Tag Group(줄바꿈 모드)에서 금액 낱말로 끝나는 항목 뒤 구분 "\u00a0·" 도 칸 폭을 1px 씩 넓히며 잰다 — 원자 상자와 "·" 사이에서 줄이
+ * 바뀌지 않는지(ds 낱말 칸 nowrap, groo-design #326). 상자 + "·" 가 칸보다 넓은 상자 가장자리 폭은 뺀다.
  * jsdom 에는 접근성 이름 계산 · 줄 배치 · 클립보드가 없어 이 셋을 잴 수 없다. 그래서 진짜 엔진으로 잰다.
  *
  * 1. 이름 — 단추 · 제목(h2) · 목록 줄(li > button) · 링크에 글을 그린다. 엔진의 접근성 트리(page.accessibility.snapshot — 크로미움은
@@ -226,6 +228,21 @@ const META = [
   ],
 ];
 
+/**
+ * Tag Group(줄바꿈 모드) 금액 항목 뒤 구분 — 앞 항목 글(withCommaBreaks), 뒤 항목은 "실적 300,000원". 앞 항목이 금액 낱말로 끝나면 그
+ * 원자 상자 뒤에 구분 "\u00a0·" 가 온다. 상자 뒤는 NBSP 가 와도 줄바꿈 자리라(CSS Text) 상자 부모가 normal 이면 "·" 가 다음 줄 맨 앞에
+ * 온다 — ds 는 상자를 nowrap 칸으로 싸 막는다(groo-design #325 · #326). 칸 폭을 1px 씩 넓히며 어느 폭에서도 줄이 "·" 로 시작하지 않는지 본다.
+ */
+const TAG_AMOUNT = [
+  "연회비 15,000원",
+  "연회비 국내 10,000원 해외 12,000원",
+  "Annual fee ₩15,000",
+  "Annual fee 국내 10,000원 해외 12,000원",
+  "국내전용 1,000,000,000원 해외겸용 3,000,000,000원",
+  "쪽 1,231~1,240",
+];
+const TAG_AMOUNT_WIDTHS = [40, 360];
+
 // ── 마크업 — 앱 코드 그대로(vite 로 불러 react-dom/server 로 그린다) ──
 
 const server = await createServer({
@@ -237,8 +254,10 @@ const server = await createServer({
   appType: "custom",
 });
 let ds;
+let tagGroup;
 try {
   ds = await server.ssrLoadModule("/src/shared/ds/i18n.ts");
+  tagGroup = await server.ssrLoadModule("/src/shared/ds/tag-group/index.ts");
 } finally {
   await server.close();
 }
@@ -262,6 +281,25 @@ const markup = (text) => {
 const metaMarkup = (parts) =>
   draw(ds.withJoiners(ds.joinMeta ? ds.joinMeta(parts) : parts.join(" · ")));
 
+/** Tag Group 금액 항목 — 앱의 Tag Group(줄바꿈 모드) 그대로 */
+const tagAmountMarkup = (text) =>
+  draw(
+    createElement(
+      tagGroup.TagGroup,
+      { size: "t3" },
+      createElement(
+        tagGroup.TagGroupItem,
+        { key: "a" },
+        ds.withCommaBreaks(text),
+      ),
+      createElement(
+        tagGroup.TagGroupItem,
+        { key: "b" },
+        ds.withCommaBreaks("실적 300,000원"),
+      ),
+    ),
+  );
+
 const copyClean = ts
   .transpileModule(
     readFileSync(resolve(ROOT, "src/shared/lib/copy-clean.ts"), "utf8"),
@@ -274,13 +312,15 @@ const copyClean = ts
   )
   .outputText.replace(/^export /gm, "");
 
-// 앱 클래스 가운데 이 글들이 쓰는 것만 — 원자 상자(FIT_BOX · DateRangeText)
+// 앱 클래스 가운데 이 글들이 쓰는 것만 — 원자 상자(FIT_BOX · 낱말 칸 · DateRangeText) · Tag Group 줄바꿈 모드
 const CSS = `
 @font-face{font-family:P;src:url(/font.ttf)}
 body{margin:0;font:400 16px P;word-break:keep-all;overflow-wrap:break-word}
 p{margin:0}
 .inline-block{display:inline-block}.max-w-full{max-width:100%}.min-w-0{min-width:0}
 .break-keep{word-break:keep-all}
+.whitespace-nowrap{white-space:nowrap}.whitespace-normal{white-space:normal}
+.\\[overflow-wrap\\:break-word\\]{overflow-wrap:break-word}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border-width:0}
 .select-none{-webkit-user-select:none;user-select:none}
 .\\[overflow-wrap\\:anywhere\\]{overflow-wrap:anywhere}
@@ -503,6 +543,80 @@ for (const name of wanted) {
         `[${label}] 메타 줄 · 복사 · ${text}`,
         spaced(await page.inputValue("#paste")),
         text,
+      );
+    }
+
+    // 3-2. Tag Group 금액 항목 뒤 구분 — 어느 칸 폭에서도 줄이 "·" 로 시작하지 않는다(sr-only ", " 는 보이는 줄이 아니다)
+    for (const text of TAG_AMOUNT) {
+      await stage(
+        `<div data-measure style="width:40px">${tagAmountMarkup(text)}</div>`,
+      );
+      const [from, to] = TAG_AMOUNT_WIDTHS;
+      const bad = await page.evaluate(
+        ([from, to]) => {
+          const el = document.querySelector("[data-measure]");
+          const out = [];
+          for (let w = from; w <= to; w++) {
+            el.style.width = `${w}px`;
+            const rows = [];
+            const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+            for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+              if (n.parentElement?.closest(".sr-only")) continue;
+              for (let i = 0; i < n.data.length; i++) {
+                const ch = n.data[i];
+                if (/[\u2060\u200b]/.test(ch)) continue;
+                const range = document.createRange();
+                range.setStart(n, i);
+                range.setEnd(n, i + 1);
+                const rect = [...range.getClientRects()].find(
+                  (r) => r.width > 0,
+                );
+                if (!rect) continue;
+                const top = Math.round(rect.top);
+                let row = rows.find((r) => Math.abs(r.top - top) < 4);
+                if (!row) rows.push((row = { top, chars: [] }));
+                row.chars.push(ch);
+              }
+            }
+            const lines = rows
+              .sort((a, b) => a.top - b.top)
+              .map((r) =>
+                r.chars
+                  .join("")
+                  .replace(/\u00a0/g, " ")
+                  .trim(),
+              );
+            if (!lines.some((l) => l.startsWith("·"))) continue;
+            // 상자 가장자리 — 구분 앞 원자 상자 + "\u00a0·" 가 칸보다 넓으면 한 줄에 둘 수 없다(상자 폭 = min(글 폭, 칸 폭) —
+            // 글이 칸보다 길어 안에서 꺾인 상자는 칸 폭을 다 쓴다). 낱말 하나 + "·" 가 칸보다 넓은 자리와 같은 상자 가장자리 줄바꿈이라 뺀다
+            const glyph = el.querySelector(
+              "[data-slot=tag-group-separator] > [aria-hidden]",
+            );
+            const item = glyph.closest("[data-slot=tag-group-unit]");
+            const boxes = item.querySelectorAll(
+              "[data-amount-word], [data-range-word]",
+            );
+            const box = boxes[boxes.length - 1];
+            const dot = document.createRange();
+            dot.setStart(glyph.firstChild, 0);
+            dot.setEnd(glyph.firstChild, 2);
+            const fits =
+              box &&
+              box.getBoundingClientRect().width +
+                dot.getBoundingClientRect().width <=
+                el.getBoundingClientRect().width;
+            if (!box || fits) out.push(`${w}: ${lines.join(" / ")}`);
+          }
+          return out;
+        },
+        [from, to],
+      );
+      expectEqual(
+        `[${label}] Tag Group 금액 항목 뒤 구분 · 줄 첫머리 "·" 없음 · ${text} @${from}~${to}`,
+        bad
+          .slice(0, 3)
+          .concat(bad.length > 3 ? [`… 모두 ${bad.length}폭`] : []),
+        [],
       );
     }
 
