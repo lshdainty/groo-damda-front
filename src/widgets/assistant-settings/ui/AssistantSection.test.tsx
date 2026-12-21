@@ -274,7 +274,7 @@ describe("상태별 화면", () => {
     expect(text()).toContain("key.registered(");
     expect(text()).not.toContain("sk-ant");
     // 줄 끝 글 단추가 없다 — 줄이 버튼이다
-    expect(buttonNamed("key.replace")).toBeUndefined();
+    expect(buttonNamed("key.submitReplace")).toBeUndefined();
     expect(buttonNamed("key.delete")).toBeUndefined();
     const row = keyRow()!;
     expect(row).toBeTruthy();
@@ -284,14 +284,17 @@ describe("상태별 화면", () => {
     await tick();
     expect(text()).toContain("key.replaceTitle");
     expect(keyInput()).toBeTruthy();
-    // 바닥 — 왼쪽 [지우기](critical) · 오른쪽 [등록]
+    // 바닥 — 왼쪽 [지우기](critical) · 오른쪽 [바꾸기](제목과 같은 동사)
     const del = buttonNamed("key.delete")!;
     expect(del).toBeTruthy();
     const footerButtons = [...del.parentElement!.querySelectorAll("button")];
     expect(footerButtons.indexOf(del)).toBe(0);
     expect(
-      footerButtons.some((b) => b.textContent?.trim() === "key.submit"),
+      footerButtons.some((b) => b.textContent?.trim() === "key.submitReplace"),
     ).toBe(true);
+    expect(
+      footerButtons.some((b) => b.textContent?.trim() === "key.submitAdd"),
+    ).toBe(false);
 
     // 확인창에서 취소하면 지우지 않고 수정 화면은 그대로
     click(del);
@@ -335,7 +338,7 @@ describe("상태별 화면", () => {
     type(keyInput()!, "sk-proj-abcdefghijklmn");
     click(
       [...document.body.querySelectorAll("button")]
-        .filter((b) => b.textContent?.trim() === "key.submit")
+        .filter((b) => b.textContent?.trim() === "key.submitReplace")
         .pop()!,
     );
     await tick();
@@ -344,10 +347,13 @@ describe("상태별 화면", () => {
     type(keyInput()!, KEY);
     click(
       [...document.body.querySelectorAll("button")]
-        .filter((b) => b.textContent?.trim() === "key.submit")
+        .filter((b) => b.textContent?.trim() === "key.submitReplace")
         .pop()!,
     );
     await until(() => state.keys.length === 1);
+    // 바꾸기의 알림은 "바꿨어요" — 넣기 알림이 아니다
+    await until(() => state.toasts.length > 0);
+    expect(state.toasts.map((t) => t.message)).toEqual(["key.replaced"]);
     expect(state.keys).toEqual([KEY]);
     expect(state.keyDeleted).toBe(0);
   });
@@ -408,9 +414,21 @@ describe("키 넣기", () => {
   const submit = () =>
     click(
       [...document.body.querySelectorAll("button")]
-        .filter((b) => b.textContent?.trim() === "key.submit")
+        .filter((b) => b.textContent?.trim() === "key.submitAdd")
         .pop()!,
     );
+
+  it("키 없음 — 제목 · 제출 단추가 같은 동사(넣기)", async () => {
+    await render();
+    await openKey();
+    expect(text()).toContain("key.dialogTitle");
+    expect(text()).not.toContain("key.replaceTitle");
+    const labels = [...document.body.querySelectorAll("button")].map((b) =>
+      b.textContent?.trim(),
+    );
+    expect(labels).toContain("key.submitAdd");
+    expect(labels).not.toContain("key.submitReplace");
+  });
 
   it("모양이 틀리면 보내지 않는다 — 앞머리 · 길이 글이 따로, 친 값은 남긴다", async () => {
     await render();
@@ -484,7 +502,7 @@ describe("키 넣기", () => {
     await tick(60);
     // 앞뒤 공백을 지워 보냈다
     expect(state.keys).toEqual([KEY]);
-    expect(state.toasts.map((t) => t.message)).toContain("key.saved");
+    expect(state.toasts.map((t) => t.message)).toContain("key.added");
 
     const dump = JSON.stringify({
       queries: qc

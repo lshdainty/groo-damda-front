@@ -100,7 +100,10 @@ export function AssistantKeyDialog({
     setRevealed(false);
     const result = await submit(key);
     if (result.ok) {
-      snackbar.show({ message: t("key.saved"), tone: "positive" });
+      snackbar.show({
+        message: replacing ? t("key.replaced") : t("key.added"),
+        tone: "positive",
+      });
       close();
       return;
     }
@@ -188,7 +191,8 @@ export function AssistantKeyDialog({
         </ResponsiveDialogBody>
         <FormFooter
           cancelLabel={tc("cancel")}
-          submitLabel={t("key.submit")}
+          // 제목과 같은 동사 — 넣기 / 바꾸기(button.md 206 "라벨은 사용자가 할 행동")
+          submitLabel={replacing ? t("key.submitReplace") : t("key.submitAdd")}
           loading={pending}
           submitDisabled={value.trim() === ""}
           onSubmit={() => void register()}
