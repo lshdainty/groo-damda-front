@@ -3493,7 +3493,6 @@ assistant,key.registered,등록됨 · {{time}},Added · {{time}}
 assistant,key.registeredNoTime,등록됨,Added
 assistant,key.none,등록되지 않음,Not added
 assistant,key.add,키 넣기,Add key
-assistant,key.replace,바꾸기,Replace
 assistant,key.delete,지우기,Delete
 assistant,key.dialogTitle,Anthropic 키 넣기,Add Anthropic key
 assistant,key.replaceTitle,Anthropic 키 바꾸기,Replace Anthropic key
@@ -3505,12 +3504,14 @@ assistant,key.consoleLink,Anthropic Console 열기,Open Anthropic Console
 assistant,key.show,키 보이기,Show key
 assistant,key.hide,키 가리기,Hide key
 assistant,key.paste,붙여넣기,Paste
-assistant,key.submit,등록,Add
+assistant,key.submitAdd,넣기,Add
+assistant,key.submitReplace,바꾸기,Replace
 assistant,key.checking,키를 확인하는 중,Checking your key
 assistant,key.invalidFormat,sk-ant- 로 시작하는 키를 넣어주세요.,Enter a key that starts with sk-ant-.
 assistant,key.invalidLength,키 길이가 맞지 않아요. 빠진 글자가 없는지 확인해주세요.,The key length looks wrong. Check that nothing is missing.
 assistant,key.pasteFailed,붙여넣지 못했어요. 칸에 직접 붙여넣어주세요.,Couldn't paste. Paste into the field directly.
-assistant,key.saved,키를 등록했어요.,Key added.
+assistant,key.added,키를 넣었어요.,Key added.
+assistant,key.replaced,키를 바꿨어요.,Key replaced.
 assistant,key.deleteTitle,키를 지울까요?,Delete this key?
 assistant,key.deleteDesc,지우면 담다 챗봇에 물을 수 없어요. 대화 이력은 남아요.,You won't be able to ask until you add a key again. Your chat history stays.
 assistant,key.deleted,키를 지웠어요.,Key deleted.
