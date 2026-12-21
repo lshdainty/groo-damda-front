@@ -238,8 +238,31 @@ const breakAtCommas = (word: string, prefix = ""): ReactNode[] =>
       ...joinerParts(part, `${prefix}${i}-`),
     ]);
 
-/** 칸보다 길 때만 안의 줄바꿈 자리가 먹는 원자 상자 — 폭 = min(글 폭, 칸 폭), 안 자리마저 모자라면 마지막 수단으로 글자 사이 */
-const FIT_BOX = "inline-block max-w-full [overflow-wrap:anywhere]";
+/**
+ * 칸보다 길 때만 안의 줄바꿈 자리가 먹는 원자 상자 — 폭 = min(글 폭, 칸 폭), 안 자리마저 모자라면 마지막 수단으로 글자 사이.
+ * 상자 안은 white-space 를 normal 로 되돌린다 — 바깥 낱말 칸({@link BOX_CELL})이 nowrap 이어도 안의 쉼표 뒤 · 구간 기호 뒤 자리가 산다
+ */
+const FIT_BOX =
+  "inline-block max-w-full whitespace-normal [overflow-wrap:anywhere]";
+
+/**
+ * 낱말 상자를 싸는 칸(nowrap) — 원자 상자 뒤는 NBSP 가 와도 줄바꿈 자리라(CSS Text — 원자 inline 앞뒤) 글 덩이(보통 normal) 안의
+ * "12,000원" 상자와 뒤에 붙는 구분 "\u00a0·"(Tag Group) 사이에서 줄이 바뀌어 "·" 가 다음 줄 맨 앞에 왔다. 구분은 앞 낱말에 붙어 줄 끝에
+ * 남아야 한다(groo-design #325 · #326). 그 자리를 무엇이 정하는지는 엔진마다 다르다(실측) — 크로미움은 상자 부모의 white-space, WebKit 은
+ * 상자 뒤 글의 white-space 다. 이 칸이 크로미움 쪽을 막고, WebKit 쪽은 Tag Group 의 구분이 "\u00a0·" 를 nowrap 으로 둬 막는다(tag-group.tsx
+ * SEPARATOR_MODE). 칸은 inline 이라 칸 앞 · 뒤 띄어쓰기는 그대로 줄바꿈 자리다 — 상자는 여전히 띄어쓰기에서 통째로 넘어간다.
+ * 상자 + "·" 가 칸보다 넓으면(글이 칸보다 길어 안에서 꺾인 상자는 칸 폭을 다 쓴다) 상자 가장자리에서 꺾인다 — 낱말 하나 + "·" 가 칸보다
+ * 넓은 자리와 같다. 구분을 글로 잇는 메타 줄(joinMeta)은 NBSP 가 낱말 안이라 "·" 가 상자 안에 든다
+ */
+const BOX_CELL = "whitespace-nowrap";
+
+/** 낱말 상자(들)를 {@link BOX_CELL} 로 싼다 */
+const inBoxCell = (key: string, ...boxes: ReactNode[]): ReactNode =>
+  createElement(
+    "span",
+    { key, "data-box-cell": "", className: BOX_CELL },
+    ...boxes,
+  );
 
 /**
  * 숫자 구간 낱말 하나({@link RANGE_POINT})를 구간 기호 뒤 끊을 자리({@link breakPoint} `range`)로 나눈다. 쉼표가 든 쪽 숫자("6,172,701–")는
@@ -374,21 +397,27 @@ const wordParts = (
     ];
   if (dual)
     return [
-      ...withReadableText(word, inner, `w${i}-`, {
-        "data-range-word": "",
-        className: FIT_BOX,
-      }),
+      inBoxCell(
+        `w${i}-cell`,
+        ...withReadableText(word, inner, `w${i}-`, {
+          "data-range-word": "",
+          className: FIT_BOX,
+        }),
+      ),
       w.text.slice(word.length),
     ];
   return [
-    createElement(
-      "span",
-      {
-        key: i,
-        [range ? "data-range-word" : "data-amount-word"]: "",
-        className: FIT_BOX,
-      },
-      ...inner,
+    inBoxCell(
+      `w${i}-cell`,
+      createElement(
+        "span",
+        {
+          key: i,
+          [range ? "data-range-word" : "data-amount-word"]: "",
+          className: FIT_BOX,
+        },
+        ...inner,
+      ),
     ),
     // 뒤 공백은 상자 밖에 둔다 — 상자 안 줄 끝 공백은 접혀 다음 낱말과 붙는다
     w.text.slice(word.length),

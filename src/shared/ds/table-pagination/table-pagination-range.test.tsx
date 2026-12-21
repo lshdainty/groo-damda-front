@@ -92,7 +92,7 @@ const BREAK = '<span aria-hidden="true" data-range-break="">\u200b</span>';
 const COMMA = '<span aria-hidden="true" data-comma-break="">\u200b</span>';
 
 const SIDE = (inner: string) =>
-  `<span data-range-side="" class="inline-block max-w-full [overflow-wrap:anywhere]">${inner}</span>`;
+  `<span data-range-side="" class="inline-block max-w-full whitespace-normal [overflow-wrap:anywhere]">${inner}</span>`;
 const RUN = (inner: string) => `<span data-text-run="">${inner}</span>`;
 
 describe.each([
@@ -203,7 +203,7 @@ describe("withJoiners — 숫자 사이 구간 기호(`~` · `–`) 뒤에 끊�
 
   it("앞뒤에 다른 말이 있으면 구간 낱말을 묶음 상자로 — 띄어쓰기에서 먼저 넘긴다", () => {
     const box = (inner: string) =>
-      `<span data-range-word="" class="inline-block max-w-full [overflow-wrap:anywhere]">${inner}</span>`;
+      `<span data-box-cell="" class="whitespace-nowrap"><span data-range-word="" class="inline-block max-w-full whitespace-normal [overflow-wrap:anywhere]">${inner}</span></span>`;
     expect(html(withJoiners("p. 1\u201310, 11\u201320"))).toBe(
       RUN(`p. ${box(`1\u2013${BREAK}10,`)} ${box(`11\u2013${BREAK}20`)}`),
     );
@@ -286,7 +286,7 @@ describe("withJoiners — 숫자 사이 구간 기호(`~` · `–`) 뒤에 끊�
 
   it("띄어 쓴 단위는 그대로 — 영어 '10–50 MB' · '1–3 items' 는 숫자 구간 '10–50' 만 묶는다", () => {
     const box = (inner: string) =>
-      `<span data-range-word="" class="inline-block max-w-full [overflow-wrap:anywhere]">${inner}</span>`;
+      `<span data-box-cell="" class="whitespace-nowrap"><span data-range-word="" class="inline-block max-w-full whitespace-normal [overflow-wrap:anywhere]">${inner}</span></span>`;
     expect(html(withJoiners("10\u201350 MB"))).toBe(
       RUN(`${box(`10\u2013${BREAK}50`)} MB`),
     );

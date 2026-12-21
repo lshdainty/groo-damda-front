@@ -52,15 +52,20 @@ const UNIT: Record<"wrap" | "truncate", string> = {
   truncate: "contents",
 };
 
-// 구분 — 보이는 " · "(숨김) + 보이지 않는 ", "(읽힘). wrap 은 normal — 뒤 공백이 줄바꿈 자리라 다음 항목이 다음 줄에서 시작한다.
-// truncate 의 칸은 줄지 않고, 앞뒤 공백을 지키게 pre 로 둔다
+// 구분 — 보이는 " · "(숨김) + 보이지 않는 ", "(읽힘). wrap 은 "\u00a0·" 를 nowrap, 뒤 공백만 normal 로 둔다 — 뒤 공백이 줄바꿈 자리라
+// 다음 항목이 다음 줄에서 시작하고, "·" 앞은 줄바꿈 자리가 아니다. 앞 항목이 원자 상자(금액 낱말 — i18n BOX_CELL)로 끝나면 WebKit 은 상자
+// 뒤 자리를 뒤 글("\u00a0·")의 white-space 로 정해, 구분이 normal 이면 "·" 가 다음 줄 맨 앞에 온다(크로미움은 상자 부모 쪽 — 낱말 칸이 막는다.
+// groo-design #325 · #326). truncate 의 칸은 줄지 않고, 앞뒤 공백을 지키게 pre 로 둔다
 const SEPARATOR = "font-normal text-fg-disabled";
 const SEPARATOR_MODE: Record<"wrap" | "truncate", string> = {
-  wrap: "whitespace-normal",
+  wrap: "whitespace-nowrap",
   truncate: "shrink-0 whitespace-pre",
 };
 // 보이는 구분 글자 — 메타 줄과 한 출처(`META_SEPARATOR` — 앞 낱말 + NBSP + · + 공백, groo-design #325)
 const SEPARATOR_GLYPH = META_SEPARATOR;
+// wrap 의 구분 글자 — "\u00a0·"(nowrap) + 뒤 공백(normal, 줄바꿈 자리)
+const SEPARATOR_HEAD = SEPARATOR_GLYPH.trimEnd();
+const SEPARATOR_TAIL = SEPARATOR_GLYPH.slice(SEPARATOR_HEAD.length);
 
 const isBlank = (node: React.ReactNode) =>
   React.Children.toArray(node).every(
@@ -164,7 +169,18 @@ const TagGroup = React.forwardRef<HTMLSpanElement, TagGroupProps>(
                   data-slot="tag-group-separator"
                   className={cn(SEPARATOR, SEPARATOR_MODE[mode])}
                 >
-                  <span aria-hidden>{SEPARATOR_GLYPH}</span>
+                  <span aria-hidden>
+                    {mode === "wrap" ? (
+                      <>
+                        {SEPARATOR_HEAD}
+                        <span className="whitespace-normal">
+                          {SEPARATOR_TAIL}
+                        </span>
+                      </>
+                    ) : (
+                      SEPARATOR_GLYPH
+                    )}
+                  </span>
                   <span className="sr-only">, </span>
                 </span>
               )}
