@@ -34,12 +34,18 @@ export function AssistantKeyDialog({
   onOpenChange,
   replacing,
   dailyCostMax,
+  onDelete,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** 이미 등록돼 있다 — 제목이 "바꾸기" */
   replacing: boolean;
   dailyCostMax: string;
+  /**
+   * 있으면 등록된 키의 수정 화면 — 바닥 왼쪽 [지우기](ghost + critical, 확인창은 부르는 쪽이 띄운다) + 오른쪽 [등록].
+   * 설정의 키 줄을 눌러 들어온 자리만 준다(list.md "줄의 동작은 들어간 화면에" — 줄 끝에 동작 둘을 두지 않는다, QA 5차 8 판정 B)
+   */
+  onDelete?: () => void;
 }) {
   const { t } = useTranslation("assistant");
   const { t: tc } = useTranslation("common");
@@ -48,6 +54,16 @@ export function AssistantKeyDialog({
   const [value, setValue] = useState("");
   const [revealed, setRevealed] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 부르는 쪽이 닫아도(지운 뒤) 쓰던 값을 남기지 않는다 — 닫히는 순간 비운다(렌더 중 상태 맞추기)
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (!open) {
+      setValue("");
+      setRevealed(false);
+      setError(null);
+    }
+  }
 
   const close = () => {
     setValue("");
@@ -176,6 +192,8 @@ export function AssistantKeyDialog({
           loading={pending}
           submitDisabled={value.trim() === ""}
           onSubmit={() => void register()}
+          deleteLabel={onDelete ? t("key.delete") : undefined}
+          onDelete={onDelete && !pending ? onDelete : undefined}
         />
       </ResponsiveDialogContent>
     </ResponsiveDialog>

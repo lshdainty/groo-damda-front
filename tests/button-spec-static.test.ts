@@ -187,7 +187,6 @@ const NOT_SHEET_FOOTER: Record<string, number> = {
   // [모든 기기에서 로그아웃] — 목록 아래 폭 전체 · 카드 바닥 줄 오른쪽
   "src/widgets/account-settings/ui/DevicesSection.tsx": 2,
   // 키 줄 끝의 [지우기] — 설정 목록 줄의 뒤 단추, 시트 바닥이 아니다
-  "src/widgets/assistant-settings/ui/AssistantSection.tsx": 1,
   // 담다 챗봇 패널 · 시트 본문 맨 위 버튼 줄의 [이 대화 지우기] · [전부 지우기] — 바닥이 아니라 본문 첫 줄이다(디자인 판 3)
   "src/widgets/assistant-chat/ui/AssistantChatBody.tsx": 1,
   "src/widgets/assistant-chat/ui/HistoryView.tsx": 1,

@@ -200,6 +200,11 @@ const keyInput = () =>
   document.body.querySelector<HTMLInputElement>(
     '[role="dialog"] input[type="password"], [role="dialog"] input[autocomplete="off"]',
   );
+/** 키 줄(키가 있을 때 — 줄 전체가 버튼) */
+const keyRow = () =>
+  [...document.body.querySelectorAll("button")].find((b) =>
+    b.textContent?.includes("key.label"),
+  );
 const limitInput = () =>
   document.body.querySelector<HTMLInputElement>('input[inputmode="decimal"]');
 
@@ -256,7 +261,9 @@ describe("상태별 화면", () => {
     expect(buttonNamed("key.add")).toBeTruthy();
   });
 
-  it("켜짐 / 키 있음 — '등록됨 · 시각'만, 키의 어떤 글자도 없다 · [바꾸기][지우기]", async () => {
+  // QA 5차 8 판정 B(list.md "줄의 동작은 들어간 화면에") — 줄 끝에 [바꾸기][지우기] 둘을 두지 않는다. 키가 있으면 줄 전체가
+  // 수정 화면을 열고, 바꾸기는 그 화면의 본 일 · 지우기는 바닥 왼쪽 [지우기] → 확인창이다
+  it("켜짐 / 키 있음 — '등록됨 · 시각'만, 키의 어떤 글자도 없다 · 줄을 누르면 수정 화면 · [지우기] → 확인창", async () => {
     await render({
       enabled: true,
       consentAt: "2026-11-30T05:02:00",
@@ -266,19 +273,83 @@ describe("상태별 화면", () => {
     });
     expect(text()).toContain("key.registered(");
     expect(text()).not.toContain("sk-ant");
-    expect(buttonNamed("key.replace")).toBeTruthy();
-    // 지우기는 확인창 한 번 뒤
+    // 줄 끝 글 단추가 없다 — 줄이 버튼이다
+    expect(buttonNamed("key.replace")).toBeUndefined();
+    expect(buttonNamed("key.delete")).toBeUndefined();
+    const row = keyRow()!;
+    expect(row).toBeTruthy();
+    expect(row.querySelectorAll("button").length).toBe(0);
+
+    click(row);
+    await tick();
+    expect(text()).toContain("key.replaceTitle");
+    expect(keyInput()).toBeTruthy();
+    // 바닥 — 왼쪽 [지우기](critical) · 오른쪽 [등록]
+    const del = buttonNamed("key.delete")!;
+    expect(del).toBeTruthy();
+    const footerButtons = [...del.parentElement!.querySelectorAll("button")];
+    expect(footerButtons.indexOf(del)).toBe(0);
+    expect(
+      footerButtons.some((b) => b.textContent?.trim() === "key.submit"),
+    ).toBe(true);
+
+    // 확인창에서 취소하면 지우지 않고 수정 화면은 그대로
+    click(del);
+    await tick();
+    expect(text()).toContain("key.deleteTitle");
+    expect(text()).toContain("key.deleteDesc");
+    click(
+      [...document.body.querySelectorAll('[role="alertdialog"] button')].find(
+        (b) => b.textContent?.trim() === "cancel",
+      )!,
+    );
+    await tick(10);
+    expect(state.keyDeleted).toBe(0);
+    expect(keyInput()).toBeTruthy();
+
     click(buttonNamed("key.delete")!);
     await tick();
-    expect(state.keyDeleted).toBe(0);
-    expect(text()).toContain("key.deleteTitle");
-    const confirm = [...document.body.querySelectorAll("button")]
-      .filter((b) => b.textContent?.trim() === "key.delete")
-      .pop()!;
+    const confirm = [
+      ...document.body.querySelectorAll('[role="alertdialog"] button'),
+    ].find((b) => b.textContent?.trim() === "key.delete")!;
     click(confirm);
-    await tick(10);
+    await until(() => state.keyDeleted === 1 && text().includes("key.none"));
     expect(state.keyDeleted).toBe(1);
     expect(text()).toContain("key.none");
+    // 지운 키의 수정 화면이 남지 않는다
+    await until(() => keyInput() == null);
+    expect(keyInput()).toBeNull();
+    expect(buttonNamed("key.add")).toBeTruthy();
+  });
+
+  it("켜짐 / 키 있음 — 수정 화면에서 새 키로 바꾼다(바꾸기 흐름의 검증 · 저장 그대로)", async () => {
+    await render({
+      enabled: true,
+      consentAt: "2026-11-30T05:02:00",
+      consentRequired: false,
+      keyRegistered: true,
+      keyRegisteredAt: "2026-11-30T05:03:00",
+    });
+    click(keyRow()!);
+    await tick();
+    type(keyInput()!, "sk-proj-abcdefghijklmn");
+    click(
+      [...document.body.querySelectorAll("button")]
+        .filter((b) => b.textContent?.trim() === "key.submit")
+        .pop()!,
+    );
+    await tick();
+    expect(state.keys).toEqual([]);
+    expect(text()).toContain("key.invalidFormat");
+    type(keyInput()!, KEY);
+    click(
+      [...document.body.querySelectorAll("button")]
+        .filter((b) => b.textContent?.trim() === "key.submit")
+        .pop()!,
+    );
+    await until(() => state.keys.length === 1);
+    expect(state.keys).toEqual([KEY]);
+    expect(state.keyDeleted).toBe(0);
   });
 });
 
