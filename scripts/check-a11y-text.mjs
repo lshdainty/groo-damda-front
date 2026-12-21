@@ -57,6 +57,8 @@ const DATES = new Map(
     ["", "2025년 12월 29일", "~", "2026년 1월 4일", ""],
     ["", "Dec 29, 2025", "\u2013", "Jan 4, 2026", ""],
     ["종일 · ", "11월 29일", "~", "12월 2일", " · 우리 가족 여행 공유 캘린더"],
+    ["", "11월 29일", "~", "12월 2일", ""],
+    ["", "10월 1일", "~", "10월 31일", ""],
     ["All day · ", "Nov 29", "\u2013", "Dec 2", " · Our family trip calendar"],
   ].map((p) => [p.join(""), p]),
 );
@@ -246,6 +248,25 @@ const TAG_AMOUNT = [
   ["", "2025년 12월 29일", "2026년 1월 4일"],
 ];
 const TAG_AMOUNT_WIDTHS = [40, 360];
+
+/**
+ * 구간 기호 — 어느 칸 폭에서도 "~" · "–" 가 줄 첫머리에 오지 않는다(groo-design #319 · #320 · DESIGN.md 2859). 앞쪽(금액 "10,000원~" ·
+ * 날짜 "11월 29일~")이 칸보다 넓어 상자 안에서 꺾일 때 크로미움 keep-all 은 한글과 "~" 사이를 끊을 자리로 둬 기호가 혼자 다음 줄로 갔다 —
+ * 기호를 앞 글자에 잇는다(ds withGluedMark). 빼는 것은 기호와 그 앞 끊을 수 없는 조각("000원~")만으로 칸보다 넓은 폭 하나다
+ */
+const RANGE_MARK_TEXTS = [
+  "10,000원~50,000원",
+  "한도 10,000,000원~50,000,000원",
+  "3개월~6개월간 할인",
+  "1일~30일",
+  "₩10,000–₩50,000",
+  "6,172,701–6,172,800",
+  "11월 29일~12월 2일",
+  "10월 1일~10월 31일",
+  "2025년 12월 29일~2026년 1월 4일",
+  "Dec 29, 2025\u2013Jan 4, 2026",
+];
+const RANGE_MARK_WIDTHS = [24, 240];
 
 /**
  * 일정 줄 설명(eventLineDetailNode — 앱 코드 그대로) — "{앞말} · {날짜 구간} · {캘린더} · {라벨}". 구간 뒤 날짜 상자 뒤에 구분이 요소로
@@ -462,7 +483,7 @@ let checks = 0;
  * "·" 가 마지막 조각에 붙는다(groo-design #326, 디자인시스템 판정 "상자 안 끝 구분") — 상자 가장자리 예외는 없다. 빼는 것은 "·" 와 그
  * 앞 끊을 수 없는 조각("000원\u00a0·")만으로 칸보다 넓은 폭 하나다 — 어디에 둬도 한 줄에 들지 않는 자리(낱말 하나 + "·" > 칸)
  */
-function lineStartSweep([from, to]) {
+function lineStartSweep([from, to, marks = "·"]) {
   const el = document.querySelector("[data-measure]");
   const texts = [];
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -525,7 +546,7 @@ function lineStartSweep([from, to]) {
     }
     const heads = rows
       .map((r) => r.chars.find((c) => !/[\s\u00a0]/.test(c.ch)))
-      .filter((c) => c?.ch === "·");
+      .filter((c) => c !== undefined && marks.includes(c.ch));
     if (heads.length === 0 || heads.every((c) => tooWide(c.n, c.i))) continue;
     const lines = rows.map((r) =>
       r.chars
@@ -726,6 +747,20 @@ for (const name of wanted) {
       const bad = await page.evaluate(lineStartSweep, [from, to]);
       expectEqual(
         `[${label}] 일정 줄 날짜 구간 뒤 구분 · 줄 첫머리 "·" · 넘침 없음 · ${line[0]} ${line[2].slice(5, 10)}~${line[3].slice(5, 10)}${line[1] ? " 종일" : ""} @${from}~${to}`,
+        bad
+          .slice(0, 3)
+          .concat(bad.length > 3 ? [`… 모두 ${bad.length}폭`] : []),
+        [],
+      );
+    }
+
+    // 3-4. 구간 기호 — 어느 칸 폭에서도 "~" · "–" 가 줄 첫머리에 오지 않는다(앞 글자에 잇는다)
+    for (const text of RANGE_MARK_TEXTS) {
+      await stage(`<p data-measure style="width:40px">${markup(text)}</p>`);
+      const [from, to] = RANGE_MARK_WIDTHS;
+      const bad = await page.evaluate(lineStartSweep, [from, to, "~\u2013"]);
+      expectEqual(
+        `[${label}] 구간 기호 · 줄 첫머리 "~" · "–" 없음 · ${text} @${from}~${to}`,
         bad
           .slice(0, 3)
           .concat(bad.length > 3 ? [`… 모두 ${bad.length}폭`] : []),

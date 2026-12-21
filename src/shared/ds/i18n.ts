@@ -437,11 +437,46 @@ const rangeParts = (word: string, prefix: string): ReactNode[] =>
               "data-range-side": "",
               className: FIT_BOX,
             },
-            ...breakAtCommas(side, `${prefix}s${i}-`),
+            ...withGluedMark(side, `${prefix}s${i}-`, (body, key) =>
+              breakAtCommas(body, key),
+            ),
           ),
         ]
-      : joinerParts(side, `${prefix}s${i}-`)),
+      : withGluedMark(side, `${prefix}s${i}-`, (body, key) =>
+          joinerParts(body, key),
+        )),
   ]);
+
+/**
+ * 글자 뒤에 붙은 구간 기호 — 끝의 `~` 앞이 글자(한국어 단위 "원" · 날짜 "일" 등)인 자리. en dash(`–`, BA)는 앞이 무엇이든 줄바꿈 규칙이
+ * 기호 앞을 막아(UAX #14 LB21) 잇지 않는다
+ */
+const MARK_AFTER_LETTER = /(?<=\p{L})~$/u;
+
+/**
+ * 구간 기호를 앞 글자에 잇는다 — 기호가 줄 첫머리에 오거나 혼자 한 줄이 되지 않게(groo-design #319 · #320 · DESIGN.md 2859 날짜 구간).
+ * 크로미움 keep-all 은 한글(ID)과 `~`(AL) 사이를 끊을 자리로 둔다 — 앞쪽 상자(금액 "10,000원~" · 날짜 "11월 29일~")가 칸보다 넓어 안에서 꺾일 때
+ * 그 자리가 먹어 "10,000원" / "~" · "11월 29일" / "~" 가 됐다(실측). 그 자리에 잇기 글자({@link JOINER} — aria-hidden 상자, 읽는 이름 ·
+ * 복사에는 남지 않는다)를 둬 기호가 앞 낱말 끝에 붙어 다니게 한다 — 상자 안 끝 구분 머리(#798)와 같은 원리다. 숫자 · 닫는 괄호 뒤 기호는
+ * 줄바꿈 규칙이 이미 붙인다(NU × AL · NU × BA · CP × AL). [parts] 는 기호 앞 글을 그리는 함수다.
+ */
+const withGluedMark = (
+  side: string,
+  key: string,
+  parts: (body: string, key: string) => ReactNode[],
+): ReactNode[] => {
+  if (!MARK_AFTER_LETTER.test(side)) return parts(side, key);
+  const body = side.slice(0, -1);
+  return [
+    ...parts(body, key),
+    createElement(
+      "span",
+      { key: `${key}m`, "aria-hidden": "true", "data-joiner": "" },
+      JOINER,
+    ),
+    side.slice(-1),
+  ];
+};
 
 /** 원문 한 벌 — 눈에 안 보이고(sr-only) 고를 수 없다(select-none). {@link withReadableText} 만 쓴다 */
 const READABLE_TEXT = "sr-only select-none";
@@ -515,11 +550,11 @@ export function DateRangeText({
     ...withReadableText(
       `${start}${separator}${end}`,
       [
+        // 기호는 앞 날짜 끝 글자에 잇는다({@link withGluedMark}) — 앞 상자가 칸보다 넓어 안에서 꺾여도 "~" 가 줄 첫머리에 오지 않는다
         createElement(
           "span",
           { key: "s", className: "inline-block max-w-full" },
-          start,
-          separator,
+          ...withGluedMark(`${start}${separator}`, "s-", (body) => [body]),
         ),
         breakPoint("range", "b"),
         // 뒤 날짜 상자는 낱말 칸({@link BOX_CELL})으로 싼다 — 구간 뒤에 붙는 구분 "\u00a0·" 가 상자 뒤에서 줄을 바꿔 다음 줄 맨 앞에

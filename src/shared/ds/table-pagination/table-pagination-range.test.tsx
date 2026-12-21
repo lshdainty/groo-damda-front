@@ -94,6 +94,8 @@ const COMMA = '<span aria-hidden="true" data-comma-break="">\u200b</span>';
 const SIDE = (inner: string) =>
   `<span data-range-side="" class="inline-block max-w-full whitespace-normal [overflow-wrap:anywhere]">${inner}</span>`;
 const RUN = (inner: string) => `<span data-text-run="">${inner}</span>`;
+/** 글자 뒤 "~" 앞 잇기 글자(ds withGluedMark — 기호가 줄 첫머리로 가지 않게) */
+const GLUE = '<span aria-hidden="true" data-joiner="">\u2060</span>';
 
 describe.each([
   {
@@ -236,7 +238,9 @@ describe("withJoiners — 숫자 사이 구간 기호(`~` · `–`) 뒤에 끊�
   );
 
   it("쉼표 없는 단위 구간도 기호 뒤가 끊을 자리 — 600~1,799원 의 앞쪽 · 10원~20원", () => {
-    expect(html(withJoiners("10원~20원"))).toBe(RUN(`10원~${BREAK}20원`));
+    expect(html(withJoiners("10원~20원"))).toBe(
+      RUN(`10원${GLUE}~${BREAK}20원`),
+    );
     // 비서 하루 요금 상한 도움말(assistant limit.help — Field 설명이 withJoiners 를 거친다) "$0.50–$5.00 · default $1.00"
     expect(html(withJoiners("$0.50\u2013$5.00"))).toBe(
       RUN(`$0.50\u2013${BREAK}$5.00`),
@@ -266,11 +270,11 @@ describe("withJoiners — 숫자 사이 구간 기호(`~` · `–`) 뒤에 끊�
     ["50%~100%", "50%~", "100%"],
     ["1~3개", "1~", "3개"],
     ["3~6개월", "3~", "6개월"],
-    ["3개월~6개월", "3개월~", "6개월"],
-    ["3개월~6개월간", "3개월~", "6개월간"],
+    ["3개월~6개월", `3개월${GLUE}~`, "6개월"],
+    ["3개월~6개월간", `3개월${GLUE}~`, "6개월간"],
     ["10kg\u201320kg", "10kg\u2013", "20kg"],
-    ["1일~30일", "1일~", "30일"],
-    ["10시~12시", "10시~", "12시"],
+    ["1일~30일", `1일${GLUE}~`, "30일"],
+    ["10시~12시", `10시${GLUE}~`, "12시"],
   ])(
     "숫자에 붙여 쓴 단위는 모두 같은 숫자 구간 — %s 는 기호 뒤가 끊을 자리, 꼬리 글 · 날짜 · 시각도(디자인시스템 판정)",
     (text, head, tail) => {
