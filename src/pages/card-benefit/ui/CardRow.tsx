@@ -1,4 +1,3 @@
-import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/shared/ds/badge";
 import { CardArt } from "@/shared/ds/image-frame";
@@ -14,43 +13,20 @@ import {
 } from "../model/card-format";
 
 /**
- * 금액 줄(연회비 · 실적) — 금액이 든 항목은 줄이지 않고 항목째 다음 줄로 넘기고, 한 줄보다 길면 쉼표 뒤(끊을 자리 상자 — ds breakPoint)에서만 끊는다(tag-group.md · DESIGN 03-D).
- * 두 줄로 갈리면 첫 줄 끝에 구분점이 남지 않게 숨긴다(자리는 그대로 — 숨겼다 펴며 줄이 흔들리지 않게 visibility).
+ * 금액 줄(연회비 · 실적) — ds Tag Group(줄바꿈). 구분 " · " 는 Tag Group 의 것이다 — 앞 항목에 붙어 줄 끝에 남고(groo-design #325 · #326),
+ * 흐린 fg-disabled · 읽는 글 ", " 를 지닌다(tag-group.md "구분은 " · " 글자입니다" · "끊어 읽게 합니다").
+ * 금액이 든 항목은 항목째 다음 줄로 넘긴다(DESIGN 03-D). 연회비는 줄 첫머리에서 시작해 넘길 일이 없으니 글 그대로 둔다 — 원자 상자로
+ * 싸면 상자가 줄 폭을 다 채울 때 뒤 구분이 다음 줄 맨 앞으로 밀린다. 실적은 끝 항목이라 원자 상자(inline-block · 칸 폭까지)로 싸 통째로
+ * 넘긴다. 항목 하나가 줄보다 길 때만 그 안에서 띄어쓰기 → 쉼표 뒤(ds withCommaBreaks 의 끊을 자리) 차례로 끊는다.
  */
 function AmountLine({ fee, perf }: { fee: string; perf: string }) {
-  const ref = useRef<HTMLSpanElement | null>(null);
-  const [wrapped, setWrapped] = useState(false);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const measure = () => {
-      const [a, b] = [el.children[0], el.children[1]] as HTMLElement[];
-      setWrapped(!!a && !!b && b.offsetTop > a.offsetTop);
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [fee, perf]);
   return (
-    <span
-      ref={ref}
-      className="flex flex-wrap font-sans text-t3 font-normal text-fg-neutral-subtle"
-    >
-      <span className="whitespace-nowrap">
-        {withCommaBreaks(fee)}
-        <span
-          aria-hidden
-          className={
-            wrapped ? "invisible text-fg-disabled" : "text-fg-disabled"
-          }
-        >
-          {" ·\u00A0"}
-        </span>
-        <span className="sr-only">, </span>
-      </span>
-      <span className="whitespace-nowrap">{withCommaBreaks(perf)}</span>
-    </span>
+    <TagGroup size="t3">
+      <TagGroupItem>{withCommaBreaks(fee)}</TagGroupItem>
+      <TagGroupItem>
+        <span className="inline-block max-w-full">{withCommaBreaks(perf)}</span>
+      </TagGroupItem>
+    </TagGroup>
   );
 }
 
