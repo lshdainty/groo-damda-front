@@ -22,13 +22,8 @@ import { describe, expect, it } from "vitest";
 /**
  * 손으로 쓴 구분을 둘 수 있는 자리 — "파일 › 까닭". 늘리려면 디자인시스템에 먼저 묻는다.
  *   - i18n.ts: 상수 정의 그 자체
- *   - CardRow.tsx: 연회비 · 실적 두 칸을 flex-wrap 으로 놓고 줄이 바뀌면 구분을 숨기는(invisible) 틀 — "·" 가 줄 맨 앞에 올 수 없는
- *     구조이고, nowrap 칸 끝이라 뒤 공백이 사라지지 않게 "·" 뒤를 NBSP 로 둔다(" ·\u00A0")
  */
-const ALLOWED = [
-  "src/shared/ds/i18n.ts",
-  "src/pages/card-benefit/ui/CardRow.tsx",
-];
+const ALLOWED = ["src/shared/ds/i18n.ts"];
 
 /** src 아래 제품 소스(.ts · .tsx, 시험 · 견본 · 번역 제외) */
 const sources = (dir: string): string[] =>
