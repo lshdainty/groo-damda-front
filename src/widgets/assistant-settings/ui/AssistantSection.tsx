@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { cn } from "@/shared/lib/cn";
 import { useTranslation } from "react-i18next";
-import { KeyRound, MessageCircle } from "lucide-react";
+import { ChevronRight, KeyRound, MessageCircle } from "lucide-react";
 
 import {
   AlertDialog,
@@ -16,7 +16,12 @@ import { Callout } from "@/shared/ds/callout";
 import { Card } from "@/shared/ds/card";
 import { Field } from "@/shared/ds/field";
 import { Input } from "@/shared/ds/input";
-import { List, ListItem, ListSwitchItem } from "@/shared/ds/list";
+import {
+  List,
+  ListButtonItem,
+  ListItem,
+  ListSwitchItem,
+} from "@/shared/ds/list";
 import { ResultSection } from "@/shared/ds/result-section";
 import { Skeleton } from "@/shared/ds/skeleton";
 import { useSnackbar } from "@/shared/ds/snackbar";
@@ -243,30 +248,23 @@ function Body({
           disabled={update.isPending}
           onCheckedChange={toggle}
         />
-        <ListItem
-          prefix={<KeyRound {...ICON} />}
-          title={t("key.label")}
-          detail={keyDetail}
-          suffix={
-            status.keyRegistered ? (
-              <div className="flex gap-x1">
-                <Button
-                  variant="ghost"
-                  size="small"
-                  onClick={() => setKeyOpen(true)}
-                >
-                  {t("key.replace")}
-                </Button>
-                <Button
-                  variant="ghost"
-                  ghostColor="critical"
-                  size="small"
-                  onClick={() => setDeleteAsk(true)}
-                >
-                  {t("key.delete")}
-                </Button>
-              </div>
-            ) : (
+        {status.keyRegistered ? (
+          // 키가 있으면 줄 전체가 수정 화면을 연다 — 바꾸기 · 지우기는 들어간 화면에(list.md "줄의 동작은 들어간 화면에").
+          // 줄 끝에 [바꾸기][지우기] 둘을 두면 큰 글자 · 좁은 화면에서 본문이 한 글자 폭으로 눌린다(QA 5차 8 판정 B)
+          <ListButtonItem
+            prefix={<KeyRound {...ICON} />}
+            title={t("key.label")}
+            detail={keyDetail}
+            suffix={<ChevronRight aria-hidden />}
+            onClick={() => setKeyOpen(true)}
+          />
+        ) : (
+          // 키가 없으면 동작이 [키 넣기] 하나 — 줄 끝 글 단추 그대로
+          <ListItem
+            prefix={<KeyRound {...ICON} />}
+            title={t("key.label")}
+            detail={keyDetail}
+            suffix={
               <Button
                 variant="neutralWeak"
                 size="small"
@@ -274,9 +272,9 @@ function Body({
               >
                 {t("key.add")}
               </Button>
-            )
-          }
-        />
+            }
+          />
+        )}
       </List>
 
       <div className={`flex flex-col gap-x4 pt-x4 ${gutter}`}>
@@ -320,6 +318,7 @@ function Body({
         onOpenChange={setKeyOpen}
         replacing={status.keyRegistered}
         dailyCostMax={status.dailyCostMax}
+        onDelete={status.keyRegistered ? () => setDeleteAsk(true) : undefined}
       />
 
       <AlertDialog open={deleteAsk} onOpenChange={setDeleteAsk}>
@@ -335,6 +334,8 @@ function Body({
                 deleteKey.mutate(undefined, {
                   onSuccess: () => {
                     setDeleteAsk(false);
+                    // 지웠으면 수정 화면도 닫는다 — 지운 키의 수정 화면이 남지 않게
+                    setKeyOpen(false);
                     snackbar.show({
                       message: t("key.deleted"),
                       tone: "neutral",
