@@ -22,6 +22,7 @@ import {
   MetaSeparator,
   splitAmountWords,
   withCommaBreaks,
+  withTrailingMetaHead,
 } from "./i18n";
 import { formatTimeValue, timePickerLabels } from "./time-picker";
 
@@ -265,9 +266,20 @@ describe("요소 메타 줄 구분 — MetaSeparator · joinMetaNodes", () => {
     ).toBe(true);
   });
 
-  it('날짜 구간 뒤 "\\u00a0·" 는 뒤 날짜 상자 안 끝, 뒤 띄어쓰기는 상자 밖 — 읽는 글에도 붙는다', () => {
-    // WebKit 은 상자와 구분 글이 다른 칸이면 상자 뒤에서 꺾고, 한 nowrap 칸이면 상자가 칸 폭을 다 쓸 때 "·" 가 넘친다(groo-design #326 실측)
+  it('상자로 끝나는 항목 뒤 "\\u00a0·" 는 상자 안 끝(aria-hidden), 띄어쓰기 · 읽는 구분은 상자 밖 — 읽는 이름은 그대로', () => {
+    // 상자 밖 "·" 는 상자가 칸 폭을 다 쓸 때 크로미움은 다음 줄에 홀로, WebKit 은 칸 밖으로 보낸다(groo-design #326 실측, 상자 안 끝 구분 판정)
     const host = document.createElement("div");
+    // 읽는 이름 — aria-hidden 을 뺀 글
+    const spoken = (el: Element): string =>
+      [...el.childNodes]
+        .map((n) =>
+          n.nodeType === Node.TEXT_NODE
+            ? n.textContent
+            : (n as Element).getAttribute("aria-hidden") === "true"
+              ? ""
+              : spoken(n as Element),
+        )
+        .join("");
     host.innerHTML = renderToStaticMarkup(
       joinMetaNodes([
         "종일",
@@ -276,20 +288,32 @@ describe("요소 메타 줄 구분 — MetaSeparator · joinMetaNodes", () => {
       ]),
     );
     const cell = host.querySelector<HTMLElement>("[data-box-cell]")!;
-    const [box, tail] = [...cell.children] as HTMLElement[];
-    expect(box!.className).toContain("inline-block");
-    expect(box!.textContent).toBe("12월 2일\u00a0·");
-    expect(box!.lastElementChild!.hasAttribute("data-meta-separator")).toBe(
-      true,
+    expect(cell.children).toHaveLength(1);
+    const box = cell.children[0] as HTMLElement;
+    expect(box.className).toContain("inline-block");
+    expect(box.textContent).toBe("12월 2일\u00a0·");
+    const head = box.lastElementChild!;
+    expect(head.hasAttribute("data-meta-separator")).toBe(true);
+    expect(head.getAttribute("aria-hidden")).toBe("true");
+    expect(head.className).toBe("whitespace-nowrap");
+    // 상자 밖 — 읽는 구분(sr-only) · 뒤 띄어쓰기(normal)
+    const range = host.querySelector("[data-slot=date-range-text]")!;
+    const readable = range.nextElementSibling!;
+    expect(readable.className).toBe("sr-only select-none");
+    expect(readable.textContent).toBe("\u00a0·");
+    expect(readable.nextElementSibling!.className).toBe("whitespace-normal");
+    expect(readable.nextElementSibling!.textContent).toBe(" ");
+    expect(spoken(host)).toBe(
+      `종일${META_SEPARATOR}11월 29일~12월 2일${META_SEPARATOR}우리 가족`,
     );
-    expect(box!.lastElementChild!.className).toBe("whitespace-nowrap");
-    expect(tail!.className).toBe("whitespace-normal");
-    expect(tail!.textContent).toBe(" ");
-    expect(host.querySelectorAll("[data-meta-separator]")).toHaveLength(2);
-    expect(host.querySelector("[data-readable-text]")!.textContent).toBe(
-      `11월 29일~12월 2일${META_SEPARATOR}`,
+    // 금액 상자(withCommaBreaks)로 끝나는 항목도 같은 짜임
+    host.innerHTML = renderToStaticMarkup(
+      joinMetaNodes([withCommaBreaks("연회비 15,000원"), "실적"]),
     );
-    // 끝 항목의 구간은 구분을 달지 않는다
+    const amount = host.querySelector("[data-amount-word]")!;
+    expect(amount.textContent!.replace(/\u200b/g, "")).toBe("15,000원\u00a0·");
+    expect(spoken(host)).toBe(`연회비 15,000원${META_SEPARATOR}실적`);
+    // 끝 항목 · 글로 끝나는 항목은 상자 안에 넣지 않는다
     host.innerHTML = renderToStaticMarkup(
       joinMetaNodes([
         "종일",
@@ -297,7 +321,33 @@ describe("요소 메타 줄 구분 — MetaSeparator · joinMetaNodes", () => {
       ]),
     );
     expect(host.querySelectorAll("[data-meta-separator]")).toHaveLength(1);
-    expect(host.querySelector("[data-box-cell]")!.children).toHaveLength(1);
+    expect(
+      host.querySelector("[data-box-cell] [data-meta-separator]"),
+    ).toBeNull();
+  });
+
+  it("withTrailingMetaHead — 끝이 원자 상자일 때만 넣는다(글 · 알 수 없는 부품이면 null)", () => {
+    expect(withTrailingMetaHead("연회비 15,000원")).toBeNull();
+    expect(withTrailingMetaHead(withCommaBreaks("15,000원"))).toBeNull(); // 금액 하나뿐 — 상자 없음
+    expect(withTrailingMetaHead(withCommaBreaks("15,000원 이상"))).toBeNull(); // 글로 끝남
+    const Unknown = () => null;
+    expect(withTrailingMetaHead(createElement(Unknown))).toBeNull();
+    const host = document.createElement("div");
+    host.innerHTML = renderToStaticMarkup(
+      createElement(
+        Fragment,
+        null,
+        withTrailingMetaHead(
+          withCommaBreaks("국내 10,000원 해외 12,000원"),
+          "text-fg-disabled",
+        ),
+      ),
+    );
+    const boxes = host.querySelectorAll("[data-amount-word]");
+    expect(boxes[0]!.querySelector("[data-meta-separator]")).toBeNull();
+    const head = boxes[1]!.lastElementChild!;
+    expect(head.className).toBe("whitespace-nowrap text-fg-disabled");
+    expect(head.textContent).toBe("\u00a0·");
   });
 
   it("항목이 하나면 구분이 없다", () => {
