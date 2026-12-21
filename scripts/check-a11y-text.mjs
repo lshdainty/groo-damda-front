@@ -458,38 +458,32 @@ const passed = [];
 let checks = 0;
 /**
  * 칸 폭 훑기(브라우저 안) — [data-measure] 의 폭을 from~to 로 1px 씩 넓히며 보이는 줄(sr-only · 읽는 이름 한 벌 제외)이 "·" 로 시작하는
- * 폭을 모은다. 상자 가장자리는 뺀다 — 첫 "·" 앞의 마지막 원자 상자(금액 · 구간 낱말 · 날짜 구간 뒤 날짜) + "\u00a0·" 가 칸보다 넓으면 한
- * 줄에 둘 수 없다(상자 폭 = min(글 폭, 칸 폭) — 글이 칸보다 길어 안에서 꺾인 상자는 칸 폭을 다 쓴다). 낱말 하나 + "·" 가 칸보다 넓은
- * 자리와 같은 상자 가장자리 줄바꿈이다. "·" 가 칸 밖으로 넘치는 폭도 모은다 — `edgeOverflow` 면 상자 가장자리의 넘침은 뺀다(Tag Group:
- * WebKit 은 상자 가장자리에서 "·" 를 다음 줄로 넘기지 않고 칸 밖에 둔다 — #795 부터의 동작, 범위 밖)
+ * 폭과 "·" 가 칸 밖으로 넘치는 폭을 모은다. 원자 상자로 끝나는 항목은 구분 머리 "\u00a0·" 를 상자 안 끝에 둬 상자가 칸 폭을 다 써도
+ * "·" 가 마지막 조각에 붙는다(groo-design #326, 디자인시스템 판정 "상자 안 끝 구분") — 상자 가장자리 예외는 없다. 빼는 것은 "·" 와 그
+ * 앞 끊을 수 없는 조각("000원\u00a0·")만으로 칸보다 넓은 폭 하나다 — 어디에 둬도 한 줄에 들지 않는 자리(낱말 하나 + "·" > 칸)
  */
-function lineStartSweep([from, to, edgeOverflow = false]) {
+function lineStartSweep([from, to]) {
   const el = document.querySelector("[data-measure]");
   const texts = [];
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode())
     if (!n.parentElement?.closest(".sr-only, [data-readable-text]"))
       texts.push(n);
-  const boxes = [
-    ...el.querySelectorAll(
-      "[data-amount-word], [data-range-word], [data-slot=date-range-text] [data-visual-text] > :last-child",
-    ),
-  ];
-  // 줄 첫머리 "·" 하나가 상자 가장자리인가 — 그 "·" 앞 마지막 상자 + "\u00a0·" 가 칸보다 넓다
-  const atEdge = (n, i) => {
-    const box = boxes
-      .filter(
-        (b) => b.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING,
-      )
-      .at(-1);
-    if (!box) return false;
-    const dot = document.createRange();
-    dot.setStart(n, n.data[i - 1] === "\u00a0" ? i - 1 : i);
-    dot.setEnd(n, i + 1);
-    return (
-      box.getBoundingClientRect().width + dot.getBoundingClientRect().width >
-      el.getBoundingClientRect().width
-    );
+  // 끊을 수 없는 조각 — "·" 와 그 앞 마지막 끊을 자리(띄어쓰기 · U+200B 끊을 자리) 뒤부터의 글자 폭 합. 이것이 칸보다 넓으면 어디에
+  // 둬도 한 줄에 들지 않는다(낱말 하나 + "·" 가 칸보다 넓은 자리 — 상자와 무관, 범위 밖)
+  const flat = texts.flatMap((n) => [...n.data].map((ch, i) => ({ ch, n, i })));
+  const tooWide = (n, i) => {
+    let k = flat.findIndex((c) => c.n === n && c.i === i);
+    let width = 0;
+    for (; k >= 0; k--) {
+      const c = flat[k];
+      if (c.ch === " " || c.ch === "\u200b") break;
+      const r = document.createRange();
+      r.setStart(c.n, c.i);
+      r.setEnd(c.n, c.i + 1);
+      width += r.getBoundingClientRect().width;
+    }
+    return width > el.getBoundingClientRect().width;
   };
   const out = [];
   for (let w = from; w <= to; w++) {
@@ -511,7 +505,7 @@ function lineStartSweep([from, to, edgeOverflow = false]) {
       }
     }
     rows.sort((a, b) => a.top - b.top);
-    // "·" 가 칸 밖으로 넘치지 않는다(상자와 한 nowrap 칸에 둔 구분은 상자가 칸 폭을 다 쓸 때 넘친다 — 일정 줄은 "·" 를 상자 안에 둬 막는다)
+    // "·" 가 칸 밖으로 넘치지 않는다(상자 밖 구분은 상자가 칸 폭을 다 쓸 때 넘친다 — 구분 머리를 상자 안 끝에 둬 막는다)
     const right = el.getBoundingClientRect().right;
     const over = rows
       .flatMap((r) => r.chars)
@@ -522,7 +516,7 @@ function lineStartSweep([from, to, edgeOverflow = false]) {
         range.setEnd(c.n, c.i + 1);
         return (
           range.getBoundingClientRect().right > right + 0.5 &&
-          !(edgeOverflow && atEdge(c.n, c.i))
+          !tooWide(c.n, c.i)
         );
       });
     if (over.length > 0) {
@@ -532,7 +526,7 @@ function lineStartSweep([from, to, edgeOverflow = false]) {
     const heads = rows
       .map((r) => r.chars.find((c) => !/[\s\u00a0]/.test(c.ch)))
       .filter((c) => c?.ch === "·");
-    if (heads.length === 0 || heads.every((c) => atEdge(c.n, c.i))) continue;
+    if (heads.length === 0 || heads.every((c) => tooWide(c.n, c.i))) continue;
     const lines = rows.map((r) =>
       r.chars
         .map((c) => c.ch)
@@ -714,7 +708,7 @@ for (const name of wanted) {
         `<div data-measure style="width:40px">${tagAmountMarkup(text)}</div>`,
       );
       const [from, to] = TAG_AMOUNT_WIDTHS;
-      const bad = await page.evaluate(lineStartSweep, [from, to, true]);
+      const bad = await page.evaluate(lineStartSweep, [from, to]);
       expectEqual(
         `[${label}] Tag Group 금액 항목 뒤 구분 · 줄 첫머리 "·" 없음 · ${Array.isArray(text) ? `${text[0]}${text[1]}~${text[2]}` : text} @${from}~${to}`,
         bad

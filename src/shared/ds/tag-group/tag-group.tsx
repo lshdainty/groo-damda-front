@@ -1,6 +1,11 @@
 import * as React from "react";
 
-import { META_SEPARATOR, MetaSeparator } from "@/shared/ds/i18n";
+import {
+  META_SEPARATOR,
+  MetaSeparator,
+  MetaSeparatorTail,
+  withTrailingMetaHead,
+} from "@/shared/ds/i18n";
 import { cn } from "@/shared/lib/cn";
 
 import {
@@ -53,16 +58,17 @@ const UNIT: Record<"wrap" | "truncate", string> = {
 };
 
 // 구분 — 보이는 " · "(숨김) + 보이지 않는 ", "(읽힘). wrap 은 "\u00a0·" 를 nowrap, 뒤 공백만 normal 로 둔다 — 뒤 공백이 줄바꿈 자리라
-// 다음 항목이 다음 줄에서 시작하고, "·" 앞은 줄바꿈 자리가 아니다. 앞 항목이 원자 상자(금액 낱말 — i18n BOX_CELL)로 끝나면 WebKit 은 상자
-// 뒤 자리를 뒤 글("\u00a0·")의 white-space 로 정해, 구분이 normal 이면 "·" 가 다음 줄 맨 앞에 온다(크로미움은 상자 부모 쪽 — 낱말 칸이 막는다.
-// groo-design #325 · #326). truncate 의 칸은 줄지 않고, 앞뒤 공백을 지키게 pre 로 둔다
+// 다음 항목이 다음 줄에서 시작하고, "·" 앞은 줄바꿈 자리가 아니다. 앞 항목이 원자 상자(금액 · 구간 낱말 · 날짜 구간)로 끝나면 "\u00a0·" 는
+// 그 상자 안 끝에 넣고 구분 칸에는 뒤 공백만 둔다(i18n withTrailingMetaHead — groo-design #325 · #326, 디자인시스템 판정 "상자 안 끝 구분").
+// truncate 의 칸은 줄지 않고, 앞뒤 공백을 지키게 pre 로 둔다
 const SEPARATOR = "font-normal text-fg-disabled";
 const SEPARATOR_MODE: Record<"wrap" | "truncate", string> = {
   wrap: "whitespace-nowrap",
   truncate: "shrink-0 whitespace-pre",
 };
 // 보이는 구분 글자 — 메타 줄과 한 출처(`META_SEPARATOR` — 앞 낱말 + NBSP + · + 공백, groo-design #325). wrap 은 ds 구분 조각
-// `MetaSeparator`("\u00a0·" nowrap + 뒤 공백 normal — 메타 줄 요소 잇기와 한 짜임), truncate 는 글 그대로
+// `MetaSeparator`("\u00a0·" nowrap + 뒤 공백 normal — 메타 줄 요소 잇기와 한 짜임, 상자로 끝나는 항목 뒤는 `MetaSeparatorTail` 만),
+// truncate 는 글 그대로
 const SEPARATOR_GLYPH = META_SEPARATOR;
 
 const isBlank = (node: React.ReactNode) =>
@@ -149,32 +155,59 @@ const TagGroup = React.forwardRef<HTMLSpanElement, TagGroupProps>(
           className={cn(tagGroupVariants({ size, truncate }), className)}
           {...props}
         >
-          {items.map((child, i) => (
-            <span
-              key={
-                React.isValidElement(child) && child.key != null ? child.key : i
-              }
-              data-slot="tag-group-unit"
-              className={UNIT[mode]}
-            >
-              {typeof child === "string" || typeof child === "number" ? (
-                <TagGroupItem>{child}</TagGroupItem>
-              ) : (
-                child
-              )}
-              {i < items.length - 1 && (
-                <span
-                  data-slot="tag-group-separator"
-                  className={cn(SEPARATOR, SEPARATOR_MODE[mode])}
-                >
-                  <span aria-hidden>
-                    {mode === "wrap" ? <MetaSeparator /> : SEPARATOR_GLYPH}
+          {items.map((child, i) => {
+            const hasNext = i < items.length - 1;
+            // wrap 에서 항목이 원자 상자(금액 · 구간 낱말 · 날짜 구간)로 끝나면 구분 머리 "\u00a0·" 를 그 상자 안 끝에 넣고, 구분 칸에는
+            // 뒤 띄어쓰기만 둔다 — 상자 밖 "·" 는 상자가 칸 폭을 다 쓸 때 크로미움은 다음 줄에 홀로, WebKit 은 칸 밖으로 보낸다
+            // (groo-design #326, 디자인시스템 판정 "상자 안 끝 구분"). 머리는 흐린 구분색 · aria-hidden, 읽는 구분은 그대로 ", "
+            const placed =
+              mode === "wrap" &&
+              hasNext &&
+              React.isValidElement<TagGroupItemProps>(child) &&
+              child.type === TagGroupItem &&
+              child.props.suffixIcon == null
+                ? withTrailingMetaHead(child.props.children, SEPARATOR)
+                : null;
+            return (
+              <span
+                key={
+                  React.isValidElement(child) && child.key != null
+                    ? child.key
+                    : i
+                }
+                data-slot="tag-group-unit"
+                className={UNIT[mode]}
+              >
+                {typeof child === "string" || typeof child === "number" ? (
+                  <TagGroupItem>{child}</TagGroupItem>
+                ) : placed !== null && React.isValidElement(child) ? (
+                  React.cloneElement(
+                    child as React.ReactElement<{ children?: React.ReactNode }>,
+                    { children: placed },
+                  )
+                ) : (
+                  child
+                )}
+                {hasNext && (
+                  <span
+                    data-slot="tag-group-separator"
+                    className={cn(SEPARATOR, SEPARATOR_MODE[mode])}
+                  >
+                    <span aria-hidden>
+                      {mode === "truncate" ? (
+                        SEPARATOR_GLYPH
+                      ) : placed === null ? (
+                        <MetaSeparator />
+                      ) : (
+                        <MetaSeparatorTail />
+                      )}
+                    </span>
+                    <span className="sr-only">, </span>
                   </span>
-                  <span className="sr-only">, </span>
-                </span>
-              )}
-            </span>
-          ))}
+                )}
+              </span>
+            );
+          })}
         </span>
       </TagGroupContext.Provider>
     );

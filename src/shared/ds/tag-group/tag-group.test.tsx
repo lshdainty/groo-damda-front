@@ -351,38 +351,58 @@ describe("TagGroup", () => {
 });
 
 describe('줄바꿈 모드 — 금액 낱말로 끝나는 항목 뒤 구분 "\u00a0·" (groo-design #325 · #326)', () => {
-  it('금액 낱말 상자는 nowrap 칸이 감싸고, 구분은 "\u00a0·" 를 nowrap · 뒤 공백만 normal 로 둔다 — 상자와 "·" 사이가 줄바꿈 자리가 아니다(줄 모양은 scripts/check-a11y-text.mjs 가 크로미움 · WebKit 에서 잰다)', () => {
+  it('금액 낱말로 끝나는 항목 — 구분 머리 "\u00a0·" 는 상자 안 끝(흐린색 · aria-hidden), 구분 칸에는 뒤 공백만 — 읽는 구분은 ", "(줄 모양은 scripts/check-a11y-text.mjs 가 크로미움 · WebKit 에서 잰다)', () => {
     const group = render(
       <TagGroup size="t3">
         <TagGroupItem>{withCommaBreaks("연회비 국내 12,000원")}</TagGroupItem>
         <TagGroupItem>{withCommaBreaks("실적 300,000원")}</TagGroupItem>
       </TagGroup>,
     );
-    const box = group.querySelector<HTMLElement>("[data-amount-word]")!;
-    const cell = box.parentElement!;
-    // 낱말 칸 — 상자 하나만 담는 nowrap(앞 띄어쓰기는 칸 밖 · 글 덩이 안이라 그대로 줄바꿈 자리). 크로미움은 상자 부모로 상자 뒤 자리를 정한다
+    const [box, lastBox] = [
+      ...group.querySelectorAll<HTMLElement>("[data-amount-word]"),
+    ];
+    const cell = box!.parentElement!;
+    // 낱말 칸 — 상자 하나만 담는 nowrap(앞 띄어쓰기는 칸 밖 · 글 덩이 안이라 그대로 줄바꿈 자리)
     expect(cell.dataset.boxCell).toBe("");
     expect(cell.className).toBe("whitespace-nowrap");
     expect(cell.childNodes).toHaveLength(1);
     expect(cell.previousSibling?.textContent).toMatch(/ $/);
-    expect(cell.nextSibling).toBeNull();
-    // 상자 안은 normal 로 되돌린다 — 쉼표 뒤 끊을 자리가 산다
-    expect(box.className).toContain("whitespace-normal");
-    expect(box.querySelector("[data-comma-break]")).not.toBeNull();
-    // 구분 — "\u00a0·" 는 nowrap(WebKit 은 상자 뒤 글로 정한다), 뒤 공백만 normal(다음 항목 앞 줄바꿈 자리)
+    // 상자 안은 normal — 쉼표 뒤 끊을 자리가 살고, 끝에 구분 머리가 마지막 조각에 붙는다(상자가 칸보다 넓으면 "000원 ·" 로 함께 꺾인다)
+    expect(box!.className).toContain("whitespace-normal");
+    expect(box!.querySelector("[data-comma-break]")).not.toBeNull();
+    const head = box!.lastElementChild!;
+    expect(head.hasAttribute("data-meta-separator")).toBe(true);
+    expect(head.getAttribute("aria-hidden")).toBe("true");
+    expect(head.className).toBe(
+      "whitespace-nowrap font-normal text-fg-disabled",
+    );
+    expect(head.textContent).toBe("\u00a0·");
+    // 끝 항목은 구분이 없다
+    expect(lastBox!.querySelector("[data-meta-separator]")).toBeNull();
+    // 구분 칸 — 뒤 공백(normal, 다음 항목 앞 줄바꿈 자리) · 읽는 ", "
     const separator = separators(group)[0]!;
-    expect(separator.className).toContain("whitespace-nowrap");
-    // 구분 글자는 ds 구분 조각(MetaSeparator) — 메타 줄 요소 잇기(joinMetaNodes)와 한 짜임
-    const glyph = separator.querySelector(
+    expect(separator.querySelector("[data-meta-separator]")).toBeNull();
+    const tail = separator.querySelector("[aria-hidden] > .whitespace-normal")!;
+    expect(tail.textContent).toBe(" ");
+    expect(separator.querySelector(".sr-only")?.textContent).toBe(", ");
+    expect(spokenText(group)).toBe("연회비 국내 12,000원, 실적 300,000원");
+  });
+
+  it('글로 끝나는 항목 뒤 구분은 ds 구분 조각(MetaSeparator) — "\u00a0·" nowrap · 뒤 공백 normal', () => {
+    const group = render(
+      <TagGroup size="t3">
+        <TagGroupItem>{withCommaBreaks("연회비 15,000원 이상")}</TagGroupItem>
+        <TagGroupItem>실적</TagGroupItem>
+      </TagGroup>,
+    );
+    expect(
+      group.querySelector("[data-amount-word] [data-meta-separator]"),
+    ).toBeNull();
+    const glyph = separators(group)[0]!.querySelector(
       "[aria-hidden] > [data-meta-separator]",
     )!;
     expect(glyph.className).toBe("whitespace-nowrap");
     expect(glyph.textContent).toBe("\u00a0· ");
-    expect(glyph.firstChild?.textContent).toBe("\u00a0·");
-    const tail = glyph.lastElementChild!;
-    expect(tail.className).toBe("whitespace-normal");
-    expect(tail.textContent).toBe(" ");
-    expect(spokenText(group)).toBe("연회비 국내 12,000원, 실적 300,000원");
   });
 
   it("truncate 는 구분 글자를 한 덩이(pre)로 둔다", () => {
