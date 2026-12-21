@@ -194,16 +194,16 @@ describe("개수 — 영어는 1 이면 단수", () => {
         }),
       });
     expect(footer(1, 1, 1)).toBe(
-      "Top 1\u00a0row · 1 selected type, about 1 in total",
+      "Top 1\u00a0row\u00a0· 1 selected type, about 1 in total",
     );
     expect(footer(2, 2, 30)).toBe(
-      "Top 2\u00a0rows · 2 selected types, about 30 in total",
+      "Top 2\u00a0rows\u00a0· 2 selected types, about 30 in total",
     );
     expect(footer(1, 3, 1234)).toBe(
-      "Top 1\u00a0row · 3 selected types, about 1,234 in total",
+      "Top 1\u00a0row\u00a0· 3 selected types, about 1,234 in total",
     );
     expect(footer(5, 1, 5)).toBe(
-      "Top 5\u00a0rows · 1 selected type, about 5 in total",
+      "Top 5\u00a0rows\u00a0· 1 selected type, about 5 in total",
     );
     // 한국어는 그대로(조각 키를 쓰지 않는다)
     await i18n.changeLanguage("ko");
@@ -215,7 +215,7 @@ describe("개수 — 영어는 1 이면 단수", () => {
         rowsText: "x",
         typesText: "y",
       }),
-    ).toBe("상위 1행 미리보기 · 선택한 3종 합계 약 1,234건");
+    ).toBe("상위 1행 미리보기\u00a0· 선택한 3종 합계 약 1,234건");
   });
 
   // 늘 2 이상인 자리 — 칩은 고른 게 둘 이상일 때만, "n days ago" 는 2 ~ 6일(International Design "지난 시간"),

@@ -143,24 +143,24 @@ describe("② 현재가의 en 이름은 current price 하나 · 연동은 ko 처
 
   it("연동 종목 줄 — 3 shares · Current price ₩71,500 (linked)", () => {
     expect(en.get("asset:holdings.linkedSub_one")).toBe(
-      "{{n}}\u00a0share · Current price {{price}} (linked)",
+      "{{n}}\u00a0share\u00a0· Current price {{price}} (linked)",
     );
     expect(en.get("asset:holdings.linkedSub_other")).toBe(
-      "{{n}}\u00a0shares · Current price {{price}} (linked)",
+      "{{n}}\u00a0shares\u00a0· Current price {{price}} (linked)",
     );
     // 금 줄도 주식 줄과 같은 짜임 — "3.75 g · Current price ₩152,340/g (linked)" · "3.75g · 현재가 g당 152,340원 연동"
     expect(en.get("asset:holdings.linkedGoldSub")).toBe(
-      "{{n}}\u00a0g · Current price {{price}}/g (linked)",
+      "{{n}}\u00a0g\u00a0· Current price {{price}}/g (linked)",
     );
     expect(ko.get("asset:holdings.linkedGoldSub")).toBe(
-      "{{n}}g · 현재가 g당 {{price}} 연동",
+      "{{n}}g\u00a0· 현재가 g당 {{price}} 연동",
     );
     expect(en.get("asset:holdings.editLinkedSub")).toBe(
       "Current price × quantity",
     );
     // ko 는 그대로
     expect(ko.get("asset:holdings.linkedSub_other")).toBe(
-      "{{n}}주 · 현재가 {{price}} 연동",
+      "{{n}}주\u00a0· 현재가 {{price}} 연동",
     );
   });
 });

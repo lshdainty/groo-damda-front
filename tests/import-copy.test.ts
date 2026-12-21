@@ -14,7 +14,7 @@ for (const line of readFileSync("i18n/translations.csv", "utf-8").split("\n")) {
 describe("가져오기 실패 사유 문구", () => {
   it("앱과 같은 글 — 수입 · 지출 구분", () => {
     expect(rows.get("import.failReason.type")).toBe(
-      "수입 · 지출 구분을 읽을 수 없어요",
+      "수입\u00a0· 지출 구분을 읽을 수 없어요",
     );
   });
   it("앱과 같은 글 — 알 수 없는 이유", () => {
