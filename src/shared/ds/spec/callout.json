@@ -3,7 +3,7 @@
   "source": "specs/components/callout.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "92a5767b3f51"
+    "sha256": "bc77cbcc2abb"
   },
   "slots": {
     "root": "상자 — 콘텐츠 폭 전체",
