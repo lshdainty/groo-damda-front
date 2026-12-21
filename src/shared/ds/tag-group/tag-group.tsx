@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { META_SEPARATOR } from "@/shared/ds/i18n";
+import { META_SEPARATOR, MetaSeparator } from "@/shared/ds/i18n";
 import { cn } from "@/shared/lib/cn";
 
 import {
@@ -61,11 +61,9 @@ const SEPARATOR_MODE: Record<"wrap" | "truncate", string> = {
   wrap: "whitespace-nowrap",
   truncate: "shrink-0 whitespace-pre",
 };
-// 보이는 구분 글자 — 메타 줄과 한 출처(`META_SEPARATOR` — 앞 낱말 + NBSP + · + 공백, groo-design #325)
+// 보이는 구분 글자 — 메타 줄과 한 출처(`META_SEPARATOR` — 앞 낱말 + NBSP + · + 공백, groo-design #325). wrap 은 ds 구분 조각
+// `MetaSeparator`("\u00a0·" nowrap + 뒤 공백 normal — 메타 줄 요소 잇기와 한 짜임), truncate 는 글 그대로
 const SEPARATOR_GLYPH = META_SEPARATOR;
-// wrap 의 구분 글자 — "\u00a0·"(nowrap) + 뒤 공백(normal, 줄바꿈 자리)
-const SEPARATOR_HEAD = SEPARATOR_GLYPH.trimEnd();
-const SEPARATOR_TAIL = SEPARATOR_GLYPH.slice(SEPARATOR_HEAD.length);
 
 const isBlank = (node: React.ReactNode) =>
   React.Children.toArray(node).every(
@@ -170,16 +168,7 @@ const TagGroup = React.forwardRef<HTMLSpanElement, TagGroupProps>(
                   className={cn(SEPARATOR, SEPARATOR_MODE[mode])}
                 >
                   <span aria-hidden>
-                    {mode === "wrap" ? (
-                      <>
-                        {SEPARATOR_HEAD}
-                        <span className="whitespace-normal">
-                          {SEPARATOR_TAIL}
-                        </span>
-                      </>
-                    ) : (
-                      SEPARATOR_GLYPH
-                    )}
+                    {mode === "wrap" ? <MetaSeparator /> : SEPARATOR_GLYPH}
                   </span>
                   <span className="sr-only">, </span>
                 </span>

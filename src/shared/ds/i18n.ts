@@ -1,4 +1,11 @@
-import { createElement, type ReactNode } from "react";
+import {
+  cloneElement,
+  createElement,
+  Fragment,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import i18next from "i18next";
 import { useTranslation } from "react-i18next";
 
@@ -64,16 +71,71 @@ export const joinDayPeriod = (text: string): string =>
  */
 export const META_SEPARATOR = "\u00a0· ";
 
+/** 빈 항목 — null · undefined · false · "" (숫자 0 은 남긴다) */
+const isEmptyPart = (p: unknown) =>
+  p === null || p === undefined || p === false || p === "";
+
 /**
  * 메타 줄 항목을 {@link META_SEPARATOR} 로 잇는다 — 빈 항목(null · undefined · false · "")은 뺀다(숫자 0 은 남긴다).
- * 요소 사이에 끼울 때는 상수를 바로 쓴다(`{META_SEPARATOR}`).
+ * 요소 사이에 끼울 때는 상수를 바로 쓴다(`{META_SEPARATOR}`). 앞 항목이 원자 상자(금액 · 구간 낱말 상자 · {@link DateRangeText})로
+ * 끝날 수 있으면 {@link joinMetaNodes} 로 잇는다.
  */
 export const joinMeta = (
   parts: ReadonlyArray<string | number | null | undefined | false>,
-): string =>
-  parts
-    .filter((p) => p !== null && p !== undefined && p !== false && p !== "")
-    .join(META_SEPARATOR);
+): string => parts.filter((p) => !isEmptyPart(p)).join(META_SEPARATOR);
+
+// 구분 조각의 두 쪽 — "\u00a0·"(앞 낱말에 붙는 쪽) · 뒤 띄어쓰기(줄바꿈 자리)
+const META_SEPARATOR_HEAD = META_SEPARATOR.trimEnd();
+const META_SEPARATOR_TAIL = META_SEPARATOR.slice(META_SEPARATOR_HEAD.length);
+
+/**
+ * 요소로 그리는 메타 줄 구분 — 글은 {@link META_SEPARATOR} 그대로이고(읽는 이름 · 복사할 글이 같다) "\u00a0·" 는 nowrap, 뒤 띄어쓰기만
+ * normal 이다. 앞이 원자 상자(inline-block)면 상자 뒤는 NBSP 가 와도 줄바꿈 자리다 — 크로미움은 상자 부모의 white-space 로 정하고
+ * (낱말 칸 {@link BOX_CELL} 이 막는다), WebKit 은 상자 뒤 글이 nowrap 이어야 막힌다(Tag Group 구분 짜임). 맨 글 구분 뒤에 상자를 둔
+ * 메타 줄은 WebKit 이 구분이 nowrap 이어도 상자와 다른 칸이면 꺾어, 날짜 구간 뒤 구분은 상자 안에 넣는다({@link joinMetaNodes})
+ * (실측, groo-design #325 · #326). Tag Group 구분(wrap)도 이 조각이다 — 짜임을 두 벌로 두지 않는다. 손으로 "\u00a0·" 를 짜지
+ * 않는다(`meta-separator-usage.test.ts`).
+ */
+export function MetaSeparator(): ReactNode {
+  return createElement(
+    "span",
+    { "data-meta-separator": "", className: "whitespace-nowrap" },
+    META_SEPARATOR_HEAD,
+    createElement(
+      "span",
+      { className: "whitespace-normal" },
+      META_SEPARATOR_TAIL,
+    ),
+  );
+}
+
+/**
+ * 요소가 든 메타 줄 항목을 {@link MetaSeparator} 로 잇는다 — 빈 항목은 {@link joinMeta} 와 같이 뺀다. 앞 항목이 원자 상자로 끝나는
+ * 자리(날짜 구간 {@link DateRangeText})에 쓴다 — 예: 일정 줄 "종일 · 11월 29일~12월 2일 · 우리 가족".
+ *
+ * 날짜 구간 뒤 구분 "\u00a0·" 는 구간의 뒤 날짜 상자 안 끝에 넣는다(`DateRangeText` `trailingMetaSeparator`). WebKit 은 구분 글이
+ * nowrap 이어도 상자와 다른 칸에 있으면 상자 뒤에서 줄을 바꿔 "·" 를 다음 줄 맨 앞에 두고, 상자와 한 nowrap 칸에 두면 상자가 칸 폭을
+ * 다 쓸 때 "·" 가 칸 밖으로 넘친다(실측, groo-design #326). 상자 안이면 마지막 낱말에 붙어 함께 꺾인다. 금액 · 구간 낱말(withCommaBreaks)은 요소로 잇지 말고 글로 이어(`joinMeta`) 한 번에 그린다 — NBSP 가 낱말
+ * 안이라 "·" 가 상자 안에 든다.
+ */
+export const joinMetaNodes = (parts: ReadonlyArray<ReactNode>): ReactNode => {
+  const kept = parts.filter((p) => !isEmptyPart(p));
+  const out: ReactNode[] = [];
+  kept.forEach((p, i) => {
+    const hasNext = i < kept.length - 1;
+    if (hasNext && isValidElement(p) && p.type === DateRangeText) {
+      out.push(
+        cloneElement(p as ReactElement<DateRangeTextProps>, {
+          trailingMetaSeparator: true,
+        }),
+      );
+      return;
+    }
+    out.push(p);
+    if (hasNext) out.push(createElement(MetaSeparator, { key: `sep${i}` }));
+  });
+  return createElement(Fragment, null, ...out);
+};
 
 /**
  * 영어 문장 안에 끼워 넣는 닫힌 이름(자산 유형 · 하위 종류 · 거래 유형 · 결제수단 · 입력 칸 이름 …)의 첫 글자만 내린다 —
@@ -334,22 +396,33 @@ export const withReadableText = (
  *    자르지 않는다(`break-keep`: "2025년 1|2월" 금지). 덩어리를 inline-block 으로 둬 칸에 들어가면 쪼개지지 않고 통째로 내려간다.
  * 두 덩어리 사이 끊을 자리는 {@link breakPoint} `range` 다(숫자 구간 · 금액 쉼표와 같은 것 하나). 붙은 두 원자 상자는 이름에 경계 띄어쓰기를
  * 만들어, 보이는 상자는 aria-hidden 으로 두고 이름은 원문 한 벌({@link withReadableText})이 맡는다 — 이름 · 복사는 원문 그대로다.
+ * 뒤 날짜 상자 뒤는 원자 상자 뒤라 NBSP 가 와도 줄바꿈 자리다 — 상자를 낱말 칸(nowrap)으로 싸 크로미움에서 막는다. WebKit 은 상자 뒤 글의
+ * white-space 로 정해, 뒤에 붙는 구분 "\u00a0·" 가 nowrap 이어야 막힌다(Tag Group 구분은 그렇다 — tag-group.tsx SEPARATOR_MODE).
  * 여러 줄이 될 수 있는 자리(일정 상세 · 일정 줄 · 카드 이용 기간 · 주간 보고 머리 · 설명 문장 · 빠른 추가 날짜 값)에 쓴다. 한 줄 자리(칩 ·
  * 칸 값 · 한 줄 단추)는 그 부품의 한 줄 · "…" 규칙을 따라 맨 글 그대로 둔다. 요소라 글 값(aria-label · title · 비교)에는 쓰지 않는다.
  */
+export interface DateRangeTextProps {
+  start: string;
+  end: string;
+  /**
+   * 뒤에 메타 줄 구분을 붙인다 — "\u00a0·" 는 뒤 날짜 상자 안 끝(마지막 낱말에 붙는다), 뒤 띄어쓰기는 상자 밖. 읽는 글에도
+   * {@link META_SEPARATOR} 를 붙인다.
+   * 직접 쓰지 말고 {@link joinMetaNodes} 가 정한다(뒤에 항목이 있는 구간에만)
+   */
+  trailingMetaSeparator?: boolean;
+}
+
 export function DateRangeText({
   start,
   end,
-}: {
-  start: string;
-  end: string;
-}): ReactNode {
+  trailingMetaSeparator = false,
+}: DateRangeTextProps): ReactNode {
   const separator = dsText("datePicker.rangeSeparator");
   return createElement(
     "span",
     { "data-slot": "date-range-text", className: "min-w-0 break-keep" },
     ...withReadableText(
-      `${start}${separator}${end}`,
+      `${start}${separator}${end}${trailingMetaSeparator ? META_SEPARATOR : ""}`,
       [
         createElement(
           "span",
@@ -358,10 +431,41 @@ export function DateRangeText({
           separator,
         ),
         breakPoint("range", "b"),
-        createElement(
-          "span",
-          { key: "e", className: "inline-block max-w-full" },
-          end,
+        // 뒤 날짜 상자는 낱말 칸({@link BOX_CELL})으로 싼다 — 구간 뒤에 붙는 구분 "\u00a0·" 가 상자 뒤에서 줄을 바꿔 다음 줄 맨 앞에
+        // 오지 않게(크로미움은 상자 부모의 white-space 로 정한다 — 금액 낱말 상자와 같다, groo-design #325 · #326). 상자 안은 normal 로
+        // 되돌려 날짜가 칸보다 넓을 때 안의 띄어쓰기에서 바뀐다(②)
+        inBoxCell(
+          "e",
+          createElement(
+            "span",
+            {
+              key: "e",
+              className: "inline-block max-w-full whitespace-normal",
+            },
+            end,
+            // 뒤 구분 "\u00a0·" 는 상자 안 — 뒤 날짜의 마지막 낱말에 붙어 상자 안에서 함께 꺾인다(글로 이은 메타 줄이 금액 상자 안에 "·" 를
+            // 두는 것과 같다). 상자 밖에 두면 WebKit 이 상자 뒤에서 줄을 바꾸거나(칸이 다를 때), 한 nowrap 칸이면 상자가 칸 폭을 다 쓸 때
+            // "·" 가 칸 밖으로 넘친다({@link joinMetaNodes})
+            trailingMetaSeparator
+              ? createElement(
+                  "span",
+                  {
+                    key: "m",
+                    "data-meta-separator": "",
+                    className: "whitespace-nowrap",
+                  },
+                  META_SEPARATOR_HEAD,
+                )
+              : null,
+          ),
+          // 뒤 띄어쓰기는 상자 밖 — 줄바꿈 자리(상자 안 줄 끝 띄어쓰기는 사라진다)
+          trailingMetaSeparator
+            ? createElement(
+                "span",
+                { key: "t", className: "whitespace-normal" },
+                META_SEPARATOR_TAIL,
+              )
+            : null,
         ),
       ],
       "range",

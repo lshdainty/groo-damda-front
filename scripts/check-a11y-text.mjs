@@ -240,8 +240,31 @@ const TAG_AMOUNT = [
   "Annual fee 국내 10,000원 해외 12,000원",
   "국내전용 1,000,000,000원 해외겸용 3,000,000,000원",
   "쪽 1,231~1,240",
+  // 날짜 구간(ds DateRangeText)으로 끝나는 항목 — [앞말, 앞 날짜, 뒤 날짜]. 뒤 날짜 상자 뒤에 구분이 붙는다
+  ["", "10월 25일 (토)", "10월 27일 (월)"],
+  ["이용 기간 ", "11월 29일", "12월 2일"],
+  ["", "2025년 12월 29일", "2026년 1월 4일"],
 ];
 const TAG_AMOUNT_WIDTHS = [40, 360];
+
+/**
+ * 일정 줄 설명(eventLineDetailNode — 앱 코드 그대로) — "{앞말} · {날짜 구간} · {캘린더} · {라벨}". 구간 뒤 날짜 상자 뒤에 구분이 요소로
+ * 이어진다(Tag Group 이 아니다). WebKit 은 상자 뒤 자리를 뒤 글의 white-space 로 정해, 구분 "\u00a0·" 가 맨 글이면 "·" 가 다음 줄 맨 앞에
+ * 온다 — ds 구분 조각(MetaSeparator · joinMetaNodes)이 막는다(groo-design #326). [언어, 종일, 시작, 끝, 캘린더, 라벨]
+ */
+const EVENT_LINES = [
+  [
+    "ko",
+    true,
+    "2026-12-14T00:00:00",
+    "2026-12-17T23:59:59",
+    "우리 가족 여행",
+    "중요",
+  ],
+  ["ko", false, "2026-12-15T15:00:00", "2026-12-16T11:00:00", "회사", null],
+  ["en", true, "2026-12-13T00:00:00", "2027-01-04T23:59:59", "Personal", null],
+  ["en", false, "2026-12-15T15:00:00", "2026-12-16T11:00:00", "Work", null],
+];
 
 // ── 마크업 — 앱 코드 그대로(vite 로 불러 react-dom/server 로 그린다) ──
 
@@ -255,9 +278,13 @@ const server = await createServer({
 });
 let ds;
 let tagGroup;
+let eventLine;
 try {
   ds = await server.ssrLoadModule("/src/shared/ds/i18n.ts");
   tagGroup = await server.ssrLoadModule("/src/shared/ds/tag-group/index.ts");
+  eventLine = await server.ssrLoadModule(
+    "/src/widgets/calendar/lib/event-line.ts",
+  );
 } finally {
   await server.close();
 }
@@ -281,6 +308,43 @@ const markup = (text) => {
 const metaMarkup = (parts) =>
   draw(ds.withJoiners(ds.joinMeta ? ds.joinMeta(parts) : parts.join(" · ")));
 
+/** 일정 줄 설명 — 앱의 eventLineDetailNode 그대로(t 는 "종일" 한 낱말만 쓴다) */
+const eventLineMarkup = ([
+  lang,
+  isAllDay,
+  startDate,
+  endDate,
+  calendarName,
+  labelName,
+]) =>
+  draw(
+    eventLine.eventLineDetailNode(
+      {
+        id: 1,
+        title: "",
+        description: "",
+        color: "",
+        sourceType: "event",
+        eventType: "PERSONAL",
+        startDate,
+        endDate,
+        isAllDay,
+        calendarRowId: 1,
+        calendarName,
+        calendarColor: null,
+        labelRowId: null,
+        labelName,
+        labelColor: null,
+        location: null,
+        rrule: null,
+        recurrenceId: null,
+        reminders: [],
+      },
+      (key) => (key === "allDay" ? (lang === "ko" ? "종일" : "All day") : key),
+      lang,
+    ),
+  );
+
 /** Tag Group 금액 항목 — 앱의 Tag Group(줄바꿈 모드) 그대로 */
 const tagAmountMarkup = (text) =>
   draw(
@@ -290,7 +354,16 @@ const tagAmountMarkup = (text) =>
       createElement(
         tagGroup.TagGroupItem,
         { key: "a" },
-        ds.withCommaBreaks(text),
+        Array.isArray(text)
+          ? [
+              text[0] || null,
+              createElement(ds.DateRangeText, {
+                key: "r",
+                start: text[1],
+                end: text[2],
+              }),
+            ]
+          : ds.withCommaBreaks(text),
       ),
       createElement(
         tagGroup.TagGroupItem,
@@ -383,6 +456,95 @@ const wanted = (process.env.A11Y_TEXT_BROWSERS ?? "chromium,webkit").split(",");
 const failures = [];
 const passed = [];
 let checks = 0;
+/**
+ * 칸 폭 훑기(브라우저 안) — [data-measure] 의 폭을 from~to 로 1px 씩 넓히며 보이는 줄(sr-only · 읽는 이름 한 벌 제외)이 "·" 로 시작하는
+ * 폭을 모은다. 상자 가장자리는 뺀다 — 첫 "·" 앞의 마지막 원자 상자(금액 · 구간 낱말 · 날짜 구간 뒤 날짜) + "\u00a0·" 가 칸보다 넓으면 한
+ * 줄에 둘 수 없다(상자 폭 = min(글 폭, 칸 폭) — 글이 칸보다 길어 안에서 꺾인 상자는 칸 폭을 다 쓴다). 낱말 하나 + "·" 가 칸보다 넓은
+ * 자리와 같은 상자 가장자리 줄바꿈이다. "·" 가 칸 밖으로 넘치는 폭도 모은다 — `edgeOverflow` 면 상자 가장자리의 넘침은 뺀다(Tag Group:
+ * WebKit 은 상자 가장자리에서 "·" 를 다음 줄로 넘기지 않고 칸 밖에 둔다 — #795 부터의 동작, 범위 밖)
+ */
+function lineStartSweep([from, to, edgeOverflow = false]) {
+  const el = document.querySelector("[data-measure]");
+  const texts = [];
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode())
+    if (!n.parentElement?.closest(".sr-only, [data-readable-text]"))
+      texts.push(n);
+  const boxes = [
+    ...el.querySelectorAll(
+      "[data-amount-word], [data-range-word], [data-slot=date-range-text] [data-visual-text] > :last-child",
+    ),
+  ];
+  // 줄 첫머리 "·" 하나가 상자 가장자리인가 — 그 "·" 앞 마지막 상자 + "\u00a0·" 가 칸보다 넓다
+  const atEdge = (n, i) => {
+    const box = boxes
+      .filter(
+        (b) => b.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING,
+      )
+      .at(-1);
+    if (!box) return false;
+    const dot = document.createRange();
+    dot.setStart(n, n.data[i - 1] === "\u00a0" ? i - 1 : i);
+    dot.setEnd(n, i + 1);
+    return (
+      box.getBoundingClientRect().width + dot.getBoundingClientRect().width >
+      el.getBoundingClientRect().width
+    );
+  };
+  const out = [];
+  for (let w = from; w <= to; w++) {
+    el.style.width = `${w}px`;
+    const rows = [];
+    for (const n of texts) {
+      for (let i = 0; i < n.data.length; i++) {
+        const ch = n.data[i];
+        if (/[\u2060\u200b]/.test(ch)) continue;
+        const range = document.createRange();
+        range.setStart(n, i);
+        range.setEnd(n, i + 1);
+        const rect = [...range.getClientRects()].find((r) => r.width > 0);
+        if (!rect) continue;
+        const top = Math.round(rect.top);
+        let row = rows.find((r) => Math.abs(r.top - top) < 4);
+        if (!row) rows.push((row = { top, chars: [] }));
+        row.chars.push({ ch, n, i });
+      }
+    }
+    rows.sort((a, b) => a.top - b.top);
+    // "·" 가 칸 밖으로 넘치지 않는다(상자와 한 nowrap 칸에 둔 구분은 상자가 칸 폭을 다 쓸 때 넘친다 — 일정 줄은 "·" 를 상자 안에 둬 막는다)
+    const right = el.getBoundingClientRect().right;
+    const over = rows
+      .flatMap((r) => r.chars)
+      .filter((c) => {
+        if (c.ch !== "·") return false;
+        const range = document.createRange();
+        range.setStart(c.n, c.i);
+        range.setEnd(c.n, c.i + 1);
+        return (
+          range.getBoundingClientRect().right > right + 0.5 &&
+          !(edgeOverflow && atEdge(c.n, c.i))
+        );
+      });
+    if (over.length > 0) {
+      out.push(`${w}: "·" 넘침`);
+      continue;
+    }
+    const heads = rows
+      .map((r) => r.chars.find((c) => !/[\s\u00a0]/.test(c.ch)))
+      .filter((c) => c?.ch === "·");
+    if (heads.length === 0 || heads.every((c) => atEdge(c.n, c.i))) continue;
+    const lines = rows.map((r) =>
+      r.chars
+        .map((c) => c.ch)
+        .join("")
+        .replace(/\u00a0/g, " ")
+        .trim(),
+    );
+    out.push(`${w}: ${lines.join(" / ")}`);
+  }
+  return out;
+}
+
 const expectEqual = (where, got, want) => {
   checks++;
   // 어디서 멈추는지 보려면 A11Y_TEXT_TRACE=1 — 잰 것을 바로바로 찍는다
@@ -552,67 +714,24 @@ for (const name of wanted) {
         `<div data-measure style="width:40px">${tagAmountMarkup(text)}</div>`,
       );
       const [from, to] = TAG_AMOUNT_WIDTHS;
-      const bad = await page.evaluate(
-        ([from, to]) => {
-          const el = document.querySelector("[data-measure]");
-          const out = [];
-          for (let w = from; w <= to; w++) {
-            el.style.width = `${w}px`;
-            const rows = [];
-            const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-            for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-              if (n.parentElement?.closest(".sr-only")) continue;
-              for (let i = 0; i < n.data.length; i++) {
-                const ch = n.data[i];
-                if (/[\u2060\u200b]/.test(ch)) continue;
-                const range = document.createRange();
-                range.setStart(n, i);
-                range.setEnd(n, i + 1);
-                const rect = [...range.getClientRects()].find(
-                  (r) => r.width > 0,
-                );
-                if (!rect) continue;
-                const top = Math.round(rect.top);
-                let row = rows.find((r) => Math.abs(r.top - top) < 4);
-                if (!row) rows.push((row = { top, chars: [] }));
-                row.chars.push(ch);
-              }
-            }
-            const lines = rows
-              .sort((a, b) => a.top - b.top)
-              .map((r) =>
-                r.chars
-                  .join("")
-                  .replace(/\u00a0/g, " ")
-                  .trim(),
-              );
-            if (!lines.some((l) => l.startsWith("·"))) continue;
-            // 상자 가장자리 — 구분 앞 원자 상자 + "\u00a0·" 가 칸보다 넓으면 한 줄에 둘 수 없다(상자 폭 = min(글 폭, 칸 폭) —
-            // 글이 칸보다 길어 안에서 꺾인 상자는 칸 폭을 다 쓴다). 낱말 하나 + "·" 가 칸보다 넓은 자리와 같은 상자 가장자리 줄바꿈이라 뺀다
-            const glyph = el.querySelector(
-              "[data-slot=tag-group-separator] > [aria-hidden]",
-            );
-            const item = glyph.closest("[data-slot=tag-group-unit]");
-            const boxes = item.querySelectorAll(
-              "[data-amount-word], [data-range-word]",
-            );
-            const box = boxes[boxes.length - 1];
-            const dot = document.createRange();
-            dot.setStart(glyph.firstChild, 0);
-            dot.setEnd(glyph.firstChild, 2);
-            const fits =
-              box &&
-              box.getBoundingClientRect().width +
-                dot.getBoundingClientRect().width <=
-                el.getBoundingClientRect().width;
-            if (!box || fits) out.push(`${w}: ${lines.join(" / ")}`);
-          }
-          return out;
-        },
-        [from, to],
-      );
+      const bad = await page.evaluate(lineStartSweep, [from, to, true]);
       expectEqual(
-        `[${label}] Tag Group 금액 항목 뒤 구분 · 줄 첫머리 "·" 없음 · ${text} @${from}~${to}`,
+        `[${label}] Tag Group 금액 항목 뒤 구분 · 줄 첫머리 "·" 없음 · ${Array.isArray(text) ? `${text[0]}${text[1]}~${text[2]}` : text} @${from}~${to}`,
+        bad
+          .slice(0, 3)
+          .concat(bad.length > 3 ? [`… 모두 ${bad.length}폭`] : []),
+        [],
+      );
+    }
+    // 3-3. 일정 줄 설명 — 날짜 구간 상자 뒤 구분이 어느 칸 폭에서도 줄 첫머리에 오지 않는다
+    for (const line of EVENT_LINES) {
+      await stage(
+        `<p data-measure style="width:40px;margin:0">${eventLineMarkup(line)}</p>`,
+      );
+      const [from, to] = TAG_AMOUNT_WIDTHS;
+      const bad = await page.evaluate(lineStartSweep, [from, to]);
+      expectEqual(
+        `[${label}] 일정 줄 날짜 구간 뒤 구분 · 줄 첫머리 "·" · 넘침 없음 · ${line[0]} ${line[2].slice(5, 10)}~${line[3].slice(5, 10)}${line[1] ? " 종일" : ""} @${from}~${to}`,
         bad
           .slice(0, 3)
           .concat(bad.length > 3 ? [`… 모두 ${bad.length}폭`] : []),

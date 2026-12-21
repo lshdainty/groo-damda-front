@@ -157,7 +157,11 @@ describe("줄 차례 · 없는 값", () => {
     expect(twin!.hasAttribute("data-readable-text")).toBe(true);
     expect(twin!.textContent).toBe("10월 22일 (목)~10월 24일 (토)");
     expect(visual!.getAttribute("aria-hidden")).toBe("true");
-    const [head, , tail] = [...visual!.children] as HTMLElement[];
+    // 뒤 조각은 낱말 칸(nowrap)이 싼다 — 뒤에 붙는 구분 "\u00a0·" 가 줄 첫머리에 오지 않게(groo-design #326)
+    const [head, , cell] = [...visual!.children] as HTMLElement[];
+    expect(cell!.dataset.boxCell).toBe("");
+    expect(cell!.className).toBe("whitespace-nowrap");
+    const tail = cell!.firstElementChild as HTMLElement;
     expect(head!.textContent).toMatch(/\(목\)~$/);
     // 앞 조각은 "~" 까지, 뒤 조각은 날짜 하나 — 둘 다 칸에 들어가면 통째로 내려가는 덩어리, 낱말은 자르지 않는다
     expect(head!.className).toContain("inline-block");
