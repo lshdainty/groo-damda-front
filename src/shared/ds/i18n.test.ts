@@ -15,7 +15,11 @@ import {
 import {
   dsMoney,
   dsMoneyText,
+  DateRangeText,
   dsText,
+  joinMetaNodes,
+  META_SEPARATOR,
+  MetaSeparator,
   splitAmountWords,
   withCommaBreaks,
 } from "./i18n";
@@ -224,5 +228,79 @@ describe("금액 줄바꿈 — 쉼표 뒤에서만(03-D 결정 2 B)", () => {
       "1,234\u00a0shares",
     );
     expect(readable(el)).toBe("Buy 1,234\u00a0shares today");
+  });
+});
+
+describe("요소 메타 줄 구분 — MetaSeparator · joinMetaNodes", () => {
+  it('구분 조각은 "\\u00a0·" nowrap + 뒤 띄어쓰기 normal — 글은 META_SEPARATOR 그대로', () => {
+    expect(renderToStaticMarkup(createElement(MetaSeparator))).toBe(
+      '<span data-meta-separator="" class="whitespace-nowrap">\u00a0·<span class="whitespace-normal"> </span></span>',
+    );
+    const host = document.createElement("div");
+    host.innerHTML = renderToStaticMarkup(createElement(MetaSeparator));
+    expect(host.textContent).toBe(META_SEPARATOR);
+  });
+
+  it("요소 항목을 구분 조각으로 잇고 빈 항목은 뺀다(숫자 0 은 남긴다)", () => {
+    const host = document.createElement("div");
+    host.innerHTML = renderToStaticMarkup(
+      joinMetaNodes([
+        "종일",
+        null,
+        createElement("b", { key: "r" }, "11월 29일~12월 2일"),
+        "",
+        false,
+        0,
+        undefined,
+      ]),
+    );
+    expect(host.textContent).toBe(
+      `종일${META_SEPARATOR}11월 29일~12월 2일${META_SEPARATOR}0`,
+    );
+    expect(host.querySelectorAll("[data-meta-separator]")).toHaveLength(2);
+    expect(
+      host
+        .querySelector("b")
+        ?.nextElementSibling?.hasAttribute("data-meta-separator"),
+    ).toBe(true);
+  });
+
+  it('날짜 구간 뒤 "\\u00a0·" 는 뒤 날짜 상자 안 끝, 뒤 띄어쓰기는 상자 밖 — 읽는 글에도 붙는다', () => {
+    // WebKit 은 상자와 구분 글이 다른 칸이면 상자 뒤에서 꺾고, 한 nowrap 칸이면 상자가 칸 폭을 다 쓸 때 "·" 가 넘친다(groo-design #326 실측)
+    const host = document.createElement("div");
+    host.innerHTML = renderToStaticMarkup(
+      joinMetaNodes([
+        "종일",
+        createElement(DateRangeText, { start: "11월 29일", end: "12월 2일" }),
+        "우리 가족",
+      ]),
+    );
+    const cell = host.querySelector<HTMLElement>("[data-box-cell]")!;
+    const [box, tail] = [...cell.children] as HTMLElement[];
+    expect(box!.className).toContain("inline-block");
+    expect(box!.textContent).toBe("12월 2일\u00a0·");
+    expect(box!.lastElementChild!.hasAttribute("data-meta-separator")).toBe(
+      true,
+    );
+    expect(box!.lastElementChild!.className).toBe("whitespace-nowrap");
+    expect(tail!.className).toBe("whitespace-normal");
+    expect(tail!.textContent).toBe(" ");
+    expect(host.querySelectorAll("[data-meta-separator]")).toHaveLength(2);
+    expect(host.querySelector("[data-readable-text]")!.textContent).toBe(
+      `11월 29일~12월 2일${META_SEPARATOR}`,
+    );
+    // 끝 항목의 구간은 구분을 달지 않는다
+    host.innerHTML = renderToStaticMarkup(
+      joinMetaNodes([
+        "종일",
+        createElement(DateRangeText, { start: "11월 29일", end: "12월 2일" }),
+      ]),
+    );
+    expect(host.querySelectorAll("[data-meta-separator]")).toHaveLength(1);
+    expect(host.querySelector("[data-box-cell]")!.children).toHaveLength(1);
+  });
+
+  it("항목이 하나면 구분이 없다", () => {
+    expect(renderToStaticMarkup(joinMetaNodes([null, "회사"]))).toBe("회사");
   });
 });

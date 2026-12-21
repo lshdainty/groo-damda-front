@@ -214,8 +214,9 @@ describe("TagGroup", () => {
     const separator = separators(group)[0]!;
     expect(separator.className).toContain("whitespace-nowrap");
     expect(
-      separator.querySelector("[aria-hidden] > .whitespace-normal")
-        ?.textContent,
+      separator.querySelector(
+        "[aria-hidden] > [data-meta-separator] > .whitespace-normal",
+      )?.textContent,
     ).toBe(" ");
 
     const label = items(group)[1]!.querySelector(
@@ -371,7 +372,11 @@ describe('줄바꿈 모드 — 금액 낱말로 끝나는 항목 뒤 구분 "\u0
     // 구분 — "\u00a0·" 는 nowrap(WebKit 은 상자 뒤 글로 정한다), 뒤 공백만 normal(다음 항목 앞 줄바꿈 자리)
     const separator = separators(group)[0]!;
     expect(separator.className).toContain("whitespace-nowrap");
-    const glyph = separator.querySelector("[aria-hidden]")!;
+    // 구분 글자는 ds 구분 조각(MetaSeparator) — 메타 줄 요소 잇기(joinMetaNodes)와 한 짜임
+    const glyph = separator.querySelector(
+      "[aria-hidden] > [data-meta-separator]",
+    )!;
+    expect(glyph.className).toBe("whitespace-nowrap");
     expect(glyph.textContent).toBe("\u00a0· ");
     expect(glyph.firstChild?.textContent).toBe("\u00a0·");
     const tail = glyph.lastElementChild!;

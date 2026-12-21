@@ -1,4 +1,4 @@
-import { createElement, Fragment, type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import { format, isSameDay, parseISO } from "date-fns";
 import { enUS, ko } from "date-fns/locale";
 import type { TFunction } from "i18next";
@@ -7,7 +7,7 @@ import {
   DateRangeText,
   dsText,
   joinMeta,
-  META_SEPARATOR,
+  joinMetaNodes,
 } from "@/shared/ds/i18n";
 import type { IEvent } from "@/widgets/calendar/model/interfaces";
 
@@ -115,11 +115,6 @@ export function eventLineDetailNode(
   const parts = eventLineParts(event, t, language);
   if (!parts?.range) return eventLineDetail(event, t, language);
   const { lead, range, rest } = parts;
-  return createElement(
-    Fragment,
-    null,
-    lead ? `${lead}${META_SEPARATOR}` : null,
-    createElement(DateRangeText, range),
-    rest.length > 0 ? `${META_SEPARATOR}${joinMeta(rest)}` : null,
-  );
+  // ds joinMetaNodes 로 잇는다 — 구간 뒤 "·" 가 다음 줄 맨 앞에 오거나 칸 밖으로 넘치지 않게 뒤 날짜 상자 안 끝에 붙는다(groo-design #326)
+  return joinMetaNodes([lead, createElement(DateRangeText, range), ...rest]);
 }
