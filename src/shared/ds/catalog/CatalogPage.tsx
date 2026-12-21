@@ -1,5 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 
+import { joinMeta } from "@/shared/ds/i18n";
+
 import type { DsEntry } from "./registry";
 import { DS_FAMILIES, DS_ROLE_SWATCHES } from "./registry";
 
@@ -151,7 +153,7 @@ const FullPage = () => (
       <h1 className="text-t9 font-bold">Desk 컴포넌트 라이브러리</h1>
       <p className="text-t4 text-fg-neutral-muted">
         확정 스펙 {totalCount}개 중 {builtCount}개를 만들었다 · 스펙 값{" "}
-        {design ? `${design.file} · ${design.sha256}` : "없음"} (npm run
+        {design ? joinMeta([design.file, design.sha256]) : "없음"} (npm run
         design:sync)
       </p>
     </header>

@@ -555,7 +555,7 @@ describe("머리 이름은 화면 언어를 따른다 — 코드는 보조 줄",
   });
   it("보조 줄은 코드 · 시장 · 종목 유형", () => {
     render();
-    expect(head()).toContain("A1 · 코스피 · info.stock");
+    expect(head()).toContain("A1\u00a0· 코스피\u00a0· info.stock");
   });
 });
 
@@ -591,7 +591,7 @@ describe("기본 정보 — 조회가 실패하면 '정상' 으로 보이지 않
 describe("머리 증감 · 호가 가운데 — 전일 종가가 있을 때만(M4 · M5)", () => {
   it("머리 증감이 '▲ 50원 · 0.33%' — 금액이 있고 + 부호가 없다(토스 전일 종가도 서버가 채운다)", () => {
     render();
-    expect(head()).toContain("▲ 50원 · 0.33%");
+    expect(head()).toContain("▲ 50원\u00a0· 0.33%");
     expect(head()).not.toMatch(/\+50/);
   });
   it("전일 종가가 없으면 머리에 증감을 두지 않고 호가 가운데에 0.00% 를 지어내지 않는다", () => {
@@ -773,7 +773,7 @@ describe("기본 정보 — 모르는 값을 '정상' 으로 말하지 않는다
     render();
     const rows = [...section("info")!.querySelectorAll("[data-slot=kv-value]")];
     expect(rows[0]!.textContent).toBe("나스닥");
-    expect(document.body.textContent).toContain("A1 · 나스닥");
+    expect(document.body.textContent).toContain("A1\u00a0· 나스닥");
   });
   it("거래소를 아직 못 채운 종목(null)은 시장 '미국' 으로", () => {
     us();

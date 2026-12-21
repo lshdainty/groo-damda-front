@@ -2,6 +2,7 @@
 /**
  * 줄바꿈 · 잇기 글의 읽는 이름 · 복사한 글 · 줄 모양을 크로미움과 WebKit 에서 잰다. 대상은 shared/ds/i18n.ts 의 withJoiners ·
  * withCommaBreaks 와 날짜 구간 DateRangeText(일정 상세 · 일정 줄 · 카드 이용 기간 · 주간 보고 머리 · 설명 문장 · 빠른 추가)다.
+ * 메타 줄 구분(joinMeta — 앞 낱말 + NBSP + · + 공백, groo-design #325)도 잰다 — "·" 가 줄 첫머리에 오지 않는지 · 이름 · 복사가 원래 글인지.
  * jsdom 에는 접근성 이름 계산 · 줄 배치 · 클립보드가 없어 이 셋을 잴 수 없다. 그래서 진짜 엔진으로 잰다.
  *
  * 1. 이름 — 단추 · 제목(h2) · 목록 줄(li > button) · 링크에 글을 그린다. 엔진의 접근성 트리(page.accessibility.snapshot — 크로미움은
@@ -193,6 +194,38 @@ const LINES = [
   ],
 ];
 
+/**
+ * 메타 줄 — (항목, 칸 폭, 크로미움 줄, WebKit 줄). 일정 줄 · 카테고리 "상위 · 하위" · 자산 "기관 · 이름"(groo-design #325 의 예).
+ * ds joinMeta 로 잇는다 — 고치기 전 코드(joinMeta 가 없다)에서는 쓰던 길(" · " 손 잇기)로 잇는다. 칸 폭은 손 잇기에서 "·" 가 줄
+ * 첫머리에 오는 폭이다. 줄 · 이름 · 복사는 NBSP 를 띄어쓰기로 보고 맞춘다(NBSP 는 띄어쓰기로 읽히고 브라우저는 띄어쓰기로 복사한다).
+ * 어느 줄도 "·" 로 시작하지 않는다 — 앞 항목의 마지막 낱말이 "·" 와 함께 넘어간다("우리 가족" / "12 · 중요").
+ */
+const META = [
+  // 일정 줄 — 캘린더 이름 "우리 가족 12" 의 "12" 가 "·" 와 함께 넘어간다(#325 의 예)
+  [
+    ["오전 9:00~오전 10:00", "우리 가족 12", "중요"],
+    240,
+    ["오전 9:00~오전 10:00 · 우리 가족", "12 · 중요"],
+  ],
+  [
+    ["오전 9:00~오전 10:00", "우리 가족 12", "중요"],
+    150,
+    ["오전 9:00~오전", "10:00 · 우리 가족 12 ·", "중요"],
+  ],
+  [
+    ["9:00 AM–10:00 AM", "Our family 12", "Important"],
+    130,
+    ["9:00 AM–10:00", "AM · Our family", "12 · Important"],
+  ],
+  // 카테고리 "상위 · 하위" · 자산 "기관 · 이름"
+  [["반려동물 용품", "사료"], 90, ["반려동물", "용품 · 사료"]],
+  [
+    ["Woori Bank", "SUPER main account"],
+    86,
+    ["Woori", "Bank ·", "SUPER", "main", "account"],
+  ],
+];
+
 // ── 마크업 — 앱 코드 그대로(vite 로 불러 react-dom/server 로 그린다) ──
 
 const server = await createServer({
@@ -224,6 +257,10 @@ const markup = (text) => {
   const range = draw(createElement(ds.DateRangeText, { start, end }));
   return `${pre}${sep === "~" ? range : range.replaceAll("~", sep)}${post}`;
 };
+
+/** 메타 줄 — List 설명처럼 withJoiners 로 그린다. joinMeta 가 없는 코드(고치기 전)는 손 잇기 " · " */
+const metaMarkup = (parts) =>
+  draw(ds.withJoiners(ds.joinMeta ? ds.joinMeta(parts) : parts.join(" · ")));
 
 const copyClean = ts
   .transpileModule(
@@ -422,6 +459,50 @@ for (const name of wanted) {
         `[${label}] 줄 · ${text} @${box}`,
         await page.evaluate(linesIn),
         name === "webkit" ? (webkitLines ?? chromiumLines) : chromiumLines,
+      );
+    }
+
+    // 3-1. 메타 줄 — 줄 첫머리 "·" 없음 · 줄 모양 · 이름 · 복사(NBSP 는 띄어쓰기로 본다)
+    const spaced = (v) => v?.replace(/\u00a0/g, " ");
+    for (const [parts, width, chromiumLines, webkitLines] of META) {
+      const text = parts.join(" · ");
+      const html = metaMarkup(parts);
+      await stage(`<p data-measure style="width:${width}px">${html}</p>`);
+      const lines = (await page.evaluate(linesIn)).map(spaced);
+      expectEqual(
+        `[${label}] 메타 줄 · 줄 첫머리 "·" 없음 · ${text} @${width}`,
+        lines.filter((l) => l.startsWith("·")),
+        [],
+      );
+      expectEqual(
+        `[${label}] 메타 줄 · 줄 · ${text} @${width}`,
+        lines,
+        name === "webkit" ? (webkitLines ?? chromiumLines) : chromiumLines,
+      );
+      await stage(ROLES.listRow.wrap(html));
+      const tree = await page.accessibility.snapshot({
+        interestingOnly: false,
+      });
+      expectEqual(
+        `[${label}] 메타 줄 · 이름 · ${text}`,
+        spaced(findRole(tree, "button")?.name),
+        text,
+      );
+      await stage(`<p data-measure>${html}</p><textarea id=paste></textarea>`);
+      await page.evaluate(() => {
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector("[data-measure]"));
+        const sel = getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      });
+      await page.keyboard.press("Meta+c");
+      await page.focus("#paste");
+      await page.keyboard.press("Meta+v");
+      expectEqual(
+        `[${label}] 메타 줄 · 복사 · ${text}`,
+        spaced(await page.inputValue("#paste")),
+        text,
       );
     }
 

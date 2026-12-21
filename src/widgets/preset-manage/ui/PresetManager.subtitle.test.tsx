@@ -121,7 +121,7 @@ describe("데스크톱 계좌 접미 (#171 잔여)", () => {
 
     expect(text).toContain("QA예금 → QA적금");
     // 접미가 살아 있으면 "QA예금 → QA적금 · QA예금" 이 된다.
-    expect(text).not.toContain("QA적금 · QA예금");
+    expect(text).not.toMatch(/QA적금\s·\sQA예금/);
   });
 
   it("지출 행에는 그대로 붙는다 — 어느 계좌에서 나가는지 알려 주는 자리다", () => {

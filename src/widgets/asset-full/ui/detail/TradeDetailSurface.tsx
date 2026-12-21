@@ -27,6 +27,7 @@ import {
 } from "@/entities/asset";
 import { tradeDateLabel } from "../../lib/trade-date-label";
 import { KvRow } from "./KvRow";
+import { joinMeta } from "@/shared/ds/i18n";
 
 /**
  * 거래 기록 상세(I-17 50 · 10-25 줄 끝 ⋮ 원칙) — 줄을 누르면 들어간다: 종류 · 종목 · 수량 · 단가 · 금액 · 일시 키-값 줄(조회).
@@ -55,7 +56,7 @@ export function TradeDetailSurface({
   // 달러 결제(2-C) — 결제 · 달러 금액 · 적용 환율을 더 보인다. 원화 거래대금 · 수수료는 서버가 그 환율로 정한 값이다
   const fx = trade.settlementCurrency ?? null;
   const fxText = (v: AssetTrade["fxAmount"], krw: number) =>
-    `${formatFxAmount(v, fx ?? "USD")} · ${money(krw)}`;
+    joinMeta([formatFxAmount(v, fx ?? "USD"), money(krw)]);
   const body = (
     <List aria-labelledby={titleId}>
       <KvRow

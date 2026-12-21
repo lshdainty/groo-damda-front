@@ -129,7 +129,7 @@ describe("보유 종목 줄 — 이름 고르기", () => {
   it("ko: 한글 마스터 이름, 설명 맨 앞에 코드 — 미연동은 적은 이름, 코드 없음", () => {
     act(() => root.render(<HoldingsSection asset={asset} />));
     expect(rowTitles()).toEqual(["숲빛전자", "금 현물"]);
-    expect(rowDetails()[0]).toMatch(/^005930 · /);
+    expect(rowDetails()[0]).toMatch(/^005930\u00a0· /);
     expect(rowDetails()[1]).not.toContain("005930");
   });
 
@@ -186,7 +186,7 @@ describe("코드 · 별칭(결정 D) — 보유 줄 · 거래 기록", () => {
       st.holdings = [codedManual, manual];
       act(() => root.render(<HoldingsSection asset={asset} />));
       expect(rowTitles()).toEqual(["내 애플", "금 현물"]);
-      expect(detailOf("내 애플")).toMatch(/^AAPL · holdings\.manualSub/);
+      expect(detailOf("내 애플")).toMatch(/^AAPL\u00a0· holdings\.manualSub/);
     },
   );
 
@@ -221,11 +221,11 @@ describe("코드 · 별칭(결정 D) — 보유 줄 · 거래 기록", () => {
     const titles = rowTitles();
     const details = rowDetails();
     expect(titles[0]).toContain("Apple");
-    expect(details[0]).toMatch(/^AAPL · /);
+    expect(details[0]).toMatch(/^AAPL\u00a0· /);
     expect(titles[1]).toContain("내 테슬라");
-    expect(details[1]).toMatch(/^TSLA · /);
+    expect(details[1]).toMatch(/^TSLA\u00a0· /);
     expect(titles[2]).toContain("비상장");
-    expect(details[2]).not.toContain(" · ");
+    expect(details[2]).not.toContain("\u00a0· ");
     expect(titles[3]).toContain("NVDA");
     expect(details[3]).not.toContain("NVDA");
   });

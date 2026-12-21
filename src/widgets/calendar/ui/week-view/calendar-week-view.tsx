@@ -26,7 +26,7 @@ import {
 import { eventLineDetail } from "@/widgets/calendar/lib/event-line";
 import { cn } from "@/shared/lib/cn";
 import { formatMonthDayDow } from "@/shared/lib/date";
-import { dsText } from "@/shared/ds/i18n";
+import { dsText, joinMeta } from "@/shared/ds/i18n";
 import { useWeekdayFit, WeekdayProbe } from "@/shared/ds/date-picker";
 
 import type { IEvent } from "@/widgets/calendar/model/interfaces";
@@ -67,7 +67,11 @@ function EventChipButton({
   return (
     <button
       type="button"
-      aria-label={`${formatMonthDayDow(day)} · ${event.title} · ${eventLineDetail(event, t, i18n.language)}`}
+      aria-label={joinMeta([
+        formatMonthDayDow(day),
+        event.title,
+        eventLineDetail(event, t, i18n.language),
+      ])}
       data-slot="week-chip"
       data-part={part}
       className={cn(

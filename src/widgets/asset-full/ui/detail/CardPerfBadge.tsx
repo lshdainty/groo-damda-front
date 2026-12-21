@@ -10,6 +10,7 @@ import { formatMonthShort } from "@/shared/lib/date";
 import { useAssetMask } from "../../lib/asset-groups";
 import { useCardPerformance } from "@/features/card-performance";
 import { currentYearMonth } from "./detail-shared";
+import { joinMeta } from "@/shared/ds/i18n";
 
 /**
  * 카드 월 실적(I-17 47) — 회색 · 초록 상자를 걷고 List 줄: 앞 타일 40(미달 chart-gray-weak + target · 달성 chart-green-weak + check) ·
@@ -78,7 +79,10 @@ export function CardPerfBadge({
           monthName: formatMonthShort(month),
         })}
         detail={m(
-          `${money(p.currentAmount)} / ${money(p.requiredAmount)} · ${pct}`,
+          joinMeta([
+            `${money(p.currentAmount)} / ${money(p.requiredAmount)}`,
+            pct,
+          ]),
         )}
         suffix={
           <Badge

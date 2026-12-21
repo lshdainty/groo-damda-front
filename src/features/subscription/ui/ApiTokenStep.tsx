@@ -21,6 +21,7 @@ import { formatDateSmart, parseServerUtc } from "@/shared/lib/date";
 import { TOKEN_NAME_MAX_LENGTH } from "@/features/subscription/model/useSecuritiesLinkFlow";
 import type { SecuritiesLinkFlow } from "@/features/subscription/model/useSecuritiesLinkFlow";
 import { useApiTokens } from "@/features/subscription/model/useSubscription";
+import { joinMeta } from "@/shared/ds/i18n";
 
 /** 호출 예시에 넣는 자리 — 토큰으로 열리는 셋(시세·환율·캔들) 중 차트. */
 const EXAMPLE_PATH = "/v1/securities/candles?symbol=005930&interval=1m";
@@ -202,7 +203,7 @@ export function ApiTokenStep({ flow }: { flow: SecuritiesLinkFlow }) {
                 <ListItem
                   key={token.rowId}
                   title={token.name}
-                  detail={[
+                  detail={joinMeta([
                     `${token.tokenPrefix}…`,
                     t("apiToken.created", { date: dateOf(token.createAt) }),
                     token.lastUsedAt
@@ -210,7 +211,7 @@ export function ApiTokenStep({ flow }: { flow: SecuritiesLinkFlow }) {
                           date: dateOf(token.lastUsedAt),
                         })
                       : t("apiToken.neverUsed"),
-                  ].join(" · ")}
+                  ])}
                   suffix={
                     <Button
                       variant="neutralWeak"

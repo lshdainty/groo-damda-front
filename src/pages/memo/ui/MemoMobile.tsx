@@ -27,6 +27,7 @@ import { MemoDeleteConfirm } from "./MemoDeleteConfirm";
 import { MemoRow, MemoRowSkeleton } from "./MemoRow";
 import { LoadingRegion } from "@/shared/ds/skeleton";
 import { MemoTagChips } from "./MemoTagChips";
+import { joinMeta } from "@/shared/ds/i18n";
 
 /**
  * 메모 폰 화면(I-15 5 ~ 12) — 흰 면 하나: 상단 바(← "메모") → 밑줄형 검색칸 → 태그 칩 줄(가로로 밀림) →
@@ -120,7 +121,7 @@ export function MemoMobile({ screen }: { screen: MemoScreen }) {
         {pinned.length > 0 && (
           <section>
             <ListHeader as="h2">
-              {t("pin")} · {pinned.length}
+              {joinMeta([t("pin"), pinned.length])}
             </ListHeader>
             {rows(pinned)}
           </section>
@@ -129,7 +130,7 @@ export function MemoMobile({ screen }: { screen: MemoScreen }) {
           <section>
             {pinned.length > 0 && (
               <ListHeader as="h2" className="pt-x4">
-                {t("allMemosSection")} · {others.length}
+                {joinMeta([t("allMemosSection"), others.length])}
               </ListHeader>
             )}
             {rows(others)}

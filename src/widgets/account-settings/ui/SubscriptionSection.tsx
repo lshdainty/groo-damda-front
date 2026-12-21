@@ -6,7 +6,7 @@ import { Badge } from "@/shared/ds/badge";
 import { Button } from "@/shared/ds/button";
 import { Callout } from "@/shared/ds/callout";
 import { Card } from "@/shared/ds/card";
-import { withCommaBreaks } from "@/shared/ds/i18n";
+import { joinMeta, META_SEPARATOR, withCommaBreaks } from "@/shared/ds/i18n";
 import { List, ListHeader, ListItem } from "@/shared/ds/list";
 import { ResultSection } from "@/shared/ds/result-section";
 import {
@@ -195,7 +195,7 @@ export function SubscriptionSection({
           isPro ? (
             <>
               {periodLabel}
-              {periodLabel && currentPrice ? " · " : null}
+              {periodLabel && currentPrice ? META_SEPARATOR : null}
               {currentPrice && withCommaBreaks(currentPrice)}
             </>
           ) : (
@@ -292,7 +292,7 @@ export function SubscriptionSection({
           <ListItem
             key={f.labelKey}
             title={t(f.labelKey)}
-            suffix={f.free ? `${FREE} · ${PRO}` : PRO}
+            suffix={f.free ? joinMeta([FREE, PRO]) : PRO}
           />
         ))}
       </List>

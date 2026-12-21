@@ -46,6 +46,7 @@ import {
 import { CalendarMemberRow } from "./CalendarMemberRow";
 import { CalendarNameDialog } from "./CalendarNameDialog";
 import { ManageSection } from "./manage-list-parts";
+import { joinMeta } from "@/shared/ds/i18n";
 
 /**
  * 캘린더 관리 페이지(I-09b 21 ~ 31, 3-B) — 캘린더 하나 = 페이지. 설정 숨은 구역 `calendar-manage` + `?calendar={id}`.
@@ -456,7 +457,7 @@ function ManageBody({
           id={memberId}
           title={
             members
-              ? `${t("shareSection.members")} · ${members.length}`
+              ? joinMeta([t("shareSection.members"), members.length])
               : t("shareSection.members")
           }
           first={!isOwner}

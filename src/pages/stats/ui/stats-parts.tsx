@@ -30,7 +30,7 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@/shared/ds/segmented-control";
-import { withCommaBreaks, withJoiners } from "@/shared/ds/i18n";
+import { joinMeta, withCommaBreaks, withJoiners } from "@/shared/ds/i18n";
 import { useWeekdayLabels } from "@/shared/ds/date-picker";
 import { cn } from "@/shared/lib/cn";
 import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
@@ -806,7 +806,10 @@ export function HighlightsSection({
       label: t("highlight.topMerchant"),
       title: m.topMerchant?.merchant ?? "—",
       detail: m.topMerchant
-        ? `${t("unit.times", { count: m.topMerchant.count })} · ${mask(won(m.topMerchant.totalAmount))}`
+        ? joinMeta([
+            t("unit.times", { count: m.topMerchant.count }),
+            mask(won(m.topMerchant.totalAmount)),
+          ])
         : t("highlight.noData"),
       // 가맹점이 속한 대표 카테고리 아이콘(역산), 없으면 상점 아이콘
       icon: m.topMerchantCat?.icon ?? "store",

@@ -592,7 +592,7 @@ describe("투자 등락 가림(I-05 56)", () => {
 describe("저축 목표 기한 없음(I-05 60)", () => {
   it("기한이 없으면 '기한 없음' 키를 쓴다 — 옛 '상시' 가 아니다", () => {
     render();
-    expect(text()).toContain("savingGoal.noDeadline · ");
+    expect(text()).toContain("savingGoal.noDeadline\u00a0· ");
     expect(text()).not.toContain("anytime");
   });
 });
@@ -622,9 +622,9 @@ describe("다가오는 결제 D-day 색(결정 1A — 며칠 남은 일은 warni
     state.recurring = q([bill(1, 0), bill(2, 1), bill(3, 10)]);
     render();
     const all = namedList("upcomingBills")!.textContent!;
-    expect(all).toContain("date:today ·");
+    expect(all).toContain("date:today\u00a0·");
     // 영어 "In 1 day" · "In 10 days" 는 i18next 가 count(숫자)로 _one · _other 를 고른다
-    expect(all).toContain('date:daysLater{"count":1} ·');
-    expect(all).toContain('date:daysLater{"count":10} ·');
+    expect(all).toContain('date:daysLater{"count":1}\u00a0·');
+    expect(all).toContain('date:daysLater{"count":10}\u00a0·');
   });
 });

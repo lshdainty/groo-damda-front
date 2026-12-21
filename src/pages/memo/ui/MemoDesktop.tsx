@@ -21,6 +21,7 @@ import { NO_TAG_KEY } from "../lib/memo-tags";
 import type { MemoScreen } from "../model/use-memo-screen";
 import { MemoRow, MemoRowSkeleton } from "./MemoRow";
 import { MemoTagChips } from "./MemoTagChips";
+import { joinMeta } from "@/shared/ds/i18n";
 
 const MEMO_TAGS_PATH = "/desk/settings?section=memo-tags";
 
@@ -97,9 +98,7 @@ function MemoSections({ screen }: { screen: MemoScreen }) {
     <>
       {pinned.length > 0 && (
         <section>
-          <ListHeader as="h2">
-            {t("pin")} · {pinned.length}
-          </ListHeader>
+          <ListHeader as="h2">{joinMeta([t("pin"), pinned.length])}</ListHeader>
           <List>
             {pinned.map((m) => (
               <MemoRow
@@ -116,7 +115,7 @@ function MemoSections({ screen }: { screen: MemoScreen }) {
         <section>
           {pinned.length > 0 && (
             <ListHeader as="h2" className="pt-x4">
-              {t("allMemosSection")} · {others.length}
+              {joinMeta([t("allMemosSection"), others.length])}
             </ListHeader>
           )}
           <List>

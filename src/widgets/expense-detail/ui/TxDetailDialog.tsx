@@ -73,6 +73,7 @@ import {
   TxDetailSkeleton,
   type MoreRow,
 } from "./tx-detail-parts";
+import { joinMeta } from "@/shared/ds/i18n";
 
 type Step = "detail" | "refund" | "edit" | "split" | "recurring" | "dutch";
 
@@ -659,7 +660,7 @@ export function TxDetailDialog({
                 value={
                   category
                     ? parent
-                      ? `${parent.categoryName} · ${category.categoryName}`
+                      ? joinMeta([parent.categoryName, category.categoryName])
                       : category.categoryName
                     : (expense.categoryName ?? t("txDetail.uncategorized"))
                 }
@@ -689,7 +690,7 @@ export function TxDetailDialog({
                 value={
                   asset
                     ? asset.institution && asset.institution !== asset.assetName
-                      ? `${asset.institution} · ${asset.assetName}`
+                      ? joinMeta([asset.institution, asset.assetName])
                       : asset.assetName
                     : expense.assetName
                 }

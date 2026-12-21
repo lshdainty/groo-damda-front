@@ -5,6 +5,7 @@ import type { Expense } from "@/entities/expense";
 import type { Asset, AssetTransfer } from "@/entities/asset";
 import { LedgerGroups } from "./LedgerGroups";
 import { useViewAll, type AssetDetailModel } from "./use-asset-detail";
+import { META_SEPARATOR } from "@/shared/ds/i18n";
 
 /**
  * 최근 거래 · 이번 달 내역(I-17 49) — 계좌 "최근 거래 · {n}"(최근 12건) · 연결형 체크카드 "이번 달 내역 · {n}" + 오른쪽 글 버튼 "전체 보기".
@@ -84,7 +85,9 @@ export function RecentSection({
         action={{ label: t("assetDetail.viewAll"), onClick: viewAll }}
       >
         {title}
-        {relatedItems.length > 0 ? ` · ${relatedItems.length}` : ""}
+        {relatedItems.length > 0
+          ? `${META_SEPARATOR}${relatedItems.length}`
+          : ""}
       </ListTitle>
       {body}
     </section>

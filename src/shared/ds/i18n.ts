@@ -55,6 +55,27 @@ export const joinDayPeriod = (text: string): string =>
   text.replace(/(\d)[ \u202f](AM|PM)\b/g, "$1\u00a0$2");
 
 /**
+ * 메타 줄 구분 — 앞 낱말 + U+00A0(끊기지 않는 띄어쓰기) + "·" + 보통 띄어쓰기. 메타 줄이 줄을 바꿀 때 "·" 가 새 줄 맨 앞에 오지 않고 앞
+ * 항목의 마지막 낱말과 함께 넘어간다 — "우리 가족" / "12 · 중요" 이고 "우리 가족 12" / "· 중요" 가 아니다(groo-design #325 — DESIGN
+ * 줄바꿈 절 "메타 줄 구분 " · " 은 앞 낱말에 붙어 줄 끝에 남습니다", 사용자 결정 2026-12-21). Tag Group 의 구분 글자도 이 상수 하나다
+ * (`tag-group.tsx` — 두 벌로 두지 않는다). 줄바꿈 자리(`breakPoint`)를 넣지 않으므로 읽는 이름 · 복사할 글은 원래 글 그대로다(NBSP 는
+ * 띄어쓰기로 읽히고 브라우저는 띄어쓰기로 복사한다). 문장 안 나열(" · " 로 이은 낱말)에는 쓰지 않는다. 코드에서 손으로 " · " 를 잇지
+ * 않는다 — `meta-separator-usage.test.ts` 가 막는다.
+ */
+export const META_SEPARATOR = "\u00a0· ";
+
+/**
+ * 메타 줄 항목을 {@link META_SEPARATOR} 로 잇는다 — 빈 항목(null · undefined · false · "")은 뺀다(숫자 0 은 남긴다).
+ * 요소 사이에 끼울 때는 상수를 바로 쓴다(`{META_SEPARATOR}`).
+ */
+export const joinMeta = (
+  parts: ReadonlyArray<string | number | null | undefined | false>,
+): string =>
+  parts
+    .filter((p) => p !== null && p !== undefined && p !== false && p !== "")
+    .join(META_SEPARATOR);
+
+/**
  * 영어 문장 안에 끼워 넣는 닫힌 이름(자산 유형 · 하위 종류 · 거래 유형 · 결제수단 · 입력 칸 이름 …)의 첫 글자만 내린다 —
  * "Add checking" · "Edit installment savings"(groo-design Writing #299 규칙 A). 문장 첫머리 자리 · 화면 이름 · 사용자가 적은 이름에는
  * 쓰지 않는다. 약어 · 고유명사는 그대로 — 첫 두 글자가 대문자면("CMA" · "USD cash" · "ISA") 내리지 않는다(영어 일반명사의 문장 꼴은

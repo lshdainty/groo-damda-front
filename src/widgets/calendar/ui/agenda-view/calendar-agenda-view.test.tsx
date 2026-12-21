@@ -166,7 +166,7 @@ describe("목록 보기 줄", () => {
       // 끊을 자리(aria-hidden U+200B)는 글이 아니다 — 복사 처리도 뺀다
       const text = r.textContent!.replace(/\u200b/g, "");
       expect(text).toContain("출장");
-      expect(text).toContain("종일 · 10월 10일~12일");
+      expect(text).toContain("종일\u00a0· 10월 10일~12일");
       // 같은 단위 날짜 구간은 기호 뒤가 끊을 자리(디자인시스템 판정 — "1일~30일" 도 숫자 구간)
       expect(r.querySelector("[data-range-break]")).not.toBeNull();
     }

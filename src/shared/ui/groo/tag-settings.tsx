@@ -34,6 +34,7 @@ import { nameIssue } from "@/shared/lib/groo/name-policy";
 import { ConfirmDialog } from "@/shared/ui/groo/dialogs";
 import { FormFooter } from "@/shared/ui/groo/form-footer";
 import { ManagerHead } from "@/shared/ui/groo/manager-layout";
+import { META_SEPARATOR } from "@/shared/ds/i18n";
 
 /**
  * 태그 설정 본문 — 메모 태그 · 할 일 태그가 한 부품을 쓴다(I-15 20 ~ 24 · I-10 33 ~ 37 · 열린 질문 Q4 B).
@@ -259,14 +260,14 @@ export function TagSettings<T extends TagLike>({
               {/* 수는 불러온 목록에서만 — 불러오는 동안은 Skeleton, 실패하면 수를 쓰지 않는다 */}
               {failed ? null : loading ? (
                 <>
-                  {" · "}
+                  {META_SEPARATOR}
                   <Skeleton
                     text="t4"
                     className="inline-block w-x4 align-middle"
                   />
                 </>
               ) : (
-                ` · ${tags.length}`
+                `${META_SEPARATOR}${tags.length}`
               )}
             </h2>
             <Button

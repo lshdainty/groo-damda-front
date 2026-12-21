@@ -56,7 +56,7 @@ import { LeafCategoryPick } from "./split-parts";
 import { Won } from "@/shared/ui/groo/won-text";
 import { PickSkeleton } from "@/shared/ui/groo/pick-load";
 import type { TxEmbedParts } from "./use-tx-sheet-parts";
-import { withJoiners } from "@/shared/ds/i18n";
+import { joinMeta, withJoiners } from "@/shared/ds/i18n";
 
 const NAME_MAX = 50;
 
@@ -377,7 +377,7 @@ export function useSplitStep(o: SplitStepOptions): TxEmbedParts {
               value={
                 cat
                   ? parent
-                    ? `${parent.categoryName} · ${cat.categoryName}`
+                    ? joinMeta([parent.categoryName, cat.categoryName])
                     : cat.categoryName
                   : null
               }

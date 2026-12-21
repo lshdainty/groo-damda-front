@@ -19,6 +19,7 @@ import { useCardCatalogs } from "@/features/card-catalog";
 import type { CardCatalogSummary, CardType } from "@/entities/card";
 import { PICK_LIST, PickResults, PickerField } from "./PickerField";
 import type { AssetForm } from "./use-asset-form";
+import { META_SEPARATOR } from "@/shared/ds/i18n";
 
 /**
  * 카드 상품 칸(I-17 19) — Input Button → 고르기 시트(1280 이상 팝오버). 서버 검색(마지막 입력 뒤 300ms 에 한 번), 종류(신용 · 체크)는
@@ -129,17 +130,18 @@ function CardProductList({
                 detail={
                   <span className="flex flex-wrap items-center gap-x1_5">
                     <span>
-                      {c.company?.name ?? "—"} ·{" "}
+                      {c.company?.name ?? "—"}
+                      {META_SEPARATOR}
                       {c.cardType === "CREDIT"
                         ? t("cardTypeShort.credit")
                         : t("cardTypeShort.check")}
                       {/* 연회비 정보가 없으면(null) 생략. 0원이면 '무료'로 구분해 보인다. */}
                       {c.annualFee &&
                         (c.annualFee.amount > 0
-                          ? ` · ${t("editDialog.annualFeeValue", {
+                          ? `${META_SEPARATOR}${t("editDialog.annualFeeValue", {
                               amount: `${wonPrefix()}${c.annualFee.amount.toLocaleString("ko-KR")}`,
                             })}`
-                          : ` · ${t("editDialog.annualFeeFree")}`)}
+                          : `${META_SEPARATOR}${t("editDialog.annualFeeFree")}`)}
                     </span>
                     {c.isDiscontinued === "Y" && (
                       <Badge className="shrink-0">

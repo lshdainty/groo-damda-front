@@ -19,6 +19,7 @@ import {
   ManageSection,
 } from "./manage-list-parts";
 import { LabelFormDialog } from "./LabelFormDialog";
+import { joinMeta } from "@/shared/ds/i18n";
 
 type EditingState = EventLabel | { kind: "new" } | null;
 
@@ -119,7 +120,7 @@ export function CalendarLabelsSection({ mobile }: { mobile: boolean }) {
         title={
           isLoading
             ? t("labelsSection.allLabels")
-            : `${t("labelsSection.allLabels")} · ${list.length}`
+            : joinMeta([t("labelsSection.allLabels"), list.length])
         }
         action={
           <DsButton

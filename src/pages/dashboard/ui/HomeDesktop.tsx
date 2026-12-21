@@ -38,7 +38,12 @@ import {
 import { useOpenHideAmountsSettings } from "@/shared/lib/groo/hide-amounts-nav";
 import { MonthTitle } from "@/shared/ui/groo/month-title";
 import { PageHead } from "@/shared/ui/groo/page-head";
-import { dsMoney, withJoiners } from "@/shared/ds/i18n";
+import {
+  dsMoney,
+  joinMeta,
+  META_SEPARATOR,
+  withJoiners,
+} from "@/shared/ds/i18n";
 import { useDashboardSummary } from "@/features/dashboard";
 import { useAssetSummary } from "@/features/asset";
 import {
@@ -232,7 +237,10 @@ export function HomeDesktop() {
               <HeroCard
                 data={{
                   loading: assetSummaryQ.data === undefined,
-                  label: `${t("asset.netAsset")} · ${formatYearMonth(new Date(periodY, periodM - 1))}`,
+                  label: joinMeta([
+                    t("asset.netAsset"),
+                    formatYearMonth(new Date(periodY, periodM - 1)),
+                  ]),
                   netWorth: asset?.netWorth ?? 0,
                   totalAssets: asset?.totalAssets ?? 0,
                   totalDebt: asset?.totalDebt ?? 0,
@@ -459,8 +467,8 @@ function BalancePrefix({ balance }: { balance: number }) {
       {t("balance")}{" "}
       <b className="font-bold tabular-nums text-fg-neutral">
         {withJoiners(m(plusOf(balance) + dsMoney(Math.abs(balance))))}
-      </b>{" "}
-      ·{" "}
+      </b>
+      {META_SEPARATOR}
     </>
   );
 }

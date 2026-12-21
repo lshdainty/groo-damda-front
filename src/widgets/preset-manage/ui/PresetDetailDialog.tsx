@@ -8,7 +8,7 @@ import {
   ResponsiveDialogContent,
   ResponsiveDialogFooter,
 } from "@/shared/ds/dialog";
-import { dsMoney, withCommaBreaks } from "@/shared/ds/i18n";
+import { dsMoney, joinMeta, withCommaBreaks } from "@/shared/ds/i18n";
 import { List, ListItem } from "@/shared/ds/list";
 import { useWideSurface } from "@/shared/ds/overlay";
 import { cn } from "@/shared/lib/cn";
@@ -164,7 +164,7 @@ export function PresetDetailDialog({
               data-slot="preset-detail-note"
               className="m-0 pt-x1 pb-x2 text-t3 text-fg-neutral-subtle"
             >
-              {noteParts.join(" · ")}
+              {joinMeta(noteParts)}
             </p>
           </div>
           {/* 줄이 제 좌우 24 를 갖는다 — 본문 여백 24 를 풀어 화면 끝까지 */}

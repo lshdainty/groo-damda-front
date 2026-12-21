@@ -114,7 +114,9 @@ describe.each([
     const callout = container.querySelector("[data-slot=callout]");
     expect(callout?.getAttribute("data-tone")).toBe("informative");
     expect(callout?.textContent).toContain("태그 없음");
-    expect(container.querySelector("h2")?.textContent).toBe(`${title} · 2`);
+    expect(container.querySelector("h2")?.textContent).toBe(
+      `${title}\u00a0· 2`,
+    );
     expect(buttonByText("태그 추가")).toBeTruthy();
     expect(container.querySelectorAll("[data-slot=list-tile]").length).toBe(2);
     expect(container.querySelector("[data-slot=divider]")).toBeNull();

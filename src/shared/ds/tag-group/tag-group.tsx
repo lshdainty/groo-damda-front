@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import { META_SEPARATOR } from "@/shared/ds/i18n";
 import { cn } from "@/shared/lib/cn";
 
 import {
@@ -58,7 +59,8 @@ const SEPARATOR_MODE: Record<"wrap" | "truncate", string> = {
   wrap: "whitespace-normal",
   truncate: "shrink-0 whitespace-pre",
 };
-const SEPARATOR_GLYPH = " · ";
+// 보이는 구분 글자 — 메타 줄과 한 출처(`META_SEPARATOR` — 앞 낱말 + NBSP + · + 공백, groo-design #325)
+const SEPARATOR_GLYPH = META_SEPARATOR;
 
 const isBlank = (node: React.ReactNode) =>
   React.Children.toArray(node).every(

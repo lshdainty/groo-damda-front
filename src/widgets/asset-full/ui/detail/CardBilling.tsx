@@ -8,7 +8,11 @@ import { Skeleton } from "@/shared/ds/skeleton";
 import { MINUS, money } from "@/shared/lib/groo/format";
 import { MaskAmount } from "@/shared/lib/groo/hide-amounts";
 import { won } from "@/shared/lib/groo/money-text";
-import { DateRangeText, withCommaBreaks } from "@/shared/ds/i18n";
+import {
+  DateRangeText,
+  META_SEPARATOR,
+  withCommaBreaks,
+} from "@/shared/ds/i18n";
 import { formatDateRangeParts } from "@/shared/lib/date";
 import { BandFailure, BigAmount, ListTitle } from "@/shared/ui/groo/band-parts";
 import type { Asset } from "@/entities/asset";
@@ -94,7 +98,8 @@ export function CardBilling({
               amount: money(due.principalAmount),
             }),
           )}
-          {due.recordOnly && ` · ${t("recordOnly", { ns: "common" })}`}
+          {due.recordOnly &&
+            `${META_SEPARATOR}${t("recordOnly", { ns: "common" })}`}
           {mix &&
             (due.paidOff ? (
               <span className="mt-x1 flex flex-wrap items-center gap-x2">

@@ -202,7 +202,7 @@ describe("캘린더 관리 페이지", () => {
     expect(heads).toEqual([
       "shareSection.calendarGroup",
       "inviteCode",
-      "shareSection.members · 2",
+      "shareSection.members\u00a0· 2",
     ]);
     expect(container.textContent).toContain("AB12CD34");
     // 멤버가 남은 캘린더는 지우지 않는다 — 삭제 대신 넘기고 나가기
@@ -344,7 +344,7 @@ describe("캘린더 관리 페이지", () => {
     const heads = [
       ...container.querySelectorAll("[data-slot=list-header]"),
     ].map((e) => e.textContent?.trim());
-    expect(heads).toEqual(["shareSection.members · 2"]);
+    expect(heads).toEqual(["shareSection.members\u00a0· 2"]);
     expect(container.textContent).not.toContain("deleteCalendar");
     expect(container.textContent).toContain("shareSection.leaveCalendar");
     expect(container.textContent).not.toContain(

@@ -5,7 +5,13 @@ import { Delta } from "@/shared/ds/card";
 import { Button, ResponsivePair } from "@/shared/ds/button";
 import { List, ListButtonItem, ListItem } from "@/shared/ds/list";
 import { Skeleton } from "@/shared/ds/skeleton";
-import { lowerFirst, withCommaBreaks, withJoiners } from "@/shared/ds/i18n";
+import {
+  joinMeta,
+  lowerFirst,
+  META_SEPARATOR,
+  withCommaBreaks,
+  withJoiners,
+} from "@/shared/ds/i18n";
 import { ConfirmDialog } from "@/shared/ui/groo/dialogs";
 import { BandFailure, ListTitle } from "@/shared/ui/groo/band-parts";
 import { money, formatChangeRate, plusOf } from "@/shared/lib/groo/format";
@@ -115,9 +121,9 @@ export function HoldingRow({
         ? t("holdings.linkedGoldPending", { n: qtyLabel })
         : t("holdings.linkedPending", { count: qty, n: qtyLabel })
     : manualQty
-      ? `${manualQty} · ${t("holdings.manualSub")}`
+      ? joinMeta([manualQty, t("holdings.manualSub")])
       : t("holdings.manualSub");
-  const sub = code ? `${code} · ${status}` : status;
+  const sub = code ? joinMeta([code, status]) : status;
 
   return (
     <ListItem
@@ -208,7 +214,7 @@ export function TradeHistory({ asset }: { asset: Asset }) {
   return (
     <section data-slot="asset-detail-trades" aria-labelledby={titleId}>
       <ListTitle id={titleId}>
-        {t("trade.recordTitle")} · {trades.length}
+        {joinMeta([t("trade.recordTitle"), trades.length])}
       </ListTitle>
       <List aria-labelledby={titleId}>
         {trades.map((tr) => (
@@ -256,15 +262,18 @@ function TradeRow({
   const date = formatDateSmart(tr.tradeDate.slice(0, 10));
   return (
     <ListButtonItem
-      title={`${tr.tradeType === "SELL" ? t("trade.sell") : t("trade.buy")} · ${label.name} ${label.qty}`}
+      title={joinMeta([
+        tr.tradeType === "SELL" ? t("trade.sell") : t("trade.buy"),
+        `${label.name} ${label.qty}`,
+      ])}
       detail={
         <>
           {/* 이름과 다른 종목 코드는 설명 맨 앞(1-A) — 보유 줄 · 매매 시트와 같은 자리 */}
-          {label.code && `${label.code} · `}
+          {label.code && `${label.code}${META_SEPARATOR}`}
           {date}
           {tr.realizedPl != null && tr.realizedPl !== 0 && (
             <>
-              {" · "}
+              {META_SEPARATOR}
               {t("trade.realizedPreview")}{" "}
               {withJoiners(
                 m(`${plusOf(tr.realizedPl)}${money(Math.abs(tr.realizedPl))}`),
@@ -388,7 +397,7 @@ export function HoldingsSection({ asset }: { asset: Asset }) {
   return (
     <section data-slot="asset-detail-holdings" aria-labelledby={titleId}>
       <ListTitle id={titleId}>
-        {t("holdings.sectionTitle")} · {hs.length}
+        {joinMeta([t("holdings.sectionTitle"), hs.length])}
       </ListTitle>
       {/* 시세를 못 받았다 — 예전에는 연동 줄 금액 Skeleton 이 끝없이 돌았다. 실패 + [다시 시도], 줄은 "—" · 받아 둔 값(단계 4) */}
       {prices.failedShows === "lastBalance" && (

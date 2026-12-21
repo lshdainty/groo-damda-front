@@ -111,7 +111,7 @@ describe("매매 시트 보유 수량 — en 은 단위까지", () => {
     expect(one).toContain("Holding 1\u00a0share · Avg. ");
     const many = await heldSummary("en", "20.00000000");
     expect(many).toContain("Holding 20\u00a0shares · Avg. ");
-    expect(many).not.toMatch(/Holding \d+ ·/);
+    expect(many).not.toMatch(/Holding \d+\s·/);
   });
 
   it('코인 "Holding 1 unit" · "Holding 0.5 units", 금 "Holding 3.75 g"', async () => {

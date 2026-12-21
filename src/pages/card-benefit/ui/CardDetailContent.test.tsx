@@ -132,7 +132,7 @@ describe("CardDetailContent", () => {
     const text = shown(container);
     expect(text).toContain("국내 5,000원");
     expect(text).not.toContain("국내 5000원");
-    expect(text).toContain("가나 · 다라");
+    expect(text).toContain("가나\u00a0· 다라");
     expect(text).toContain("benefit.cautions");
     expect(text).toContain("연회비는 첫해에 청구돼요");
   });
