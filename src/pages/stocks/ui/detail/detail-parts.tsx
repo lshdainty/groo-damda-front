@@ -26,7 +26,7 @@ import {
 } from "@/shared/ds/bottom-sheet";
 import { Button } from "@/shared/ds/button";
 import { Callout } from "@/shared/ds/callout";
-import { withCommaBreaks, withJoiners } from "@/shared/ds/i18n";
+import { joinMeta, withCommaBreaks, withJoiners } from "@/shared/ds/i18n";
 import { List, ListButtonItem, ListItem } from "@/shared/ds/list";
 import {
   SegmentedControl,
@@ -273,7 +273,10 @@ export function HeadBand({
             {changeAmount != null && currency ? (
               <DeltaText
                 dir={Math.abs(pct) < 0.005 ? "flat" : pct > 0 ? "up" : "down"}
-                text={`${fmtByCurrency(Math.abs(changeAmount), currency)} · ${formatChangeRate(Math.abs(pct), { sign: "none" })}`}
+                text={joinMeta([
+                  fmtByCurrency(Math.abs(changeAmount), currency),
+                  formatChangeRate(Math.abs(pct), { sign: "none" }),
+                ])}
               />
             ) : (
               <PctDelta pct={pct} />

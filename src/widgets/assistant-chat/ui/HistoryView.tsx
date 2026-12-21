@@ -21,6 +21,7 @@ import {
   useDeleteAssistantConversation,
   type AssistantConversationSummary,
 } from "@/features/assistant";
+import { joinMeta } from "@/shared/ds/i18n";
 
 /** 마지막 시각 — 오늘이면 "오늘", 올해면 "11월 28일", 다른 해면 표준 날짜. 서버는 오프셋 없는 [UTC] */
 function lastTurnText(
@@ -71,13 +72,11 @@ export function HistoryView({
   const today = todayLocalKey();
 
   const detailOf = (c: AssistantConversationSummary) =>
-    [
+    joinMeta([
       lastTurnText(c.lastTurnAt, today, t("history.today")),
       t("history.turns", { count: c.turnCount }),
       c.closed ? t("history.closed") : null,
-    ]
-      .filter(Boolean)
-      .join(" · ");
+    ]);
 
   const body = (() => {
     // 화면 전체를 대신해 기다리는 첫 영역 — 5초 오래 걸림 글을 화면에 둔다 — 지난 대화 보기의 몸이 이 목록 하나다

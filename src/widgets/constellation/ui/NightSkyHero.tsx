@@ -11,6 +11,7 @@ import {
   type ConstellationToday,
 } from "@/features/constellation";
 import { ConstellationDetailDialog } from "./ConstellationDetailDialog";
+import { joinMeta } from "@/shared/ds/i18n";
 
 /**
  * 밤하늘 하늘 카드(I-11 8 · 10-29 결정 1 = P2) — 오늘의 목표 별자리가 별빛만큼 점등된다.
@@ -176,15 +177,13 @@ export function NightSkyHero({
   const caption = done
     ? t("hero.captionDone")
     : doneToday > 0 || today.memoPoints > 0
-      ? [
+      ? joinMeta([
           t("hero.captionProgress", { count: doneToday }),
           today.memoPoints > 0
             ? t("hero.captionMemo", { count: today.memoPoints })
             : null,
           t("hero.captionRemain", { count: today.goal - lit }),
-        ]
-          .filter(Boolean)
-          .join(" · ")
+        ])
       : t("hero.captionEmpty");
 
   return (

@@ -46,6 +46,7 @@ import {
   RowTitle,
   StepRow,
 } from "./tx-parts";
+import { joinMeta } from "@/shared/ds/i18n";
 
 const NUM = (n: number) => n.toLocaleString("en-US");
 
@@ -99,7 +100,7 @@ export function TxStep2({ f }: { f: TxForm }) {
       : null;
   const catText = cat
     ? catParent
-      ? `${catParent.categoryName} · ${cat.categoryName}`
+      ? joinMeta([catParent.categoryName, cat.categoryName])
       : cat.categoryName
     : f.categoryRowId != null
       ? f.categoriesLoaded
@@ -568,7 +569,15 @@ export function TxStep2({ f }: { f: TxForm }) {
                 value={
                   installmentShown
                     ? installmentPerMonth != null
-                      ? `${t("addTx.installmentMonths", { months: f.installmentMonths })} · ${t("addTx.installmentHint", { perMonth: `${wonPrefix()}${KRW(installmentPerMonth)}`, months: f.installmentMonths })}`
+                      ? joinMeta([
+                          t("addTx.installmentMonths", {
+                            months: f.installmentMonths,
+                          }),
+                          t("addTx.installmentHint", {
+                            perMonth: `${wonPrefix()}${KRW(installmentPerMonth)}`,
+                            months: f.installmentMonths,
+                          }),
+                        ])
                       : t("addTx.installmentMonths", {
                           months: f.installmentMonths,
                         })

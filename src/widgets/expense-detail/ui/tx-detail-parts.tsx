@@ -14,7 +14,7 @@ import {
 import { ResultSection } from "@/shared/ds/result-section";
 import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { TagGroup, TagGroupItem } from "@/shared/ds/tag-group";
-import { dsLocale, withCommaBreaks } from "@/shared/ds/i18n";
+import { dsLocale, META_SEPARATOR, withCommaBreaks } from "@/shared/ds/i18n";
 import { cn } from "@/shared/lib/cn";
 import { formatMonthDayDow } from "@/shared/lib/date";
 import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
@@ -476,7 +476,7 @@ export function HistorySection({
         right={
           <span className="text-t4 font-bold">
             {t("txDetail.countCases", { count: merchantMonthCount })}
-            {" · "}
+            {META_SEPARATOR}
             <AmountText amount={merchantMonthTotal} sign={sign} kind={kind} />
           </span>
         }

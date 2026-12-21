@@ -56,6 +56,7 @@ import {
   WatchToggle,
   type KvLine,
 } from "./detail-parts";
+import { joinMeta } from "@/shared/ds/i18n";
 
 /**
  * "12주" · "1 share" · "1,234 shares" — 수(count)는 숫자로 넘겨 영어 단 · 복수를 고르고, 보이는 글은 쉼표를 넣은 값이다.
@@ -455,7 +456,7 @@ function DetailBody({
   const head = (
     <HeadBand
       name={name}
-      detail={[symbol, market, kind].filter(Boolean).join(" · ")}
+      detail={joinMeta([symbol, market, kind])}
       priceText={
         last != null && last > 0 ? fmtByCurrency(last, currency) : null
       }

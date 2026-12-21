@@ -10,7 +10,7 @@ import {
   AccordionPlainItem,
   AccordionTrigger,
 } from "@/shared/ds/accordion";
-import { useDsText, withJoiners } from "@/shared/ds/i18n";
+import { joinMeta, useDsText, withJoiners } from "@/shared/ds/i18n";
 import { CardArt } from "@/shared/ds/image-frame";
 import { List, ListItem } from "@/shared/ds/list";
 import { ResultSection } from "@/shared/ds/result-section";
@@ -79,7 +79,7 @@ function DetailBody({ detail }: { detail: CardCatalogDetail }) {
         {cardName}
       </h3>
       <p className="m-0 pb-x2 font-sans text-t4 font-normal text-fg-neutral-subtle">
-        {cardMetaParts(summary, companyName, t, tAsset).join(" · ")}
+        {joinMeta(cardMetaParts(summary, companyName, t, tAsset))}
       </p>
       {tags.length > 0 && (
         <TagGroup
@@ -107,7 +107,7 @@ function DetailBody({ detail }: { detail: CardCatalogDetail }) {
           <ListItem
             title={t("benefit.brands")}
             suffixText
-            suffix={brands.join(" · ")}
+            suffix={joinMeta(brands)}
           />
         )}
       </List>

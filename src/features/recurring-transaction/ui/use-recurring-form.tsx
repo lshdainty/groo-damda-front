@@ -68,7 +68,7 @@ import {
   type EndMode,
   type RepeatDraft,
 } from "../lib/recurring-steps-model";
-import { lowerFirst } from "@/shared/ds/i18n";
+import { joinMeta, lowerFirst } from "@/shared/ds/i18n";
 
 const PAYMENT_METHODS: { v: string; lKey: string }[] = [
   { v: "CASH", lKey: "form.paymentMethod.CASH" },
@@ -622,15 +622,18 @@ export function useRecurringForm({
   /** 한 단계 뒤(칸 목록으로) — 바뀐 글을 물을지는 부르는 쪽이 정한다 */
   const exitStep = () => setStep("list");
 
-  const cycleValue = `${cycleSentence(
-    {
-      frequency: f.frequency,
-      dayOfWeek: f.dayOfWeek === 0 ? 7 : f.dayOfWeek,
-      dayOfMonth: f.dayOfMonth,
-      startDate: f.startDate,
-    },
-    t,
-  )} · ${clockText(f.executionTime)}`;
+  const cycleValue = joinMeta([
+    cycleSentence(
+      {
+        frequency: f.frequency,
+        dayOfWeek: f.dayOfWeek === 0 ? 7 : f.dayOfWeek,
+        dayOfMonth: f.dayOfMonth,
+        startDate: f.startDate,
+      },
+      t,
+    ),
+    clockText(f.executionTime),
+  ]);
 
   const stepTitle: Record<Exclude<Step, "list">, string> = {
     repeat: t("repeatRow"),
@@ -965,7 +968,7 @@ export function useRecurringForm({
                 className="m-0 px-global-gutter pb-x3 pt-x2 font-sans text-t3 text-fg-neutral-subtle"
               >
                 {t("nextDatesLine", {
-                  dates: nextDates.map((d) => nextDateText(d)).join(" · "),
+                  dates: joinMeta(nextDates.map((d) => nextDateText(d))),
                 })}
               </p>
             )}

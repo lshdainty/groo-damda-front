@@ -19,6 +19,7 @@ import { pickHoldingName, type HoldingType } from "@/entities/asset";
 import { nextHoldingKey } from "./form-lib";
 import { PICK_LIST, PickResults, PickerSurface } from "./PickerField";
 import type { AssetForm } from "./use-asset-form";
+import { joinMeta } from "@/shared/ds/i18n";
 
 const MANUAL = "__manual__";
 
@@ -183,7 +184,7 @@ function StockSearchList({
                     key={`${s.marketCode}:${s.symbol}`}
                     value={`${s.marketCode}:${s.symbol}`}
                     title={pickHoldingName(s, language).name}
-                    detail={`${s.symbol} · ${exchangeName(ts, s)}`}
+                    detail={joinMeta([s.symbol, exchangeName(ts, s)])}
                   />
                 ))}
               <SearchableListItem

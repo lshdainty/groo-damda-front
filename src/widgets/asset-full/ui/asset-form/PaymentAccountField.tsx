@@ -4,6 +4,7 @@ import { Select, SelectGroup, SelectItem } from "@/shared/ds/select";
 /** "없음" 선택지의 값 — 실제 자산 rowId 는 숫자라 겹치지 않는다 */
 const NONE = "none";
 import type { AssetForm } from "./use-asset-form";
+import { joinMeta } from "@/shared/ds/i18n";
 
 /** 결제 출금계좌(신용카드) · 연결 계좌(체크카드) — 입출금 계좌만 고른다. 신용카드는 결제일에 한 번에, 체크카드는 긁는 즉시 빠져 뜻이 달라 이름을 나눈다 */
 export function PaymentAccountField({ f }: { f: AssetForm }) {
@@ -69,7 +70,7 @@ export function PaymentAccountField({ f }: { f: AssetForm }) {
               value={String(a.rowId)}
               label={
                 a.institution
-                  ? `${a.institution} · ${a.assetName}`
+                  ? joinMeta([a.institution, a.assetName])
                   : a.assetName
               }
             />

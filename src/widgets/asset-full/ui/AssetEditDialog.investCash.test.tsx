@@ -177,6 +177,6 @@ describe("투자 자산 폼 — 보유가 있어도 예수금 칸", () => {
     draw(invest);
     const text = bodyText();
     expect(text).toContain("숲빛전자");
-    expect(text).toContain("005930 · holdings.editLinkedSub");
+    expect(text).toContain("005930\u00a0· holdings.editLinkedSub");
   });
 });

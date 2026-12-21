@@ -32,7 +32,7 @@ import { PageHead } from "@/shared/ui/groo/page-head";
 import { useRegisterLeaveGuard } from "@/shared/ui/groo/leave-guard-context";
 import { won, useMasked } from "@/shared/lib/groo/money-text";
 import { formatDateRangeParts } from "@/shared/lib/date";
-import { DateRangeText } from "@/shared/ds/i18n";
+import { DateRangeText, META_SEPARATOR } from "@/shared/ds/i18n";
 import { useSaveFailureText } from "@/shared/lib/save-failure-text";
 import type { ExpenseType } from "@/entities/expense";
 import { groupCheck, toggleGroup } from "../lib/fixed-groups";
@@ -354,10 +354,14 @@ function FixedBulkBody({
               title={g.name}
               detail={
                 <>
-                  {t("fixed.bulk.groupSub", { count: g.count })} ·{" "}
+                  {t("fixed.bulk.groupSub", { count: g.count })}
+                  {META_SEPARATOR}
                   {withJoiners(mask(won(g.total)))}
                   {badge && (
-                    <span className="font-bold text-fg-brand"> · {badge}</span>
+                    <span className="font-bold text-fg-brand">
+                      {META_SEPARATOR}
+                      {badge}
+                    </span>
                   )}
                 </>
               }

@@ -190,8 +190,8 @@ describe("MemoDesktop (I-15 15 ~ 19)", () => {
     const heads = Array.from(container.querySelectorAll("h2")).map(
       (h) => h.textContent,
     );
-    expect(heads).toContain("고정 · 1");
-    expect(heads).toContain("모든 메모 · 2");
+    expect(heads).toContain("고정\u00a0· 1");
+    expect(heads).toContain("모든 메모\u00a0· 2");
     act(() => root.unmount());
     root = createRoot(container);
     const m = [memo(2)];

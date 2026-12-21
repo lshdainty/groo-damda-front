@@ -187,7 +187,7 @@ describe("기능 비교 (30)", () => {
     ).toEqual(FEATURES);
     expect(
       rows.map((r) => r.querySelector("[data-slot=list-suffix]")?.textContent),
-    ).toEqual(["Free · Pro", "Free · Pro", "Pro"]);
+    ).toEqual(["Free\u00a0· Pro", "Free\u00a0· Pro", "Pro"]);
   });
 
   it("768 이상: Table — 같은 줄 셋, 증권은 Free 없음(minus) · Pro 있음(check), 칸 이름 있음/없음", () => {

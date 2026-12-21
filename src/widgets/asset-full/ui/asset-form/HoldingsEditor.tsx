@@ -33,7 +33,7 @@ import { StockAddButton } from "./StockAddButton";
 import { GoldAddButton } from "./GoldAddButton";
 import { keepDecimalCaret } from "./decimal-caret";
 import type { AssetForm } from "./use-asset-form";
-import { lowerFirst, withJoiners } from "@/shared/ds/i18n";
+import { joinMeta, lowerFirst, withJoiners } from "@/shared/ds/i18n";
 
 /** 부호 붙은 외화 금액 글의 숫자 부분 — 칸에는 절댓값만 보인다 */
 const unsigned = (amount: string) => amount.replace(/^-/, "");
@@ -221,7 +221,10 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
                                 </div>
                                 <div className="num font-sans text-t3 text-fg-neutral-subtle">
                                   {label.code
-                                    ? `${label.code} · ${t("holdings.editLinkedSub")}`
+                                    ? joinMeta([
+                                        label.code,
+                                        t("holdings.editLinkedSub"),
+                                      ])
                                     : t("holdings.editLinkedSub")}
                                 </div>
                               </>

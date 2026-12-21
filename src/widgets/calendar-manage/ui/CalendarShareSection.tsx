@@ -20,6 +20,7 @@ import {
   ManageRowsSkeleton,
   ManageSection,
 } from "./manage-list-parts";
+import { joinMeta } from "@/shared/ds/i18n";
 
 // 캘린더 줄의 권한 배지(40) — badge.md 예시 그대로: outline + 앞 아이콘. 편집 가능 positive + pencil · 읽기 전용 informative + eye.
 const ROW_ROLE_BADGE: Record<
@@ -188,7 +189,7 @@ export function CalendarShareSection({ mobile }: { mobile: boolean }) {
 
 // 불러오는 동안은 수를 말하지 않는다(받은 게 없는데 0 이라 하지 않게)
 function countTitle(name: string, count: number, loading: boolean) {
-  return loading ? name : `${name} · ${count}`;
+  return loading ? name : joinMeta([name, count]);
 }
 
 // 폰은 흰 면 위에 묶음을 그대로, 데스크톱은 묶음마다 목록 카드(43)

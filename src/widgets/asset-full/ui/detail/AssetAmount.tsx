@@ -6,7 +6,7 @@ import { KvRow } from "./KvRow";
 import { KRW, MINUS, formatChangeRate, plusOf } from "@/shared/lib/groo/format";
 import { won } from "@/shared/lib/groo/money-text";
 import { BigAmount } from "@/shared/ui/groo/band-parts";
-import { withCommaBreaks } from "@/shared/ds/i18n";
+import { META_SEPARATOR, withCommaBreaks } from "@/shared/ds/i18n";
 import {
   FX_CASH_LABEL_KEY,
   formatFxAmount,
@@ -157,7 +157,7 @@ export function AssetAmount({
                 value={m(
                   `${formatChangeRate(investVal.changePct, { sign: "none" })}${
                     investVal.changeAmt != null
-                      ? ` · ${t("holdings.todayChange", {
+                      ? `${META_SEPARATOR}${t("holdings.todayChange", {
                           sign: plusOf(investVal.changeAmt),
                           amount: KRW(Math.abs(investVal.changeAmt)),
                         })}`

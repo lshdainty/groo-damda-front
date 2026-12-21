@@ -15,7 +15,7 @@ import {
   SEARCHABLE_LIST_STATUS_TOP,
   matchesSearch,
 } from "@/shared/ds/searchable-list";
-import { useDsText } from "@/shared/ds/i18n";
+import { joinMeta, useDsText } from "@/shared/ds/i18n";
 import { Textarea } from "@/shared/ds/textarea";
 import { Icon } from "@/shared/ui/groo/primitives";
 import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
@@ -328,7 +328,7 @@ export function PresetSaveSub({ f }: { f: TxForm }) {
       : null;
   const catLabel = cat
     ? catParent
-      ? `${catParent.categoryName} · ${cat.categoryName}`
+      ? joinMeta([catParent.categoryName, cat.categoryName])
       : cat.categoryName
     : t("savePreset.noCategory");
   const presetAmountNum = Number(f.presetAmount) || 0;
@@ -363,7 +363,7 @@ export function PresetSaveSub({ f }: { f: TxForm }) {
           detail={
             isTransfer
               ? transferPartiesLabel(fromName, toName)
-              : `${catLabel}${assetName ? ` · ${assetName}` : ""}`
+              : joinMeta([catLabel, assetName])
           }
           prefix={
             isTransfer ? (

@@ -32,7 +32,7 @@ import {
   formatAxisWon,
   type ChartColor,
 } from "@/shared/ds/chart";
-import { withCommaBreaks } from "@/shared/ds/i18n";
+import { joinMeta, META_SEPARATOR, withCommaBreaks } from "@/shared/ds/i18n";
 import { List, ListButtonItem, ListItem, ListTile } from "@/shared/ds/list";
 import { ResultSection } from "@/shared/ds/result-section";
 import { Skeleton, LoadingRegion } from "@/shared/ds/skeleton";
@@ -453,7 +453,7 @@ export function AssetCompositionCard({
         .map((a) => ({
           id: String(a.rowId),
           name: a.institution
-            ? `${a.institution} · ${a.assetName}`
+            ? joinMeta([a.institution, a.assetName])
             : a.assetName,
           amount: krwOf(a),
           saved: chartColorOf(a.color),
@@ -618,7 +618,7 @@ export function AssetCompositionCard({
             rows={[
               ...slices.map((s) => [s.name, pct(s.amount), m(won(s.amount))]),
               ...debts.map((d) => [
-                `${t("debt")} · ${d.name}`,
+                joinMeta([t("debt"), d.name]),
                 "",
                 m(MINUS + won(d.amount)),
               ]),
@@ -799,8 +799,9 @@ export function UpcomingBillsSection() {
               >
                 {it.daysLeft <= 0
                   ? t("date:today")
-                  : t("date:daysLater", { count: it.daysLeft })}{" "}
-                · {it.dateLabel}
+                  : t("date:daysLater", { count: it.daysLeft })}
+                {META_SEPARATOR}
+                {it.dateLabel}
               </span>
             }
             suffix={
@@ -974,7 +975,10 @@ export function SavingGoalItem({ goal }: { goal: SavingGoal }) {
               )}
             </>
           }
-          detail={`${formatDeadline(goal.deadlineDate) ?? t("savingGoal.noDeadline")} · ${m(amounts)}`}
+          detail={joinMeta([
+            formatDeadline(goal.deadlineDate) ?? t("savingGoal.noDeadline"),
+            m(amounts),
+          ])}
           suffix={
             <span className="text-t5 font-bold tabular-nums text-fg-neutral">
               {formatPercent(pct, "progress")}

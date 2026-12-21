@@ -481,7 +481,7 @@ describe("할부 줄 — 개월은 2 이상일 때만(앱 installmentMonths > 1 
 
     expect(row).toContain("₩");
     expect(row).toContain("About ₩");
-    expect(row).toBe("3\u00a0months · About ₩1,833 a\u00a0month");
+    expect(row).toBe("3\u00a0months\u00a0· About ₩1,833 a\u00a0month");
     expect(row.match(/months/g)).toHaveLength(1);
   });
 
@@ -490,7 +490,7 @@ describe("할부 줄 — 개월은 2 이상일 때만(앱 installmentMonths > 1 
     st.smsAmount = 5000;
     const row = await enInstallmentRow();
 
-    expect(row).toBe("3\u00a0months · About ₩1,666 a\u00a0month");
+    expect(row).toBe("3\u00a0months\u00a0· About ₩1,666 a\u00a0month");
   });
 });
 

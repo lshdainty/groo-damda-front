@@ -18,6 +18,7 @@ import { pickHoldingName } from "@/entities/asset";
 import { nextHoldingKey, type EditHolding } from "./form-lib";
 import { PICK_LIST, PickResults, PickerSurface } from "./PickerField";
 import type { AssetForm } from "./use-asset-form";
+import { joinMeta } from "@/shared/ds/i18n";
 
 const MANUAL = "__manual__";
 
@@ -160,7 +161,7 @@ function GoldProductList({
                   key={`${p.marketCode}:${p.symbol}`}
                   value={`${p.marketCode}:${p.symbol}`}
                   title={pickHoldingName(p, language).name}
-                  detail={`${p.symbol} · ${t("holdings.goldMarket")}`}
+                  detail={joinMeta([p.symbol, t("holdings.goldMarket")])}
                 />
               ))}
             <SearchableListItem

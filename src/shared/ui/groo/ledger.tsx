@@ -7,7 +7,7 @@ import { ListHeader } from "@/shared/ds/list";
 import { ScrollAutoHide } from "@/shared/ds/scroll-auto-hide";
 import { cn } from "@/shared/lib/index";
 import { useWeekdayFit, WeekdayProbe } from "@/shared/ds/date-picker";
-import { withCommaBreaks } from "@/shared/ds/i18n";
+import { META_SEPARATOR, withCommaBreaks } from "@/shared/ds/i18n";
 import { KRW, MINUS, plusOf } from "@/shared/lib/groo/format";
 import { MaskAmount, WonUnit } from "@/shared/lib/groo/hide-amounts";
 import { wonPre } from "@/shared/lib/groo/hide-amounts-core";
@@ -626,7 +626,12 @@ export function LedgerDayDate({
   return (
     <h2 className={className} {...props}>
       <span className="tabular-nums">{children}</span>
-      {relative ? <>&nbsp;· {relative}</> : null}
+      {relative ? (
+        <>
+          {META_SEPARATOR}
+          {relative}
+        </>
+      ) : null}
     </h2>
   );
 }

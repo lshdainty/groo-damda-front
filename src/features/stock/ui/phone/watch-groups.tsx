@@ -39,6 +39,7 @@ import type { RowQuote } from "../../model/useWatchQuotes";
 import { amountText } from "../../lib/amount-text";
 import { exchangeName } from "../../lib/market-name";
 import { LineSkeletons, StockLine } from "./phone-parts";
+import { joinMeta } from "@/shared/ds/i18n";
 
 /*
  * 관심 탭(I-13 13 ~ 16, 4G-나) — 모든 그룹을 "{그룹} · {개수}" 목록 제목 아래 차례로, 제목 끝 ⋮(이름 바꾸기 · 그룹 삭제),
@@ -160,7 +161,7 @@ export function WatchGroups({
                   <StockLine
                     key={i.rowId}
                     name={pickHoldingName(i, i18n.language).name}
-                    detail={`${i.symbol} · ${exchangeName(t, i)}`}
+                    detail={joinMeta([i.symbol, exchangeName(t, i)])}
                     amount={
                       q.price != null ? amountText(q.price, i.currency) : null
                     }

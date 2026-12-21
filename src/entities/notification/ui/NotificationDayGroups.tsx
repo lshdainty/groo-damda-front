@@ -4,6 +4,7 @@ import { List, ListHeader } from "@/shared/ds/list";
 import { formatMonthDayDow } from "@/shared/lib/date";
 import { groupByDay } from "../lib/groupByDay";
 import type { Notification } from "../model/types";
+import { joinMeta } from "@/shared/ds/i18n";
 
 /**
  * 날짜 묶음 목록(I-15 43) — 날짜 머리(List Header mediumWeak · h2 "10월 23일 (금) · 오늘") + 줄.
@@ -45,9 +46,9 @@ export function NotificationDayGroups({
         const day = formatMonthDayDow(g.date);
         const label =
           g.key === todayKey
-            ? `${day} · ${t("today")}`
+            ? joinMeta([day, t("today")])
             : g.key === yesterdayKey
-              ? `${day} · ${t("yesterday")}`
+              ? joinMeta([day, t("yesterday")])
               : day;
         const hid = `${uid}-${g.key}`;
         return (

@@ -26,7 +26,12 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@/shared/ds/segmented-control";
-import { lowerFirst, withCommaBreaks, withJoiners } from "@/shared/ds/i18n";
+import {
+  lowerFirst,
+  META_SEPARATOR,
+  withCommaBreaks,
+  withJoiners,
+} from "@/shared/ds/i18n";
 import { cn } from "@/shared/lib/cn";
 import { formatMonthTicks, monthAxisTicks } from "@/shared/lib/date";
 import { formatPercent } from "@/shared/lib/groo/format";
@@ -701,7 +706,7 @@ export function FixedCategorySection({
                       pct: formatPercent(s.fixedPercent, "share"),
                     })}
                     {place === "card" &&
-                      withJoiners(` · ${mask(won(s.fixed))}`)}
+                      withJoiners(`${META_SEPARATOR}${mask(won(s.fixed))}`)}
                   </p>
                 )}
               </li>

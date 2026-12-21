@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Card, CardAction, CardHeader, CardTitle } from "@/shared/ds/card";
 import { ListHeader } from "@/shared/ds/list";
 import { ResultSection } from "@/shared/ds/result-section";
-import { useDsText, withJoiners } from "@/shared/ds/i18n";
+import { META_SEPARATOR, useDsText, withJoiners } from "@/shared/ds/i18n";
 import { Skeleton } from "@/shared/ds/skeleton";
 import { cn } from "@/shared/lib/cn";
 import { List, ListItem } from "@/shared/ds/list";
@@ -247,8 +247,9 @@ export function ListCard({
                   </MaskAmount>
                   <WonUnit card="ledger.txList" kind="expense" />
                 </b>
-              )}{" "}
-              · {t("income")}{" "}
+              )}
+              {META_SEPARATOR}
+              {t("income")}{" "}
               {summaryLoading ? (
                 <SummaryValueSkeleton />
               ) : (

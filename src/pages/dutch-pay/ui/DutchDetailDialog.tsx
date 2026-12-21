@@ -24,6 +24,7 @@ import {
 } from "../model/dutch-model";
 import { wonText } from "../model/dutch-format";
 import { MaskedText, PerPersonText, Won } from "./dutch-parts";
+import { META_SEPARATOR } from "@/shared/ds/i18n";
 
 /**
  * 정산 상세(I-15 38 · 39, 7-2B) — 읽기 시트 · 1280 이상 Dialog 480. 머리 제목 = 정산 이름. 본문: "{날짜 (요일)} · {장소}" → 총액(t9 700) →
@@ -157,7 +158,8 @@ export function DutchDetailDialog({
               <Won amount={d.totalAmount} />
             </p>
             <p className="m-0 pt-x1 text-t4 text-fg-neutral-subtle">
-              <PerPersonText info={info} /> ·{" "}
+              <PerPersonText info={info} />
+              {META_SEPARATOR}
               {t("memberCount", { count: d.participants.length })}
             </p>
             <hr

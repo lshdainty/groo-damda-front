@@ -1,6 +1,7 @@
 import { assetTypeLabel, type Asset } from "@/entities/asset";
 import type { Expense } from "@/entities/expense";
 import type { AssetTransfer } from "@/entities/asset";
+import { joinMeta } from "@/shared/ds/i18n";
 
 export type AssetGroup = "account" | "card" | "invest";
 
@@ -32,5 +33,5 @@ export function describeAsset(
     groupOf(asset) === "invest"
       ? [kind, t("holdings.countLabel", { count: heldCount }), asset.memo]
       : [asset.institution, kind, asset.memo];
-  return parts.filter(Boolean).join(" · ");
+  return joinMeta(parts);
 }

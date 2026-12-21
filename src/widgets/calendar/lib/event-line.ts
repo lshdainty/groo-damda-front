@@ -3,7 +3,12 @@ import { format, isSameDay, parseISO } from "date-fns";
 import { enUS, ko } from "date-fns/locale";
 import type { TFunction } from "i18next";
 
-import { DateRangeText, dsText } from "@/shared/ds/i18n";
+import {
+  DateRangeText,
+  dsText,
+  joinMeta,
+  META_SEPARATOR,
+} from "@/shared/ds/i18n";
 import type { IEvent } from "@/widgets/calendar/model/interfaces";
 
 const REPEAT_KEY: [string, string][] = [
@@ -91,9 +96,11 @@ export function eventLineDetail(
   if (!parts) return t("source.holiday");
   const { lead, range, when, rest } = parts;
   const sep = dsText("datePicker.rangeSeparator");
-  return [lead, range ? `${range.start}${sep}${range.end}` : when, ...rest]
-    .filter(Boolean)
-    .join(" · ");
+  return joinMeta([
+    lead,
+    range ? `${range.start}${sep}${range.end}` : when,
+    ...rest,
+  ]);
 }
 
 /**
@@ -111,8 +118,8 @@ export function eventLineDetailNode(
   return createElement(
     Fragment,
     null,
-    lead ? `${lead} · ` : null,
+    lead ? `${lead}${META_SEPARATOR}` : null,
     createElement(DateRangeText, range),
-    rest.length > 0 ? ` · ${rest.join(" · ")}` : null,
+    rest.length > 0 ? `${META_SEPARATOR}${joinMeta(rest)}` : null,
   );
 }

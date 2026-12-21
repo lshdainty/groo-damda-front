@@ -60,7 +60,9 @@ import {
 } from "@/shared/lib/groo/currency";
 import {
   dsLocale,
+  joinMeta,
   lowerFirst,
+  META_SEPARATOR,
   withCommaBreaks,
   withJoiners,
 } from "@/shared/ds/i18n";
@@ -497,7 +499,7 @@ export function AssetTradeDialog({
             <List aria-label={t("trade.holding")} className="-mx-global-gutter">
               <ListItem
                 title={holdingName}
-                detail={`${holdingCode ? `${holdingCode} · ` : ""}${t(
+                detail={`${holdingCode ? `${holdingCode}${META_SEPARATOR}` : ""}${t(
                   "trade.heldSummary",
                   {
                     // ko "보유 1" 은 수만, en "Holding 1 share" 는 단위까지(qtyUnit — holdingQtyText 의 수에 맞춘 단위)
@@ -699,7 +701,7 @@ export function AssetTradeDialog({
                         value={String(a.rowId)}
                         label={
                           a.institution
-                            ? `${a.institution} · ${a.assetName}`
+                            ? joinMeta([a.institution, a.assetName])
                             : a.assetName
                         }
                       />

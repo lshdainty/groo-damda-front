@@ -99,7 +99,7 @@ describe("주 보기 일정 칩", () => {
     expect(chip.tagName).toBe("BUTTON");
     expect(chip.type).toBe("button");
     expect(chip.getAttribute("aria-label")).toMatch(
-      /^10월 20일 \(화\) · 팀 회의 · 오전 10:00~오전 11:30/,
+      /^10월 20일 \(화\)\u00a0· 팀 회의\u00a0· 오전 10:00~오전 11:30/,
     );
   });
 
@@ -153,7 +153,7 @@ describe("주 보기 일정 칩", () => {
     const buttons = [...container.querySelectorAll("button")];
     expect(buttons).toHaveLength(1);
     expect(buttons[0]!.getAttribute("aria-label")).toMatch(
-      /^10월 19일 \(월\) · 출장 · 종일 · 10월 19일~21일/,
+      /^10월 19일 \(월\)\u00a0· 출장\u00a0· 종일\u00a0· 10월 19일~21일/,
     );
     expect(container.querySelectorAll("[data-part]").length).toBe(3);
     expect(container.querySelectorAll("[data-part][aria-hidden]").length).toBe(
@@ -215,8 +215,8 @@ describe("주 보기 이름 · 차례 · 처음 스크롤", () => {
     const names = [...container.querySelectorAll("button")].map((b) =>
       b.getAttribute("aria-label"),
     );
-    expect(names[0]).toMatch(/^10월 20일 \(화\) · 회의/);
-    expect(names[1]).toMatch(/^10월 22일 \(목\) · 회의/);
+    expect(names[0]).toMatch(/^10월 20일 \(화\)\u00a0· 회의/);
+    expect(names[1]).toMatch(/^10월 22일 \(목\)\u00a0· 회의/);
   });
 
   it("Tab 차례는 날 → 시작 시각 순이다(겹침 묶음 차례가 아니다)", () => {
@@ -244,7 +244,7 @@ describe("주 보기 이름 · 차례 · 처음 스크롤", () => {
       }),
     ]);
     const titles = [...container.querySelectorAll("button")].map(
-      (b) => b.getAttribute("aria-label")!.split(" · ")[1],
+      (b) => b.getAttribute("aria-label")!.split("\u00a0· ")[1],
     );
     expect(titles).toEqual(["D", "A", "B", "C"]);
   });
@@ -298,7 +298,7 @@ describe("주 보기 이름 · 차례 · 처음 스크롤", () => {
     expect(buttons).toHaveLength(1);
     expect(buttons[0]!.textContent).toBe("긴 출장");
     expect(buttons[0]!.getAttribute("aria-label")).toMatch(
-      /^10월 18일 \(일\) · 긴 출장/,
+      /^10월 18일 \(일\)\u00a0· 긴 출장/,
     );
     expect(buttons[0]!.dataset.part).toBe("first");
   });

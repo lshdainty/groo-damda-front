@@ -413,7 +413,7 @@ describe("B 8 · 9 — 머리와 값 줄", () => {
       category({ rowId: 21, categoryName: "간식", parentRowId: 20 }),
     ];
     render();
-    expect(kv()).toContain("식비 · 간식");
+    expect(kv()).toContain("식비\u00a0· 간식");
   });
 
   it("지운 카테고리 · 자산은 거래가 든 이름으로 그린다", () => {

@@ -10,6 +10,7 @@ import type { Asset } from "@/entities/asset";
 import { LedgerGroups, PlainExpenseRows } from "./LedgerGroups";
 import { useViewAll } from "./use-asset-detail";
 import type { CardDetail } from "./use-card-detail";
+import { META_SEPARATOR } from "@/shared/ds/i18n";
 
 /**
  * 카드 이용 내역(I-17 49) — "이용 내역 · {n}" + 오른쪽 "전체 보기" + ds Segmented Control(최근순 · 고액순 · 카테고리별) + 가계부 공용 줄.
@@ -48,7 +49,7 @@ export function CardUsage({
         action={{ label: t("assetDetail.viewAll"), onClick: viewAll }}
       >
         {t("assetDetail.usageHistory")}
-        {c.sorted.length > 0 ? ` · ${c.sorted.length}` : ""}
+        {c.sorted.length > 0 ? `${META_SEPARATOR}${c.sorted.length}` : ""}
       </ListTitle>
       {/* 정렬은 받아 둔 이용 내역만 다시 늘어놓는다 — 받지 못했으면(실패) 늘어놓을 것이 없어 함께 숨긴다. 실패 안내 옆에 홀로 남지 않게 */}
       {!c.usageFailed && (

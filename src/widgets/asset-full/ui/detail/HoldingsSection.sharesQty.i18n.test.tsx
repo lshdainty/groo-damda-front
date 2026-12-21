@@ -174,8 +174,8 @@ describe("거래 기록 수량 — en 은 낱말을 다 쓰고 수에 맞춘다"
 
   it('수동 보유 줄도 "1 share · Manual entry" · 금 "3.75 g · Manual entry"', async () => {
     await render("en");
-    expect(holdingDetails()).toContain("1\u00a0share · Manual entry");
-    expect(holdingDetails()).toContain("3.75\u00a0g · Manual entry");
+    expect(holdingDetails()).toContain("1\u00a0share\u00a0· Manual entry");
+    expect(holdingDetails()).toContain("3.75\u00a0g\u00a0· Manual entry");
   });
 });
 
@@ -189,8 +189,9 @@ describe("거래 기록 수량 — ko 는 그대로", () => {
     expect(text).toContain("3.75g");
     expect(text).toContain("0.5개");
     expect(text).toContain("1개");
-    expect(text).not.toContain("\u00a0");
-    expect(holdingDetails()).toContain("1주 · 직접 입력");
-    expect(holdingDetails()).toContain("3.75g · 직접 입력");
+    // 메타 줄 구분(앞 낱말 + NBSP + · + 공백)의 NBSP 말고는 ko 수량에 NBSP 가 없다
+    expect(text.split("\u00a0· ").join(" · ")).not.toContain("\u00a0");
+    expect(holdingDetails()).toContain("1주\u00a0· 직접 입력");
+    expect(holdingDetails()).toContain("3.75g\u00a0· 직접 입력");
   });
 });

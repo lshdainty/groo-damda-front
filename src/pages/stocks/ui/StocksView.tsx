@@ -76,6 +76,7 @@ import {
   type CurrencyTotal,
 } from "../model/invest";
 import { TossDiscoverMobile } from "./TossDiscoverMobile";
+import { joinMeta } from "@/shared/ds/i18n";
 
 /** 지수로 세울 것 — 토스 시장 지표 카탈로그 8종 중 코스피 · 코스닥. 이름 키를 모르는 심볼은 그리지 않는다 */
 const INDEX_SYMBOLS: string[] = ["KOSPI", "KOSDAQ"];
@@ -154,7 +155,10 @@ export function StocksView({
     <DeltaText
       dir={directionOf(c.profitLoss)}
       text={mask(
-        `${amountText(Math.abs(c.profitLoss), c.currency)} · ${pctOf(c.profitRatePct)}`,
+        joinMeta([
+          amountText(Math.abs(c.profitLoss), c.currency),
+          pctOf(c.profitRatePct),
+        ]),
       )}
     />
   );
@@ -193,7 +197,10 @@ export function StocksView({
       delta: {
         direction: directionOf(main.profitLoss),
         value: mask(
-          `${amountText(Math.abs(main.profitLoss), main.currency)} · ${pctOf(main.profitRatePct)}`,
+          joinMeta([
+            amountText(Math.abs(main.profitLoss), main.currency),
+            pctOf(main.profitRatePct),
+          ]),
         ),
         text: t("invest.vsPurchase"),
         basis: t("invest.purchaseBasis"),
@@ -279,7 +286,10 @@ export function StocksView({
                 strong
                 dir={directionOfPct(main.dailyProfitRatePct ?? 0)}
                 text={mask(
-                  `${amountText(Math.abs(main.dailyProfitLoss), main.currency)} · ${pctOf(main.dailyProfitRatePct ?? 0)}`,
+                  joinMeta([
+                    amountText(Math.abs(main.dailyProfitLoss), main.currency),
+                    pctOf(main.dailyProfitRatePct ?? 0),
+                  ]),
                 )}
               />
             ),

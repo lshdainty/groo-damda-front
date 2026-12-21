@@ -44,7 +44,7 @@ import {
   isForeignCurrency,
 } from "@/shared/lib/groo/currency";
 import { money } from "@/shared/lib/groo/format";
-import { dsLocale } from "@/shared/ds/i18n";
+import { dsLocale, joinMeta } from "@/shared/ds/i18n";
 import { isLoanTarget, transferPartiesReady } from "@/features/asset-transfer";
 
 /** 카드사 공통 할부 개월 — 2~12, 18, 24. */
@@ -714,8 +714,7 @@ export function useTxForm({
       : null;
   /** 이체 금액 칸 아래 · 2단계 받는 계좌 줄 아래 읽기 전용 글 — 원화 어림과 받는 금액 */
   const transferHintText =
-    [transferApproxText, transferReceiveText].filter(Boolean).join(" · ") ||
-    null;
+    joinMeta([transferApproxText, transferReceiveText]) || null;
 
   // 유효 분할 = 이번 세션에서 맞춘 분할 ?? 서버 분할. 금액이 분할 합과 어긋나면 일치화 필요.
   const serverSplitForms: ExpenseSplitFormValue[] = useMemo(
