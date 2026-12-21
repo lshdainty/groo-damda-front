@@ -233,7 +233,7 @@ describe("en 미리보기 — 탭 이름 · 표 머리 · 셀 값에 한글이 �
     state.preview = [EXPENSE, ASSET];
     await openPreview(true, "ko");
 
-    expect(tabNames("ko")).toEqual(["거래 내역 2", "자산 · 계좌 1"]);
+    expect(tabNames("ko")).toEqual(["거래 내역 2", "자산\u00a0· 계좌 1"]);
     expect(activeCells("th", "ko").slice(0, 2)).toEqual(["날짜", "유형"]);
     expect(activeCells("td", "ko")).toEqual([
       "2026-12-01 09:00",

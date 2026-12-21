@@ -141,7 +141,7 @@ describe("ConstellationDetailDialog", () => {
     expect(text()).toContain("오늘의 목표 별자리");
     expect(text()).toContain("오늘 모은 별빛");
     expect(text()).toContain("75%");
-    expect(text()).toContain("12/16 별빛 · 4별 남음");
+    expect(text()).toContain("12/16 별빛\u00a0· 4별 남음");
     expect(text()).not.toContain("아직 만나지 못한");
     const bar = document.querySelector("[role=meter]");
     expect(bar?.getAttribute("aria-valuenow")).toBe("12");

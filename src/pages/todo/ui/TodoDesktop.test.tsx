@@ -353,7 +353,7 @@ describe("작은 달력 (I-10 27)", () => {
     expect(
       container.querySelector("[data-slot=todo-mini-calendar] p")!.textContent,
     ).toBe(
-      "숫자 = 남은 할 일 · ★ 수집 · 구름 = 놓친 날 — 날을 누르면 목록이 그 날로",
+      "숫자 = 남은 할 일\u00a0· ★ 수집\u00a0· 구름 = 놓친 날 — 날을 누르면 목록이 그 날로",
     );
   });
 
@@ -418,7 +418,7 @@ describe("태블릿 원장 카드 (I-10 28)", () => {
     expect(card.textContent).toContain("2026년 10월");
     expect(card.textContent).toContain("오늘 할 일 2개");
     expect(card.textContent).toContain(
-      "별빛 3/5 · 2개 더 모으면 오리온자리 수집",
+      "별빛 3/5\u00a0· 2개 더 모으면 오리온자리 수집",
     );
     expect(byName("밤하늘")).toBeTruthy();
     expect(byName("필터")).toBeUndefined();

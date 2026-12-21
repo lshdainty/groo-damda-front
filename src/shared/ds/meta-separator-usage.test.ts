@@ -11,6 +11,9 @@
  *   - JSX 글 안에서 식에 붙은 "·" — `{a} · {b}` · `{a} ·{" "}` · 줄 맨 앞 `· {b}`
  *   - 손으로 쓴 NBSP 구분 — `&nbsp;·` · `\u00a0·` · `·\u00a0`
  * 문장 안 나열(글 안의 " · ", 예: 개발 경고 문장)은 대상이 아니다 — 끼운 값 · 식 경계에 붙은 것만 본다.
+ *
+ * 번역 원본(i18n/translations.csv)의 " · " 는 메타 줄 · 나열 가르지 않고 모두 NBSP 꼴이다(사용자 결정 2026-12-21, 디자인시스템
+ * 경유 — 설명 자리의 낱말 나열은 메타 줄과 눈으로 구별되지 않는다). 보통 띄어쓰기 뒤에 "·" 가 오는 곳이 0 이어야 한다.
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -68,5 +71,14 @@ describe('메타 줄 구분 — 손으로 " · " 를 잇지 않는다(joinMeta �
   it("허용한 자리는 실제로 걸린다(훑기가 헛돌지 않는다)", () => {
     const files = new Set(handJoins().map((s) => s.replace(/:\d+$/, "")));
     expect([...files].sort()).toEqual([...ALLOWED].sort());
+  });
+});
+
+describe('번역 원본 — CSV 의 " · " 는 모두 NBSP 꼴', () => {
+  it('보통 띄어쓰기 뒤에 "·" 가 오는 곳이 없다', () => {
+    const rows = readFileSync("i18n/translations.csv", "utf-8")
+      .split("\n")
+      .flatMap((line, i) => (/ ·/.test(line) ? [`${i + 1}: ${line}`] : []));
+    expect(rows).toEqual([]);
   });
 });

@@ -108,30 +108,30 @@ async function heldSummary(
 describe("매매 시트 보유 수량 — en 은 단위까지", () => {
   it('주식 "Holding 1 share" · "Holding 20 shares" — 단위 없는 "Holding 1 ·" 가 없다', async () => {
     const one = await heldSummary("en", "1");
-    expect(one).toContain("Holding 1\u00a0share · Avg. ");
+    expect(one).toContain("Holding 1\u00a0share\u00a0· Avg. ");
     const many = await heldSummary("en", "20.00000000");
-    expect(many).toContain("Holding 20\u00a0shares · Avg. ");
+    expect(many).toContain("Holding 20\u00a0shares\u00a0· Avg. ");
     expect(many).not.toMatch(/Holding \d+\s·/);
   });
 
   it('코인 "Holding 1 unit" · "Holding 0.5 units", 금 "Holding 3.75 g"', async () => {
     expect(await heldSummary("en", "1", "CRYPTO")).toContain(
-      "Holding 1\u00a0unit · ",
+      "Holding 1\u00a0unit\u00a0· ",
     );
     expect(await heldSummary("en", "0.5", "CRYPTO")).toContain(
-      "Holding 0.5\u00a0units · ",
+      "Holding 0.5\u00a0units\u00a0· ",
     );
     expect(await heldSummary("en", "3.75", "GOLD")).toContain(
-      "Holding 3.75\u00a0g · ",
+      "Holding 3.75\u00a0g\u00a0· ",
     );
   });
 });
 
 describe("매매 시트 보유 수량 — ko 는 그대로", () => {
   it('"보유 1 · 평단가 …" — 수만 쓴다', async () => {
-    expect(await heldSummary("ko", "1")).toMatch(/^보유 1 · 평단가 /);
+    expect(await heldSummary("ko", "1")).toMatch(/^보유 1\u00a0· 평단가 /);
     expect(await heldSummary("ko", "3.75", "GOLD")).toMatch(
-      /^보유 3\.75 · 평단가 /,
+      /^보유 3\.75\u00a0· 평단가 /,
     );
   });
 });

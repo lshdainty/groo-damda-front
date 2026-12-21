@@ -427,24 +427,28 @@ describe("가운뎃점 목록은 첫 낱말만 대문자", () => {
   });
 
   it("메타 줄 대표 값 — 대문자로 되돌린 그대로", () => {
-    expect(en.get("expense:txDetail.refundDateToday")).toBe("{{date}} · Today");
+    expect(en.get("expense:txDetail.refundDateToday")).toBe(
+      "{{date}}\u00a0· Today",
+    );
     expect(en.get("settings:account.sub.proActiveBill")).toBe(
-      "Next billing {{date}} · On Pro",
+      "Next billing {{date}}\u00a0· On Pro",
     );
     expect(en.get("constellation:hero.guardInfo")).toBe(
-      "Guard {{count}} · High +3 · Medium +2 · Low +1",
+      "Guard {{count}}\u00a0· High +3\u00a0· Medium +2\u00a0· Low +1",
     );
     expect(en.get("subscription:pricePerMonthNote")).toBe(
-      "≈ {{price}}/mo · Save {{pct}}%",
+      "≈ {{price}}/mo\u00a0· Save {{pct}}%",
     );
   });
 
   it("한 덩어리 목록 줄은 B(소문자) 그대로", () => {
-    expect(en.get("stocks:quotes.title")).toBe("Order book · trades");
-    expect(en.get("expense:accountCard")).toBe("Account · card");
-    expect(en.get("stats:page.subtitle")).toBe("Category · trends · compare");
+    expect(en.get("stocks:quotes.title")).toBe("Order book\u00a0· trades");
+    expect(en.get("expense:accountCard")).toBe("Account\u00a0· card");
+    expect(en.get("stats:page.subtitle")).toBe(
+      "Category\u00a0· trends\u00a0· compare",
+    );
     expect(en.get("asset:upcomingBills")).toBe(
-      "Upcoming payments · fixed expenses",
+      "Upcoming payments\u00a0· fixed expenses",
     );
   });
 
@@ -690,7 +694,7 @@ describe("줄임말은 마침표(단위 기호는 그대로)", () => {
     expect(en.get("asset:vsLastMonth")).toBe("vs. last month");
     expect(en.get("asset:holdings.avgPriceInline")).toBe("Avg. {{avg}}");
     expect(en.get("asset:trade.heldSummary")).toBe(
-      "Holding {{qtyUnit}} · Avg. {{avg}}",
+      "Holding {{qtyUnit}}\u00a0· Avg. {{avg}}",
     );
     expect(en.get("date:minutesAgo")).toBe("{{count}}\u00a0min ago");
   });
@@ -810,7 +814,7 @@ describe("수량 단위는 줄이지 않는다 — 20 shares", () => {
  * 매매 시트 종목 줄 "Holding {수량} · Avg. {평단가}" — en 수량은 단위까지(holdingQtyText — "1 share" · "0.5 units" · "3.75 g").
  * 앱 시험(_tradeHeldSummary)도 같은 꼴을 자리 이름만 앱 관례({qtyUnit} · {avg})로 둔다. ko 는 수만("보유 1 · 평단가 …").
  */
-const TRADE_HELD_SUMMARY = "Holding {{qtyUnit}} · Avg. {{avg}}";
+const TRADE_HELD_SUMMARY = "Holding {{qtyUnit}}\u00a0· Avg. {{avg}}";
 
 describe("매매 시트 보유 수량은 웹 · 앱 같은 꼴", () => {
   it("매매 시트 보유 수량은 단위까지 — Holding 1 share", () => {

@@ -66,9 +66,9 @@ describe("구독 문구는 실제 게이트만 말한다", () => {
     expect(en.toLowerCase()).not.toContain("valuation");
 
     // 앱·설명서와 **글자 그대로** 같아야 한다 — 세 레포가 같은 줄을 말한다.
-    expect(ko).toBe("증권사 연동 · 실시간 시세 · 자산 실시간 금액");
+    expect(ko).toBe("증권사 연동\u00a0· 실시간 시세\u00a0· 자산 실시간 금액");
     expect(en).toBe(
-      "Securities link · real-time quotes · real-time asset value",
+      "Securities link\u00a0· real-time quotes\u00a0· real-time asset value",
     );
   });
 

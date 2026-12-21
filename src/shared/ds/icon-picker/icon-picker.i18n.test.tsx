@@ -111,10 +111,18 @@ const triggerText = () =>
     .querySelector("[data-icon-picker]")!
     .closest("[data-slot=text-input], div")!.parentElement!.textContent;
 
+/**
+ * 표(category-icons.json — groo-design YAML)의 한국어 이름은 " · " 를 보통 띄어쓰기로 잇고, 화면 문구(translations.csv)는 구분 " · " 를
+ * 모두 앞 낱말에 붙인 NBSP 꼴로 둔다(groo-design #326). 표의 이름을 화면 꼴로 옮겨 맞춘다.
+ */
+const asShown = (name: string) => name.split(" · ").join("\u00a0· ");
+
 describe("번역 문구 — 세트의 이름 · 묶음 · 찾는 말이 ko · en 둘 다 있다", () => {
   it("한국어 문구는 표(category-icons.json)와 같은 글이다", () => {
     for (const icon of spec.data.entries) {
-      expect(ko[`categoryIcons.name.${icon.id}`], icon.id).toBe(icon.name);
+      expect(ko[`categoryIcons.name.${icon.id}`], icon.id).toBe(
+        asShown(icon.name),
+      );
       expect(split(ko[`categoryIcons.aliases.${icon.id}`]), icon.id).toEqual(
         icon.aliases,
       );
@@ -194,7 +202,9 @@ describe("ko 화면 — 그대로", () => {
   it("묶음 머리 · 칸 이름 · 트리거 값이 한국어 그대로다", () => {
     render(panel());
     expect(headers()).toEqual([...CATEGORY_ICON_GROUPS]);
-    expect(cellNames()).toEqual(CATEGORY_ICONS.map((icon) => icon.name));
+    expect(cellNames()).toEqual(
+      CATEGORY_ICONS.map((icon) => asShown(icon.name)),
+    );
     act(() => root.render(<IconPicker value="piggy-bank" />));
     expect(triggerText()).toContain("저금");
   });
