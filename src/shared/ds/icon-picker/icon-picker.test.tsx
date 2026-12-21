@@ -181,6 +181,17 @@ describe("세트 — category-icons.json 을 그대로 읽는다", () => {
     expect(searchCategoryIcons("   ")).toBe(CATEGORY_ICONS);
     expect(searchCategoryIcons("유니콘")).toHaveLength(0);
   });
+
+  it('찾기 — 구분 " · " 이 든 이름("국 · 찌개")은 "·" 를 넣은 꼴이면 띄어쓰기 · NBSP · 붙인 꼴 어느 것으로도 걸린다', () => {
+    // 화면 문구는 구분을 앞 낱말에 붙인 NBSP 꼴("국\u00a0· 찌개" — groo-design #326). 공백 빼기가 U+00A0 도 뺀다(\s).
+    // "·" 는 공백이 아니라 빼지 않는다 — "국 찌개" 는 걸리지 않는다(icon-picker.md "공백을 뺀 뒤 부분 일치", 디자인시스템 판정)
+    for (const q of ["국·찌개", "국 · 찌개", "국\u00a0· 찌개"]) {
+      expect(
+        searchCategoryIcons(q).map((i) => i.id),
+        q,
+      ).toContain("soup");
+    }
+  });
 });
 
 describe("IconPickerPanel — 격자", () => {
