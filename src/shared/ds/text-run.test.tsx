@@ -20,7 +20,7 @@ import {
   stripInvisibleBreaks,
 } from "@/shared/lib/copy-clean";
 
-import { withCommaBreaks, withJoiners } from "./i18n";
+import { DateRangeText, withCommaBreaks, withJoiners } from "./i18n";
 import { List, ListItem, ListTile } from "./list";
 
 declare global {
@@ -354,5 +354,61 @@ describe("숫자 구간 — 구간 기호 뒤 끊을 자리가 쉼표 뒤보다 
     } finally {
       uninstall();
     }
+  });
+});
+
+describe("구간 기호는 앞 글자에 잇는다 — 줄 첫머리 · 혼자 한 줄에 오지 않는다(groo-design #319 · #320 · DESIGN.md 2859)", () => {
+  // 크로미움 keep-all 은 한글(ID)과 "~"(AL) 사이를 끊을 자리로 둔다 — 앞쪽이 칸보다 넓어 상자 안에서 꺾이면 "10,000원" / "~" ·
+  // "11월 29일" / "~" 가 됐다(크로미움 141 실측, scripts/check-a11y-text.mjs 3-4). 그 자리에 aria-hidden 잇기 상자(U+2060)를 둔다
+  const joinerBeforeMark = (el: Element): boolean[] =>
+    [...el.querySelectorAll("[data-joiner]")]
+      .filter((j) => /^[~\u2013]/.test(j.nextSibling?.nodeValue ?? ""))
+      .map((j) => j.getAttribute("aria-hidden") === "true");
+
+  it.each([
+    ["10,000원~50,000원", 1],
+    ["한도 10,000,000원~50,000,000원", 1],
+    ["3개월~6개월간 할인", 1],
+    ["1일~30일", 1],
+    ["10시~12시", 1],
+    // 숫자 · 통화 뒤 "~" 와 en dash 는 줄바꿈 규칙이 이미 붙인다(NU × AL · × BA) — 잇지 않는다
+    ["10kg\u201320kg", 0],
+    ["6,172,701~6,172,800", 0],
+    ["₩10,000\u2013₩50,000", 0],
+    ["50%~100%", 0],
+    ["11~20", 0],
+  ] as const)("%s — 기호 앞 잇기 상자 %i개, 읽는 글은 원문", (text, n) => {
+    const el = draw(<p>{withCommaBreaks(text)}</p>).querySelector("p")!;
+    expect(joinerBeforeMark(el)).toEqual(Array(n).fill(true));
+    expect(readable(el)).toBe(text);
+  });
+
+  it("날짜 구간 — 앞 날짜 상자 안 끝 글자에 기호를 잇는다(이름 · 복사는 원문 한 벌)", async () => {
+    await i18n.changeLanguage("ko");
+    const el = draw(
+      <p>
+        <DateRangeText start="11월 29일" end="12월 2일" />
+      </p>,
+    ).querySelector("p")!;
+    const startBox = el.querySelector("[data-visual-text] > span")!;
+    expect(joinerBeforeMark(startBox)).toEqual([true]);
+    expect(stripInvisibleBreaks(startBox.textContent!)).toBe("11월 29일~");
+    expect(el.querySelector("[data-readable-text]")!.textContent).toBe(
+      "11월 29일~12월 2일",
+    );
+    // 닫는 괄호 · 숫자 뒤 기호는 잇지 않는다
+    const paren = draw(
+      <p>
+        <DateRangeText start="10월 25일 (토)" end="10월 27일 (월)" />
+      </p>,
+    ).querySelector("p")!;
+    expect(joinerBeforeMark(paren)).toEqual([]);
+    await i18n.changeLanguage("en");
+    const en = draw(
+      <p>
+        <DateRangeText start="Nov 29" end="Dec 2" />
+      </p>,
+    ).querySelector("p")!;
+    expect(joinerBeforeMark(en)).toEqual([]);
   });
 });

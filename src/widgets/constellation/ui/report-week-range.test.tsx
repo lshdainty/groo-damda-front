@@ -63,7 +63,8 @@ describe("관측 리포트 주 기간", () => {
     );
     const visual = range.querySelector("[data-visual-text]")!;
     expect(visual.getAttribute("aria-hidden")).toBe("true");
-    expect(visual.children[0]!.textContent).toBe("12월 14일~");
+    // "일" 과 "~" 사이에 aria-hidden 잇기 글자(U+2060) — 기호가 줄 첫머리로 가지 않게(ds withGluedMark)
+    expect(visual.children[0]!.textContent).toBe("12월 14일\u2060~");
     expect(visual.children[1]!.hasAttribute("data-range-break")).toBe(true);
     expect(visual.children[2]!.textContent).toBe("12월 20일");
   });

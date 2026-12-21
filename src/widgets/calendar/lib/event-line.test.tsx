@@ -72,7 +72,10 @@ describe("일정 줄 설명", () => {
       expect(range).not.toBeNull();
       expect(range.querySelector("[data-range-break]")).not.toBeNull();
       const visual = range.querySelector("[data-visual-text]")!;
-      expect(visual.children[0]!.textContent).toBe(head);
+      // 앞 날짜가 글자로 끝나면 기호 앞에 aria-hidden 잇기 글자(U+2060)가 든다 — 기호가 줄 첫머리로 가지 않게(ds withGluedMark)
+      expect(visual.children[0]!.textContent!.replace(/\u2060/g, "")).toBe(
+        head,
+      );
       // 이름 · 복사는 원문 — 원문 한 벌을 남기고 보이는 조각(aria-hidden)을 빼면 글 그대로
       const copy = el.cloneNode(true) as HTMLElement;
       copy.querySelectorAll("[aria-hidden=true]").forEach((n) => n.remove());

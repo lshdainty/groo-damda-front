@@ -69,7 +69,11 @@ describe("금액 필터 칩 — 단위 붙은 숫자 구간(groo-design #320)", 
     expect(
       point.closest("[data-visual-text]")!.getAttribute("aria-hidden"),
     ).toBe("true");
-    // 영어 "–₩" 의 – 는 구간 기호 — 부호 잇기(빼기 U+2212 뒤 통화 기호)가 아니다
-    expect(chip!.querySelector("[data-joiner]")).toBeNull();
+    // 잇기 글자는 한국어 "원" 과 "~" 사이 하나뿐이다(기호가 줄 첫머리로 가지 않게 — ds withGluedMark). 영어 "–₩" 의 – 는 구간
+    // 기호라 부호 잇기(빼기 U+2212 뒤 통화 기호)가 아니다
+    const joiners = [...chip!.querySelectorAll("[data-joiner]")];
+    expect(joiners.map((j) => j.nextSibling?.nodeValue)).toEqual(
+      lng === "ko" ? ["~"] : [],
+    );
   });
 });
