@@ -16,9 +16,18 @@ declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
 }
 
+// 공용 스낵바가 몇 번 떴는가 — 다음 쪽 실패는 목록 끝이 말하고 스낵바는 띄우지 않는다(snackbar.md ①)
+const show = vi.fn();
+vi.mock("@/shared/ds/snackbar", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/shared/ds/snackbar")>();
+  const api = { show, dismiss: () => {} };
+  return { ...actual, useSnackbar: () => api };
+});
+
 const { apiClient } = await import("@/shared/api");
 const { resetBudget } = await import("@/shared/api/request-budget");
 const { createAppQueryClient } = await import("./query-client");
+const { RefreshFailureNotice } = await import("./RefreshFailureNotice");
 const { CardBenefitPage } =
   await import("@/pages/card-benefit/ui/CardBenefitPage");
 const { i18n } = await import("@/shared/i18n/config");
@@ -53,6 +62,8 @@ const pageOf = (page: number) => ({
 });
 
 let online = true;
+/** 망은 있는데 서버가 실패한다(5xx) — 연결 없음과 다른 실패 */
+let serverDown = false;
 /** 어댑터까지 온 쪽 번호 — 오프라인 읽기는 요청 예산이 보내지 않고 기다리므로 여기 오지 않는다 */
 let sentPages: number[] = [];
 const originalAdapter = apiClient.defaults.adapter;
@@ -88,6 +99,8 @@ beforeEach(async () => {
   resetBudget();
   sentPages = [];
   online = true;
+  serverDown = false;
+  show.mockClear();
   endVisible = false;
   observers.length = 0;
   vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
@@ -105,6 +118,16 @@ beforeEach(async () => {
     if (!online)
       return Promise.reject(
         new AxiosError("Network Error", AxiosError.ERR_NETWORK, cfg, {}),
+      );
+    if (serverDown)
+      return Promise.reject(
+        new AxiosError("Server Error", AxiosError.ERR_BAD_RESPONSE, cfg, {}, {
+          data: {},
+          status: 503,
+          statusText: "Service Unavailable",
+          headers: {},
+          config: cfg,
+        } as AxiosResponse),
       );
     return Promise.resolve({
       data: { success: true, data: pageOf(page) },
@@ -153,6 +176,7 @@ function render() {
   act(() =>
     root.render(
       <QueryClientProvider client={client}>
+        <RefreshFailureNotice />
         <MemoryRouter initialEntries={["/desk/card-benefit"]}>
           <Routes>
             <Route
@@ -206,5 +230,58 @@ describe("폰 카드 목록 — 다음 쪽 연결 없음 실패에서 망이 돌
       "원이 사라졌다",
     ).toBeNull();
     expect(end()?.dataset.status).toBe("end");
+  });
+});
+
+/** 목록 끝까지 내린다 — 목록 끝의 관찰자가 보인다고 알려 다음 쪽을 부른다 */
+const scrollToEnd = async () => {
+  endVisible = true;
+  await act(async () => {
+    observers[observers.length - 1]!.callback(
+      [{ isIntersecting: true } as IntersectionObserverEntry],
+      observers[observers.length - 1] as unknown as IntersectionObserver,
+    );
+  });
+};
+
+describe("폰 카드 목록 — 다음 쪽 실패는 목록 끝이 말하고 스낵바는 띄우지 않는다(snackbar.md ①)", () => {
+  it("다음 쪽이 실패하면(서버 실패) 목록 끝 글만 — 스낵바 0", async () => {
+    render();
+    await at(500);
+    expect(shown("첫 쪽 카드")).toBe(true);
+    serverDown = true;
+    await scrollToEnd();
+    // 5xx 는 1초 · 2초 뒤 두 번 더 받는다(retryOnlyServerErrors) — 그 뒤 실패
+    await at(5000);
+    expect(end()?.dataset.status).toBe("error");
+    expect(shown("더 불러오지 못했어요.")).toBe(true);
+    expect(show).not.toHaveBeenCalled();
+  });
+
+  it("다음 쪽이 연결 없음으로 실패해도 스낵바 0", async () => {
+    render();
+    await at(500);
+    online = false;
+    act(() => window.dispatchEvent(new Event("offline")));
+    await scrollToEnd();
+    await at(3500);
+    expect(end()?.dataset.status).toBe("error");
+    expect(show).not.toHaveBeenCalled();
+  });
+
+  it('같은 목록을 다시 받다 실패하면 "새로 고치지 못했어요." 스낵바 하나는 그대로', async () => {
+    render();
+    await at(500);
+    expect(shown("첫 쪽 카드")).toBe(true);
+    serverDown = true;
+    // 재시도(1초 · 2초)는 가짜 시계가 흘러야 끝난다 — 기다리지 않고 시계를 돌린다
+    act(() => void client.refetchQueries({ type: "active" }).catch(() => {}));
+    await at(5000);
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(show.mock.calls[0]?.[0]).toMatchObject({
+      message: "새로 고치지 못했어요.",
+      tone: "critical",
+    });
+    expect(shown("첫 쪽 카드"), "보던 줄은 그대로").toBe(true);
   });
 });

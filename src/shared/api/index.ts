@@ -21,6 +21,7 @@ export { silentConfig, type SilentOpts } from "./silent-config";
 export { loadFailed } from "./query-state";
 export { isOfflineFailure, useOfflineFailureShown } from "./offline-failure";
 export {
+  LIST_END_META,
   POLL_META,
   clearRefreshFailure,
   isPollQuery,

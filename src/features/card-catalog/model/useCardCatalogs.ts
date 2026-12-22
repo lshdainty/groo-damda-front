@@ -3,6 +3,7 @@ import {
   useInfiniteQuery,
   keepPreviousData,
 } from "@tanstack/react-query";
+import { LIST_END_META } from "@/shared/api";
 import { cardKeys } from "@/shared/config";
 import { cardCatalogApi } from "../api/cardCatalogApi";
 import type { CardCatalogSearchParams } from "@/entities/card";
@@ -38,6 +39,8 @@ export const useInfiniteCardCatalogs = (
     getNextPageParam: (last) =>
       last.meta.last ? undefined : last.meta.page + 1,
     enabled: options?.enabled ?? true,
+    // 다음 쪽 실패는 목록 끝(InfiniteListEnd)이 말한다 — 공용 "새로 고치지 못했어요." 스낵바를 띄우지 않는다(snackbar.md ①)
+    meta: LIST_END_META,
   });
 };
 
