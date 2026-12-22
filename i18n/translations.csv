@@ -590,6 +590,7 @@ asset,trade.openRow,{{date}} {{name}} 거래 기록,{{name}} trade record on {{d
 asset,trade.qtyRequired,수량을 넣어주세요.,Enter the quantity.
 asset,trade.amountRequired,거래대금을 넣어주세요.,Enter the trade amount.
 asset,trade.time,거래 시각,Trade time
+asset,trade.timeName,거래 일시 시간,Trade time
 asset,trade.preview,거래 후 미리보기,Preview after the trade
 asset,trade.deleteConfirmTarget,{{date}} {{name}} {{qty}} {{kind}} 거래를 취소할까요? 예수금과 보유 수량이 거래 전으로 돌아가요.,Cancel the {{kind}} of {{qty}} {{name}} on {{date}}? Cash and quantity return to their pre-trade state.
 dashboard,title,대시보드,Dashboard
