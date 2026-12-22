@@ -3613,7 +3613,6 @@ assistant,history.closed,보기만,View only
 assistant,history.empty,아직 대화가 없어요,No chats yet
 assistant,history.retention,대화는 마지막으로 물은 날부터 90일 뒤 지워져요,Chats are deleted 90 days after your last question
 assistant,history.loadError,대화 목록을 불러오지 못했어요,Couldn't load your chats
-assistant,history.more,더 보기,Show more
 assistant,history.delete,지우기,Delete
 assistant,history.cancel,취소,Cancel
 assistant,history.deleteTitle,이 대화를 지울까요?,Delete this chat?

@@ -45,8 +45,8 @@ function lastTurnText(
  * 대화 목록 — 최근 순. 줄은 제목 · 마지막 시각 · 턴 수 · 닫힘(보기만), 누르면 그 대화가 열린다(← · ⋮ 없음).
  * 지우기는 확인 뒤에만(되살릴 수 없다) — 768 미만은 줄을 밀어 지우기, 그 위는 대화 안의 [이 대화 지우기].
  * 맨 위 버튼 줄은 [새 대화] · [전부 지우기].
- * 다음 쪽 — 768 미만은 목록 끝(InfiniteListEnd)이 300 안으로 오면 받는다. 줄을 덧붙이는 [더 보기] 는 두지 않는다
- * (pagination.md:235 · groo-design#343). 768 이상(시트 폭 480 · 옆 패널)은 판정 전이라 [더 보기] 그대로다.
+ * 다음 쪽 — 모든 폭(768 미만 시트 · 768 시트 폭 480 · 1280 옆 패널 480)에서 목록 끝(InfiniteListEnd)이 300 안으로 오면 받는다.
+ * 300 기준은 그 스크롤 상자(시트 · 패널 본문)다. 줄을 덧붙이는 [더 보기] 는 두지 않는다(pagination.md#끝없이-불러오기 — groo-design#343 · #346).
  */
 export function HistoryView({
   mobile,
@@ -65,7 +65,7 @@ export function HistoryView({
   const { t: tDs } = useTranslation("ds");
   const snackbar = useSnackbar();
   const confirmFail = useConfirmFail();
-  const history = useAssistantHistory({ listEnd: mobile });
+  const history = useAssistantHistory();
   const listEnd = useInfiniteListEnd(history);
   const del = useDeleteAssistantConversation();
   const delAll = useDeleteAllAssistantConversations();
@@ -156,28 +156,15 @@ export function HistoryView({
             </SwipeActions>
           ))}
         </List>
-        {mobile ? (
-          <InfiniteListEnd
-            {...listEnd}
-            // 한 쪽으로 끝나는 짧은 목록에는 끝 글을 두지 않는다(infinite-list end)
-            className={
-              !history.hasNextPage && (history.data?.pages.length ?? 0) < 2
-                ? "hidden"
-                : undefined
-            }
-          />
-        ) : (
-          history.hasNextPage && (
-            <Button
-              variant="neutralWeak"
-              size="small"
-              loading={history.isFetchingNextPage}
-              onClick={() => void history.fetchNextPage()}
-            >
-              {t("history.more")}
-            </Button>
-          )
-        )}
+        <InfiniteListEnd
+          {...listEnd}
+          // 한 쪽으로 끝나는 짧은 목록에는 끝 글을 두지 않는다(infinite-list end)
+          className={
+            !history.hasNextPage && (history.data?.pages.length ?? 0) < 2
+              ? "hidden"
+              : undefined
+          }
+        />
       </>
     );
   })();

@@ -12,13 +12,10 @@ export const HISTORY_PAGE_SIZE = 20;
 
 /**
  * 대화 목록 — 최근 순, 쪽을 이어 붙인다. 목록을 열 때만 받는다(enabled).
- * listEnd — 폰(768 미만)처럼 목록 끝(InfiniteListEnd)이 다음 쪽을 받는 자리면 true. 다음 쪽 실패는 목록 끝이 말하므로 공용
- * "새로 고치지 못했어요." 스낵바 · 망 복귀 다시 받기에서 뺀다(LIST_END_META). 768 이상의 [더 보기] 는 지금대로 둔다.
+ * 다음 쪽은 모든 폭에서 목록 끝(InfiniteListEnd)이 받고, 그 실패도 목록 끝이 말한다 — 공용 "새로 고치지 못했어요." 스낵바 ·
+ * 망 복귀 다시 받기에서 뺀다(LIST_END_META).
  */
-export function useAssistantHistory(options?: {
-  enabled?: boolean;
-  listEnd?: boolean;
-}) {
+export function useAssistantHistory(options?: { enabled?: boolean }) {
   return useInfiniteQuery({
     queryKey: assistantKeys.conversations(),
     queryFn: ({ pageParam }) =>
@@ -26,7 +23,7 @@ export function useAssistantHistory(options?: {
     initialPageParam: 0,
     getNextPageParam: (last) => (last.hasNext ? last.page + 1 : undefined),
     enabled: options?.enabled ?? true,
-    meta: options?.listEnd ? LIST_END_META : undefined,
+    meta: LIST_END_META,
   });
 }
 

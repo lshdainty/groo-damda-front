@@ -1,6 +1,6 @@
-// 비서 대화 목록 — 폰(768 미만)은 목록 끝(InfiniteListEnd)으로 다음 쪽을 받는다. 줄을 덧붙이는 [더 보기] 버튼은 두지 않는다
-// (pagination.md:235 "폰에서는 목록 끝에 줄을 덧붙이는 더 보기 버튼을 두지 않음" · groo-design#343).
-// 768 이상(시트 폭 480 · 옆 패널)은 판정 전이라 [더 보기] 그대로다.
+// 비서 대화 목록 — 모든 폭(768 미만 시트 · 768 시트 폭 480 · 1280 옆 패널 480)에서 목록 끝(InfiniteListEnd)으로 다음 쪽을 받는다.
+// 줄을 덧붙이는 [더 보기] 버튼은 두지 않는다(pagination.md#끝없이-불러오기 — groo-design#343 · #346: 시트 · 옆 패널 안의 긴 목록은 폭과 상관없이).
+// HistoryView 가 폭으로 나누는 것은 mobile(768 미만 — 줄 밀어 지우기) 하나뿐이라 두 값으로 같은 시험을 돌린다.
 // 실제 apiClient(요청 예산) · 앱 QueryClient 설정 · 실제 HistoryView 로 돌린다.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -218,8 +218,8 @@ const scrollToEnd = async () => {
 };
 
 /** 첫 쪽을 받은 뒤 목록 끝까지 내려 다음 쪽을 부르고 실패에 닿을 때까지 기다린다 */
-async function nextPageFails(how: "offline" | "server") {
-  render(true);
+async function nextPageFails(mobile: boolean, how: "offline" | "server") {
+  render(mobile);
   await at(500);
   expect(shown("대화 20")).toBe(true);
   if (how === "offline") {
@@ -232,9 +232,12 @@ async function nextPageFails(how: "offline" | "server") {
   expect(end()?.dataset.status).toBe("error");
 }
 
-describe("폰 비서 대화 목록 — 목록 끝(pagination.md:235)", () => {
+describe.each([
+  ["폰(768 미만)", true],
+  ["768 이상 시트 · 패널", false],
+])("%s 비서 대화 목록 — 목록 끝(pagination.md:235)", (_, mobile) => {
   it("[더 보기] 버튼은 없고, 목록 끝이 300 안으로 오면 다음 쪽을 받아 줄을 붙인다", async () => {
-    render(true);
+    render(mobile);
     await at(500);
     expect(shown("대화 20")).toBe(true);
     expect(moreButton(), "더 보기 버튼을 두지 않는다").toBeUndefined();
@@ -250,7 +253,7 @@ describe("폰 비서 대화 목록 — 목록 끝(pagination.md:235)", () => {
 
   it("한 쪽으로 끝나는 짧은 목록에는 끝 글을 두지 않는다", async () => {
     totalPages = 1;
-    render(true);
+    render(mobile);
     await at(500);
     expect(shown("대화 20")).toBe(true);
     expect(end()?.dataset.status).toBe("end");
@@ -258,7 +261,7 @@ describe("폰 비서 대화 목록 — 목록 끝(pagination.md:235)", () => {
   });
 
   it("다음 쪽이 실패하면(서버 실패) 목록 끝이 실패 꼴로 말하고 스낵바는 0", async () => {
-    await nextPageFails("server");
+    await nextPageFails(mobile, "server");
     expect(message()).toBe("더 불러오지 못했어요.");
     expect(retry()?.textContent).toBe("다시 시도");
     expect(shown("대화 20"), "이미 받은 줄은 그대로").toBe(true);
@@ -266,21 +269,21 @@ describe("폰 비서 대화 목록 — 목록 끝(pagination.md:235)", () => {
   });
 
   it("다음 쪽이 연결 없음으로 실패하면 (ㄹ) 한 문장을 잇는다 — 스낵바 0", async () => {
-    await nextPageFails("offline");
+    await nextPageFails(mobile, "offline");
     expect(message()).toBe("더 불러오지 못했어요. 인터넷 연결을 확인해주세요.");
     expect(show).not.toHaveBeenCalled();
   });
 
   it("(ㄹ) — en", async () => {
     await i18n.changeLanguage("en");
-    await nextPageFails("offline");
+    await nextPageFails(mobile, "offline");
     expect(message()).toBe(
       "Couldn't load more. Check your internet connection.",
     );
   });
 
   it("[다시 시도] 를 누르면 글 · 버튼을 그대로 두고 버튼에 로딩 — 받으면 다음 쪽 줄이 붙는다", async () => {
-    await nextPageFails("server");
+    await nextPageFails(mobile, "server");
     serverDown = false;
     hold();
     act(() => retry()!.click());
@@ -294,31 +297,5 @@ describe("폰 비서 대화 목록 — 목록 끝(pagination.md:235)", () => {
     expect(shown("다음 쪽 대화")).toBe(true);
     expect(end()?.dataset.status).toBe("end");
     expect(show).not.toHaveBeenCalled();
-  });
-});
-
-describe("768 이상 비서 대화 목록 — 판정 전이라 그대로", () => {
-  it("[더 보기] 를 누르면 다음 쪽 줄이 붙는다 — 목록 끝은 두지 않는다", async () => {
-    render(false);
-    await at(500);
-    expect(shown("대화 20")).toBe(true);
-    expect(end()).toBeNull();
-    act(() => moreButton()!.click());
-    await at(500);
-    expect(sentPages).toEqual([0, 1]);
-    expect(shown("다음 쪽 대화")).toBe(true);
-    expect(moreButton()).toBeUndefined();
-  });
-
-  it('[더 보기] 가 실패하면 지금처럼 "새로 고치지 못했어요." 스낵바', async () => {
-    render(false);
-    await at(500);
-    serverDown = true;
-    act(() => moreButton()!.click());
-    await at(5000);
-    expect(show).toHaveBeenCalledTimes(1);
-    expect(show.mock.calls[0]?.[0]).toMatchObject({
-      message: "새로 고치지 못했어요.",
-    });
   });
 });
