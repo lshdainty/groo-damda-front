@@ -2,6 +2,7 @@ import { Fragment, useId } from "react";
 import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { loadFailure, type RetryableQuery } from "@/shared/api";
 import { List, ListButtonItem, ListHeader, ListTile } from "@/shared/ds/list";
 import { ResultSection } from "@/shared/ds/result-section";
 import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
@@ -13,20 +14,20 @@ export function LeafCategoryPick({
   categories,
   type,
   value,
-  failed,
-  onRetry,
+  categoriesQuery,
   onPick,
 }: {
   categories: ExpenseCategory[];
   type: string;
   value: number | null;
-  failed: boolean;
-  onRetry: () => void;
+  /** 카테고리 질의 — 값 없이 실패하면 실패 + [다시 시도](다시 받는 동안 실패 그대로 + 버튼 로딩) */
+  categoriesQuery: RetryableQuery;
   onPick: (id: number) => void;
 }) {
   const { t } = useTranslation("expense");
   const { t: tc } = useTranslation("common");
   const uid = useId();
+  const { failed, retry, retrying } = loadFailure(categoriesQuery);
   if (failed)
     return (
       <ResultSection
@@ -34,7 +35,11 @@ export function LeafCategoryPick({
         size="medium"
         title={t("addTx.categoryLoadFailed")}
         description={tc("loadFailedDesc")}
-        primaryAction={{ label: tc("retry"), onClick: onRetry }}
+        primaryAction={{
+          label: tc("retry"),
+          onClick: retry,
+          loading: retrying,
+        }}
       />
     );
   const ofType = categories

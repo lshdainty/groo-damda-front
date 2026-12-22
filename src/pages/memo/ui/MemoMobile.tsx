@@ -1,3 +1,4 @@
+import { retryingFailure } from "@/shared/api";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -86,6 +87,7 @@ export function MemoMobile({ screen }: { screen: MemoScreen }) {
         primaryAction={{
           label: tc("retry"),
           onClick: () => void screen.memosQ.refetch(),
+          loading: retryingFailure(screen.memosQ),
         }}
       />
     );

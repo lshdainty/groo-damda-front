@@ -191,7 +191,15 @@ const render = (p: Props = {}) =>
         holdIds={new Set()}
         loading={false}
         failed={false}
-        onRetry={() => (calls.retry += 1)}
+        query={{
+          data: undefined,
+          isError: true,
+          isFetching: false,
+          isFetchedAfterMount: true,
+          refetch: async () => {
+            calls.retry += 1;
+          },
+        }}
         onToggle={(t) => calls.toggle.push(t.rowId)}
         onOpen={(t) => calls.open.push(t.rowId)}
         onAdd={() => (calls.add += 1)}

@@ -1,4 +1,4 @@
-import { loadFailed } from "@/shared/api";
+import { loadFailed, retryingFailure } from "@/shared/api";
 import { Plus } from "lucide-react";
 import { Button } from "@/shared/ds/button";
 import {
@@ -167,7 +167,7 @@ function StockSearchList({
           {status === "error" ? (
             // 실패는 0건과 따로 — "결과가 없어요" 로 보이지 않는다(searchable-list.md)
             <SearchableListError
-              retrying={searchQ.isFetching}
+              retrying={retryingFailure(searchQ)}
               onRetry={() => void searchQ.refetch()}
             />
           ) : status === "loading" ? (

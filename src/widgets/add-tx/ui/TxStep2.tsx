@@ -1,3 +1,4 @@
+import { retryingFailure } from "@/shared/api";
 import { useEffect, useState } from "react";
 import {
   Calendar,
@@ -257,7 +258,8 @@ export function TxStep2({ f }: { f: TxForm }) {
                 )}
             </div>
           )}
-          {/* 나눈 내역을 못 받았다 — 그 자리 실패 + [다시 시도](상세 SplitFailure · 나누기 단계와 같은 꼴) */}
+          {/* 나눈 내역을 못 받았다 — 그 자리 실패 + [다시 시도](상세 SplitFailure · 나누기 단계와 같은 꼴).
+              다시 받는 동안 버튼 로딩 — 값 없는 실패(retryingFailure)와 받아 둔 값이 있는 채 실패(isError 가 남는다) 둘 다 */}
           {f.splitsLoadFailed && (
             <ResultSection
               size="medium"
@@ -266,8 +268,10 @@ export function TxStep2({ f }: { f: TxForm }) {
               description={tc("loadFailedDesc")}
               primaryAction={{
                 label: tc("retry"),
-                onClick: f.retrySplits,
-                loading: f.splitsRetrying,
+                onClick: () => void f.splitsQ.refetch(),
+                loading:
+                  retryingFailure(f.splitsQ) ||
+                  (f.splitsQ.isError && f.splitsQ.isFetching),
               }}
             />
           )}

@@ -1,3 +1,4 @@
+import { loadFailed } from "@/shared/api";
 import {
   useEffect,
   useLayoutEffect,
@@ -116,7 +117,7 @@ export function EventDetailSurface({
   const flow = useEventFormFlow({
     event: snapshot,
     labels,
-    labelsFailed: labelsQ.isError && !labelsQ.data,
+    labelsFailed: loadFailed(labelsQ),
     onRetryLabels: () => void labelsQ.refetch(),
     isLoading: updateEvent.isPending,
     saveError: updateEvent.isError,

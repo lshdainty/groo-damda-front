@@ -1,3 +1,4 @@
+import { loadFailure, type RetryableQuery } from "@/shared/api";
 import { useTranslation } from "react-i18next";
 import { SearchX, Users } from "lucide-react";
 import { Avatar, AvatarStack } from "@/shared/ds/avatar";
@@ -120,7 +121,7 @@ export function DutchTabContent({
   all,
   loading,
   failed,
-  onRetry,
+  query,
   onOpen,
   size,
 }: {
@@ -130,12 +131,14 @@ export function DutchTabContent({
   all: DutchPay[];
   loading: boolean;
   failed: boolean;
-  onRetry: () => void;
+  /** 목록 질의 — [다시 시도] 와 다시 받는 동안 버튼 로딩을 스스로 만든다 */
+  query: RetryableQuery;
   onOpen: (d: DutchPay) => void;
   size?: "medium";
 }) {
   const { t } = useTranslation("dutchPay");
   const { t: tc } = useTranslation("common");
+  const { retry, retrying } = loadFailure(query);
   if (failed)
     return (
       <ResultSection
@@ -143,7 +146,11 @@ export function DutchTabContent({
         size={size}
         title={t("loadFailed")}
         description={t("loadFailedDesc")}
-        primaryAction={{ label: tc("retry"), onClick: onRetry }}
+        primaryAction={{
+          label: tc("retry"),
+          onClick: retry,
+          loading: retrying,
+        }}
       />
     );
   // 화면 전체를 대신해 기다리는 첫 영역 — 5초 오래 걸림 글을 화면에 둔다(앱 dutch_pay 와 같다)

@@ -1,3 +1,4 @@
+import { retryingFailure } from "@/shared/api";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Plus, Search, SearchX, StickyNote } from "lucide-react";
@@ -61,6 +62,7 @@ function MemoSections({ screen }: { screen: MemoScreen }) {
         primaryAction={{
           label: tc("retry"),
           onClick: () => void screen.memosQ.refetch(),
+          loading: retryingFailure(screen.memosQ),
         }}
       />
     );

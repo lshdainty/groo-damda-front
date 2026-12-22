@@ -131,7 +131,7 @@ export function DutchMobile({ v }: { v: DutchView }) {
             all={v.list}
             loading={v.loading}
             failed={v.failed}
-            onRetry={v.retry}
+            query={v.query}
             onOpen={v.open}
           />
         </section>

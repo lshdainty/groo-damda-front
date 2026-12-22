@@ -28,7 +28,7 @@ import { useSnackbar } from "@/shared/ds/snackbar";
 import { ManagerHead } from "@/shared/ui/groo/manager-layout";
 import { SwitchSkeleton } from "@/shared/ui/groo/switch-skeleton";
 import { SETTINGS_SUBPAGE_TITLE_ID } from "@/shared/ui/groo/settings-frame-context";
-import { loadFailed } from "@/shared/api";
+import { loadFailed, retryingFailure } from "@/shared/api";
 import {
   AssistantConsentDialog,
   AssistantKeyDialog,
@@ -86,7 +86,7 @@ export function AssistantSection({ mobile }: { mobile: boolean }) {
     </div>
   );
 
-  if (loadFailed(statusQ) && !status) {
+  if (loadFailed(statusQ)) {
     return wrap(
       <ResultSection
         kind="failure"
@@ -95,7 +95,7 @@ export function AssistantSection({ mobile }: { mobile: boolean }) {
         description={t("error.unknown")}
         primaryAction={{
           label: tDs("common.retry"),
-          loading: statusQ.isRefetching,
+          loading: retryingFailure(statusQ),
           onClick: () => void statusQ.refetch(),
         }}
       />,

@@ -1,3 +1,4 @@
+import { loadFailed } from "@/shared/api";
 import { useMemo, useRef, useState } from "react";
 import { useSnackbar } from "@/shared/ds/snackbar";
 import { useNavigate, useOutletContext } from "react-router-dom";
@@ -38,8 +39,9 @@ type OutletCtx = { onAddTx: () => void; mobile: boolean };
 function useTodoPageData() {
   const todosQ = useTodos();
   return {
-    isLoading: todosQ.isLoading,
-    failed: todosQ.isError && !todosQ.data,
+    // 실패에서 다시 받는 동안은 받는 중이 아니라 실패다 — 실패 그대로 + 버튼 로딩(shared/api/query-state.ts)
+    isLoading: todosQ.isLoading && !loadFailed(todosQ),
+    failed: loadFailed(todosQ),
   };
 }
 
@@ -211,7 +213,7 @@ const TodoPageInner = ({
           doneToday={doneToday}
           loading={loading}
           failed={failed}
-          onRetry={() => void todosQ.refetch()}
+          query={todosQ}
           onToggle={onToggleTodo}
           holdIds={toggleStatus.holdIds}
           onRowClick={setViewing}
@@ -238,7 +240,7 @@ const TodoPageInner = ({
       holdIds={toggleStatus.holdIds}
       loading={loading}
       failed={failed}
-      onRetry={() => void todosQ.refetch()}
+      query={todosQ}
       onToggle={onToggleTodo}
       onOpen={setViewing}
       onAdd={() => setEditing({ _new: true })}

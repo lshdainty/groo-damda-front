@@ -1,3 +1,4 @@
+import { loadFailure, type RetryableQuery } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { MonthTitle } from "@/shared/ui/groo/month-title";
 import { useMemo, useState } from "react";
@@ -101,7 +102,7 @@ export function TodoMobileLedger({
   doneToday,
   loading = false,
   failed = false,
-  onRetry,
+  query,
   onToggle,
   holdIds,
   onRowClick,
@@ -120,7 +121,8 @@ export function TodoMobileLedger({
   loading?: boolean;
   /** 받지 못했다 — 틀은 그리고 목록 자리에 Result Section failure */
   failed?: boolean;
-  onRetry?: () => void;
+  /** 할 일 질의 — 실패 자리의 [다시 시도] 와 다시 받는 동안 버튼 로딩을 스스로 만든다 */
+  query: RetryableQuery;
   onToggle: (todo: Todo) => void;
   /** 방금 완료를 누른 항목 — '완료 숨기기' 를 켰어도, 정렬에서도 잠깐은 자리를 지킨다(QA #29) */
   holdIds?: ReadonlySet<number>;
@@ -238,6 +240,7 @@ export function TodoMobileLedger({
   // 마지막 줄을 가리지 않게 하는 여백이다(결과일 때는 두지 않는다 — 가운데가 위로 밀린다)
   const result = failed || (!loading && monthTodos.length === 0);
 
+  const listFailure = loadFailure(query);
   let body;
   if (failed) {
     body = (
@@ -245,7 +248,11 @@ export function TodoMobileLedger({
         kind="failure"
         title={t("tdm.loadFailed")}
         description={t("tdm.loadFailedDesc")}
-        primaryAction={{ label: dsT("common.retry"), onClick: onRetry }}
+        primaryAction={{
+          label: dsT("common.retry"),
+          onClick: listFailure.retry,
+          loading: listFailure.retrying,
+        }}
       />
     );
   } else if (loading) {

@@ -1,3 +1,4 @@
+import { loadFailure, type RetryableQuery } from "@/shared/api";
 import type { ReactNode, RefObject } from "react";
 import { FunnelX, ReceiptText } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -87,7 +88,7 @@ export function ListCard({
   loading,
   summaryLoading = false,
   failed,
-  onRetry,
+  query,
   filtered,
   monthLabel,
   today,
@@ -113,7 +114,8 @@ export function ListCard({
   /** 요약 금액(`out` · `inn`)이 아직 없다 — 서버 월 요약을 받는 중(필터가 걸리면 거른 목록으로 세므로 기다리지 않는다) */
   summaryLoading?: boolean;
   failed: boolean;
-  onRetry: () => void;
+  /** 목록 질의 — 실패 자리의 [다시 시도] 와 다시 받는 동안 버튼 로딩을 스스로 만든다 */
+  query: RetryableQuery | readonly RetryableQuery[];
   filtered: boolean;
   monthLabel: string;
   today: string;
@@ -144,6 +146,7 @@ export function ListCard({
   const relOf = (d: string) =>
     d === today ? t("txm.today") : d === yesterday ? t("txm.yesterday") : null;
 
+  const listFailure = loadFailure(query);
   let body: ReactNode;
   if (failed) {
     body = (
@@ -152,7 +155,11 @@ export function ListCard({
         kind="failure"
         title={t("txm.loadFailed")}
         description={t("txm.loadFailedDesc")}
-        primaryAction={{ label: dsT("common.retry"), onClick: onRetry }}
+        primaryAction={{
+          label: dsT("common.retry"),
+          onClick: listFailure.retry,
+          loading: listFailure.retrying,
+        }}
       />
     );
   } else if (loading) {

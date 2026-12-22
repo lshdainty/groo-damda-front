@@ -239,6 +239,12 @@ export function useExpenseData(
     ? expenseSum(filtered)
     : (monthlyQ.data?.totalExpense ?? 0);
 
+  // 목록 실패 자리가 맡는 질의 — 필터가 걸리면 요약은 거른 목록으로 다시 세므로 서버 월 요약은 빠진다
+  const listQs = filterActive
+    ? [expensesQ, transfersQ]
+    : [expensesQ, transfersQ, monthlyQ];
+  const listFailed = listQs.some(loadFailed);
+
   return {
     expenses: filtered,
     transfers: filteredTransfers,
@@ -261,20 +267,15 @@ export function useExpenseData(
     /** 달력 막대 질의 — 그 실패 자리가 다시 부른다 */
     monthExpensesQ,
     filterActive,
-    isLoadingList: expensesQ.isLoading || transfersQ.isLoading,
+    // 실패에서 다시 받는 동안은 받는 중이 아니라 실패다 — 실패 그대로 + 버튼 로딩(shared/api/query-state.ts)
+    isLoadingList: (expensesQ.isLoading || transfersQ.isLoading) && !listFailed,
     isLoadingSummary: monthlyQ.isLoading,
     // 불러오지 못했다 — 비어 있음("거래가 없어요")으로 보이면 안 된다. 화면이 실패로 그리고 다시 시도를 둔다
     // (필터가 걸리면 요약은 거른 목록으로 다시 세므로 서버 월 요약이 실패해도 상관없다).
     // 처음 불러오기 실패만 — 받아 둔 목록이 있는데 다시 받다 실패하면 목록은 그대로 두고 공용 스낵바가 알린다
-    isError:
-      loadFailed(expensesQ) ||
-      loadFailed(transfersQ) ||
-      (!filterActive && loadFailed(monthlyQ)),
-    retry: () => {
-      void expensesQ.refetch();
-      void transfersQ.refetch();
-      void monthlyQ.refetch();
-    },
+    isError: listFailed,
+    /** 목록 실패 자리의 질의 — [다시 시도] 가 실패한 것만 다시 부르고, 다시 받는 동안 버튼에 로딩 */
+    listQs,
   };
 }
 

@@ -1,3 +1,4 @@
+import { loadFailure, type RetryableQuery } from "@/shared/api";
 import type { ComponentProps, ReactNode } from "react";
 import { ChevronRight, Info, Lock, Undo2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -405,16 +406,19 @@ export function SplitSection({
   );
 }
 
-/** 나눈 내역을 못 불러왔을 때 — 묶음 자리 Result Section (짝표 B) */
+/**
+ * 나눈 내역을 못 불러왔을 때 — 묶음 자리 Result Section (짝표 B). 질의로 [다시 시도] 와 다시 받는 동안의 버튼 로딩을
+ * 스스로 만든다 — 실패 그대로 + 버튼 로딩 → 결과(shared/api/query-state.ts)
+ */
 export function SplitFailure({
-  onRetry,
-  retrying,
+  query,
 }: {
-  onRetry: () => void;
-  retrying: boolean;
+  /** 나눈 내역 질의 */
+  query: RetryableQuery;
 }) {
   const { t } = useTranslation("expense");
   const { t: tc } = useTranslation("common");
+  const { retry, retrying } = loadFailure(query);
   return (
     <ResultSection
       size="medium"
@@ -423,7 +427,7 @@ export function SplitFailure({
       description={tc("loadFailedDesc")}
       primaryAction={{
         label: tc("retry"),
-        onClick: onRetry,
+        onClick: retry,
         loading: retrying,
       }}
     />

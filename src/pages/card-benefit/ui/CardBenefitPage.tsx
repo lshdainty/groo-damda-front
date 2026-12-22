@@ -2,7 +2,12 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Search, SearchX } from "lucide-react";
-import { useInfiniteListEnd } from "@/shared/api";
+import {
+  loadFailed,
+  retryingFailure,
+  useInfiniteListEnd,
+  type RetryableQuery,
+} from "@/shared/api";
 import { Card } from "@/shared/ds/card";
 import { Checkbox } from "@/shared/ds/checkbox";
 import { useDsText } from "@/shared/ds/i18n";
@@ -144,11 +149,19 @@ export const CardBenefitPage = () => {
   const isLoading = mobile ? infQ.isLoading : pageQ.isLoading;
   // 조건 · 쪽을 바꾼 직후(앞 값이 비치는 placeholder)에는 앞 조건의 줄 · 개수 · 패널을 보이지 않는다 — 틀린 정보(이 화면에서만, 공용 질의는 그대로)
   const waiting = isLoading || (!mobile && pageQ.isPlaceholderData);
-  const failed = mobile
-    ? infQ.isError && !infQ.data
-    : pageQ.isError && !pageQ.data;
+  // 실패 자리 — 다시 받는 동안(누름 · 망 복귀)도 실패 그대로 + 버튼 로딩(shared/api/query-state.ts). 쪽 넘김 질의는 다시 받는 동안
+  // 앞 조건의 값(placeholder)이 비칠 수 있다 — 그 값은 받은 값이 아니므로 실패 판정에서 뺀다
+  const listQ: RetryableQuery = mobile
+    ? infQ
+    : {
+        data: pageQ.isPlaceholderData ? undefined : pageQ.data,
+        isError: pageQ.isError,
+        isFetching: pageQ.isFetching,
+        isFetchedAfterMount: pageQ.isFetchedAfterMount,
+        refetch: pageQ.refetch,
+      };
+  const failed = loadFailed(listQ);
   const totalPages = pageQ.data?.meta.totalPages ?? 1;
-  const refetch = () => void (mobile ? infQ.refetch() : pageQ.refetch());
 
   // 주소의 쪽이 전체 쪽 수를 넘으면(저장한 주소 · 조건이 줄어든 뒤 뒤로 가기) 마지막 쪽으로 옮긴다 — 주소를 바꿔 쓴다(replace)
   const outOfRange =
@@ -245,7 +258,11 @@ export const CardBenefitPage = () => {
         kind="failure"
         title={t("benefit.listFailTitle")}
         description={t("benefit.failDesc")}
-        primaryAction={{ label: dsT("common.retry"), onClick: refetch }}
+        primaryAction={{
+          label: dsT("common.retry"),
+          onClick: () => void listQ.refetch(),
+          loading: retryingFailure(listQ),
+        }}
       />
     );
   } else if (waiting || outOfRange) {

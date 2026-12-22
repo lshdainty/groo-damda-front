@@ -53,6 +53,11 @@ export interface AssistantChatState {
   loading: boolean;
   /** 대화를 받지 못했다 — 다시 불러올 대화 표시 */
   loadError: string | null;
+  /**
+   * 받지 못한 그 대화를 다시 받는 중 — 실패 자리를 그대로 두고 [다시 시도] 버튼에 로딩(skeleton.md "다시 시도").
+   * 이때 `loadError` 는 그대로 남고 `loading` 은 켜지지 않는다
+   */
+  reloading: boolean;
 }
 
 export const EMPTY_CHAT: AssistantChatState = {
@@ -63,6 +68,7 @@ export const EMPTY_CHAT: AssistantChatState = {
   failure: null,
   loading: false,
   loadError: null,
+  reloading: false,
 };
 
 /** 화면 언어 → 답의 언어(ko · en, 그 밖은 ko) */
@@ -220,7 +226,12 @@ export function useAssistantChat({
   /** 목록에서 고른 대화를 연다 */
   const open = async (id: string) => {
     cancel();
-    setState({ ...EMPTY_CHAT, loading: true });
+    // 받지 못한 그 대화를 다시 받으면 실패를 그대로 두고 버튼에 로딩 — 진행 원으로 바꾸지 않는다
+    setState((prev) =>
+      prev.loadError === id
+        ? { ...EMPTY_CHAT, loadError: id, reloading: true }
+        : { ...EMPTY_CHAT, loading: true },
+    );
     try {
       const c = await assistantChatApi.getConversation(id);
       setState({

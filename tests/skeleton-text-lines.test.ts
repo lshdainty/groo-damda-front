@@ -272,7 +272,7 @@ describe("블록 스켈레톤 — 틀은 실제 부품, 데이터 줄은 실제 
       [
         "src/widgets/notification-manage/ui/NotificationsMenu.tsx",
         "isLoading ? (",
-        "isError",
+        "items.length === 0",
         /<ListItem/,
       ],
       [

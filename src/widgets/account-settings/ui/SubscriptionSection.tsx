@@ -51,7 +51,7 @@ import {
   type Cycle,
 } from "@/features/subscription/lib/plan-cycles";
 import { SUB_FEATURES } from "@/features/subscription/lib/features";
-import { loadFailed } from "@/shared/api";
+import { loadFailure } from "@/shared/api";
 
 const FREE = "Free";
 const PRO = "Pro";
@@ -91,17 +91,14 @@ export function SubscriptionSection({
   const [chosen, setChosen] = useState<Cycle | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const failed =
-    loadFailed(featuresQ) || loadFailed(subQ) || loadFailed(plansQ);
+  // 처음 불러오기 실패 — 실패에서 다시 받는 동안도 실패 그대로 + 버튼 로딩(shared/api/query-state.ts)
+  const load = loadFailure([featuresQ, subQ, plansQ]);
+  const failed = load.failed;
   const loading =
     !failed && (featuresQ.isLoading || subQ.isLoading || plansQ.isLoading);
-  const refetching =
-    featuresQ.isRefetching || subQ.isRefetching || plansQ.isRefetching;
-  const retry = () => {
-    void featuresQ.refetch();
-    void subQ.refetch();
-    void plansQ.refetch();
-  };
+  // 요금제가 비었음(값은 받았다) — 다시 받는 동안 버튼 로딩
+  const plansRefetching = plansQ.isRefetching;
+  const retryPlans = () => void plansQ.refetch();
 
   const isPro = featuresQ.data?.features?.includes("SECURITIES") ?? false;
   // 자가 가입 열림 — 서버가 true 를 줄 때만. 값이 없으면(옛 서버) 닫힘으로 본다. 닫혀 있으면 서버가 거절(SUBS_006)하므로
@@ -216,8 +213,8 @@ export function SubscriptionSection({
       description={t("loadErrorHint")}
       primaryAction={{
         label: tDs("common.retry"),
-        onClick: retry,
-        loading: refetching,
+        onClick: retryPlans,
+        loading: plansRefetching,
       }}
     />
   ) : (
@@ -308,8 +305,8 @@ export function SubscriptionSection({
           description={t("loadErrorHint")}
           primaryAction={{
             label: tDs("common.retry"),
-            onClick: retry,
-            loading: refetching,
+            onClick: load.retry,
+            loading: load.retrying,
           }}
         />
       ) : (

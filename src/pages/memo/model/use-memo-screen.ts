@@ -198,8 +198,9 @@ export function useMemoScreen() {
     save,
     remove,
     pinOf,
-    loading: memosQ.isLoading,
-    failed: memosQ.isError && !memosQ.data,
+    // 실패에서 다시 받는 동안은 받는 중이 아니라 실패다 — 실패 그대로 + 버튼 로딩(shared/api/query-state.ts)
+    loading: memosQ.isLoading && !loadFailed(memosQ),
+    failed: loadFailed(memosQ),
   };
 }
 

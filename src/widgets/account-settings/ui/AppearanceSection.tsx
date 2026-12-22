@@ -1,4 +1,4 @@
-import { loadFailed } from "@/shared/api";
+import { loadFailed, retryingFailure } from "@/shared/api";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -87,7 +87,7 @@ export function AppearanceSection({ mobile }: { mobile: boolean }) {
   const { t, i18n } = useTranslation("settings");
   const { theme, setTheme } = useTheme();
   const prefsQ = useUserPreferences();
-  const { data: prefs, isLoading, refetch, isRefetching } = prefsQ;
+  const { data: prefs, isLoading, refetch } = prefsQ;
   const updatePrefs = useUpdateUserPreferences();
   const isEnLang = i18n.language?.startsWith("en") ?? false;
   const [langChoice, setLangChoice] = useState<LanguageChoice>(() =>
@@ -115,7 +115,7 @@ export function AppearanceSection({ mobile }: { mobile: boolean }) {
     loading: isLoading,
     // 처음 불러오기 실패만 — 받아 둔 설정이 있으면 그대로 두고 공용 스낵바가 알린다
     failed: loadFailed(prefsQ),
-    retrying: isRefetching,
+    retrying: retryingFailure(prefsQ),
     onRetry: () => void refetch(),
   };
 

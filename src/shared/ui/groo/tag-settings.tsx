@@ -1,3 +1,4 @@
+import { loadFailure, type RetryableQuery } from "@/shared/api";
 import { useSaveFailureText } from "@/shared/lib/save-failure-text";
 import { cn } from "@/shared/lib/cn";
 import { useId, useState, type ReactNode } from "react";
@@ -76,9 +77,7 @@ export function TagSettings<T extends TagLike>({
   ns,
   mobile,
   tags,
-  loading,
-  failed,
-  onRetry,
+  query,
   create,
   update,
   remove,
@@ -86,13 +85,18 @@ export function TagSettings<T extends TagLike>({
   ns: Ns;
   mobile: boolean;
   tags: readonly T[];
-  loading: boolean;
-  failed: boolean;
-  onRetry: () => void;
+  /**
+   * 태그 목록 질의 — 받는 중 · 실패를 가르고 [다시 시도] 와 다시 받는 동안의 버튼 로딩을 스스로 만든다
+   * (실패에서 다시 받는 동안 실패 그대로 + 버튼 로딩, shared/api/query-state.ts)
+   */
+  query: RetryableQuery & { isLoading: boolean };
   create: (values: TagValues) => Promise<unknown>;
   update: (id: number, values: TagValues) => Promise<unknown>;
   remove: (id: number) => Promise<unknown>;
 }) {
+  const { failed, retrying, retry } = loadFailure(query);
+  // 처음 받는 중 — 실패에서 다시 받는 동안은 아니다
+  const loading = query.isLoading && !failed;
   const { t } = useTranslation(ns);
   // 태그 목록의 이름은 바로 위 제목(폰 목록 머리말 · 데스크톱 화면 머리) — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
   const titleId = useId();
@@ -167,7 +171,11 @@ export function TagSettings<T extends TagLike>({
         kind="failure"
         title={t("tags.loadFailed")}
         description={t("tags.loadFailedDesc")}
-        primaryAction={{ label: tc("retry"), onClick: onRetry }}
+        primaryAction={{
+          label: tc("retry"),
+          onClick: retry,
+          loading: retrying,
+        }}
       />
     );
   } else if (loading) {

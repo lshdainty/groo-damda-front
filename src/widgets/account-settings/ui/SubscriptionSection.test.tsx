@@ -58,6 +58,8 @@ const server = vi.hoisted(() => ({
     isLoading?: boolean;
     isError?: boolean;
     isRefetching?: boolean;
+    isFetching?: boolean;
+    isFetchedAfterMount?: boolean;
     refetch: () => void;
   },
   sub: { data: undefined as unknown, refetch: () => {} } as {
@@ -65,6 +67,8 @@ const server = vi.hoisted(() => ({
     isLoading?: boolean;
     isError?: boolean;
     isRefetching?: boolean;
+    isFetching?: boolean;
+    isFetchedAfterMount?: boolean;
     refetch: () => void;
   },
   plans: { data: [] as unknown[], refetch: () => {} } as {
@@ -72,6 +76,8 @@ const server = vi.hoisted(() => ({
     isLoading?: boolean;
     isError?: boolean;
     isRefetching?: boolean;
+    isFetching?: boolean;
+    isFetchedAfterMount?: boolean;
     refetch: () => void;
   },
   subscribe: vi.fn(),
@@ -425,7 +431,7 @@ describe("불러오기 · 실패 (33)", () => {
     expect(text()).toContain("feature.securities");
   });
 
-  it("실패하면 Result Section + [다시 시도](셋을 다시 부른다), 바닥 버튼은 없다", () => {
+  it("실패하면 Result Section + [다시 시도](못 받은 것만 다시 부른다), 바닥 버튼은 없다", () => {
     const refetch = vi.fn();
     server.sub = { data: undefined, isError: true, refetch };
     const plansRefetch = vi.fn();
@@ -440,7 +446,27 @@ describe("불러오기 · 실패 (33)", () => {
     )!;
     act(() => retry.click());
     expect(refetch).toHaveBeenCalled();
-    expect(plansRefetch).toHaveBeenCalled();
+    // 받아 둔 요금제는 다시 부르지 않는다 — loadFailure 는 실패한 질의만 다시 부른다(shared/api/query-state.ts)
+    expect(plansRefetch).not.toHaveBeenCalled();
+  });
+
+  it("실패에서 다시 받는 동안 — 실패 그대로 + 버튼 로딩, 스켈레톤으로 바꾸지 않는다", () => {
+    // react-query 는 값 없는 질의를 다시 부르면 isError 를 끄고 isLoading · isFetching 을 켠다
+    server.sub = {
+      data: undefined,
+      isError: false,
+      isLoading: true,
+      isFetching: true,
+      isFetchedAfterMount: true,
+      refetch: vi.fn(),
+    };
+    mount(true);
+    expect(text()).toContain("loadError");
+    const retry = [...container.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("common.retry"),
+    )!;
+    expect(retry.getAttribute("aria-busy")).toBe("true");
+    expect(container.querySelector("[data-slot=skeleton]")).toBeNull();
   });
 });
 

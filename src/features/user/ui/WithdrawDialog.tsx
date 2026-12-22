@@ -1,5 +1,5 @@
 import { useSaveFailureText } from "@/shared/lib/save-failure-text";
-import { loadFailed } from "@/shared/api";
+import { loadFailed, retryingFailure } from "@/shared/api";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/ds/button";
@@ -202,13 +202,8 @@ export function WithdrawDialog({
 
   // ── 본문 ────────────────────────────────────────────────────────────────
   let body;
-  if (checkQ.isLoading) {
-    body = (
-      <div className="flex justify-center py-x8">
-        <ProgressCircle size="40" aria-label={dsT("common.loading")} />
-      </div>
-    );
-  } else if (loadFailed(checkQ)) {
+  // 실패가 먼저다 — 실패에서 다시 받는 동안(isLoading 도 켜진다)도 실패 그대로 + 버튼 로딩
+  if (loadFailed(checkQ)) {
     body = (
       <ResultSection
         kind="failure"
@@ -218,9 +213,15 @@ export function WithdrawDialog({
         primaryAction={{
           label: dsT("common.retry"),
           onClick: () => void checkQ.refetch(),
-          loading: checkQ.isFetching,
+          loading: retryingFailure(checkQ),
         }}
       />
+    );
+  } else if (checkQ.isLoading) {
+    body = (
+      <div className="flex justify-center py-x8">
+        <ProgressCircle size="40" aria-label={dsT("common.loading")} />
+      </div>
     );
   } else if (blocked) {
     // 사유마다 Callout 하나 — 구독 · 캘린더가 함께 막을 수 있다. 아는 사유가 없으면 "아직 해지할 수 없는 상태" 하나
@@ -300,7 +301,7 @@ export function WithdrawDialog({
   let footer;
   if (!form) {
     footer =
-      checkQ.isLoading || !wide ? null : (
+      (checkQ.isLoading && !loadFailed(checkQ)) || !wide ? null : (
         <ResponsiveDialogFooter>
           <Button variant="neutralWeak" onClick={onClose}>
             {tc("close")}

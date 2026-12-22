@@ -1,5 +1,5 @@
 import { useSaveFailureText } from "@/shared/lib/save-failure-text";
-import { loadFailed } from "@/shared/api";
+import { loadFailed, retryingFailure } from "@/shared/api";
 import { useRef, useState, type ReactNode } from "react";
 import {
   ChevronRight,
@@ -339,8 +339,10 @@ export function useSplitStep(o: SplitStepOptions): TxEmbedParts {
   const dirtyAll = listDirty || (item != null && draftKey(item) !== itemOrigin);
 
   // ── 본문 ──
+  // 처음 받는 중 — 실패에서 다시 받는 동안(isPending 도 켜진다)은 아니다(실패 그대로 + 버튼 로딩)
   const loading =
-    categoriesQ.isPending || (!o.initialSplits && splitsQ.isPending);
+    (categoriesQ.isPending && !loadFailed(categoriesQ)) ||
+    (!o.initialSplits && splitsQ.isPending && !loadFailed(splitsQ));
   const splitsFailed = !o.initialSplits && loadFailed(splitsQ);
   const fmt = (n: number) => `${wonPre()}${KRW(n)}${isEn() ? "" : "원"}`;
 
@@ -356,7 +358,7 @@ export function useSplitStep(o: SplitStepOptions): TxEmbedParts {
           primaryAction={{
             label: tc("retry"),
             onClick: () => void splitsQ.refetch(),
-            loading: splitsQ.isFetching,
+            loading: retryingFailure(splitsQ),
           }}
         />
       );
@@ -393,8 +395,7 @@ export function useSplitStep(o: SplitStepOptions): TxEmbedParts {
                   categories={categories}
                   type={expense.expenseType}
                   value={item.categoryRowId}
-                  failed={loadFailed(categoriesQ)}
-                  onRetry={() => void categoriesQ.refetch()}
+                  categoriesQuery={categoriesQ}
                   onPick={(id) => {
                     setItem({ ...item, categoryRowId: id });
                     close();

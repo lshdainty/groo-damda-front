@@ -1,3 +1,4 @@
+import type { RetryableQuery } from "@/shared/api";
 import { useTranslation } from "react-i18next";
 import type { DutchPay } from "@/entities/dutch-pay";
 import { friendsOf } from "../model/dutch-model";
@@ -14,7 +15,8 @@ export interface DutchView {
   month: { count: number; totalAmount: number; avg: number };
   loading: boolean;
   failed: boolean;
-  retry: () => void;
+  /** 목록 질의 — 실패 자리의 [다시 시도] · 다시 받는 동안 버튼 로딩 */
+  query: RetryableQuery;
   open: (d: DutchPay) => void;
   create: () => void;
 }
