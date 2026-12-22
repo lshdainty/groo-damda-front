@@ -2,7 +2,8 @@
 //
 // 잠그는 것: ① 폼을 열면 하한만 묻는 첫 미리보기(거래일시 없음)를 부른다 ② 날짜 고르기는 하한 날보다 이른 날을 막는다(그날은 된다)
 // ③ 하한 날을 고르면 이른 시각은 하한 시각으로 오른다 · 시각 칸도 "완료" 때 오른다 — 같은 시각은 그대로
-// ④ AST_046(미리보기 · 저장)은 서버 문구를 날짜 · 시각 짝 아래 한 줄 오류 글로 — 맨 위 Callout · 미리보기 실패 띠가 아니다.
+// ④ AST_046(미리보기 · 저장)은 화면이 쓴 글(하한 시각 "요일 · 시각" · 없으면 고정 문구)을 날짜 · 시각 짝 아래 한 줄 오류 글로 —
+//    서버 문구는 쓰지 않는다(디자인시스템 판정 2026-12-22). 맨 위 Callout · 미리보기 실패 띠가 아니다.
 // ⑤ 짝 모양(time-picker.md "날짜와 함께" 69-73 · 93-101) — 날짜 칸은 글이 다 들어가는 폭 이상으로 늘고(min-w-max flex-1),
 //    시각 칸은 최소 144 · 글만큼(w-max min-w-[144px] shrink-0), 한 줄에 안 들어가면 감싸기(flex-wrap)로 시각 칸이 다음 줄로.
 //    오류 글은 짝 밖 아래 — 날짜 칸 안에 두면 아래 맞춤(items-end) 때문에 시각 칸이 오류 글만큼 내려간다.
@@ -27,9 +28,12 @@ declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
 }
 
-const MSG =
-  "이 자산은 2026-12-02 19:13에 만들었어요. 그보다 이른 매매는 적을 수 없으니 거래일시를 2026-12-02 19:13 이후로 골라주세요";
-const ast046 = { response: { data: { code: "AST_046", message: MSG } } };
+// 서버 문구 — 시각이 "2026-12-02 19:13" 꼴이다. 화면에 나오면 안 된다
+const SERVER_MSG =
+  "이 자산은 2026-12-02 19:13에 만들었어요. 그보다 이른 매매는 적을 수 없으니 거래 일시를 2026-12-02 19:13 이후로 골라주세요";
+const ast046 = { response: { data: { code: "AST_046", message: SERVER_MSG } } };
+// 화면이 쓰는 글 — 하한(2026-12-02 19:13, 올해)을 요일 · 시각 표기로 실은 키(t 목은 키|when 을 돌려준다)
+const FLOOR_TEXT = "trade.floorError|12월 2일 (수) 오후 7:13";
 
 const st = vi.hoisted(() => ({
   previewArgs: [] as unknown[],
@@ -41,7 +45,7 @@ const st = vi.hoisted(() => ({
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
-    t: (k: string) => k,
+    t: (k: string, o?: { when?: string }) => (o?.when ? `${k}|${o.when}` : k),
     i18n: { language: "ko" },
   }),
   initReactI18next: { type: "3rdParty", init: () => {} },
@@ -217,7 +221,7 @@ describe("매매 하한 — 날짜 · 시각 고르기", () => {
 });
 
 describe("AST_046 — 날짜 칸 오류 글", () => {
-  it("미리보기가 AST_046 이면 서버 문구를 짝 아래에 — 미리보기 실패 띠가 아니다", async () => {
+  it("미리보기가 AST_046 이면 하한 시각을 실은 글을 짝 아래에 — 서버 문구 · 미리보기 실패 띠가 아니다", async () => {
     st.previewError = ast046;
     mount();
     // 입력을 다 채우면 손을 멈춘 뒤(350ms) 거래일시를 실은 미리보기가 간다
@@ -231,15 +235,25 @@ describe("AST_046 — 날짜 칸 오류 글", () => {
     await act(async () => {
       await new Promise((r) => setTimeout(r, 400));
     });
-    expect(dateError()).toBe(MSG);
+    expect(dateError()).toBe(FLOOR_TEXT);
+    expect(document.body.textContent).not.toContain("2026-12-02 19:13");
     expect(document.body.textContent).not.toContain("query.failedNamed");
   });
 
-  it("저장이 AST_046 이면 서버 문구를 짝 아래에 — 맨 위 Callout 은 없다", () => {
+  it("저장이 AST_046 이면 하한 시각을 실은 글을 짝 아래에 — 서버 문구 · 맨 위 Callout 은 없다", () => {
     st.saveError = ast046;
     mount();
-    expect(dateError()).toBe(MSG);
+    expect(dateError()).toBe(FLOOR_TEXT);
+    expect(document.body.textContent).not.toContain(SERVER_MSG);
     expect(document.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it("하한이 없는데 AST_046 이면 고정 문구 — 서버 문구로 되돌아가지 않는다", () => {
+    st.earliest = null;
+    st.saveError = ast046;
+    mount();
+    expect(dateError()).toBe("trade.floorErrorNoTime");
+    expect(document.body.textContent).not.toContain(SERVER_MSG);
   });
 
   it("오류 글은 짝 밖 아래 한 줄 — 날짜 칸 · 시각 칸 어느 안에도 없어 시각 칸이 내려오지 않는다", () => {

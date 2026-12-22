@@ -71,7 +71,7 @@ import {
 } from "@/shared/ds/i18n";
 import {
   liftToTradeFloor,
-  tradeBeforeCreatedMessage,
+  tradeFloorErrorText,
   tradeFloorKey,
 } from "../lib/trade-floor";
 
@@ -306,9 +306,9 @@ export function AssetTradeStep({
     preview?.earliestTradeAt ?? floorQ.data?.earliestTradeAt,
   );
   const floorDay = floorKey?.slice(0, 10) ?? null;
-  // 하한보다 이른 시각(AST_046) — 서버가 요청 언어로 만든 문구를 날짜 칸 오류 글로. 미리보기(지금 입력) · 저장(마지막 누름) 둘 다
-  const previewFloorError = tradeBeforeCreatedMessage(previewQ.error);
-  const saveFloorError = tradeBeforeCreatedMessage(createMut.error);
+  // 하한보다 이른 시각(AST_046) — 날짜 칸 오류 글은 화면이 하한 시각으로 직접 쓴다(서버 문구는 쓰지 않는다). 미리보기(지금 입력) · 저장(마지막 누름) 둘 다
+  const previewFloorError = tradeFloorErrorText(previewQ.error, floorKey, t);
+  const saveFloorError = tradeFloorErrorText(createMut.error, floorKey, t);
   const floorError = previewFloorError ?? saveFloorError;
   // 거래일시를 바꾸면 저장 때 받은 AST_046 은 낡은 글이다 — 걷어 내고 미리보기가 새 값으로 다시 판단한다
   const changeTradeDate = (next: string) => {
