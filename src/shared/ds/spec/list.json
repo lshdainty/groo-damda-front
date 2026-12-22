@@ -3,7 +3,7 @@
   "source": "specs/components/list.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "df3500db2c58"
+    "sha256": "8beb5cbdd4b7"
   },
   "slots": {
     "root": "목록(List) — 줄을 세로로 잇는다. 배경 · 줄 사이 간격 없음",
@@ -11,7 +11,7 @@
     "background": "바탕 층 — 누름 · 호버 · 강조 바탕. 콘텐츠 뒤에 깔리고 줄지 않는다",
     "content": "콘텐츠 층 — 앞 · 본문 · 뒤를 담는다. 누르면 이 층만 준다",
     "prefix": "앞 붙이개 자리",
-    "icon": "앞 아이콘 — 설정 · 메뉴 줄",
+    "icon": "앞 아이콘 — 설정 · 메뉴 줄. 로그인 제공자 줄(연결된 계정의 Google)은 이 자리에 제공자 로고",
     "tile": "앞 타일(색 상자) — 색이 뜻을 가진 내용 줄(거래 · 카테고리 · 알림 종류)",
     "body": "본문 — 제목 + 설명",
     "title": "제목",
@@ -123,7 +123,10 @@
         },
         "suffix": {
           "gap": 4,
-          "shrink": 0
+          "shrink": 0,
+          "controlsBelow": "단추 폭 > 줄 안 폭 − 앞 자리 − 본문 최소 폭",
+          "controlsBelowGap": 8,
+          "controlsBelowAlign": "end"
         },
         "suffixText": {
           "typography": {
@@ -500,6 +503,20 @@
     {
       "rule": 0,
       "state": "enabled",
+      "slot": "icon",
+      "prop": "size",
+      "note": "px — 글자 배율을 따르지 않는다. 로그인 제공자 로고도 같은 22"
+    },
+    {
+      "rule": 0,
+      "state": "enabled",
+      "slot": "icon",
+      "prop": "color",
+      "note": "로그인 제공자 로고는 칠하지 않는다 — 제공자가 낸 그림의 색 그대로, 라이트 · 다크 같음(남의 표지라 토큰 밖). 글자(\"G\")로 그리지 않는다 — 글자는 커져 22 자리에서 잘린다"
+    },
+    {
+      "rule": 0,
+      "state": "enabled",
       "slot": "tile",
       "prop": "radius",
       "note": "크기 × 0.3 — 타일 크기를 바꾸면 모서리도 그 비율로"
@@ -570,6 +587,27 @@
     {
       "rule": 0,
       "state": "enabled",
+      "slot": "suffix",
+      "prop": "controlsBelow",
+      "note": "뒤 붙이개가 단추 · 링크뿐인 줄(작은 버튼 · 단추 쌍 · 글 단추)만 — 이때 단추를 본문 아래로 내린다. 본문 최소 폭 = min(max(제목의 가장 긴 낱말, 설명의 가장 긴 낱말), (줄 안 폭 − 앞 자리) ÷ 2) + 본문 뒤 여백 10. 낱말은 공백으로 가르고 제목 t5 · 설명 t3 에 글자 배율을 곱해 잰다(금액은 쉼표 뒤 줄바꿈 자리를 빼고 한 낱말). width 축(16em)과 따로 줄마다 잰다. 값(글 값 · 금액 · 배지 · 아이콘)이 섞인 뒤 붙이개 · 화살표 · 스위치 · 체크 · 라디오는 해당하지 않는다. 웹은 flex-wrap 과 본문 최소 폭 잣대, 앱은 단추 폭을 재 같은 식으로 가른다"
+    },
+    {
+      "rule": 0,
+      "state": "enabled",
+      "slot": "suffix",
+      "prop": "controlsBelowGap",
+      "note": "내려간 단추 ↔ 본문. 본문은 줄 안 폭을 다 쓴다"
+    },
+    {
+      "rule": 0,
+      "state": "enabled",
+      "slot": "suffix",
+      "prop": "controlsBelowAlign",
+      "note": "내려간 단추는 오른쪽 끝 맞춤 — 줄 끝 단추와 같은 끝선. 단추 쌍은 나란히 함께 내려가고, 줄 안 폭을 넘지 않는다(라벨이 길면 Button 대로 한 줄 \"…\")"
+    },
+    {
+      "rule": 0,
+      "state": "enabled",
       "slot": "suffixText",
       "prop": "shrink",
       "note": "글 값(이메일 · 계좌번호 · 긴 이름 — suffix 에 글을 그대로 넘긴 것)만 — 본문이 제목 낱말 폭이 된 뒤에야 준다(최소 폭 0)"
@@ -631,6 +669,13 @@
       "note": "줄 안쪽 — 화면 폭 줄은 바깥 링이 잘린다"
     },
     {
+      "rule": 0,
+      "state": "disabled",
+      "slot": "icon",
+      "prop": "color",
+      "note": "로그인 제공자 로고는 제외 — 제 색 그대로(로고 타일과 같음)"
+    },
+    {
       "rule": 2,
       "state": "enabled",
       "slot": "background",
@@ -656,14 +701,14 @@
       "state": "enabled",
       "slot": "body",
       "prop": "paddingRight",
-      "note": "옆에 아무것도 남지 않을 때 0 — 제목이 줄 안 폭을 다 쓴다. 꺾쇠 · 컨트롤 · 작은 버튼이 줄 끝에 남으면 regular 의 10 그대로(조작 요소는 줄 끝 그대로)"
+      "note": "옆에 아무것도 남지 않을 때 0 — 제목이 줄 안 폭을 다 쓴다. 꺾쇠 · 컨트롤 · 작은 버튼이 줄 끝에 남으면 regular 의 10 그대로(조작 요소는 줄 끝 그대로 — 단추뿐인 뒤 붙이개는 base 의 suffix.controlsBelow 로 따로 가른다)"
     },
     {
       "rule": 3,
       "state": "enabled",
       "slot": "suffix",
       "prop": "placement",
-      "note": "값(글 값 · 금액 · 뒤 붙이개의 배지 — 배지는 누르지 않는 보이기만 하는 글이라 값 쪽이다)을 설명 아래에 둔다 — 본문 칸 안 왼쪽 맞춤, 폭은 본문 폭. 화살표 · 컨트롤 · 작은 버튼은 줄 끝 그대로(regular 와 같다 — 누르는 자리를 옮기지 않는다)"
+      "note": "값(글 값 · 금액 · 뒤 붙이개의 배지 — 배지는 누르지 않는 보이기만 하는 글이라 값 쪽이다)을 설명 아래에 둔다 — 본문 칸 안 왼쪽 맞춤, 폭은 본문 폭. 화살표 · 컨트롤 · 작은 버튼은 줄 끝 그대로(regular 와 같다 — 누르는 자리를 옮기지 않는다). 단추뿐인 뒤 붙이개는 base 의 suffix.controlsBelow 로 따로 가른다"
     },
     {
       "rule": 3,

@@ -3,7 +3,7 @@
   "source": "specs/components/progress.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "df3500db2c58"
+    "sha256": "8beb5cbdd4b7"
   },
   "slots": {
     "root": "묶음 — 이름 줄 · 막대 · 금액 줄",

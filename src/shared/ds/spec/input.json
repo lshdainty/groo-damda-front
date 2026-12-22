@@ -3,7 +3,7 @@
   "source": "specs/components/input.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "df3500db2c58"
+    "sha256": "8beb5cbdd4b7"
   },
   "slots": {
     "root": "상자(Container) — 테두리 · 바탕 · 모서리. 어디를 눌러도 입력으로 포커스가 간다",
@@ -15,7 +15,8 @@
     "suffixIcon": "뒤 아이콘",
     "clearButton": "지우기 버튼 — 값이 있고 막히지 않았을 때만. 검색칸 · 선택 사항인 칸에 둔다. 누르는 영역 44",
     "signToggle": "부호 단추 — 음수가 정상인 금액 칸에만, 앞 붙이개 자리. 글은 지금 부호 + · −(U+2212), 기본 +. 이름 \"음수\" 로 고정하고 켜지면 음수(aria-pressed). 누르는 영역 44",
-    "signToggleFocusRing": "부호 단추의 키보드 포커스 링 — 보이는 글 상자 둘레(44 영역 둘레가 아니다). 키보드로 옮길 때만"
+    "signToggleFocusRing": "부호 단추의 키보드 포커스 링 — 보이는 글 상자 둘레(44 영역 둘레가 아니다). 키보드로 옮길 때만",
+    "currencyChip": "통화 칩 — 통화를 고르는 금액 칸(밑줄형)의 뒤 붙이개 자리, 뒤 글자(원) 대신. Chip small · solid · 뒤 아이콘 ▾. 값과 같은 줄, 칸 안 맨 끝에 제 크기 그대로 선다"
   },
   "axes": {
     "variant": ["outline", "underline"],
@@ -439,6 +440,9 @@
             "fontWeight": 400,
             "fontFamily": "Pretendard, Inter, sans-serif"
           }
+        },
+        "currencyChip": {
+          "minHeight": 32
         }
       }
     },
@@ -501,6 +505,9 @@
             "fontWeight": 400,
             "fontFamily": "Pretendard, Inter, sans-serif"
           }
+        },
+        "currencyChip": {
+          "minHeight": 32
         }
       }
     },
@@ -656,6 +663,20 @@
       "slot": "value",
       "prop": "typography",
       "note": "1280 이상 데스크톱 웹 · 앱. 1280 미만 웹(상단 바 검색칸)은 t5 16(large 와 같은 글) — iOS Safari 가 16 미만 입력에 초점이 가면 화면을 확대하기 때문이다. 높이 40 · 여백 · 아이콘은 그대로, placeholder · 붙이개 글 · 부호 단추도 같다"
+    },
+    {
+      "rule": 5,
+      "state": "enabled",
+      "slot": "currencyChip",
+      "prop": "minHeight",
+      "note": "Chip small — 칩이 있는 칸의 높이는 32 + 위아래 여백 8 × 2 = 48(보통 글자). 큰 글자에서는 값 줄과 칩 중 높은 쪽 + 16. 칩은 값과 같은 줄에 남고, 값은 칩을 뺀 남은 폭에서 칸 안 가로 스크롤로 받는다"
+    },
+    {
+      "rule": 6,
+      "state": "enabled",
+      "slot": "currencyChip",
+      "prop": "minHeight",
+      "note": "Chip small — 칩이 있는 칸의 높이는 32 + 위아래 여백 6 × 2 = 44(보통 글자). 큰 글자에서는 값 줄과 칩 중 높은 쪽 + 12"
     },
     {
       "rule": 7,
