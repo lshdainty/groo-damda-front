@@ -23,9 +23,7 @@ export function MemoTagManager({ mobile }: { mobile: boolean }) {
       ns="memo"
       mobile={mobile}
       tags={tagsQ.data ?? []}
-      loading={tagsQ.isLoading}
-      failed={tagsQ.isError && !tagsQ.data}
-      onRetry={() => void tagsQ.refetch()}
+      query={tagsQ}
       create={(values) => createMut.mutateAsync(values)}
       update={(id, values) => updateMut.mutateAsync({ id, data: values })}
       remove={(id) => deleteMut.mutateAsync(id)}

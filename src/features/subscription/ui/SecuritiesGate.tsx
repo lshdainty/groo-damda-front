@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useOutletContext } from "react-router-dom";
 import { Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { loadFailed, loadFailure, type RetryableQuery } from "@/shared/api";
 import { ResultSection } from "@/shared/ds/result-section";
 import { Card } from "@/shared/ds/card";
 import {
@@ -21,17 +22,17 @@ import { useMyFeatures } from "../model/useSubscription";
  * 서버 차단(403)은 그대로다 — 이건 화면 안내일 뿐이다.
  */
 export function SecuritiesGate({ children }: { children: ReactNode }) {
-  const { data, isLoading, isError, refetch, isRefetching } = useMyFeatures();
-  if (isLoading) {
-    return null;
-  }
+  const featuresQ = useMyFeatures();
+  const { data } = featuresQ;
   // 조회 자체가 실패한 건 '구독이 없다'가 아니다 — 팔 게 아닌데 파는 화면을 띄우지도, 말없이 홈으로 튕기지도 않는다.
   // 그 자리에서 실패를 말하고 다시 시도하게 한다. 이미 받아 둔 값이 있으면(재조회만 실패) 그 값으로 간다 —
-  // Pro 사용자가 창 초점 재조회 하나 실패했다고 내쫓기지 않는다.
-  if (isError && data === undefined) {
-    return (
-      <GateLoadFailed onRetry={() => void refetch()} loading={isRefetching} />
-    );
+  // Pro 사용자가 창 초점 재조회 하나 실패했다고 내쫓기지 않는다. 실패가 먼저다 — 다시 받는 동안(isLoading 도 켜진다)도
+  // 실패 그대로 + 버튼 로딩
+  if (loadFailed(featuresQ)) {
+    return <GateLoadFailed query={featuresQ} />;
+  }
+  if (featuresQ.isLoading) {
+    return null;
   }
   if (!data?.features?.includes("SECURITIES")) {
     return <SecuritiesUpsell />;
@@ -47,16 +48,11 @@ const MOBILE_FACE =
   "flex min-h-[calc(100dvh-3.5rem)] flex-col justify-center bg-bg-layer-default";
 
 /** 기능 조회 실패 — 그 자리 Result Section + [다시 시도](서버 글을 내지 않는다) */
-function GateLoadFailed({
-  onRetry,
-  loading,
-}: {
-  onRetry: () => void;
-  loading: boolean;
-}) {
+function GateLoadFailed({ query }: { query: RetryableQuery }) {
   const { t } = useTranslation("subscription");
   const { t: tDs } = useTranslation("ds");
   const { mobile } = useOutletContext<{ mobile: boolean }>();
+  const { retry, retrying } = loadFailure(query);
   const result = (
     <ResultSection
       kind="failure"
@@ -65,8 +61,8 @@ function GateLoadFailed({
       description={t("loadErrorHint")}
       primaryAction={{
         label: tDs("common.retry"),
-        onClick: onRetry,
-        loading,
+        onClick: retry,
+        loading: retrying,
       }}
     />
   );

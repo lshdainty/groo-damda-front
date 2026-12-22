@@ -704,12 +704,11 @@ export function TxDetailDialog({
                 sign={sign}
               />
             )}
-            {splitsQ.isLoading && !loadFailed(splitsQ) && <SplitSkeleton />}
-            {loadFailed(splitsQ) && (
-              <SplitFailure
-                onRetry={() => void splitsQ.refetch()}
-                retrying={splitsQ.isFetching}
-              />
+            {/* 실패가 먼저다 — 실패에서 다시 받는 동안(isLoading 도 켜진다)도 실패 그대로 + 버튼 로딩 */}
+            {loadFailed(splitsQ) ? (
+              <SplitFailure query={splitsQ} />
+            ) : (
+              splitsQ.isLoading && <SplitSkeleton />
             )}
 
             {merchantKey && loadFailed(historyQ) && (

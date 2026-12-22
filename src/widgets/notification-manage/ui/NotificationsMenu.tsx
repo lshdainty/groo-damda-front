@@ -1,3 +1,4 @@
+import { loadFailed, retryingFailure } from "@/shared/api";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { Bell } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -55,8 +56,10 @@ export function NotificationsMenu({
   // 불러오는 동안 목록의 이름은 표면 제목 "알림" — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
   const titleId = useId();
   const now = useNow();
-  const { data, isLoading, isError, refetch, isRefetching } =
-    useNotifications();
+  const notificationsQ = useNotifications();
+  const { data, isLoading, refetch } = notificationsQ;
+  // 실패에서 다시 받는 동안도 실패 그대로 + 버튼 로딩(shared/api/query-state.ts) — 받는 중 갈래보다 먼저 본다
+  const failed = loadFailed(notificationsQ);
   // 서버 수 — 오기 전에는 설명 줄을 비우고 받아 온 줄로 세지 않는다
   const { data: serverUnread } = useUnreadCount({ reference: true });
   const unreadCount = serverUnread ?? 0;
@@ -103,7 +106,19 @@ export function NotificationsMenu({
     </TopNavigationIconButton>
   );
 
-  const list: ReactNode = isLoading ? (
+  const list: ReactNode = failed ? (
+    <ResultSection
+      kind="failure"
+      size="medium"
+      title={t("loadFailed.title")}
+      description={t("loadFailed.desc")}
+      primaryAction={{
+        label: tc("retry"),
+        loading: retryingFailure(notificationsQ),
+        onClick: () => void refetch(),
+      }}
+    />
+  ) : isLoading ? (
     // 실제 알림 줄(NotificationRow)과 같은 List 줄 — 타일 40 · 제목 t5 · 내용 t3 · 시각 t3 글 자리만 스켈레톤(같은 최소 높이 · 여백)
     // 알림 창의 몸 전체가 기다리는 첫 영역 — 5초 오래 걸림 글을 화면에 둔다(앱 notification 화면과 같다)
     <LoadingRegion
@@ -124,18 +139,6 @@ export function NotificationsMenu({
           ))}
         </List>
       }
-    />
-  ) : isError && data === undefined ? (
-    <ResultSection
-      kind="failure"
-      size="medium"
-      title={t("loadFailed.title")}
-      description={t("loadFailed.desc")}
-      primaryAction={{
-        label: tc("retry"),
-        loading: isRefetching,
-        onClick: () => void refetch(),
-      }}
     />
   ) : items.length === 0 ? (
     <p className="m-0 py-x10 text-center text-t4 text-fg-neutral-subtle">

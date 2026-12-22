@@ -1,4 +1,4 @@
-import { loadFailed } from "@/shared/api";
+import { loadFailed, retryingFailure } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -64,9 +64,11 @@ export function DevicesSection({ mobile }: { mobile: boolean }) {
   // 로그인 화면이 "그루 계정은 아직 로그인돼 있어요" 라고 잘못 안내하지 않게 한다(보안 점검 CLI-6).
   const { logout } = useAuth();
   const devicesQ = useDeviceSessions();
-  const { data: devices = [], isLoading, refetch, isRefetching } = devicesQ;
+  const { data: devices = [], refetch } = devicesQ;
   // 처음 불러오기 실패만 — 받아 둔 목록이 있으면 그대로 두고 공용 스낵바가 알린다
   const isError = loadFailed(devicesQ);
+  // 처음 받는 중 — 실패에서 다시 받는 동안은 아니다
+  const isLoading = devicesQ.isLoading && !isError;
   // 흐르는 '지금' — 목록을 받아 온 시각(dataUpdatedAt)이 아니다. useDeviceSessions 에
   // refetchInterval 이 없어 설정 화면을 열어 두면 그 값이 갱신되지 않아 '방금 전' 에 멈춘다.
   // 앱(devices_screen.dart 의 nowTickProvider)과 같은 1분 해상도를 쓴다.
@@ -136,9 +138,8 @@ export function DevicesSection({ mobile }: { mobile: boolean }) {
   const hasList = !isLoading && !isError && devices.length > 0;
 
   let content: React.ReactNode;
-  if (isLoading) {
-    content = <DeviceSkeletonRows />;
-  } else if (isError) {
+  // 실패가 먼저다 — 실패에서 다시 받는 동안(isLoading 도 켜진다)도 실패 그대로 + 버튼 로딩
+  if (isError) {
     content = (
       <ResultSection
         kind="failure"
@@ -148,10 +149,12 @@ export function DevicesSection({ mobile }: { mobile: boolean }) {
         primaryAction={{
           label: tDs("common.retry"),
           onClick: () => void refetch(),
-          loading: isRefetching,
+          loading: retryingFailure(devicesQ),
         }}
       />
     );
+  } else if (isLoading) {
+    content = <DeviceSkeletonRows />;
   } else if (devices.length === 0) {
     content = (
       <ResultSection

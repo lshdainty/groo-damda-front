@@ -1,3 +1,4 @@
+import { loadFailure, type RetryableQuery } from "@/shared/api";
 import type { ReactNode, RefObject } from "react";
 import { FunnelX, ListChecks } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -29,7 +30,7 @@ export function TodoListCard({
   today,
   loading,
   failed,
-  onRetry,
+  query,
   filtered,
   monthNum,
   relOf,
@@ -41,7 +42,8 @@ export function TodoListCard({
   today: string;
   loading: boolean;
   failed: boolean;
-  onRetry: () => void;
+  /** 할 일 질의 — [다시 시도] 와 다시 받는 동안 버튼 로딩을 스스로 만든다 */
+  query: RetryableQuery;
   filtered: boolean;
   monthNum: number;
   relOf: (d: string) => string | null;
@@ -53,6 +55,7 @@ export function TodoListCard({
   const { t } = useTranslation("todo");
   const dsT = useDsText();
 
+  const listFailure = loadFailure(query);
   let body: ReactNode;
   if (failed) {
     body = (
@@ -61,7 +64,11 @@ export function TodoListCard({
         kind="failure"
         title={t("tdm.loadFailed")}
         description={t("tdm.loadFailedDesc")}
-        primaryAction={{ label: dsT("common.retry"), onClick: onRetry }}
+        primaryAction={{
+          label: dsT("common.retry"),
+          onClick: listFailure.retry,
+          loading: listFailure.retrying,
+        }}
       />
     );
   } else if (loading) {

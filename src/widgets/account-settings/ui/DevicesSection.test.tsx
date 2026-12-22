@@ -33,8 +33,9 @@ const sessions = vi.hoisted(() => ({
     data: [] as unknown[] | undefined,
     isLoading: false,
     isError: false,
+    isFetching: false,
+    isFetchedAfterMount: true,
     refetch: vi.fn(),
-    isRefetching: false,
   },
   revoke: vi.fn(),
   revokeAll: vi.fn(),
@@ -80,8 +81,9 @@ beforeEach(() => {
     ],
     isLoading: false,
     isError: false,
+    isFetching: false,
+    isFetchedAfterMount: true,
     refetch: vi.fn(),
-    isRefetching: false,
   };
   sessions.revoke = vi.fn().mockResolvedValue(undefined);
   sessions.revokeAll = vi.fn().mockResolvedValue(undefined);
@@ -158,6 +160,22 @@ describe("DevicesSection", () => {
     mount(false);
     expect(container.textContent).toContain("devices.empty");
     expect(container.querySelector("[data-slot=divider]")).toBeNull();
+  });
+
+  it("실패에서 다시 받는 동안 — 실패 그대로 + 버튼 로딩, Skeleton 줄로 바꾸지 않는다", () => {
+    // react-query 는 값 없는 질의를 다시 부르면 isError 를 끄고 isLoading · isFetching 을 켠다
+    sessions.q = {
+      ...sessions.q,
+      data: undefined,
+      isError: false,
+      isLoading: true,
+      isFetching: true,
+    };
+    mount(true);
+    const rs = container.querySelector("[data-slot=result-section]");
+    expect(rs?.textContent).toContain("devices.loadError");
+    expect(rs?.querySelector("button")?.getAttribute("aria-busy")).toBe("true");
+    expect(container.querySelector("[data-device-skeleton]")).toBeNull();
   });
 
   it("받아 둔 목록이 있는 채 다시 받다 실패하면 목록을 그대로 둔다 — 실패 자리로 바꾸지 않는다", () => {

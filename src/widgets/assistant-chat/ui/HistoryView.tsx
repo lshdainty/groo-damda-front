@@ -1,3 +1,4 @@
+import { loadFailed, retryingFailure } from "@/shared/api";
 import { useState } from "react";
 import { MessagesSquare, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -79,6 +80,20 @@ export function HistoryView({
     ]);
 
   const body = (() => {
+    // 실패가 먼저다 — 실패에서 다시 받는 동안(isPending 도 켜진다)도 실패 그대로 + 버튼 로딩
+    if (loadFailed(history))
+      return (
+        <ResultSection
+          kind="failure"
+          size="medium"
+          title={t("history.loadError")}
+          primaryAction={{
+            label: tDs("common.retry"),
+            onClick: () => void history.refetch(),
+            loading: retryingFailure(history),
+          }}
+        />
+      );
     // 화면 전체를 대신해 기다리는 첫 영역 — 5초 오래 걸림 글을 화면에 둔다 — 지난 대화 보기의 몸이 이 목록 하나다
     if (history.isPending)
       return (
@@ -101,19 +116,6 @@ export function HistoryView({
               ))}
             </List>
           }
-        />
-      );
-    if (history.isError && items.length === 0)
-      return (
-        <ResultSection
-          kind="failure"
-          size="medium"
-          title={t("history.loadError")}
-          primaryAction={{
-            label: tDs("common.retry"),
-            onClick: () => void history.refetch(),
-            loading: history.isFetching,
-          }}
         />
       );
     if (items.length === 0)

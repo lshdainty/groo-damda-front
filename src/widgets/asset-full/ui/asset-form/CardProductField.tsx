@@ -1,4 +1,4 @@
-import { loadFailed } from "@/shared/api";
+import { loadFailed, retryingFailure } from "@/shared/api";
 import { useState } from "react";
 import { Badge } from "@/shared/ds/badge";
 import { CardArt } from "@/shared/ds/image-frame";
@@ -105,7 +105,7 @@ function CardProductList({
       <PickResults fog={status === "results" || status === "loading"}>
         {status === "error" ? (
           <SearchableListError
-            retrying={q.isFetching}
+            retrying={retryingFailure(q)}
             onRetry={() => void q.refetch()}
           />
         ) : status === "loading" ? (

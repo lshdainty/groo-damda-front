@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, KeyRound } from "lucide-react";
-import { loadFailed } from "@/shared/api";
+import { loadFailed, loadFailure, type RetryableQuery } from "@/shared/api";
 import { useWideSurface } from "@/shared/ds/overlay";
 import { useStepBack } from "@/shared/ui/groo/use-step-back";
 import {
@@ -153,10 +153,7 @@ export function SecuritiesLinkDialog({
             <ListStep
               flow={flow}
               titleId={titleId}
-              loading={connectionsQ.isLoading}
-              failed={loadFailed(connectionsQ)}
-              retrying={connectionsQ.isRefetching}
-              onRetry={() => void connectionsQ.refetch()}
+              connectionsQuery={connectionsQ}
               tokenCount={tokensQ.data?.length}
               tokenLoading={tokensQ.isLoading}
             />
@@ -265,26 +262,24 @@ export function SecuritiesLinkDialog({
 function ListStep({
   flow,
   titleId,
-  loading,
-  failed,
-  retrying,
-  onRetry,
+  connectionsQuery,
   tokenCount,
   tokenLoading,
 }: {
   flow: SecuritiesLinkFlow;
   /** 대화상자 제목 id — 증권사 목록의 이름 */
   titleId: string;
-  loading: boolean;
-  failed: boolean;
-  retrying: boolean;
-  onRetry: () => void;
+  /** 증권사 연결 목록 질의 — 받는 중 · 실패(다시 받는 동안 실패 그대로 + 버튼 로딩)를 스스로 가른다 */
+  connectionsQuery: RetryableQuery & { isLoading: boolean };
   tokenCount: number | undefined;
   tokenLoading: boolean;
 }) {
   const { t } = useTranslation("subscription");
   const { t: tDs } = useTranslation("ds");
   const connections = flow.connections;
+  const { failed, retrying, retry } = loadFailure(connectionsQuery);
+  // 처음 받는 중 — 실패에서 다시 받는 동안은 아니다
+  const loading = connectionsQuery.isLoading && !failed;
 
   return (
     <ResponsiveDialogBody scrollFog>
@@ -323,7 +318,7 @@ function ListStep({
           title={t("broker.loadFailed")}
           primaryAction={{
             label: tDs("common.retry"),
-            onClick: onRetry,
+            onClick: retry,
             loading: retrying,
           }}
         />

@@ -35,7 +35,7 @@ import {
 } from "@/entities/asset";
 import type { ExpenseTemplate } from "@/entities/expense-template";
 import { closedCycleSpan, cyclePaymentDate } from "@/entities/expense";
-import { isHttpStatus, isWriteUnconfirmed } from "@/shared/api";
+import { isHttpStatus, isWriteUnconfirmed, loadFailed } from "@/shared/api";
 import type { ExpenseSplitFormValue } from "@/entities/expense-split";
 import {
   DEFAULT_CURRENCY,
@@ -780,11 +780,13 @@ export function useTxForm({
   /**
    * 수정 폼에서 나눈 내역을 못 받았다 — 그 자리 실패 + [다시 시도](상세 · 나누기 단계와 같은 꼴).
    * 저장을 눌러야 알게 하지 않는다. 이체는 나눈 내역이 없어 보지 않는다.
+   * 값 없이 실패한 뒤 다시 받는 동안(react-query 가 isError 를 끈다)도 실패 그대로다 — 버튼 로딩(shared/api/query-state.ts)
    */
   const splitsLoadFailed =
-    isEdit && !!expense && type !== "TRANSFER" && splitsQ.isError;
-  const retrySplits = () => void splitsQ.refetch();
-  const splitsRetrying = splitsQ.isFetching;
+    isEdit &&
+    !!expense &&
+    type !== "TRANSFER" &&
+    (splitsQ.isError || loadFailed(splitsQ));
   const firstError = (): TxField | null => {
     if (errors.entry) return "entry";
     if (errors.category) return "category";
@@ -1592,8 +1594,6 @@ export function useTxForm({
     amountTooLarge,
     canRewrite,
     splitsLoadFailed,
-    retrySplits,
-    splitsRetrying,
     savedInstallment,
     pickedCard,
     saveClosedSpan,

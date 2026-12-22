@@ -1,4 +1,4 @@
-import { loadFailed } from "@/shared/api";
+import { loadFailed, retryingFailure } from "@/shared/api";
 import { Suspense, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -430,7 +430,7 @@ function GoogleRow() {
         variant="neutralWeak"
         size="small"
         className={buttonClass}
-        loading={providersQ.isRefetching}
+        loading={retryingFailure(providersQ)}
         onClick={() => void providersQ.refetch()}
       >
         {tDs("common.retry")}

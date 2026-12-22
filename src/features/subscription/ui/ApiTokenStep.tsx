@@ -15,7 +15,7 @@ import { Textarea } from "@/shared/ds/textarea";
 import { useSnackbar } from "@/shared/ds/snackbar";
 import { useWideSurface } from "@/shared/ds/overlay";
 import { FormFooter } from "@/shared/ui/groo/form-footer";
-import { loadFailed } from "@/shared/api";
+import { loadFailed, retryingFailure } from "@/shared/api";
 import { config } from "@/shared/config";
 import { formatDateSmart, parseServerUtc } from "@/shared/lib/date";
 import { TOKEN_NAME_MAX_LENGTH } from "@/features/subscription/model/useSecuritiesLinkFlow";
@@ -94,7 +94,7 @@ export function ApiTokenStep({ flow }: { flow: SecuritiesLinkFlow }) {
           primaryAction={{
             label: tDs("common.retry"),
             onClick: () => void refetch(),
-            loading: tokensQ.isRefetching,
+            loading: retryingFailure(tokensQ),
           }}
         />
       </ResponsiveDialogBody>

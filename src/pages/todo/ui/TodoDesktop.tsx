@@ -1,3 +1,4 @@
+import type { RetryableQuery } from "@/shared/api";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
@@ -77,7 +78,7 @@ export function TodoDesktop({
   holdIds,
   loading,
   failed,
-  onRetry,
+  query,
   onToggle,
   onOpen,
   onAdd,
@@ -98,7 +99,8 @@ export function TodoDesktop({
   loading: boolean;
   /** 받지 못했다 — 목록 자리에 Result Section failure */
   failed: boolean;
-  onRetry: () => void;
+  /** 할 일 질의 — 목록 카드 실패 자리의 [다시 시도] · 다시 받는 동안 버튼 로딩 */
+  query: RetryableQuery;
   onToggle: (todo: Todo) => void;
   onOpen: (todo: Todo) => void;
   onAdd: () => void;
@@ -195,7 +197,7 @@ export function TodoDesktop({
       today={today}
       loading={loading}
       failed={failed}
-      onRetry={onRetry}
+      query={query}
       filtered={filtered}
       monthNum={monthNum}
       relOf={relOf}

@@ -1,3 +1,4 @@
+import { loadFailed } from "@/shared/api";
 import { useState } from "react";
 
 import { useWideSurface } from "@/shared/ds/overlay";
@@ -87,7 +88,7 @@ export function CalendarEventFormHost({
           : undefined
       }
       labels={labels}
-      labelsFailed={labelsQ.isError && !labelsQ.data}
+      labelsFailed={loadFailed(labelsQ)}
       onRetryLabels={() => void labelsQ.refetch()}
       isLoading={event ? updateEvent.isPending : createEvent.isPending}
       saveError={event ? updateEvent.isError : createEvent.isError}

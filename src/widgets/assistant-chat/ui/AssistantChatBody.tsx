@@ -1,3 +1,4 @@
+import { loadFailed, retryingFailure } from "@/shared/api";
 import { useState } from "react";
 import { KeyRound, MessageCircleOff } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -126,13 +127,8 @@ export function AssistantChatBody({
   };
 
   const gate = (() => {
-    if (status.isPending)
-      return (
-        <div className="flex justify-center py-x6">
-          <ProgressCircle size="24" aria-label={t("chat.loading")} />
-        </div>
-      );
-    if (!s)
+    // 실패가 먼저다 — 실패에서 다시 받는 동안(isPending 도 켜진다)도 실패 그대로 + 버튼 로딩
+    if (loadFailed(status))
       return (
         <ResultSection
           kind="failure"
@@ -141,9 +137,15 @@ export function AssistantChatBody({
           primaryAction={{
             label: tDs("common.retry"),
             onClick: () => void status.refetch(),
-            loading: status.isFetching,
+            loading: retryingFailure(status),
           }}
         />
+      );
+    if (!s)
+      return (
+        <div className="flex justify-center py-x6">
+          <ProgressCircle size="24" aria-label={t("chat.loading")} />
+        </div>
       );
     if (!s.available)
       return (
@@ -257,6 +259,8 @@ export function AssistantChatBody({
             primaryAction={{
               label: t("chat.retryLoad"),
               onClick: () => void chat.open(chat.state.loadError ?? ""),
+              // 다시 받는 동안 실패 그대로 + 버튼 로딩(useAssistantChat reloading)
+              loading: chat.state.reloading,
             }}
           />
         </div>,

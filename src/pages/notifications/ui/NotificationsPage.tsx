@@ -1,4 +1,4 @@
-import { loadFailed } from "@/shared/api";
+import { loadFailed, retryingFailure } from "@/shared/api";
 import { useRef, type ReactNode } from "react";
 import { Bell, Settings } from "lucide-react";
 import { useNavigate, useOutletContext } from "react-router-dom";
@@ -95,7 +95,7 @@ export function NotificationsPage() {
   // 상대시각 기준점 — 벨과 같은 훅(기준이 갈리면 같은 알림이 서로 다른 문구로 보인다)
   const now = useNow();
   const notificationsQ = useNotifications();
-  const { data, isLoading, isError, refetch, isRefetching } = notificationsQ;
+  const { data, isLoading } = notificationsQ;
   // 수가 오기 전에는 머리 줄을 숨긴다(받아 온 줄로 세지 않는다)
   const { data: unreadCount = 0 } = useUnreadCount({ reference: true });
   const notifications = data ?? [];
@@ -132,10 +132,9 @@ export function NotificationsPage() {
       </ListHeader>
     ) : null;
 
+  // 실패가 먼저다 — 다시 받는 동안(누름 · 망 복귀)도 실패 그대로 + 버튼 로딩, 스켈레톤을 거치지 않는다(shared/api/query-state.ts)
   let body: ReactNode;
-  if (isLoading) {
-    body = <NotificationsPageSkeleton />;
-  } else if (isError && data === undefined) {
+  if (loadFailed(notificationsQ)) {
     body = (
       <ResultSection
         kind="failure"
@@ -144,11 +143,13 @@ export function NotificationsPage() {
         description={t("loadFailed.desc")}
         primaryAction={{
           label: t("common:retry"),
-          loading: isRefetching,
-          onClick: () => void refetch(),
+          loading: retryingFailure(notificationsQ),
+          onClick: () => void notificationsQ.refetch(),
         }}
       />
     );
+  } else if (isLoading) {
+    body = <NotificationsPageSkeleton />;
   } else if (notifications.length === 0) {
     body = (
       <ResultSection

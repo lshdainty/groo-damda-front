@@ -38,6 +38,15 @@ const tagOf = (
 ): TagLike => ({ rowId, tagName, color: "#2c70bf", usageCount });
 
 const noop = () => Promise.resolve();
+/** 받아 둔 질의 — 실패 · 받는 중이 아니다 */
+const idleQ = {
+  data: [],
+  isError: false,
+  isLoading: false,
+  isFetching: false,
+  isFetchedAfterMount: true,
+  refetch: noop,
+};
 
 const render = (
   ns: "memo" | "todo",
@@ -53,9 +62,7 @@ const render = (
             ns={ns}
             mobile={mobile}
             tags={tags}
-            loading={false}
-            failed={false}
-            onRetry={() => {}}
+            query={idleQ}
             create={noop}
             update={noop}
             remove={noop}
@@ -147,11 +154,27 @@ describe.each([
   });
 
   it("불러오지 못하면 Result Section 실패 + 다시 시도 — 서버 글을 그리지 않는다", () => {
-    const onRetry = vi.fn();
-    render(ns, true, [], { failed: true, onRetry });
+    const refetch = vi.fn(noop);
+    render(ns, true, [], {
+      query: { ...idleQ, data: undefined, isError: true, refetch },
+    });
     expect(screenText()).toContain("태그를 불러오지 못했어요");
     act(() => buttonByText("다시 시도")!.click());
-    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("실패에서 다시 받는 동안 — 실패 그대로 + 버튼 로딩, 스켈레톤으로 가지 않는다", () => {
+    // react-query 는 값 없는 질의를 다시 부르면 isError 를 끄고 isLoading 을 켠다
+    render(ns, true, [], {
+      query: { ...idleQ, data: undefined, isLoading: true, isFetching: true },
+    });
+    expect(screenText()).toContain("태그를 불러오지 못했어요");
+    expect(
+      document.body
+        .querySelector("[data-slot=result-section] button")
+        ?.getAttribute("aria-busy"),
+    ).toBe("true");
+    expect(document.body.querySelector("[data-slot=skeleton]")).toBeNull();
   });
 
   it(`수정 폼 [삭제] → 확인창이 실제 사용 수와 '태그 없음' 을 말한다 (${noun})`, () => {

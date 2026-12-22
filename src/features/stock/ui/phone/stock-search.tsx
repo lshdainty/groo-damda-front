@@ -1,4 +1,4 @@
-import { loadFailed } from "@/shared/api";
+import { loadFailed, retryingFailure } from "@/shared/api";
 import {
   forwardRef,
   useRef,
@@ -195,7 +195,7 @@ function SearchBody({ onPick }: { onPick: (item: StockMasterItem) => void }) {
           {status === "error" ? (
             <SearchableListError
               title={t("search.failTitle")}
-              retrying={q.isFetching}
+              retrying={retryingFailure(q)}
               onRetry={() => void q.refetch()}
             />
           ) : status === "loading" ? (

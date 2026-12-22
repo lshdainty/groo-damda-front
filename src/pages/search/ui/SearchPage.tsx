@@ -1,4 +1,4 @@
-import { loadFailed } from "@/shared/api";
+import { loadFailed, retryingFailure } from "@/shared/api";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronRight, MessageCircle, Receipt, Search } from "lucide-react";
 import { useOutletContext } from "react-router-dom";
@@ -114,7 +114,7 @@ export function SearchPage() {
           primaryAction={{
             label: tDs("common.retry"),
             onClick: () => void query.refetch(),
-            loading: query.isFetching,
+            loading: retryingFailure(query),
           }}
         />
       );

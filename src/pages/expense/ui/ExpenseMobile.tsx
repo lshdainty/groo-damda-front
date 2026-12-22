@@ -1,3 +1,4 @@
+import { loadFailure } from "@/shared/api";
 import { MonthTitle, MonthTitleStatic } from "@/shared/ui/groo/month-title";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -306,7 +307,7 @@ export function ExpenseMobile({
     isLoadingList,
     isLoadingSummary,
     isError,
-    retry,
+    listQs,
   } = useExpenseData(
     month,
     "all",
@@ -495,6 +496,7 @@ export function ExpenseMobile({
   const result = isError || (!isLoadingList && isEmpty);
 
   // 본문 — 불러오는 중 · 실패 · 비어 있음 · 날짜 묶음
+  const listFailure = loadFailure(listQs);
   let body: React.ReactNode;
   if (isError) {
     body = (
@@ -502,7 +504,11 @@ export function ExpenseMobile({
         kind="failure"
         title={t("txm.loadFailed")}
         description={t("txm.loadFailedDesc")}
-        primaryAction={{ label: dsT("common.retry"), onClick: retry }}
+        primaryAction={{
+          label: dsT("common.retry"),
+          onClick: listFailure.retry,
+          loading: listFailure.retrying,
+        }}
       />
     );
   } else if (isLoadingList) {

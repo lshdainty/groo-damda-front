@@ -1,3 +1,4 @@
+import { loadFailed, retryingFailure } from "@/shared/api";
 import { useId, useState, type ReactNode } from "react";
 import { cn } from "@/shared/lib/cn";
 import { useTranslation } from "react-i18next";
@@ -432,7 +433,7 @@ export function NotificationsManager({ mobile }: { mobile: boolean }) {
     </div>
   );
 
-  if (preferencesQ.isError && !pref) {
+  if (loadFailed(preferencesQ)) {
     return wrap(
       <ResultSection
         kind="failure"
@@ -441,7 +442,7 @@ export function NotificationsManager({ mobile }: { mobile: boolean }) {
         description={t("loadFailed.desc")}
         primaryAction={{
           label: tc("retry"),
-          loading: preferencesQ.isRefetching,
+          loading: retryingFailure(preferencesQ),
           onClick: () => void preferencesQ.refetch(),
         }}
       />,

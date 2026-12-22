@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { assistantKeys } from "@/shared/config/queryKeys";
 import { i18n } from "@/shared/i18n/config";
 import { assistantApi, type AssistantStatus } from "../api/assistantApi";
+import { assistantChatApi } from "../api/assistantChatApi";
 import { failureView } from "../lib/chat-failure";
 import { useAssistantStatus } from "./useAssistant";
 import { useAssistantChat } from "./useAssistantChat";
@@ -189,6 +190,58 @@ describe("useAssistantChat", () => {
     mount([envelope(409, "conversation_full")]);
     await act(() => chat.ask("q"));
     expect(chat.state.closed).toBe(true);
+  });
+
+  it("못 받은 대화를 다시 받는 동안 — 실패를 그대로 두고 reloading, 진행 원(loading)으로 바꾸지 않는다", async () => {
+    let resolveSecond!: (v: unknown) => void;
+    const get = vi
+      .spyOn(assistantChatApi, "getConversation")
+      .mockRejectedValueOnce(new Error("down"))
+      .mockImplementationOnce(
+        () => new Promise((r) => (resolveSecond = r)) as never,
+      );
+    try {
+      mount([]);
+      // 처음 열기 — 진행 원(loading) 뒤 실패
+      await act(async () => {
+        await chat.open("conv-9");
+      });
+      expect(chat.state.loadError).toBe("conv-9");
+      expect(chat.state.reloading).toBe(false);
+
+      // [대화 다시 불러오기] — 실패 자리 그대로 + 버튼 로딩
+      let pending!: Promise<void>;
+      act(() => {
+        pending = chat.open("conv-9");
+      });
+      expect(chat.state.loadError).toBe("conv-9");
+      expect(chat.state.reloading).toBe(true);
+      expect(chat.state.loading).toBe(false);
+
+      // 받으면 결과
+      await act(async () => {
+        resolveSecond({
+          id: "conv-9",
+          closed: false,
+          canContinue: true,
+          turns: [],
+        });
+        await pending;
+      });
+      expect(chat.state.loadError).toBeNull();
+      expect(chat.state.reloading).toBe(false);
+      expect(chat.state.conversation).toBe("conv-9");
+
+      // 다른 대화를 열면 실패가 아니라 처음 받기다 — 진행 원
+      get.mockImplementationOnce(() => new Promise(() => {}) as never);
+      act(() => {
+        void chat.open("conv-10");
+      });
+      expect(chat.state.loading).toBe(true);
+      expect(chat.state.reloading).toBe(false);
+    } finally {
+      get.mockRestore();
+    }
   });
 
   it("목록에서 연 닫힌 대화의 [이 주제로 새 대화]는 빈 새 대화", async () => {

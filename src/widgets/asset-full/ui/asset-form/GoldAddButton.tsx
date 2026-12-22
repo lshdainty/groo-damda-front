@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { loadFailed } from "@/shared/api";
+import { loadFailed, retryingFailure } from "@/shared/api";
 import { Button } from "@/shared/ds/button";
 import {
   SearchableList,
@@ -124,7 +124,8 @@ function GoldProductList({
   );
   // 처음 받기 실패만 실패로 — 받아 둔 목록이 있으면 그대로 둔다
   const failed = loadFailed(productsQ);
-  const loading = productsQ.isLoading;
+  // 처음 받는 중 — 실패에서 다시 받는 동안(isLoading 도 켜진다)은 아니다. 직접 입력 줄도 그대로 둔다
+  const loading = productsQ.isLoading && !failed;
   const showEmpty =
     !loading && !failed && products.length === 0 && query.trim() !== "";
   return (
@@ -144,7 +145,7 @@ function GoldProductList({
       <PickResults fog={!loading && !failed && products.length > 0}>
         {failed ? (
           <SearchableListError
-            retrying={productsQ.isFetching}
+            retrying={retryingFailure(productsQ)}
             onRetry={() => void productsQ.refetch()}
           />
         ) : loading ? (

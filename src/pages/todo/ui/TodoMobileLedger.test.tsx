@@ -164,6 +164,15 @@ afterEach(() => {
 });
 
 type Props = Partial<Parameters<typeof TodoMobileLedger>[0]>;
+/** 할 일 질의 목 — 기본은 받아 둔 상태 */
+const todosQ = (o: Record<string, unknown> = {}) => ({
+  data: [] as unknown,
+  isError: false,
+  isFetching: false,
+  isFetchedAfterMount: true,
+  refetch: async () => {},
+  ...o,
+});
 const render = (p: Props = {}) =>
   act(() =>
     root.render(
@@ -179,6 +188,7 @@ const render = (p: Props = {}) =>
         onDelete={async () => {}}
         openNightSky={() => {}}
         openReport={() => {}}
+        query={todosQ()}
         {...p}
       />,
     ),
@@ -469,13 +479,45 @@ describe("비어 있음 · 실패 (I-10 18)", () => {
 
   it("실패 — Result Section failure + 다시 시도, 서버 원문을 그리지 않는다", () => {
     let retried = 0;
-    render({ failed: true, todos: [], onRetry: () => retried++ });
+    render({
+      failed: true,
+      todos: [],
+      query: todosQ({
+        data: undefined,
+        isError: true,
+        refetch: async () => {
+          retried++;
+        },
+      }),
+    });
     const rs = container.querySelector("[data-slot=result-section]")!;
     expect(rs.textContent).toContain("할 일을 불러오지 못했어요");
     click(byName("다시 시도", rs));
     expect(retried).toBe(1);
     // 머리 틀은 그대로 있다
     expect(byName("이전 달")).toBeTruthy();
+  });
+
+  it("실패에서 다시 받는 동안 — 실패 그대로 + 버튼 로딩, 스켈레톤이 아니다(skeleton.md 다시 시도)", () => {
+    // react-query 는 값 없는 질의를 다시 부르면 isError 를 끄고 isLoading 을 켠다 — 화면은 실패 판정(loadFailed)을 넘긴다
+    render({
+      failed: true,
+      loading: false,
+      todos: [],
+      query: todosQ({
+        data: undefined,
+        isError: false,
+        isFetching: true,
+        isLoading: true,
+        isPending: true,
+      }),
+    });
+    const rs = container.querySelector(
+      "[data-slot=result-section][data-kind=failure]",
+    )!;
+    expect(rs.textContent).toContain("할 일을 불러오지 못했어요");
+    expect(byName("다시 시도", rs)!.getAttribute("aria-busy")).toBe("true");
+    expect(container.querySelector("[data-slot=skeleton]")).toBeNull();
   });
 
   it("실패 — 거르기 단추가 없다(받아 둔 할 일만 고르는 컨트롤), 월 이동은 남는다", () => {

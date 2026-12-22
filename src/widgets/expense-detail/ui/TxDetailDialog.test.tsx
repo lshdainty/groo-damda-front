@@ -46,6 +46,8 @@ const api = vi.hoisted(() => ({
   categories: [] as ExpenseCategory[],
   splits: [] as unknown[],
   splitsError: false,
+  /** 실패에서 다시 받는 중 — react-query 는 값 없는 질의를 다시 부르면 isError 를 끄고 isLoading · isFetching 을 켠다 */
+  splitsRetrying: false,
   recurrings: [] as unknown[],
   dutchPays: [] as unknown[],
   /** 같은 가맹점 이번 달 조회 결과(이 거래 포함) */
@@ -196,11 +198,12 @@ vi.mock("@/features/expense", () => ({
 vi.mock("@/features/expense-split", () => ({
   useExpenseSplits: () => ({
     // react-query 처럼 — 처음 불러오기 실패면 값이 없다
-    data: api.splitsError ? undefined : api.splits,
-    isLoading: false,
+    data: api.splitsError || api.splitsRetrying ? undefined : api.splits,
+    isLoading: api.splitsRetrying,
     isError: api.splitsError,
-    isFetching: false,
-    refetch: () => {},
+    isFetching: api.splitsRetrying,
+    isFetchedAfterMount: true,
+    refetch: () => Promise.resolve(),
   }),
 }));
 vi.mock("@/features/recurring-transaction", () => ({
@@ -332,6 +335,7 @@ beforeEach(async () => {
   api.categories = [];
   api.splits = [];
   api.splitsError = false;
+  api.splitsRetrying = false;
   api.recurrings = [];
   api.dutchPays = [];
   api.history = [];
@@ -615,6 +619,17 @@ describe("B 11 — 나눈 내역 묶음은 접지 않고 처음부터 다 보인
     render();
     expect(shown(document.body)).toContain("txDetail.splitLoadFailed");
     expect(hasButton("retry")).toBe(true);
+  });
+
+  it("실패에서 다시 받는 동안 — 실패 그대로 + 버튼 로딩, 묶음 스켈레톤으로 바꾸지 않는다", () => {
+    api.splitsRetrying = true;
+    render();
+    const rs = [
+      ...document.querySelectorAll("[data-slot=result-section]"),
+    ].find((el) => shown(el).includes("txDetail.splitLoadFailed"));
+    expect(rs).toBeDefined();
+    expect(rs!.querySelector("button")?.getAttribute("aria-busy")).toBe("true");
+    expect(document.querySelector("[data-slot=skeleton]")).toBeNull();
   });
 });
 

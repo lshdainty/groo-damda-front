@@ -1,3 +1,4 @@
+import { loadFailed } from "@/shared/api";
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import {
@@ -59,9 +60,10 @@ export const DutchPayPage = () => {
     setTab,
     receivable: receivableOf(active),
     month: monthStatsOf(list, today),
-    loading: q.isLoading,
-    failed: q.isError && !q.data,
-    retry: () => void q.refetch(),
+    // 실패에서 다시 받는 동안은 받는 중이 아니라 실패다 — 실패 그대로 + 버튼 로딩(shared/api/query-state.ts)
+    loading: q.isLoading && !loadFailed(q),
+    failed: loadFailed(q),
+    query: q,
     open: (d) => setDetailId(d.rowId),
     create: () => {
       setSaveError(false);

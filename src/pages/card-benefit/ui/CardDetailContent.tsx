@@ -1,3 +1,4 @@
+import { loadFailed, retryingFailure } from "@/shared/api";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Callout } from "@/shared/ds/callout";
@@ -226,9 +227,9 @@ export function CardDetailContent({ rowId }: { rowId: number }) {
   const { t } = useTranslation("card");
   const dsT = useDsText();
   const q = useCardCatalogDetail(rowId, { silent: true });
-  if (q.isLoading) return <DetailSkeleton />;
-  // 보이던 상세가 있으면 재요청 실패로 지우지 않는다 — 값이 없을 때만 실패 화면
-  if (!q.data) {
+  // 보이던 상세가 있으면 재요청 실패로 지우지 않는다 — 값이 없을 때만 실패 화면. 다시 받는 동안도 실패 그대로 + 버튼 로딩이라
+  // 받는 중(스켈레톤)보다 먼저 본다(shared/api/query-state.ts). 받을 수 없는 번호(질의 꺼짐)도 실패다
+  if (loadFailed(q) || (!q.data && !q.isLoading)) {
     return (
       <ResultSection
         size="medium"
@@ -238,9 +239,11 @@ export function CardDetailContent({ rowId }: { rowId: number }) {
         primaryAction={{
           label: dsT("common.retry"),
           onClick: () => void q.refetch(),
+          loading: retryingFailure(q),
         }}
       />
     );
   }
+  if (!q.data) return <DetailSkeleton />;
   return <DetailBody key={rowId} detail={q.data} />;
 }
