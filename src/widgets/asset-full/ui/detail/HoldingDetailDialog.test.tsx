@@ -172,6 +172,21 @@ describe("보유 종목 줄", () => {
     const row = rowOf("가람전자").closest("li")!;
     expect(row.querySelector("svg[class*=chevron-right]")).not.toBeNull();
   });
+
+  // list.md 150 · 177 — 값과 꺾쇠가 뒤 붙이개 바로 아래 따로 서야 좁은 줄(줄 안 폭 < 16em)에서 값만 본문 아래로 내려가고
+  // 꺾쇠는 줄 끝에 남는다. 한 요소로 싸면 ds 가 둘을 가르지 못해 값까지 줄 끝에 남는다(이름 칸이 눌린다)
+  it("값과 꺾쇠는 뒤 붙이개 바로 아래 따로 — 좁은 줄에서 값만 내려간다", () => {
+    st.holdings = [manual];
+    act(() => root.render(<HoldingsSection asset={asset} />));
+    const suffix = rowOf("가람전자")
+      .closest("li")!
+      .querySelector<HTMLElement>("[data-slot=list-suffix]")!;
+    const kids = Array.from(suffix.children);
+    expect(kids).toHaveLength(2);
+    expect(kids[0]!.tagName).toBe("SPAN");
+    expect(kids[0]!.textContent?.replace(/\u200B/g, "")).toMatch(/\d,\d{3}/);
+    expect(kids[1]!.tagName.toLowerCase()).toBe("svg");
+  });
 });
 
 describe("보유 상세", () => {
