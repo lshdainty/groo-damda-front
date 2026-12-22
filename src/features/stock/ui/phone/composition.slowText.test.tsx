@@ -19,6 +19,15 @@ vi.mock("react-i18next", () => ({
 
 const { CompositionBody } = await import("./composition");
 
+/** 받기가 끝난 질의 — 실패 자리가 아닐 때 넘기는 질의 */
+const idleQuery = {
+  data: [],
+  isError: false,
+  isFetching: false,
+  isFetchedAfterMount: true,
+  refetch: async () => {},
+};
+
 let container: HTMLDivElement;
 let root: Root;
 
@@ -56,14 +65,16 @@ const regions = () =>
 
 describe("포트폴리오 구성 — 폰 페이지는 첫 영역, 카드는 부속", () => {
   it("포트폴리오 구성 폰 페이지 — 영역이고 5초에 글 하나", () => {
-    render(<CompositionBody data={{ items: [] }} loading page />);
+    render(
+      <CompositionBody query={idleQuery} data={{ items: [] }} loading page />,
+    );
     expect(regions()).toHaveLength(1);
     advance(5100);
     expect(visibleNotes()).toHaveLength(1);
   });
 
   it("포트폴리오 구성 데스크톱 카드(부속) — 5초가 지나도 보이는 글 0", () => {
-    render(<CompositionBody data={{ items: [] }} loading />);
+    render(<CompositionBody query={idleQuery} data={{ items: [] }} loading />);
     advance(5100);
     expect(visibleNotes()).toHaveLength(0);
   });

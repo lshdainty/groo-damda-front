@@ -1,3 +1,4 @@
+import { loadFailed } from "@/shared/api";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -80,14 +81,14 @@ export function CalendarManagePage({
     if (missing) navigate(CALENDAR_SHARE_HREF, { replace: true });
   }, [missing, navigate]);
 
-  if (calendarsQ.isError && !calendarsQ.data) {
+  if (loadFailed(calendarsQ)) {
     return (
       <>
         {!mobile && <ManagerHead title={t("shareSection.title")} />}
         <ListFrame mobile={mobile}>
           <BandFailure
             title={t("shareSection.loadFailed")}
-            onRetry={() => void calendarsQ.refetch()}
+            query={calendarsQ}
             band={mobile}
             size="medium"
             as="h2"
@@ -184,7 +185,7 @@ function ManageBody({
 
   const isOwner = calendar.isOwner;
   const members = membersQ.data;
-  const membersFailed = membersQ.isError && !members;
+  const membersFailed = loadFailed(membersQ);
 
   const copyCode = async () => {
     const code = calendar.inviteCode ?? "";
@@ -391,7 +392,7 @@ function ManageBody({
   const memberRows = membersFailed ? (
     <BandFailure
       title={t("shareSection.membersLoadFailed")}
-      onRetry={() => void membersQ.refetch()}
+      query={membersQ}
       band={mobile}
       size="medium"
       as="h3"

@@ -42,6 +42,15 @@ export function CardBilling({
   const m = useAssetMask("asset.detail", asset.isAmountHidden === "Y");
   const { st } = c;
 
+  // 실패가 먼저다 — 실패 자리에서 다시 받는 동안(isLoading)도 실패 그대로 + 버튼 로딩
+  if (c.billingFailed) {
+    return (
+      <BandFailure
+        title={t("assetDetail.billingLoadError")}
+        query={c.billingQ}
+      />
+    );
+  }
   if (c.isLoading) {
     return (
       <div>
@@ -58,14 +67,6 @@ export function CardBilling({
           </Button>
         </ResponsivePair>
       </div>
-    );
-  }
-  if (c.isError) {
-    return (
-      <BandFailure
-        title={t("assetDetail.billingLoadError")}
-        onRetry={c.refetch}
-      />
     );
   }
 

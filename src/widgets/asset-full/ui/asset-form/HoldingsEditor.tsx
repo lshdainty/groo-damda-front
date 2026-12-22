@@ -66,8 +66,7 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
     goldLiveEnabled,
     isForeign,
     holdingPricesFailed,
-    holdingPricesRetrying,
-    retryHoldingPrices,
+    holdingPriceQueries,
     fxCash,
     setFxCash,
     fxAddable,
@@ -132,11 +131,7 @@ export function HoldingsEditor({ f }: { f: AssetForm }) {
       >
         {/* 평가액 미리보기의 시세를 못 받았다 — 칸을 비워 두지 않고 그 자리 실패 + [다시 시도](B2a 분할 실패와 같은 꼴, 고정 글) */}
         {holdingPricesFailed && (
-          <PriceFailBand
-            band={false}
-            onRetry={retryHoldingPrices}
-            retrying={holdingPricesRetrying}
-          />
+          <PriceFailBand band={false} query={holdingPriceQueries} />
         )}
         {/* 종목 추가 — 주식은 검색 시트, 금은 금 상품 시트(KRX 금시장 두 상품 + 직접 입력), 코인은 직접 추가로만 담는다(시세 미제공).
           기관이 유형을 정한다 — 증권사는 주식 · 금(KRX 금시장은 증권사 계좌에서 산다), 금거래소는 금, 코인 거래소는 코인. */}

@@ -37,6 +37,15 @@ vi.mock("@/features/stock/model/chart-range", async (orig) => ({
 }));
 
 const { WatchToggle } = await import("./detail-parts");
+
+/** 받기가 끝난 질의 — 실패 자리가 아닐 때 넘기는 질의 */
+const idleQuery = {
+  data: [],
+  isError: false,
+  isFetching: false,
+  isFetchedAfterMount: true,
+  refetch: async () => {},
+};
 const { RANGES, RANGE_LABEL_KEY } =
   await import("@/features/stock/model/chart-range");
 const { CompositionBody } =
@@ -146,6 +155,7 @@ describe("포트폴리오 구성", () => {
   it("범례 줄 비중이 소수 한 자리로 나오고 도넛 가운데에 종목 수", () => {
     mount(
       <CompositionBody
+        query={idleQuery}
         data={{
           items: [
             { key: "a", name: "가", pct: 98.949, krwValue: 123_456_789 },
@@ -158,7 +168,12 @@ describe("포트폴리오 구성", () => {
     expect(host.textContent).toContain("unit.stocksCount");
   });
   it("환율이 없으면 도넛 대신 안내", () => {
-    mount(<CompositionBody data={{ items: [], notice: "환율 없음" }} />);
+    mount(
+      <CompositionBody
+        query={idleQuery}
+        data={{ items: [], notice: "환율 없음" }}
+      />,
+    );
     expect(host.textContent).toContain("환율 없음");
     expect(host.querySelector("svg.recharts-surface")).toBeNull();
   });

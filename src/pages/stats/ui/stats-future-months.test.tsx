@@ -128,7 +128,7 @@ const yearModel = () =>
       refetch: () => {},
     },
     trendFailed: false,
-    retryTrend: () => {},
+    trendQs: [],
     useDailyTrend: false,
     periodLbl: "2026년",
     period: monthRangeOf(TODAY),

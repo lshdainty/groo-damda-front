@@ -1,3 +1,4 @@
+import { loadFailed } from "@/shared/api";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -84,7 +85,7 @@ export function RecurringManager({
   const snackbar = useSnackbar();
 
   const isLoading = recurringsQ.isLoading;
-  const failed = recurringsQ.isError && !recurringsQ.data;
+  const failed = loadFailed(recurringsQ);
   const items = recurringsQ.data ?? EMPTY_ITEMS;
   const categories = categoriesQ.data ?? EMPTY_CATEGORIES;
 
@@ -303,17 +304,18 @@ export function RecurringManager({
   );
 
   let body;
-  if (isLoading) {
-    body = <RecurringSkeleton />;
-  } else if (failed) {
+  // 실패가 먼저다 — 실패 자리에서 다시 받는 동안(isLoading)도 실패 그대로 + 버튼 로딩
+  if (failed) {
     body = (
       <BandFailure
         title={t("loadFailed")}
-        onRetry={() => void recurringsQ.refetch()}
+        query={recurringsQ}
         band={mobile}
         size={mobile ? "large" : "medium"}
       />
     );
+  } else if (isLoading) {
+    body = <RecurringSkeleton />;
   } else if (items.length === 0) {
     body = (
       <ResultSection

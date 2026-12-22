@@ -1,3 +1,4 @@
+import { loadFailed } from "@/shared/api";
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -109,18 +110,15 @@ export function useAssetLedger(asset: Asset, isCheckLinked: boolean) {
     return [...m.entries()];
   }, [relatedItems]);
   // 내역 실패 — 빈 글로 보이지 않게 구역 안에서 말한다(둘 중 하나라도 못 받았고 보여 줄 값이 없을 때)
-  const relatedFailed =
-    (relatedQ.isError && !relatedAll) || (transfersQ.isError && !transfersAll);
-  const retryRelated = () => {
-    void relatedQ.refetch();
-    void transfersQ.refetch();
-  };
+  // 실패 자리에서 다시 받는 동안도 실패(loadFailed) — [다시 시도] 는 실패한 질의만 다시 부른다
+  const relatedQs = [relatedQ, transfersQ];
+  const relatedFailed = relatedQs.some(loadFailed);
   return {
     relatedLoading,
     relatedItems,
     relatedGroups,
     relatedFailed,
-    retryRelated,
+    relatedQs,
   };
 }
 

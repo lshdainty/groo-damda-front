@@ -60,7 +60,7 @@ export function ApiTokenStep({ flow }: { flow: SecuritiesLinkFlow }) {
   const { t: tc } = useTranslation("common");
   const { t: tDs } = useTranslation("ds");
   const tokensQ = useApiTokens();
-  const { data: tokens, isLoading, isError, refetch } = tokensQ;
+  const { data: tokens, isLoading, refetch } = tokensQ;
   const snackbar = useSnackbar();
   const wide = useWideSurface();
   const { issued } = flow;
@@ -84,7 +84,7 @@ export function ApiTokenStep({ flow }: { flow: SecuritiesLinkFlow }) {
   };
 
   // 목록을 못 받았다 — 그 자리 실패 + [다시 시도]. 발급도 목록이 있어야 의미가 있어 폼 없이 이것만 둔다
-  if (loadFailed({ isError, data: tokens }) && !issued) {
+  if (loadFailed(tokensQ) && !issued) {
     return (
       <ResponsiveDialogBody>
         <ResultSection

@@ -1,3 +1,4 @@
+import type { RetryableQuery } from "@/shared/api";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Card } from "@/shared/ds/card";
@@ -66,7 +67,7 @@ export function MiniCalendar({
   summaryLoading,
   onPickDay,
   failed = false,
-  onRetry,
+  failedQuery,
 }: {
   month: string;
   onPickMonth: (month: string) => void;
@@ -80,7 +81,8 @@ export function MiniCalendar({
   onPickDay: (ds: string) => void;
   /** 날마다 막대를 못 받았다 — 범례 자리에서 말한다(빈 달력으로 보이지 않게) */
   failed?: boolean;
-  onRetry?: () => void;
+  /** 날마다 막대 질의 — 실패 자리의 [다시 시도] · 다시 받는 동안 버튼 로딩 */
+  failedQuery?: RetryableQuery;
 }) {
   const { t: tc } = useTranslation("common");
   const { t } = useTranslation("expense");
@@ -131,10 +133,10 @@ export function MiniCalendar({
           />
         ))}
       </div>
-      {failed && onRetry && (
+      {failed && failedQuery && (
         <BandFailure
           title={tc("query.failedNamed", { name: t("calendar.failedName") })}
-          onRetry={onRetry}
+          query={failedQuery}
         />
       )}
       {!hidden && !failed && (

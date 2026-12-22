@@ -253,12 +253,13 @@ export function useExpenseData(
     monthTotalOut: monthlyQ.data ? monthlyQ.data.totalExpense : null,
     /** 그 달 거래 전체(필터와 무관) — 달력 막대가 센다 */
     monthExpenses: monthExpensesQ.data ?? [],
-    isLoadingMonthExpenses: monthExpensesQ.isLoading,
+    // 실패 자리에서 다시 받는 동안은 받는 중이 아니다 — 실패 그대로 + 버튼 로딩(shared/api/query-state.ts)
+    isLoadingMonthExpenses:
+      monthExpensesQ.isLoading && !loadFailed(monthExpensesQ),
     /** 달력 막대를 못 받았다 — 값이 하나도 없을 때만. 목록과 같은 질의면 `isError` 가 이미 화면 전체를 대신한다 */
     monthExpensesFailed: loadFailed(monthExpensesQ),
-    retryMonthExpenses: () => {
-      void monthExpensesQ.refetch();
-    },
+    /** 달력 막대 질의 — 그 실패 자리가 다시 부른다 */
+    monthExpensesQ,
     filterActive,
     isLoadingList: expensesQ.isLoading || transfersQ.isLoading,
     isLoadingSummary: monthlyQ.isLoading,

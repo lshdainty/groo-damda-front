@@ -7,6 +7,7 @@
  */
 import { useMemo, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
+import { loadFailed } from "@/shared/api";
 import type { SecuritiesBroker } from "../api/securitiesApi";
 import { changePctOf } from "../lib/format";
 import { chunkSymbols } from "../lib/watch-prices";
@@ -66,13 +67,16 @@ export function useWatchQuotes(broker: SecuritiesBroker, symbols: string[]) {
     isError: results.length > 0 && results.every((r) => r.isError),
     /**
      * 못 받은 묶음이 있다 — 값 없이 처음 실패한 묶음이 있으면 "load"(그 자리 Result Section), 실패한 묶음이 모두 받아 둔
-     * 값이 있으면 "stale"(Callout — 보이는 값은 마지막으로 받은 시세). 아니면 null(단계 4)
+     * 값이 있으면 "stale"(Callout — 보이는 값은 마지막으로 받은 시세). 아니면 null(단계 4).
+     * 값 없는 실패에서 다시 받는 동안(누름 · 폴링 · 망 복귀)도 "load" 다 — 실패 그대로 + 버튼 로딩(shared/api/query-state.ts)
      */
-    failed: results.some((r) => r.isError && r.data === undefined)
+    failed: results.some(loadFailed)
       ? ("load" as const)
       : results.some((r) => r.isError)
         ? ("stale" as const)
         : null,
+    /** 시세 묶음 질의 — load 실패 자리(PriceFailBand)가 [다시 시도] 와 버튼 로딩을 스스로 만든다 */
+    queries: results,
     retrying: results.some((r) => r.isFetching),
     retry: () => {
       for (const r of results) if (r.isError) void r.refetch();

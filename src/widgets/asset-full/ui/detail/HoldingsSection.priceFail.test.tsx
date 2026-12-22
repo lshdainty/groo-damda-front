@@ -55,6 +55,16 @@ vi.mock("@/features/stock/model/useLivePrices", () => ({
         ? "lastBalance"
         : "lastPrice"
       : null,
+    // 값 없는 시세 실패 자리(PriceFailBand)가 [다시 시도] 로 이 질의를 다시 부른다
+    queries: [
+      {
+        data: st.price != null ? [] : undefined,
+        isError: st.failed,
+        isFetching: st.pending,
+        isFetchedAfterMount: true,
+        refetch: st.retry,
+      },
+    ],
     retrying: st.pending,
     retry: st.retry,
   }),

@@ -1,3 +1,4 @@
+import { loadFailed } from "@/shared/api";
 import { PriceFailBand } from "@/features/stock/ui/phone/price-fail-band";
 import { useMemo, useState } from "react";
 import { ChevronRight } from "lucide-react";
@@ -205,12 +206,12 @@ export function TradeHistory({ asset }: { asset: Asset }) {
   // 줄을 누르면 거래 기록 상세(조회), 거기 바닥 왼쪽 [거래 취소] 가 확인창을 연다 — 한 번에 표면 하나
   const [openId, setOpenId] = useState<number | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
-  if (tradesQ.isError && !trades)
+  if (loadFailed(tradesQ))
     return (
       <section data-slot="asset-detail-trades">
         <BandFailure
           title={tc("query.failedNamed", { name: t("trade.recordName") })}
-          onRetry={() => void tradesQ.refetch()}
+          query={tradesQ}
         />
       </section>
     );
@@ -409,11 +410,7 @@ export function HoldingsSection({ asset }: { asset: Asset }) {
       {/* 시세를 못 받았다 — 예전에는 연동 줄 금액 Skeleton 이 끝없이 돌았다. 실패 + [다시 시도], 줄은 "—" · 받아 둔 값(단계 4) */}
       {prices.failedShows === "lastBalance" && (
         // 보이는 시세가 없다 — 그 자리 Result Section + [다시 시도], 연동 줄 금액은 "—"
-        <PriceFailBand
-          onRetry={prices.retry}
-          retrying={prices.retrying}
-          className="pb-x2"
-        />
+        <PriceFailBand query={prices.queries} className="pb-x2" />
       )}
       {/* 받아 둔 시세가 있는 채 실패는 맨 위 금액 카드의 Callout 하나가 말한다(같은 실패에 하나 — 검수 2차 L5) */}
       {hs.length > 0 ? (

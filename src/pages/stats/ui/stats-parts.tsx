@@ -1,3 +1,4 @@
+import { loadFailed, type RetryableQuery } from "@/shared/api";
 import {
   useId,
   useLayoutEffect,
@@ -162,15 +163,16 @@ export function PeriodButton({ m }: { m: StatsModel }) {
 function Failure({
   place,
   title,
-  onRetry,
+  query,
 }: {
   place: Placement;
   title: string;
-  onRetry: () => void;
+  /** 이 구역이 맡는 질의 — [다시 시도] · 다시 받는 동안의 버튼 로딩(BandFailure) */
+  query: RetryableQuery | readonly RetryableQuery[];
 }) {
   return (
     <Body place={place}>
-      <BandFailure title={title} onRetry={onRetry} />
+      <BandFailure title={title} query={query} />
     </Body>
   );
 }
@@ -221,7 +223,7 @@ function DonutBody({ m, place }: { m: StatsModel; place: Placement }) {
   const { t } = useTranslation("stats");
   const mask = useMasked("stats.category");
   const size = place === "band" ? 180 : 200;
-  const failed = m.rangeQ.isError && !m.rangeQ.data;
+  const failed = loadFailed(m.rangeQ);
   const segmented = (
     // 같은 내용을 거르는 자리라 그 내용 바로 위에 둔다(Segmented Control 스펙)
     <SegmentedControl
@@ -245,7 +247,7 @@ function DonutBody({ m, place }: { m: StatsModel; place: Placement }) {
       <Failure
         place={place}
         title={t("loadFailed.category")}
-        onRetry={() => void m.rangeQ.refetch()}
+        query={m.rangeQ}
       />
     );
   }
@@ -463,14 +465,14 @@ export function MerchantsSection({
       list
     />
   );
-  if (m.merchantQ.isError && !m.merchantQ.data) {
+  if (loadFailed(m.merchantQ)) {
     return (
       <>
         {head}
         <Failure
           place={place}
           title={t("loadFailed.merchant")}
-          onRetry={() => void m.merchantQ.refetch()}
+          query={m.merchantQ}
         />
       </>
     );
@@ -635,14 +637,14 @@ export function HeatmapSection({
     label: weekday.weekdays[c.dow % 7],
     narrowLabel: weekday.weekdaysNarrow[c.dow % 7],
   }));
-  if (m.heatmapQ.isError && !m.heatmapQ.data) {
+  if (loadFailed(m.heatmapQ)) {
     return (
       <>
         {head}
         <Failure
           place={place}
           title={t("loadFailed.heatmap")}
-          onRetry={() => void m.heatmapQ.refetch()}
+          query={m.heatmapQ}
         />
       </>
     );
@@ -743,9 +745,7 @@ export function HighlightsSection({
   const { t } = useTranslation("stats");
   const mask = useMasked("stats.category");
   const loading = m.rangeQ.isLoading || m.merchantQ.isLoading;
-  const failed =
-    (m.rangeQ.isError && !m.rangeQ.data) ||
-    (m.merchantQ.isError && !m.merchantQ.data);
+  const failed = loadFailed(m.rangeQ) || loadFailed(m.merchantQ);
   if (failed) {
     // 폰은 질의 하나 = 상자 하나 — 같은 질의를 먹는 뒤 띠는 상자를 또 그리지 않는다(앞 띠가 말한다). 데스크톱은 카드마다 그대로
     if (place === "band") return null;
@@ -753,10 +753,7 @@ export function HighlightsSection({
       <HeadlessBody place={place}>
         <BandFailure
           title={t("loadFailed.highlights")}
-          onRetry={() => {
-            if (m.rangeQ.isError) void m.rangeQ.refetch();
-            if (m.merchantQ.isError) void m.merchantQ.refetch();
-          }}
+          query={[m.rangeQ, m.merchantQ]}
         />
       </HeadlessBody>
     );

@@ -1,3 +1,4 @@
+import { loadFailed } from "@/shared/api";
 import { useMemo, useState } from "react";
 import { progressPercentValue } from "@/shared/lib/percent";
 import { useTranslation } from "react-i18next";
@@ -175,14 +176,14 @@ export function useReportModel() {
     rangeParts,
     asOf,
     /** 오늘 하늘 · 할 일 목록을 아직 받는 중 — 틀(주 · 날 줄)은 그리고 데이터 자리만 스켈레톤 */
-    loading: todayQ.isLoading || todosQ.isLoading,
+    loading:
+      (todayQ.isLoading || todosQ.isLoading) &&
+      !loadFailed(todayQ) &&
+      !loadFailed(todosQ),
     /** 오늘 하늘 또는 할 일 목록이 내용 없이 실패 — 하늘 · 도감 실패는 오늘 값으로 그린다 */
-    failed:
-      (todayQ.isError && !todayQ.data) || (todosQ.isError && !todosQ.data),
-    retry: () => {
-      void todayQ.refetch();
-      void todosQ.refetch();
-    },
+    failed: loadFailed(todayQ) || loadFailed(todosQ),
+    /** 실패 자리가 다시 부르는 질의 — 오늘 하늘 · 할 일 목록 가운데 실패한 것 */
+    failedQs: [todayQ, todosQ] as const,
   };
 }
 

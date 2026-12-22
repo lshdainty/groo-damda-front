@@ -733,8 +733,7 @@ export function useRecurringForm({
                 onChange={(id) => set("categoryRowId", id)}
                 errorMessage={showErrors ? errCategory : null}
                 emptyText={te("preset.noCategoryOfKind")}
-                failed={categoriesQ.isError && !categoriesQ.data}
-                onRetry={() => void categoriesQ.refetch()}
+                query={categoriesQ}
               />
             )}
             {!isTransfer && (
@@ -787,10 +786,7 @@ export function useRecurringForm({
 
             {!isTransfer && (
               <AssetPickRow
-                failed={assetsQ.isError && !assetsQ.data}
-                onRetry={() => void assetsQ.refetch()}
-                pending={assetsQ.data === undefined}
-                retrying={assetsQ.isFetching}
+                query={assetsQ}
                 prefix={<Wallet className={ROW_ICON} />}
                 title={
                   f.type === "INCOME"
@@ -832,10 +828,7 @@ export function useRecurringForm({
             {isTransfer && (
               <>
                 <AssetPickRow
-                  failed={assetsQ.isError && !assetsQ.data}
-                  onRetry={() => void assetsQ.refetch()}
-                  pending={assetsQ.data === undefined}
-                  retrying={assetsQ.isFetching}
+                  query={assetsQ}
                   prefix={<Wallet className={ROW_ICON} />}
                   title={te("addTx.fromAccount")}
                   placeholder={t("pickValue", {
@@ -860,10 +853,7 @@ export function useRecurringForm({
                   emptyText={t("noAssets")}
                 />
                 <AssetPickRow
-                  failed={assetsQ.isError && !assetsQ.data}
-                  onRetry={() => void assetsQ.refetch()}
-                  pending={assetsQ.data === undefined}
-                  retrying={assetsQ.isFetching}
+                  query={assetsQ}
                   prefix={<Wallet className={ROW_ICON} />}
                   title={te("preset.toAccount")}
                   placeholder={t("pickValue", {

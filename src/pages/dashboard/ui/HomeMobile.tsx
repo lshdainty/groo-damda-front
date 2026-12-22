@@ -126,7 +126,7 @@ export function HomeMobile() {
           <NetWorthFailure
             band
             title={t("loadFailed.netWorth")}
-            onRetry={() => void assetSummaryQ.refetch()}
+            query={assetSummaryQ}
           />
         </div>
       ) : (
@@ -154,11 +154,7 @@ export function HomeMobile() {
       <section data-band="flush" data-section="month">
         <HomeHead band list title={t("summary.monthExpenseBook", { month })} />
         {monthFailed ? (
-          <SectionFailure
-            band
-            title={t("loadFailed.month")}
-            onRetry={() => void monthlyQ.refetch()}
-          />
+          <SectionFailure band title={t("loadFailed.month")} query={monthlyQ} />
         ) : monthLoading ? (
           <div className="pb-x6">
             <RowsSkeleton rows={2} />
@@ -185,10 +181,7 @@ export function HomeMobile() {
         />
         <div className="px-x6 pb-x6">
           {monthFailed ? (
-            <SectionFailure
-              title={t("loadFailed.category")}
-              onRetry={() => void monthlyQ.refetch()}
-            />
+            <SectionFailure title={t("loadFailed.category")} query={monthlyQ} />
           ) : monthLoading ? (
             <CategorySkeleton size={120} />
           ) : slices.length === 0 ? (
@@ -215,13 +208,10 @@ export function HomeMobile() {
           }}
         />
         <div className="px-x6 pb-x6">
-          {monthFailed || (budgetsQ.isError && !budgetsQ.data) ? (
+          {monthFailed || loadFailed(budgetsQ) ? (
             <SectionFailure
               title={t("loadFailed.budget")}
-              onRetry={() => {
-                void monthlyQ.refetch();
-                void budgetsQ.refetch();
-              }}
+              query={[monthlyQ, budgetsQ]}
             />
           ) : budgetsQ.data === undefined || monthLoading ? (
             <BudgetSkeleton />
@@ -249,7 +239,7 @@ export function HomeMobile() {
             <SectionFailure
               band
               title={t("loadFailed.events")}
-              onRetry={() => void dashboardQ.refetch()}
+              query={dashboardQ}
             />
           ) : summaryLoading ? (
             <div className="pb-x3">
@@ -283,7 +273,7 @@ export function HomeMobile() {
             <SectionFailure
               band
               title={t("loadFailed.todos")}
-              onRetry={() => void dashboardQ.refetch()}
+              query={dashboardQ}
             />
           ) : summaryLoading ? (
             <div className="pb-x3">
@@ -316,11 +306,7 @@ export function HomeMobile() {
           }}
         />
         {todayFailed ? (
-          <SectionFailure
-            band
-            title={t("loadFailed.today")}
-            onRetry={() => void recentQ.refetch()}
-          />
+          <SectionFailure band title={t("loadFailed.today")} query={recentQ} />
         ) : todayLoading ? (
           <div className="pb-x3">
             <RowsSkeleton kind="tx" />

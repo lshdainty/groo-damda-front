@@ -36,6 +36,8 @@ vi.mock("../api/watchlistApi", () => ({
     data: state.q === "ok" ? state.groups : undefined,
     isLoading: state.q === "loading",
     isError: state.q === "error",
+    isFetching: state.q === "loading",
+    isFetchedAfterMount: state.q !== "loading",
     refetch: state.refetch,
   }),
   useCreateWatchGroup: (o?: unknown) => {

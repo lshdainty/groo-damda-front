@@ -32,7 +32,7 @@ import { resultSectionVariants } from "./result-section-variants";
  *                   result-section.md "연결이 없어 실패했으면 설명만 바꿉니다", groo-design#340). 제목은 그 자리 제목 그대로다. 판정은
  *                   망 복귀 뒤 저절로 다시 부르기(QueryClient refetchOnReconnect)와 같은 함수다(shared/api/offline-failure.ts) — 화면이 보는
  *                   질의 가운데 연결 없음 실패가 있을 때. 서버가 답한 실패 · 온라인인데 서버에 못 닿은 실패는 지금 글 그대로다.
- *                   질의 실패가 아닌 자리(셸 안 화면 오류)는 끈다
+ *                   질의 실패가 아닌 자리(셸 안 화면 오류)는 끈다. [다시 시도] 하는 동안(primaryAction.loading)은 로딩 전 설명을 그대로 둔다
  *
  * 묶음 — 좌우 48 · 위아래 16, 놓인 자리의 가로 · 세로 가운데(부모가 flex 세로면 남는 높이를 채운다), 글은 가운데 정렬.
  * 카드(card.md) 안에서는 좌우 0 — 카드 안 여백 24(표의 빈 줄은 칸의 24)가 가장자리를 맡는다(2026-10-09 사용자 결정 23B).
@@ -184,11 +184,13 @@ const ResultSection = React.forwardRef<HTMLDivElement, ResultSectionProps>(
     // 사라지면(다시 받기 성공 · 화면을 떠남) 참조 알림이 한 번 다시 판단한다(시트 보류와 같은 카운트)
     useHoldReferenceNotice(kind === "failure");
     // 연결 없음 실패면 설명만 연결 글로 — 제목은 그 자리 그대로. 설명이 없는 자리에는 새로 넣지 않는다
+    // [다시 시도] 하는 동안(primaryAction.loading)은 실패를 그대로 둔다 — 설명도 로딩 전 그대로다(skeleton.md "다시 시도")
     const offline = useOfflineFailureShown(
       kind === "failure" &&
         offlineDescription &&
         description != null &&
         description !== false,
+      kind === "failure" && primaryAction?.loading === true,
     );
     const shownDescription = offline
       ? dsT("resultSection.offlineDescription")

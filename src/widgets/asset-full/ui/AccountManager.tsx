@@ -1,3 +1,4 @@
+import { loadFailed } from "@/shared/api";
 import { PriceStaleCallout } from "@/features/stock/ui/phone/price-fail-band";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -66,7 +67,7 @@ export function AccountManager({
   // 실패는 화면 안 Result Section 한 벌로 말한다 — 전역 오류 토스트가 상단 바를 가리지 않게 silent
   const assetsQ = useAssets({ silent: true });
   const { data: assetsData, isLoading } = assetsQ;
-  const failed = assetsQ.isError && !assetsData;
+  const failed = loadFailed(assetsQ);
   // 폼 저장 실패는 전역 서버 원문 토스트 대신 폼 맨 위 Callout(고정 글)이 알린다 — 요청은 silent, 폼은 열린 채 · 쓴 값 그대로
   const createAsset = useCreateAsset({ silent: true });
   const updateAsset = useUpdateAsset({ silent: true });
@@ -285,7 +286,7 @@ export function AccountManager({
     body = (
       <BandFailure
         title={t("manager.loadFailed")}
-        onRetry={() => void assetsQ.refetch()}
+        query={assetsQ}
         band={mobile}
         // 폰은 화면 전체가 실패 한 벌 — large(앱 · 빈 화면과 같다), 데스크톱 카드 안은 medium
         size={mobile ? "large" : "medium"}

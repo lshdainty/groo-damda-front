@@ -36,6 +36,7 @@ import { Skeleton } from "@/shared/ds/skeleton";
 import { TopNavigationIconButton } from "@/shared/ds/top-navigation";
 import { cn } from "@/shared/lib/cn";
 import { formatMonthDay } from "@/shared/lib/date";
+import type { RetryableQuery } from "@/shared/api";
 import { BandFailure } from "@/shared/ui/groo/band-parts";
 import { fmtByCurrency } from "@/features/stock/lib/format";
 import { formatChangeRate } from "@/shared/lib/groo/format";
@@ -188,8 +189,7 @@ export function HeadBand({
   unavailable,
   failed,
   stale,
-  retrying,
-  onRetry,
+  query,
   warnings,
   loading,
   symbol,
@@ -215,9 +215,8 @@ export function HeadBand({
   failed?: boolean;
   /** 받아 둔 시세가 있는 채 다시 받기(폴링)가 실패했다 — 값은 두고 Callout 한 줄(단계 4) */
   stale?: boolean;
-  /** 다시 받는 중 — 실패 [다시 시도] 진행 원 · Callout 다시 누름 무시 */
-  retrying?: boolean;
-  onRetry?: () => void;
+  /** 시세 질의 — 실패 [다시 시도](다시 받는 동안 실패 그대로 + 진행 원) · Callout 다시 받기(받는 동안 다시 누름 무시) */
+  query: RetryableQuery;
   warnings?: string[];
   loading?: boolean;
   symbol: string;
@@ -255,8 +254,8 @@ export function HeadBand({
       {stale && !failed && (
         <PriceStaleCallout
           band={false}
-          onRetry={onRetry ?? (() => {})}
-          retrying={retrying}
+          onRetry={() => void query.refetch()}
+          retrying={query.isFetching}
           className="mt-x4"
         />
       )}
@@ -289,11 +288,7 @@ export function HeadBand({
           </p>
         )}
         {failed ? (
-          <BandFailure
-            title={t("detail.priceFail")}
-            onRetry={onRetry ?? (() => {})}
-            retrying={retrying}
-          />
+          <BandFailure title={t("detail.priceFail")} query={query} />
         ) : (
           unavailable && (
             <p className="m-0 mt-x1 text-t3 text-fg-neutral-subtle">
@@ -326,7 +321,8 @@ export function HeadBand({
  * 차트가 처음 봉을 받지 못하면 차트 자리에 실패 한 벌(Result Section medium failure + [다시 시도]) — 빈 축으로 그리지 않는다
  * (content-placeholder.md ② 차트 자리 · chart.md "기다리는 동안 · 비었을 때 · 실패"). 앱 ChartWebView 와 같은 글이다.
  * 실패면 기간 칩도 걷는다 — 기간을 바꿔도 같은 캔들 조회로 다시 실패하니 피해 갈 길이 아니다. [다시 시도] 로 차트를 다시 열면(새로
- * 붙여 처음부터 받는다) 칩이 돌아온다.
+ * 붙여 처음부터 받는다) 칩이 돌아온다. 다시 받는 동안은 실패 그대로 + 버튼 로딩이다(skeleton.md "다시 시도") — 새로 붙인 차트는
+ * 보이지 않게 받고, 받으면 실패를 걷어 그 차트를 그대로 보이고, 또 실패하면 로딩만 끝난다(차트 스켈레톤을 거치지 않는다).
  */
 function ChartBlock({
   symbol,
@@ -347,35 +343,59 @@ function ChartBlock({
   const failed = failedSymbol === symbol;
   // 다시 시도마다 차트를 새로 붙인다 — 받던 상태 · 커서를 버리고 처음 페이지부터 다시 받는다
   const [attempt, setAttempt] = useState(0);
+  // 실패 자리에서 다시 받는 중 — 차트는 react-query 질의가 아니라 그 상태를 질의 모양으로 실패 자리에 넘긴다
+  const [retrying, setRetrying] = useState(false);
+  const chartLoad: RetryableQuery = {
+    data: undefined,
+    isError: !retrying,
+    isFetching: retrying,
+    isFetchedAfterMount: true,
+    refetch: async () => {
+      setRetrying(true);
+      setAttempt((n) => n + 1);
+    },
+  };
   return (
     <div className="mt-x4">
       <div style={availability === "yes" ? undefined : { height }}>
         {availability === "yes" ? (
-          failed ? (
-            // 실패 칸은 차트 높이를 최소로 두고 내용만큼 늘어난다 — 글자를 키워도 [다시 시도] 가 잘리지 않게(앱과 같다)
-            <div
-              className="flex flex-col justify-center"
-              style={{ minHeight: height }}
-            >
-              <BandFailure
-                title={t("chart.loadFailed")}
-                onRetry={() => {
-                  setFailedSymbol(null);
-                  setAttempt((n) => n + 1);
-                }}
-              />
-            </div>
-          ) : (
-            <LightweightStockChart
-              key={attempt}
-              symbol={symbol}
-              isUs={isUs}
-              range={range}
-              height={height}
-              broker={broker}
-              onFailed={() => setFailedSymbol(symbol)}
-            />
-          )
+          // 차트는 실패 자리 옆 같은 자리에 둔다 — 다시 받아 성공하면 다시 붙이지 않고 그대로 보인다
+          <div className={failed ? "relative" : undefined}>
+            {failed && (
+              // 실패 칸은 차트 높이를 최소로 두고 내용만큼 늘어난다 — 글자를 키워도 [다시 시도] 가 잘리지 않게(앱과 같다)
+              <div
+                className="flex flex-col justify-center"
+                style={{ minHeight: height }}
+              >
+                <BandFailure title={t("chart.loadFailed")} query={chartLoad} />
+              </div>
+            )}
+            {(!failed || retrying) && (
+              <div
+                aria-hidden={failed || undefined}
+                className={
+                  failed ? "invisible absolute inset-x-0 top-0" : undefined
+                }
+              >
+                <LightweightStockChart
+                  key={attempt}
+                  symbol={symbol}
+                  isUs={isUs}
+                  range={range}
+                  height={height}
+                  broker={broker}
+                  onFailed={() => {
+                    setFailedSymbol(symbol);
+                    setRetrying(false);
+                  }}
+                  onLoaded={() => {
+                    setFailedSymbol(null);
+                    setRetrying(false);
+                  }}
+                />
+              </div>
+            )}
+          </div>
         ) : availability === "no" ? (
           <div className="flex h-full flex-col items-center justify-center gap-x2 text-center text-t4 text-fg-neutral-subtle">
             <LineChart aria-hidden className="size-[28px]" />
@@ -421,8 +441,8 @@ export function KvBand({
   id: string;
   rows: KvLine[];
   loading?: boolean;
-  /** 실패 한 벌 — 제목 · 설명 · [다시 시도]. 오류 원문은 그리지 않는다 */
-  failed?: { title: string; onRetry: () => void };
+  /** 실패 한 벌 — 제목 · 설명 · [다시 시도](그 질의로 다시 부르고 버튼 로딩). 오류 원문은 그리지 않는다 */
+  failed?: { title: string; query: RetryableQuery | readonly RetryableQuery[] };
   /** 받아 둔 값이 있는 채 다시 받기(폴링)가 실패했다 — 줄은 두고 제목 아래 띠 한 줄(단계 4) */
   stale?: { onRetry: () => void; retrying?: boolean };
 }) {
@@ -430,7 +450,7 @@ export function KvBand({
     return (
       <section aria-labelledby={id} className="pb-x6">
         <BandTitle id={id}>{title}</BandTitle>
-        <BandFailure band title={failed.title} onRetry={failed.onRetry} />
+        <BandFailure band title={failed.title} query={failed.query} />
       </section>
     );
   return (
@@ -477,9 +497,11 @@ export interface BookQuery {
   /** 아직 값도 오류도 없다(꺼져 있어 시작 전인 질의 포함) — 이때 "없어요" 를 보이지 않는다 */
   isPending: boolean;
   isError: boolean;
-  /** 다시 받는 중 — 실패 Callout 다시 누름을 무시한다 */
-  isFetching?: boolean;
-  refetch: () => unknown;
+  /** 받는 중 — 실패 자리의 [다시 시도] 로딩 · 실패 Callout 다시 누름 무시 */
+  isFetching: boolean;
+  /** 이 화면에 붙은 뒤 받기가 끝난 적이 있다 — 실패에서 다시 받는 동안을 가른다(shared/api/query-state.ts) */
+  isFetchedAfterMount: boolean;
+  refetch: () => Promise<unknown>;
 }
 
 /**
@@ -644,13 +666,10 @@ export function QuotesBand({
             />
           )}
           {tab === "book" ? (
-            bookQ.isPending ? (
+            isHardError(bookQ) ? (
+              <BandFailure title={t("quotes.orderbookFail")} query={bookQ} />
+            ) : bookQ.isPending ? (
               <TableSkeleton label={t("quotes.orderbookLoading")} />
-            ) : isHardError(bookQ) ? (
-              <BandFailure
-                title={t("quotes.orderbookFail")}
-                onRetry={() => void bookQ.refetch()}
-              />
             ) : asks.length === 0 && bids.length === 0 ? (
               <p className="m-0 py-x3 text-center text-t4 text-fg-neutral-subtle">
                 {t("quotes.orderbookEmpty")}
@@ -699,13 +718,10 @@ export function QuotesBand({
                 </table>
               </div>
             )
+          ) : isHardError(tradesQ) ? (
+            <BandFailure title={t("quotes.tradesFail")} query={tradesQ} />
           ) : tradesQ.isPending ? (
             <TableSkeleton label={t("quotes.tradesLoading")} />
-          ) : isHardError(tradesQ) ? (
-            <BandFailure
-              title={t("quotes.tradesFail")}
-              onRetry={() => void tradesQ.refetch()}
-            />
           ) : fills.length === 0 ? (
             <p className="m-0 py-x3 text-center text-t4 text-fg-neutral-subtle">
               {t("quotes.tradesEmpty")}
@@ -828,7 +844,9 @@ export function DailyBand({
   return (
     <section aria-labelledby="stock-daily" className="pb-x6">
       <BandTitle id="stock-daily">{t("daily.title")}</BandTitle>
-      {q.isPending ? (
+      {isHardError(q) ? (
+        <BandFailure band title={t("daily.failTitle")} query={q} />
+      ) : q.isPending ? (
         <List aria-busy aria-label={t("daily.loading")}>
           {Array.from({ length: 5 }, (_, i) => (
             <ListItem
@@ -839,12 +857,6 @@ export function DailyBand({
             />
           ))}
         </List>
-      ) : isHardError(q) ? (
-        <BandFailure
-          band
-          title={t("daily.failTitle")}
-          onRetry={() => void q.refetch()}
-        />
       ) : rows.length === 0 ? (
         <p className="m-0 px-x6 py-x3 text-center text-t4 text-fg-neutral-subtle">
           {t("daily.empty")}
@@ -909,7 +921,11 @@ export function DailyCard({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {q.isPending ? (
+          {isHardError(q) ? (
+            <TableStatusRow>
+              <BandFailure band title={t("daily.failTitle")} query={q} />
+            </TableStatusRow>
+          ) : q.isPending ? (
             <TableSkeletonRows
               rows={5}
               columns={[
@@ -919,14 +935,6 @@ export function DailyCard({
                 { align: "end", width: "64px" },
               ]}
             />
-          ) : isHardError(q) ? (
-            <TableStatusRow>
-              <BandFailure
-                band
-                title={t("daily.failTitle")}
-                onRetry={() => void q.refetch()}
-              />
-            </TableStatusRow>
           ) : rows.length === 0 ? (
             <TableStatusRow>
               <p className="m-0 py-x3 text-center text-t4 text-fg-neutral-subtle">
@@ -998,7 +1006,11 @@ export interface InvestorQuery {
   /** 아직 값도 오류도 없다(꺼져 있어 시작 전인 질의 포함) — 이때 "없어요" 를 보이지 않는다 */
   isPending: boolean;
   isError: boolean;
-  refetch: () => unknown;
+  /** 받는 중 — 실패 자리의 [다시 시도] 로딩 */
+  isFetching: boolean;
+  /** 이 화면에 붙은 뒤 받기가 끝난 적이 있다 — 실패에서 다시 받는 동안을 가른다(shared/api/query-state.ts) */
+  isFetchedAfterMount: boolean;
+  refetch: () => Promise<unknown>;
 }
 
 function InvestorUnit() {
@@ -1033,7 +1045,9 @@ export function InvestorBand({ q }: { q: InvestorQuery }) {
         </h2>
         <InvestorUnit />
       </div>
-      {q.isPending ? (
+      {isHardError(q) ? (
+        <BandFailure band title={t("investor.failTitle")} query={q} />
+      ) : q.isPending ? (
         <List aria-busy aria-label={t("investor.loading")}>
           {Array.from({ length: 5 }, (_, i) => (
             <ListItem
@@ -1050,12 +1064,6 @@ export function InvestorBand({ q }: { q: InvestorQuery }) {
             />
           ))}
         </List>
-      ) : isHardError(q) ? (
-        <BandFailure
-          band
-          title={t("investor.failTitle")}
-          onRetry={() => void q.refetch()}
-        />
       ) : rows.length === 0 ? (
         <p className="m-0 px-x6 pb-x3 pt-x1 text-t4 text-fg-neutral-subtle">
           {t("investor.empty")}
@@ -1114,7 +1122,11 @@ export function InvestorCard({ q }: { q: InvestorQuery }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {q.isPending ? (
+          {isHardError(q) ? (
+            <TableStatusRow>
+              <BandFailure band title={t("investor.failTitle")} query={q} />
+            </TableStatusRow>
+          ) : q.isPending ? (
             <TableSkeletonRows
               rows={5}
               columns={[
@@ -1124,14 +1136,6 @@ export function InvestorCard({ q }: { q: InvestorQuery }) {
                 { align: "end", width: "72px" },
               ]}
             />
-          ) : isHardError(q) ? (
-            <TableStatusRow>
-              <BandFailure
-                band
-                title={t("investor.failTitle")}
-                onRetry={() => void q.refetch()}
-              />
-            </TableStatusRow>
           ) : rows.length === 0 ? (
             <TableStatusRow>
               <p className="m-0 py-x3 text-center text-t4 text-fg-neutral-subtle">

@@ -1,3 +1,4 @@
+import { loadFailed } from "@/shared/api";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/shared/lib/cn";
 import {
@@ -94,6 +95,22 @@ export function AssetDetailPage() {
     ? assetsQ.data?.assets.find((a) => a.rowId === id)
     : undefined;
 
+  if (loadFailed(assetsQ)) {
+    return (
+      <Frame
+        mobile={mobile}
+        parent={parent}
+        title={t("assetDetail.titleDefault")}
+        result
+      >
+        <BandFailure
+          size={mobile ? "large" : "medium"}
+          title={t("assetDetail.assetLoadFailed")}
+          query={assetsQ}
+        />
+      </Frame>
+    );
+  }
   if (assetsQ.isLoading) {
     return (
       <Frame
@@ -119,22 +136,6 @@ export function AssetDetailPage() {
               <Skeleton className="mt-x6 h-x40 w-full" radius="8" />
             </div>
           }
-        />
-      </Frame>
-    );
-  }
-  if (assetsQ.isError && !assetsQ.data) {
-    return (
-      <Frame
-        mobile={mobile}
-        parent={parent}
-        title={t("assetDetail.titleDefault")}
-        result
-      >
-        <BandFailure
-          size={mobile ? "large" : "medium"}
-          title={t("assetDetail.assetLoadFailed")}
-          onRetry={() => void assetsQ.refetch()}
         />
       </Frame>
     );

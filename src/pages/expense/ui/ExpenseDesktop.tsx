@@ -385,7 +385,7 @@ export function ExpenseDesktop({
     summaryLoading: data.isLoadingSummary,
     onPickDay: scrollToDay,
     failed: data.monthExpensesFailed && !data.isError,
-    onRetry: data.retryMonthExpenses,
+    failedQuery: data.monthExpensesQ,
   };
   const filterBar = (
     <FilterBar

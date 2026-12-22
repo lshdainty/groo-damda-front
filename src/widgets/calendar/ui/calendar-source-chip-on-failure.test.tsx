@@ -108,7 +108,9 @@ const surfaces = [
 describe.each(surfaces)("%s — 캘린더 고르기 칩", (_, Surface) => {
   const render = (state: { isLoading: boolean; isFailed: boolean }) =>
     act(() =>
-      root.render(<Surface screen={screen} onRetry={() => {}} {...state} />),
+      root.render(
+        <Surface screen={screen} eventsQuery={eventsQuery} {...state} />,
+      ),
     );
 
   it("일정을 못 받았으면 칩이 없다", () => {
@@ -136,13 +138,22 @@ describe.each(surfaces)("%s — 캘린더 고르기 칩", (_, Surface) => {
   });
 });
 
+/** 일정 질의 — 실패한 채 멈춰 있다 */
+const eventsQuery = {
+  data: undefined,
+  isError: true,
+  isFetching: false,
+  isFetchedAfterMount: true,
+  refetch: async () => {},
+};
+
 describe("데스크톱 — 실패해도 남는 것", () => {
   it("보기 고르기(월 · 주 · 목록)는 다른 기간을 새로 받으므로 남는다", () => {
     act(() =>
       root.render(
         <CalendarDesktop
           screen={screen}
-          onRetry={() => {}}
+          eventsQuery={eventsQuery}
           isLoading={false}
           isFailed
         />,

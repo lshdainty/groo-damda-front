@@ -1,3 +1,4 @@
+import { loadFailed } from "@/shared/api";
 import {
   chartValueIntervals,
   niceValueAxis,
@@ -50,16 +51,10 @@ const withBatchim = (text: string) => {
 
 const deltaDirection = (d: number) => (d > 0 ? "up" : d < 0 ? "down" : "flat");
 
-/** 비교 탭 질의 둘(이번 기간 · 이전 기간) 중 실패한 것만 다시 받는다 */
+/** 비교 탭 질의 둘(이번 기간 · 이전 기간) — 실패 자리는 그 가운데 실패한 것만 다시 받는다(BandFailure) */
+const compareQs = (m: StatsModel) => [m.rangeQ, m.prevRangeQ] as const;
 function compareFailed(m: StatsModel) {
-  return (
-    (m.rangeQ.isError && !m.rangeQ.data) ||
-    (m.prevRangeQ.isError && !m.prevRangeQ.data)
-  );
-}
-function retryCompare(m: StatsModel) {
-  if (m.rangeQ.isError) void m.rangeQ.refetch();
-  if (m.prevRangeQ.isError) void m.prevRangeQ.refetch();
+  return compareQs(m).some(loadFailed);
 }
 const compareLoading = (m: StatsModel) =>
   m.rangeQ.isLoading || m.prevRangeQ.isLoading;
@@ -77,10 +72,7 @@ export function CompareSummarySection({
   if (compareFailed(m)) {
     return (
       <HeadlessBody place={place}>
-        <BandFailure
-          title={t("loadFailed.compare")}
-          onRetry={() => retryCompare(m)}
-        />
+        <BandFailure title={t("loadFailed.compare")} query={compareQs(m)} />
       </HeadlessBody>
     );
   }
@@ -170,8 +162,8 @@ export function CompareMetricsSection({
   const mask = useMasked("stats.compare");
   const failed =
     compareFailed(m) ||
-    (m.monthExpensesQ.isError && !m.monthExpensesQ.data) ||
-    (m.prevMonthExpensesQ.isError && !m.prevMonthExpensesQ.data);
+    loadFailed(m.monthExpensesQ) ||
+    loadFailed(m.prevMonthExpensesQ);
   if (failed) {
     // 폰은 질의 하나 = 상자 하나 — 같은 질의를 먹는 뒤 띠는 상자를 또 그리지 않는다(앞 띠가 말한다). 데스크톱은 카드마다 그대로
     if (place === "band") return null;
@@ -179,12 +171,7 @@ export function CompareMetricsSection({
       <HeadlessBody place={place}>
         <BandFailure
           title={t("loadFailed.compare")}
-          onRetry={() => {
-            retryCompare(m);
-            if (m.monthExpensesQ.isError) void m.monthExpensesQ.refetch();
-            if (m.prevMonthExpensesQ.isError)
-              void m.prevMonthExpensesQ.refetch();
-          }}
+          query={[...compareQs(m), m.monthExpensesQ, m.prevMonthExpensesQ]}
         />
       </HeadlessBody>
     );
@@ -270,10 +257,7 @@ export function CompareCategorySection({
       <>
         {head}
         <Body place={place}>
-          <BandFailure
-            title={t("loadFailed.compare")}
-            onRetry={() => retryCompare(m)}
-          />
+          <BandFailure title={t("loadFailed.compare")} query={compareQs(m)} />
         </Body>
       </>
     );
@@ -434,8 +418,7 @@ export function CompareWeekdaySection({
     <BandHead title={t("compare.weekdayTitle")} band={place === "band"} />
   );
   const failed =
-    (m.monthExpensesQ.isError && !m.monthExpensesQ.data) ||
-    (m.prevMonthExpensesQ.isError && !m.prevMonthExpensesQ.data);
+    loadFailed(m.monthExpensesQ) || loadFailed(m.prevMonthExpensesQ);
   if (failed) {
     return (
       <>
@@ -443,11 +426,7 @@ export function CompareWeekdaySection({
         <Body place={place}>
           <BandFailure
             title={t("loadFailed.weekday")}
-            onRetry={() => {
-              if (m.monthExpensesQ.isError) void m.monthExpensesQ.refetch();
-              if (m.prevMonthExpensesQ.isError)
-                void m.prevMonthExpensesQ.refetch();
-            }}
+            query={[m.monthExpensesQ, m.prevMonthExpensesQ]}
           />
         </Body>
       </>

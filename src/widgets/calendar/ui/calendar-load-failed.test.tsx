@@ -25,8 +25,20 @@ afterEach(() => {
 
 describe("일정 불러오기 실패 자리", () => {
   it('Result Section 실패 + 해요체 설명 + "다시 시도" — 서버 원문이 없다', () => {
-    const onRetry = vi.fn();
-    act(() => root.render(<CalendarLoadFailed onRetry={onRetry} />));
+    const refetch = vi.fn(async () => {});
+    act(() =>
+      root.render(
+        <CalendarLoadFailed
+          query={{
+            data: undefined,
+            isError: true,
+            isFetching: false,
+            isFetchedAfterMount: true,
+            refetch,
+          }}
+        />,
+      ),
+    );
     const r = container.querySelector("[data-slot=calendar-load-failed]")!;
     expect(r.textContent).toContain("일정을 불러오지 못했어요");
     expect(r.textContent).toContain("다시 시도해주세요.");
@@ -34,6 +46,6 @@ describe("일정 불러오기 실패 자리", () => {
       (b) => b.textContent === "다시 시도",
     )!;
     act(() => retry.click());
-    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 });

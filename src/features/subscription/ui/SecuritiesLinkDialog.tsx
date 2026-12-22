@@ -111,9 +111,7 @@ export function SecuritiesLinkDialog({
   });
 
   const tokenFormShown =
-    kind === "tokens" &&
-    !flow.issued &&
-    !loadFailed({ isError: tokensQ.isError, data: tokensQ.data });
+    kind === "tokens" && !flow.issued && !loadFailed(tokensQ);
   // 입력 폼 — 연결 전 키 입력 · 토큰 만들기. 조회(첫 단계 · 연결됨 · 발급 직후)는 머리 ✕ 가 닫는다
   const form = (kind === "broker" && !brokerStep?.connected) || tokenFormShown;
 
@@ -156,10 +154,7 @@ export function SecuritiesLinkDialog({
               flow={flow}
               titleId={titleId}
               loading={connectionsQ.isLoading}
-              failed={loadFailed({
-                isError: connectionsQ.isError,
-                data: connections,
-              })}
+              failed={loadFailed(connectionsQ)}
               retrying={connectionsQ.isRefetching}
               onRetry={() => void connectionsQ.refetch()}
               tokenCount={tokensQ.data?.length}

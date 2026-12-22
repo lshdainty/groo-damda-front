@@ -137,6 +137,9 @@ export function NetWorthChart({ height = 180 }: { height?: number }) {
     netWorth: p.netWorth,
   }));
 
+  if (loadFailed(trendQ)) {
+    return <BandFailure title={t("loadFailed.trend")} query={trendQ} />;
+  }
   if (trendQ.isLoading) {
     return (
       <LoadingRegion
@@ -147,14 +150,6 @@ export function NetWorthChart({ height = 180 }: { height?: number }) {
             <Skeleton className="w-full" radius="8" style={{ height }} />
           </>
         }
-      />
-    );
-  }
-  if (loadFailed(trendQ)) {
-    return (
-      <BandFailure
-        title={t("loadFailed.trend")}
-        onRetry={() => void trendQ.refetch()}
       />
     );
   }
@@ -254,7 +249,7 @@ export function SummarySection({
               ? t("loadFailed.assets")
               : t("loadFailed.summary")
           }
-          onRetry={g.retrySummary}
+          query={g.summaryQs}
           band={false}
         />
       </Body>
@@ -639,7 +634,7 @@ export function CompositionSection({ g }: { g: AssetGroups }) {
         <CardContent className="gap-0">
           <BandFailure
             title={t("loadFailed.composition")}
-            onRetry={g.retryAssets}
+            query={g.assetsQ}
             band={false}
           />
         </CardContent>
@@ -744,7 +739,7 @@ export function UpcomingBillsSection() {
         <div className="px-x6 pb-x3">
           <BandFailure
             title={t("loadFailed.upcoming")}
-            onRetry={() => void recurringQ.refetch()}
+            query={recurringQ}
             band={false}
           />
         </div>
@@ -868,7 +863,7 @@ export function GroupSection({
         <div className={band ? "pb-x6" : "px-x6 pb-x3"}>
           <BandFailure
             title={t("loadFailed.assets")}
-            onRetry={g.retryAssets}
+            query={g.assetsQ}
             band={band}
           />
         </div>
@@ -1026,7 +1021,7 @@ export function SavingGoalsSection({ place }: { place: Placement }) {
         <div className={band ? "pb-x6" : "px-x6 pb-x3"}>
           <BandFailure
             title={t("loadFailed.goals")}
-            onRetry={() => void goalsQ.refetch()}
+            query={goalsQ}
             band={band}
           />
         </div>

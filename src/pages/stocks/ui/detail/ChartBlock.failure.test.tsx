@@ -58,6 +58,15 @@ vi.mock("lightweight-charts", () => {
 
 const { HeadBand } = await import("./detail-parts");
 
+/** 받기가 끝난 질의 — 실패 자리가 아닐 때 넘기는 질의 */
+const idleQuery = {
+  data: {},
+  isError: false,
+  isFetching: false,
+  isFetchedAfterMount: true,
+  refetch: async () => {},
+};
+
 let host: HTMLDivElement | null = null;
 let root: Root | null = null;
 
@@ -86,6 +95,7 @@ function mount() {
         symbol="005930"
         isUs={false}
         broker="TOSS"
+        query={idleQuery}
       />,
     ),
   );
@@ -154,14 +164,27 @@ describe("종목 상세 차트 — 실패를 빈 차트로 보이지 않는다",
     expect(rangeChips(el)).toBeNull();
   });
 
-  it("[다시 시도] 로 차트를 다시 받으면 실패가 걷히고 기간 칩이 돌아온다", async () => {
+  it("[다시 시도] 로 차트를 다시 받는 동안 실패 그대로 + 버튼 로딩, 받으면 실패가 걷히고 기간 칩이 돌아온다", async () => {
     getCandles.mockRejectedValueOnce(new Error("500"));
     const el = mount();
     await flush();
     expect(rangeChips(el)).toBeNull();
 
-    getCandles.mockResolvedValue(page);
+    // 다시 받는 동안 — 실패 그대로 + [다시 시도] 로딩, 차트 스켈레톤 · 기간 칩은 아직 없다(skeleton.md "다시 시도")
+    let answer: (v: typeof page) => void = () => {};
+    getCandles.mockReturnValueOnce(
+      new Promise<typeof page>((resolve) => (answer = resolve)),
+    );
     act(() => failure(el)!.querySelector("button")!.click());
+    await flush();
+    expect(getCandles).toHaveBeenCalledTimes(2);
+    expect(failure(el)).not.toBeNull();
+    expect(
+      failure(el)!.querySelector("button")!.getAttribute("aria-busy"),
+    ).toBe("true");
+    expect(rangeChips(el)).toBeNull();
+
+    await act(async () => answer(page));
     await flush();
 
     expect(getCandles).toHaveBeenCalledTimes(2);
@@ -169,5 +192,19 @@ describe("종목 상세 차트 — 실패를 빈 차트로 보이지 않는다",
     expect(el.querySelector("[data-testid=stock-chart-canvas]")).not.toBeNull();
     expect(el.querySelector("[data-testid=stock-chart-skeleton]")).toBeNull();
     expect(rangeChips(el)).not.toBeNull();
+  });
+
+  it("[다시 시도] 가 또 실패하면 실패 그대로 — 버튼 로딩만 끝난다", async () => {
+    getCandles.mockRejectedValue(new Error("500"));
+    const el = mount();
+    await flush();
+    act(() => failure(el)!.querySelector("button")!.click());
+    await flush();
+    expect(getCandles).toHaveBeenCalledTimes(2);
+    expect(failure(el)).not.toBeNull();
+    expect(
+      failure(el)!.querySelector("button")!.getAttribute("aria-busy"),
+    ).toBeNull();
+    expect(el.querySelector("[data-testid=stock-chart-canvas]")).toBeNull();
   });
 });

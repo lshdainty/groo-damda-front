@@ -51,7 +51,7 @@ function ForestReportMobile() {
             <BandFailure
               band
               title={t("report.loadFailed")}
-              onRetry={m.retry}
+              query={m.failedQs}
             />
           </div>
         ) : m.loading ? (
@@ -84,7 +84,7 @@ function ForestReportDesktop() {
         <div className="pt-x3">
           <BandFailure
             title={t("report.loadFailed")}
-            onRetry={m.retry}
+            query={m.failedQs}
             band={false}
           />
         </div>

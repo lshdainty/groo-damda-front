@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import type { RetryableQuery } from "@/shared/api";
 import { Card, CardHeader, CardTitle } from "@/shared/ds/card";
 import { useWideSurface } from "@/shared/ds/overlay/use-wide-surface";
 import {
@@ -46,12 +47,13 @@ export function CompositionCard({
   data,
   loading,
   failed,
-  onRetry,
+  query,
 }: {
   data: CompositionView;
   loading?: boolean;
   failed?: boolean;
-  onRetry?: () => void;
+  /** 실패 자리가 맡는 질의(보유) */
+  query: RetryableQuery | readonly RetryableQuery[];
 }) {
   const { t } = useTranslation("stocks");
   const wide = useWideSurface();
@@ -66,7 +68,7 @@ export function CompositionCard({
         data={data}
         loading={loading}
         failed={failed}
-        onRetry={onRetry}
+        query={query}
       />
     </Card>
   );

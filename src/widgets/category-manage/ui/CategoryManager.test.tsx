@@ -50,9 +50,13 @@ const mutation = () => ({
   error: null,
 });
 vi.mock("@/features/expense", () => ({
+  // 받는 중이 아닌데 값이 없으면 실패다(react-query 결과와 같은 모양 — shared/api/query-state 가 읽는다)
   useExpenseCategories: () => ({
     data: state.categories,
     isLoading: state.isLoading,
+    isError: !state.isLoading && state.categories === undefined,
+    isFetching: state.isLoading,
+    isFetchedAfterMount: !state.isLoading,
     refetch: state.refetch,
   }),
   useCreateExpenseCategory: mutation,

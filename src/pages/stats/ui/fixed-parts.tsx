@@ -1,3 +1,4 @@
+import { loadFailed, type RetryableQuery } from "@/shared/api";
 import {
   chartValueIntervals,
   niceValueAxis,
@@ -120,15 +121,16 @@ function RatioBar({
 function Failure({
   place,
   title,
-  onRetry,
+  query,
 }: {
   place: Placement;
   title: string;
-  onRetry: () => void;
+  /** 이 구역이 맡는 질의 — [다시 시도] · 다시 받는 동안의 버튼 로딩(BandFailure) */
+  query: RetryableQuery | readonly RetryableQuery[];
 }) {
   return (
     <Body place={place}>
-      <BandFailure title={title} onRetry={onRetry} />
+      <BandFailure title={title} query={query} />
     </Body>
   );
 }
@@ -152,16 +154,12 @@ export function FixedOverviewSection({
       aside={kind === "expense" ? <PeriodButton m={m} /> : undefined}
     />
   );
-  if (m.rangeQ.isError && !m.rangeQ.data) {
+  if (loadFailed(m.rangeQ)) {
     if (place === "band" && kind !== "expense") return null;
     return (
       <>
         {head}
-        <Failure
-          place={place}
-          title={t("loadFailed.fixed")}
-          onRetry={() => void m.rangeQ.refetch()}
-        />
+        <Failure place={place} title={t("loadFailed.fixed")} query={m.rangeQ} />
       </>
     );
   }
@@ -382,32 +380,24 @@ export function FixedTrendSection({
   );
   const head = renderHead(false);
   const height = place === "band" ? 200 : 260;
-  if (m.rangeQ.isError && !m.rangeQ.data) {
+  if (loadFailed(m.rangeQ)) {
     // 폰은 질의 하나 = 상자 하나 — 같은 질의를 먹는 뒤 띠는 상자를 또 그리지 않는다(앞 띠가 말한다). 데스크톱은 카드마다 그대로
     if (place === "band") return null;
     return (
       <>
         {renderHead(true)}
-        <Failure
-          place={place}
-          title={t("loadFailed.fixed")}
-          onRetry={() => void m.rangeQ.refetch()}
-        />
+        <Failure place={place} title={t("loadFailed.fixed")} query={m.rangeQ} />
       </>
     );
   }
   const summary = m.rangeQ.data;
   const buckets = summary?.monthlyBuckets ?? [];
   const useRange = buckets.length >= 2;
-  if (!useRange && trendQ.isError && !trendQ.data) {
+  if (!useRange && loadFailed(trendQ)) {
     return (
       <>
         {renderHead(true)}
-        <Failure
-          place={place}
-          title={t("loadFailed.fixed")}
-          onRetry={() => void trendQ.refetch()}
-        />
+        <Failure place={place} title={t("loadFailed.fixed")} query={trendQ} />
       </>
     );
   }
@@ -607,17 +597,13 @@ export function FixedCategorySection({
   const head = (
     <BandHead title={t("fixed.category.title")} band={place === "band"} />
   );
-  if (m.rangeQ.isError && !m.rangeQ.data) {
+  if (loadFailed(m.rangeQ)) {
     // 폰은 질의 하나 = 상자 하나 — 같은 질의를 먹는 뒤 띠는 상자를 또 그리지 않는다(앞 띠가 말한다). 데스크톱은 카드마다 그대로
     if (place === "band") return null;
     return (
       <>
         {head}
-        <Failure
-          place={place}
-          title={t("loadFailed.fixed")}
-          onRetry={() => void m.rangeQ.refetch()}
-        />
+        <Failure place={place} title={t("loadFailed.fixed")} query={m.rangeQ} />
       </>
     );
   }

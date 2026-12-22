@@ -1,3 +1,4 @@
+import { loadFailed } from "@/shared/api";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -469,12 +470,9 @@ export function useStatsModel(lifted?: StatsState) {
   // 추이 · 저축 막대는 요약(월별 묶음)에 더해, 일별로 그릴 때는 그 기간 거래 전체가 있어야 그려진다 —
   // 둘 중 값이 없는 실패가 있으면 빈 차트가 아니라 실패로 말한다
   const trendFailed =
-    (rangeQ.isError && !rangeQ.data) ||
-    (useDailyTrend && monthExpensesQ.isError && !monthExpensesQ.data);
-  const retryTrend = () => {
-    if (rangeQ.isError) void rangeQ.refetch();
-    if (monthExpensesQ.isError) void monthExpensesQ.refetch();
-  };
+    loadFailed(rangeQ) || (useDailyTrend && loadFailed(monthExpensesQ));
+  /** 추이 실패 자리가 다시 부르는 질의 — 일별로 그릴 때만 그 기간 거래도 */
+  const trendQs = useDailyTrend ? [rangeQ, monthExpensesQ] : [rangeQ];
   const trendChartData = buildTrendData({
     useDailyTrend,
     period,
@@ -688,7 +686,7 @@ export function useStatsModel(lifted?: StatsState) {
     // 추이
     trendChartData,
     trendFailed,
-    retryTrend,
+    trendQs,
     useDailyTrend,
     avgIn,
     avgOut,

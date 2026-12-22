@@ -225,7 +225,7 @@ describe("블록 스켈레톤 — 틀은 실제 부품, 데이터 줄은 실제 
     const billing = slice(
       "src/widgets/asset-full/ui/detail/CardBilling.tsx",
       "if (c.isLoading)",
-      "if (c.isError)",
+      "const closed",
     );
     expect(billing).toMatch(/<Button[^>]*disabled/);
     expect(billing).not.toMatch(/h-x10/);
@@ -415,7 +415,8 @@ describe("달력 격자 스켈레톤 — 칸 안 자리는 -static, 머리는 �
     const mobile = read("src/widgets/calendar/ui/CalendarMobile.tsx");
     const head = mobile.indexOf("<CalendarHeaderMobile");
     expect(head).toBeGreaterThan(0);
-    expect(head).toBeLessThan(mobile.indexOf("{isLoading ? ("));
+    // 실패가 먼저 갈린다(다시 받는 동안 실패 그대로) — 머리는 실패 · 기다림 갈래 앞
+    expect(head).toBeLessThan(mobile.indexOf("{isFailed ? ("));
     // 가계부 폰 첫 기다림 — 달 줄은 실제 글(MonthTitleStatic) · 단추
     const [nav] = slices(
       "src/pages/expense/ui/ExpenseMobile.tsx",

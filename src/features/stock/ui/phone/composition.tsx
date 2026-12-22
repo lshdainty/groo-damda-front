@@ -12,6 +12,7 @@ import {
 import { ResultSection } from "@/shared/ds/result-section";
 import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { ChartPie } from "lucide-react";
+import type { RetryableQuery } from "@/shared/api";
 import { BandFailure } from "@/shared/ui/groo/band-parts";
 import { cn } from "@/shared/lib/cn";
 import { MaskAmount } from "@/shared/lib/groo/hide-amounts";
@@ -36,7 +37,7 @@ export function CompositionBody({
   data,
   loading,
   failed,
-  onRetry,
+  query,
   side,
   titled,
   page = false,
@@ -44,7 +45,8 @@ export function CompositionBody({
   data: CompositionView;
   loading?: boolean;
   failed?: boolean;
-  onRetry?: () => void;
+  /** 실패 자리가 맡는 질의(보유) — [다시 시도] 와 다시 받는 동안의 버튼 로딩 */
+  query: RetryableQuery | readonly RetryableQuery[];
   /** 768 ~ 1279 카드(13-2 29) — 도넛 120 을 왼쪽, 범례를 오른쪽에 둔다(사이 24). 1280 오른쪽 열 · 폰은 세로 */
   side?: boolean;
   /** 위에 카드 머리(제목)가 있다 — 도넛 위를 12 로 줄인다(머리 아래 4 + 12) */
@@ -67,7 +69,7 @@ export function CompositionBody({
           band
           size={resultSize}
           title={t("portfolio.failTitle")}
-          onRetry={onRetry ?? (() => {})}
+          query={query}
         />
       </div>
     );

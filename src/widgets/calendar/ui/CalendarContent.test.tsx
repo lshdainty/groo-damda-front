@@ -4,6 +4,8 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { loadFailure, type RetryableQuery } from "@/shared/api/query-state";
+
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
 }
@@ -11,7 +13,7 @@ declare global {
 type Props = {
   isLoading: boolean;
   isFailed: boolean;
-  onRetry: () => void;
+  eventsQuery: RetryableQuery;
   events: unknown[];
 };
 const mocks = vi.hoisted(() => ({
@@ -20,12 +22,16 @@ const mocks = vi.hoisted(() => ({
     data: undefined as unknown,
     isLoading: false,
     isError: false,
+    isFetching: false,
+    isFetchedAfterMount: false,
     refetch: vi.fn(),
   },
   holidays: {
     data: undefined as unknown,
     isLoading: false,
     isError: false,
+    isFetching: false,
+    isFetchedAfterMount: false,
     refetch: vi.fn(),
   },
 }));
@@ -60,12 +66,16 @@ beforeEach(() => {
     data: undefined,
     isLoading: false,
     isError: false,
+    isFetching: false,
+    isFetchedAfterMount: false,
     refetch: vi.fn(),
   };
   mocks.holidays = {
     data: undefined,
     isLoading: false,
     isError: false,
+    isFetching: false,
+    isFetchedAfterMount: false,
     refetch: vi.fn(),
   };
   container = document.createElement("div");
@@ -90,7 +100,7 @@ describe("일정 질의 실패", () => {
   it('"다시 시도" 는 일정 질의만 다시 받는다 — 공휴일은 건드리지 않는다', () => {
     mocks.events = { ...mocks.events, isError: true };
     render();
-    props().onRetry();
+    loadFailure(props().eventsQuery).retry();
     expect(mocks.events.refetch).toHaveBeenCalledTimes(1);
     expect(mocks.holidays.refetch).not.toHaveBeenCalled();
   });
@@ -110,9 +120,22 @@ describe("일정 질의 실패", () => {
   });
 
   it("처음 받는 중이면 불러오는 중이다", () => {
-    mocks.events = { ...mocks.events, isLoading: true };
+    mocks.events = { ...mocks.events, isLoading: true, isFetching: true };
     render();
     expect(props().isLoading).toBe(true);
     expect(props().isFailed).toBe(false);
+  });
+
+  it("실패에서 다시 받는 동안은 실패 그대로 — 받는 중(스켈레톤)이 아니다", () => {
+    // react-query 는 값이 없는 질의를 다시 부르면 status 를 pending 으로 되돌린다 — isError 는 꺼지고 isLoading 이 켜진다
+    mocks.events = {
+      ...mocks.events,
+      isLoading: true,
+      isFetching: true,
+      isFetchedAfterMount: true,
+    };
+    render();
+    expect(props().isFailed).toBe(true);
+    expect(props().isLoading).toBe(false);
   });
 });

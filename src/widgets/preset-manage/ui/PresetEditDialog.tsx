@@ -1,5 +1,5 @@
 import { useSaveFailureText } from "@/shared/lib/save-failure-text";
-import { refetchMissingRefs } from "@/shared/api";
+import { loadFailed, refetchMissingRefs } from "@/shared/api";
 import { useRef, useState, type ReactNode } from "react";
 import {
   ChevronRight,
@@ -473,13 +473,7 @@ export function PresetEditDialog({
     emptyText?: string,
   ) => (
     // 목록을 못 받았으면 실패 + [다시 시도], 받는 중이면 Skeleton — 빈 목록으로 읽히지 않게(거래 시트 AssetPickBody 와 한 벌)
-    <PickLoadGate
-      pending={assetsQ.data === undefined}
-      failed={assetsQ.isError && assetsQ.data === undefined}
-      failedTitle={t("addTx.assetLoadFailed")}
-      onRetry={() => void assetsQ.refetch()}
-      retrying={assetsQ.isFetching}
-    >
+    <PickLoadGate query={assetsQ} failedTitle={t("addTx.assetLoadFailed")}>
       {() => (
         <>
           {pool.length === 0 && emptyText && (
@@ -791,10 +785,10 @@ export function PresetEditDialog({
                       >
                         {({ close }) =>
                           categoriesQ.data === undefined ? (
-                            categoriesQ.isError ? (
+                            loadFailed(categoriesQ) ? (
                               <BandFailure
                                 title={t("preset.categoryLoadFailed")}
-                                onRetry={() => void categoriesQ.refetch()}
+                                query={categoriesQ}
                               />
                             ) : (
                               // 다시 받는 중 — 비어 있는 목록("이 종류의 카테고리가 없어요")으로 읽히지 않게 Skeleton.

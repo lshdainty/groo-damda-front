@@ -15,6 +15,15 @@ vi.mock("react-i18next", () => ({
 const { DeskColumns, DeskFrame, DeskSlot } = await import("./desk-frame");
 const { InvestBand } = await import("@/features/stock/ui/phone/invest-band");
 
+/** 받기가 끝난 질의 — 실패 자리가 아닐 때 넘기는 질의 */
+const idleQuery = {
+  data: [],
+  isError: false,
+  isFetching: false,
+  isFetchedAfterMount: true,
+  refetch: async () => {},
+};
+
 let host: HTMLDivElement;
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -118,6 +127,7 @@ describe("InvestBand columns", () => {
   it("키-값을 가로 세 칸으로 · 포트폴리오 구성 줄은 두지 않는다", () => {
     const un = render(
       <InvestBand
+        query={idleQuery}
         columns
         label="평가금액"
         amount="1,000원"

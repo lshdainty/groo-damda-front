@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { List, ListItem } from "@/shared/ds/list";
 import { Skeleton } from "@/shared/ds/skeleton";
 import { cn } from "@/shared/lib/cn";
+import type { RetryableQuery } from "@/shared/api";
 import { BandFailure } from "@/shared/ui/groo/band-parts";
 import { PriceStaleCallout } from "./price-fail-band";
 import { BandTitle, PctDelta } from "./phone-parts";
@@ -84,7 +85,7 @@ export function MarketBand({
   fx,
   loading,
   failed,
-  onRetry,
+  query,
   priceFailed,
   priceRetrying,
   onRetryPrice,
@@ -94,7 +95,8 @@ export function MarketBand({
   fx: FxLine | null;
   loading?: boolean;
   failed?: boolean;
-  onRetry?: () => void;
+  /** 실패 자리가 맡는 질의(지수 · 장 상태 · 환율) — [다시 시도] 와 다시 받는 동안의 버튼 로딩 */
+  query: RetryableQuery | readonly RetryableQuery[];
   /** 받아 둔 지수 · 시세가 있는 채 다시 받기(폴링)가 실패했다 — 값은 두고 제목 아래 띠 한 줄(단계 4) */
   priceFailed?: boolean;
   /** 다시 받는 중 — Callout 다시 누름을 무시한다 */
@@ -107,18 +109,14 @@ export function MarketBand({
       <BandTitle id="stocks-market-title">{t("market.title")}</BandTitle>
       {!failed && priceFailed && (
         <PriceStaleCallout
-          onRetry={onRetryPrice ?? onRetry ?? (() => {})}
+          onRetry={onRetryPrice ?? (() => {})}
           retrying={priceRetrying}
           className="pb-x2"
         />
       )}
       {failed ? (
         <div className="pb-x6 pt-x3">
-          <BandFailure
-            band
-            title={t("market.failTitle")}
-            onRetry={onRetry ?? (() => {})}
-          />
+          <BandFailure band title={t("market.failTitle")} query={query} />
         </div>
       ) : (
         <div className="pb-x6">

@@ -28,6 +28,7 @@ import { useScrollToError } from "@/shared/hooks/useScrollToError";
 import { cn } from "@/shared/lib/cn";
 import { useConfirmFail } from "@/shared/lib/confirm-fail";
 import { AlertConfirm } from "@/shared/ui/groo/alert-confirm";
+import type { RetryableQuery } from "@/shared/api";
 import { BandFailure } from "@/shared/ui/groo/band-parts";
 import type { WatchGroup } from "../../api/stockApi";
 import {
@@ -50,7 +51,7 @@ export function WatchGroups({
   groups,
   loading,
   failed,
-  onRetry,
+  query,
   priceOf,
   track,
   onOpen,
@@ -58,13 +59,15 @@ export function WatchGroups({
   onRenameGroup,
   onDeleteGroup,
   quotesFailed,
+  quotesQuery,
   quotesRetrying,
   onRetryQuotes,
 }: {
   groups: WatchGroup[];
   loading?: boolean;
   failed?: boolean;
-  onRetry: () => void;
+  /** 그룹 목록 질의 — 실패 자리의 [다시 시도] 와 다시 받는 동안의 버튼 로딩 */
+  query: RetryableQuery | readonly RetryableQuery[];
   priceOf: (symbol: string) => RowQuote;
   track: (id: number) => (el: HTMLElement | null) => void;
   onOpen: (symbol: string) => void;
@@ -76,6 +79,9 @@ export function WatchGroups({
    * stale(받아 둔 시세가 있다): 맨 위 Callout, 줄은 받아 둔 값(단계 4)
    */
   quotesFailed?: "load" | "stale" | null;
+  /** 시세 질의 — load 실패 자리(PriceFailBand)가 다시 부르고 로딩을 건다 */
+  quotesQuery: RetryableQuery | readonly RetryableQuery[];
+  /** 다시 받는 중 — stale Callout 다시 누름을 무시한다 */
   quotesRetrying?: boolean;
   onRetryQuotes?: () => void;
 }) {
@@ -85,7 +91,7 @@ export function WatchGroups({
       <BandFailure
         band
         title={t("watch.failTitle")}
-        onRetry={onRetry}
+        query={query}
         className="pb-x6"
       />
     );
@@ -113,11 +119,7 @@ export function WatchGroups({
   return (
     <div data-slot="watch-groups">
       {quotesFailed === "load" && (
-        <PriceFailBand
-          onRetry={onRetryQuotes ?? (() => {})}
-          retrying={quotesRetrying}
-          className="pt-x2"
-        />
+        <PriceFailBand query={quotesQuery} className="pt-x2" />
       )}
       {quotesFailed === "stale" && (
         <PriceStaleCallout

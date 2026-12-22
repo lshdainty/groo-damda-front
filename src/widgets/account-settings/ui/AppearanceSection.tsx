@@ -86,13 +86,8 @@ const CURRENCY_OPTIONS: { k: CurrencyKey; label: string; symbol: string }[] = [
 export function AppearanceSection({ mobile }: { mobile: boolean }) {
   const { t, i18n } = useTranslation("settings");
   const { theme, setTheme } = useTheme();
-  const {
-    data: prefs,
-    isLoading,
-    isError,
-    refetch,
-    isRefetching,
-  } = useUserPreferences();
+  const prefsQ = useUserPreferences();
+  const { data: prefs, isLoading, refetch, isRefetching } = prefsQ;
   const updatePrefs = useUpdateUserPreferences();
   const isEnLang = i18n.language?.startsWith("en") ?? false;
   const [langChoice, setLangChoice] = useState<LanguageChoice>(() =>
@@ -119,7 +114,7 @@ export function AppearanceSection({ mobile }: { mobile: boolean }) {
   const prefsState = {
     loading: isLoading,
     // 처음 불러오기 실패만 — 받아 둔 설정이 있으면 그대로 두고 공용 스낵바가 알린다
-    failed: loadFailed({ isError, data: prefs }),
+    failed: loadFailed(prefsQ),
     retrying: isRefetching,
     onRetry: () => void refetch(),
   };

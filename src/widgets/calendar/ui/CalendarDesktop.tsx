@@ -28,13 +28,15 @@ import { CalendarMonthViewDesktopSkeleton } from "@/widgets/calendar/ui/month-vi
 import { CalendarWeekView } from "@/widgets/calendar/ui/week-view/calendar-week-view";
 import { CalendarWeekViewSkeleton } from "@/widgets/calendar/ui/week-view/calendar-week-view-skeleton";
 
+import type { RetryableQuery } from "@/shared/api";
 import type { CalendarScreen } from "@/widgets/calendar/model/use-calendar-screen";
 
 interface IProps {
   screen: CalendarScreen;
   isLoading: boolean;
   isFailed: boolean;
-  onRetry: () => void;
+  /** 일정 질의 — 실패 자리의 [다시 시도] 와 다시 받는 동안의 버튼 로딩 */
+  eventsQuery: RetryableQuery;
 }
 
 /**
@@ -45,7 +47,12 @@ interface IProps {
  * 일정을 누르면 상세 — 1280 이상 월 보기는 그날 패널 안 한 단계(칩은 그 날도 고른다), 1280 이상 주 · 목록 보기는 가운데 대화상자 480,
  * 1280 미만은 가운데 480 시트(I-09b 15 ~ 18).
  */
-const CalendarDesktop = ({ screen, isLoading, isFailed, onRetry }: IProps) => {
+const CalendarDesktop = ({
+  screen,
+  isLoading,
+  isFailed,
+  eventsQuery,
+}: IProps) => {
   const { t } = useTranslation("calendar");
   const { t: tl } = useTranslation("layout");
   const { view, selectedDate, userCalendars, isCalendarVisible } =
@@ -92,13 +99,13 @@ const CalendarDesktop = ({ screen, isLoading, isFailed, onRetry }: IProps) => {
 
   const monthBody = (
     <>
-      {isLoading ? (
-        <CalendarMonthViewDesktopSkeleton />
-      ) : isFailed ? (
+      {isFailed ? (
         <Card data-slot="calendar-month-grid" className="p-0">
           <WeekdayHead />
-          <CalendarLoadFailed onRetry={onRetry} />
+          <CalendarLoadFailed query={eventsQuery} />
         </Card>
+      ) : isLoading ? (
+        <CalendarMonthViewDesktopSkeleton />
       ) : (
         <CalendarMonthViewDesktop
           singleDayEvents={singleDayEvents}
@@ -135,10 +142,10 @@ const CalendarDesktop = ({ screen, isLoading, isFailed, onRetry }: IProps) => {
       // 실패면 세로 flex — 높이가 정해진 카드의 가운데에 선다(result-section.md "놓인 자리의 가운데")
       className={cn(
         "h-[max(560px,calc(100dvh-14rem))] p-0",
-        isFailed && !isLoading && "flex flex-col",
+        isFailed && "flex flex-col",
       )}
     >
-      {isFailed && !isLoading ? <CalendarLoadFailed onRetry={onRetry} /> : body}
+      {isFailed ? <CalendarLoadFailed query={eventsQuery} /> : body}
     </Card>
   );
 

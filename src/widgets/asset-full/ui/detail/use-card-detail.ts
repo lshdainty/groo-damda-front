@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { parseAmount } from "@/shared/lib/groo/amount";
-import { isWriteUnconfirmed } from "@/shared/api";
+import { isWriteUnconfirmed, loadFailed } from "@/shared/api";
 import type { Asset, InstallmentDue } from "@/entities/asset";
 import type { Expense } from "@/entities/expense";
 import {
@@ -314,10 +314,11 @@ export function useCardDetail(asset: Asset) {
   return {
     billing,
     isLoading,
-    isError: billingQ.isError && !billing,
+    // 청구를 내용 없이 못 받았다 — 실패 자리에서 다시 받는 동안도 실패(loadFailed)
+    billingQ,
+    billingFailed: loadFailed(billingQ),
     // 결제 응답을 못 읽었다(PARSE) — 결제됐을 수 있다. "결제됐는지 확인하지 못했어요" 로 말하고 청구는 훅이 다시 받는다
     payUnconfirmed: isWriteUnconfirmed(payCard.error),
-    refetch: () => void billingQ.refetch(),
     payCard,
     confirmPay,
     setConfirmPay,
@@ -348,8 +349,8 @@ export function useCardDetail(asset: Asset) {
     setConfirmCancelPay,
     showPayNow,
     usageTx,
-    usageFailed: usageQ.isError && !usageQ.data,
-    retryUsage: () => void usageQ.refetch(),
+    usageQ,
+    usageFailed: loadFailed(usageQ),
     sorted,
     usageGroups,
     openPay,
