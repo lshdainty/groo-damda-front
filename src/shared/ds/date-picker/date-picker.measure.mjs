@@ -34,7 +34,8 @@ export default {
   "title.fontWeight": ["[data-slot=date-picker-title]", "exact", "font-weight"],
   "title.foreground": ["[data-slot=date-picker-title]", "color", "color"],
   "title.paddingX": ["[data-slot=date-picker-title]", "px", "padding-left"],
-  "title.gap": ["[data-slot=date-picker-title]", "px", "column-gap"],
+  // 글자 ↔ 셰브론 — 마지막 낱말과 셰브론을 묶은 꼬리 상자의 간격(제목이 줄을 바꿔도 셰브론은 마지막 낱말에 붙는다)
+  "title.gap": ["[data-slot=date-picker-title-tail]", "px", "column-gap"],
   "title.radius": [
     "[data-slot=date-picker-title]",
     "px",

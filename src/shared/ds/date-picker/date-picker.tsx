@@ -57,6 +57,7 @@ import {
   ROW_HEIGHT,
   TITLE,
   TITLE_ICON,
+  TITLE_TAIL,
   TWO_MONTHS,
   TWO_MONTHS_HEADER,
   WEEK,
@@ -953,6 +954,11 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
         </div>
       );
     } else {
+      // 제목은 마지막 낱말과 셰브론을 한 덩어리로 묶는다 — 줄을 바꿀 때 셰브론이 홀로 넘어가지 않는다
+      const title = labels.month(view.getFullYear(), view.getMonth() + 1);
+      const cut = title.lastIndexOf(" ") + 1;
+      const titleHead = title.slice(0, cut);
+      const titleTail = title.slice(cut);
       body = (
         <>
           <div data-slot="date-picker-header" className={HEADER}>
@@ -965,15 +971,18 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
               className={TITLE}
               onClick={toggleWheel}
             >
-              <span className="truncate">
-                {labels.month(view.getFullYear(), view.getMonth() + 1)}
+              <span className="min-w-0">
+                {titleHead}
+                <span data-slot="date-picker-title-tail" className={TITLE_TAIL}>
+                  {titleTail}
+                  <ChevronDown
+                    aria-hidden
+                    strokeWidth={2}
+                    data-slot="date-picker-title-icon"
+                    className={cn(TITLE_ICON, wheelOpen && "rotate-180")}
+                  />
+                </span>
               </span>
-              <ChevronDown
-                aria-hidden
-                strokeWidth={2}
-                data-slot="date-picker-title-icon"
-                className={cn(TITLE_ICON, wheelOpen && "rotate-180")}
-              />
             </button>
             <div className={NAV}>
               {prevButton()}

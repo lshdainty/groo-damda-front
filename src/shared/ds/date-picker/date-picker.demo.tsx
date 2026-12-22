@@ -683,6 +683,18 @@ export const DatePickerDemo = () => (
           caption="320 폰 — 272 (칸 38.9 · 원 칸 폭 − 2 로 줄어든다)"
           value={{ start: d(2026, 10, 28), end: d(2026, 11, 3) }}
         />
+        {/* 머리 제목 줄바꿈(groo-design #334) — scripts/check-date-picker-header-wrap.mjs 가 100% · 200% 에서 잰다 */}
+        <div data-header-wrap-demo>
+          <Calendar
+            selection="single"
+            visibleRange="month"
+            width={272}
+            measured={false}
+            caption="320 폰 · 12월 — 200% 에서 제목은 말줄임 없이 낱말 사이에서 줄을 바꾼다(셰브론은 마지막 낱말에 붙는다)"
+            today={d(2026, 12, 22)}
+            value={d(2026, 12, 22)}
+          />
+        </div>
       </div>
     </DemoBlock>
 
