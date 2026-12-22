@@ -449,6 +449,8 @@ describe("외화 — 1단계 통화 칩 · 2단계 환율 칸", () => {
       '[aria-label="addTx.currencyChip"]',
     )!;
     expect(shown(chip)).toContain("USD");
+    // 칩은 칸 여백에 겹치지 않는다 — 음수 세로 여백으로 칸 높이를 깎지 않는다(groo-design #327 currencyChip)
+    expect(chip.className).not.toMatch(/(^|\s)-my-/);
     setValue(amountInput(), "98765.43");
     expect(amountInput().value).toBe("98,765.43");
     await press("addTx.next");
