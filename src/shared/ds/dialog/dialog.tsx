@@ -30,6 +30,8 @@ import {
   withButtonSize,
   type OpenChange,
   useRevealKeyboardFocus,
+  useStepFocus,
+  noteStepBack,
 } from "@/shared/ds/overlay";
 import { useScrollFog } from "@/shared/ds/scroll-fog";
 
@@ -238,6 +240,13 @@ export interface DialogContentProps extends Omit<
   headerAction?: React.ReactNode;
   /** 머리 왼쪽 뒤로 가기 — 같은 대화상자 안에서 한 단계 되돌아갈 때(← 아이콘 단추 "뒤로", 보이는 40 · 누르는 44). 제목은 그 오른쪽 사이 4 에서 시작한다 */
   onBack?: () => void;
+  /**
+   * 두 단계 표면의 단계 깊이 — 기본은 ← 가 있으면 1, 없으면 0. 셋째 단계(2단계 안에서 한 번 더 들어간 단계)만 2 를 준다. 깊이가
+   * 커지면 초점은 새 단계 제목으로, 작아지면 앞 단계에서 누른 자리(없으면 그 단계 제목)로 간다(bottom-sheet.md "초점 · 뒤로 가기")
+   */
+  step?: number;
+  /** 같은 깊이에서 단계가 바뀔 때(연결 뒤 조회 · 발급 뒤 원문) 바꾸는 열쇠 — 바뀌면 초점은 새 단계 제목으로 */
+  stepKey?: React.Key;
 }
 
 const DialogContent = React.forwardRef<
@@ -257,6 +266,8 @@ const DialogContent = React.forwardRef<
       onInteractOutside,
       headerAction,
       onBack,
+      step,
+      stepKey = "",
       ...props
     },
     ref,
@@ -271,6 +282,8 @@ const DialogContent = React.forwardRef<
     const closePress = useReleasePress(() => ctx?.requestClose());
     // 키보드(태블릿 · 가로 폰)가 떠 있는 동안 대화상자를 보이는 영역 가운데에 두고 높이 상한을 보이는 높이의 80% 로
     useKeyboardViewport(surface, "center", DIALOG_MAX_HEIGHT_RATIO);
+    // 두 단계 — 들어가면 새 단계 제목, ← 로 돌아오면 앞 단계에서 누른 자리(bottom-sheet.md "초점 · 뒤로 가기")
+    useStepFocus(surface, step ?? (onBack ? 1 : 0), stepKey);
     const form = ctx?.form ?? false;
     const hasHeader = title != null;
     // 닫기 버튼은 조회 · 안내의 머리에만 — 입력 폼은 바닥 [취소] 가 닫는다(닫기 버튼과 취소를 함께 두지 않는다)
@@ -346,8 +359,11 @@ const DialogContent = React.forwardRef<
                   data-slot="dialog-back"
                   className={DIALOG_BACK}
                   // 저장 중에는 한 단계 뒤로도 가지 않는다 — 실패 Callout 을 그릴 폼이 사라진다
-                  onClick={() => {
-                    if (!ctx?.busy) onBack();
+                  onClick={(e) => {
+                    if (ctx?.busy) return;
+                    // 다음 단계 바뀜은 돌아오기다 — 초점을 이 단계로 들어갈 때 누른 자리로(useStepFocus)
+                    noteStepBack(e.currentTarget);
+                    onBack();
                   }}
                 >
                   <ChevronLeft aria-hidden strokeWidth={2} />
@@ -582,6 +598,13 @@ export interface ResponsiveDialogContentProps extends Omit<
   headerAction?: React.ReactNode;
   /** 머리 왼쪽 뒤로 가기(← "뒤로") — 같은 표면 안에서 한 단계 되돌아갈 때, 시트 · 대화상자 모두 */
   onBack?: () => void;
+  /**
+   * 두 단계 표면의 단계 깊이 — 기본은 ← 가 있으면 1, 없으면 0. 셋째 단계(2단계 안에서 한 번 더 들어간 단계)만 2 를 준다. 깊이가
+   * 커지면 초점은 새 단계 제목으로, 작아지면 앞 단계에서 누른 자리(없으면 그 단계 제목)로 간다(bottom-sheet.md "초점 · 뒤로 가기")
+   */
+  step?: number;
+  /** 같은 깊이에서 단계가 바뀔 때(연결 뒤 조회 · 발급 뒤 원문) 바꾸는 열쇠 — 바뀌면 초점은 새 단계 제목으로 */
+  stepKey?: React.Key;
   /** 열릴 때 초점 — 기본은 표면(컨테이너). 폼이 첫 칸에 초점을 줄 때 e.preventDefault() 하고 직접 옮긴다(두 표면 모두 같다) */
   onOpenAutoFocus?: (event: Event) => void;
   /** 시트의 오른쪽 위 닫기 원(기본 켬) — 한 단계 들어간 동안 그 자리를 "완료" 가 쓸 때만 끈다. 입력 폼 대화상자는 원래 닫기 단추가 없다 */

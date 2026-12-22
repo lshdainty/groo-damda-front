@@ -481,6 +481,16 @@ export function AssetEditDialog({
                 ? () => backToKind.request()
                 : undefined
           }
+          // 단계 깊이 — 새 자산은 종류 0 · 폼 1 · 본인 확인 2, 수정은 폼 0 · 본인 확인 1
+          step={
+            step === "unlock"
+              ? isNew
+                ? 2
+                : 1
+              : step === "form" && isNew
+                ? 1
+                : 0
+          }
           // 수정은 처음부터 폼이라 표면이 받는다 — 새 자산만 1단계 첫 칸, 2단계 폼은 들어갈 때 이름 칸(FormStep)
           onOpenAutoFocus={(e) => {
             if (!isNew) return;

@@ -9,6 +9,8 @@ export function formSheetContentProps(
   flow: EventFormFlow,
   t: (key: string) => string,
   onStepBack?: () => void,
+  /** 폼 단계의 깊이 — 일정 상세에서 들어온 폼은 상세 다음(목록이 있으면 2). 장소 · 설명 안 단계는 그 다음이다 */
+  baseStep: number = onStepBack ? 1 : 0,
 ) {
   const {
     step,
@@ -27,6 +29,7 @@ export function formSheetContentProps(
     ) : undefined,
     // 폼 단계(줄 칸)의 머리 ← 는 부르는 쪽이 준다(일정 상세에서 상세로). 장소 · 설명 안 단계의 ← 는 늘 있다
     onBack: inStep ? () => void requestCancelStep() : onStepBack,
+    step: inStep ? baseStep + 1 : baseStep,
     onOpenAutoFocus: focusTitleOnOpen,
   };
 }

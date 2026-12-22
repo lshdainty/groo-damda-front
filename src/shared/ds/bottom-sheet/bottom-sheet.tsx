@@ -24,6 +24,8 @@ import {
   withButtonSize,
   type OpenChange,
   useRevealKeyboardFocus,
+  useStepFocus,
+  noteStepBack,
 } from "@/shared/ds/overlay";
 import { useScrollFog } from "@/shared/ds/scroll-fog";
 import { SnackbarAvoidOverlap } from "@/shared/ds/snackbar";
@@ -530,6 +532,13 @@ export interface BottomSheetContentProps extends Omit<
   /** 머리 왼쪽 뒤로 가기 — 같은 시트 안에서 한 단계 되돌아갈 때(← 아이콘 단추 "뒤로", 보이는 40 · 누르는 44). 제목은 그 오른쪽 사이 4 에서 시작한다 */
   onBack?: () => void;
   /**
+   * 두 단계 표면의 단계 깊이 — 기본은 ← 가 있으면 1, 없으면 0. 셋째 단계(2단계 안에서 한 번 더 들어간 단계)만 2 를 준다. 깊이가
+   * 커지면 초점은 새 단계 제목으로, 작아지면 앞 단계에서 누른 자리(없으면 그 단계 제목)로 간다(bottom-sheet.md "초점 · 뒤로 가기")
+   */
+  step?: number;
+  /** 같은 깊이에서 단계가 바뀔 때(연결 뒤 조회 · 발급 뒤 원문) 바꾸는 열쇠 — 바뀌면 초점은 새 단계 제목으로 */
+  stepKey?: React.Key;
+  /**
    * 처음부터 화면 높이의 90% 로 고정한다 — 검색 시트(Searchable List)에 준다(bottom-sheet.md "검색 시트는 90% 로 고정합니다").
    * 거르기 · 받는 중 · 0건 · 실패 동안 높이가 그대로라 검색칸이 움직이지 않는다. 결과가 적으면 아래가 빈다. 손잡이는 달지 않는다
    */
@@ -547,6 +556,8 @@ const BottomSheetContent = React.forwardRef<
       showCloseButton = true,
       headerAction,
       onBack,
+      step,
+      stepKey = "",
       children,
       ...props
     },
@@ -554,11 +565,14 @@ const BottomSheetContent = React.forwardRef<
   ) => {
     const dsT = useDsText();
     const ctx = useSheetContext("BottomSheetContent");
+    // 두 단계 — 들어가면 새 단계 제목, ← 로 돌아오면 앞 단계에서 누른 자리(bottom-sheet.md "초점 · 뒤로 가기")
+    const [surface, setSurface] = React.useState<HTMLDivElement | null>(null);
+    useStepFocus(surface, step ?? (onBack ? 1 : 0), stepKey);
     // 키보드가 뜬 채 손가락으로 누르면 뗄 때 닫는다 — click 이 빠져도 닫히게(overlay/release-press.ts)
     const closePress = useReleasePress(() => ctx.requestClose());
     return (
       <BottomSheetSurface
-        ref={ref}
+        ref={mergeRefs(ref, setSurface)}
         data-form={ctx.form || undefined}
         // 설명이 없으면 aria-describedby 를 걷는다(가리킬 곳이 없다)
         {...(description == null ? { "aria-describedby": undefined } : null)}
@@ -572,8 +586,11 @@ const BottomSheetContent = React.forwardRef<
             data-slot="bottom-sheet-back"
             className={SHEET_BACK}
             // 저장 중에는 한 단계 뒤로도 가지 않는다 — 실패 Callout 을 그릴 폼이 사라진다
-            onClick={() => {
-              if (!ctx.busy) onBack();
+            onClick={(e) => {
+              if (ctx.busy) return;
+              // 다음 단계 바뀜은 돌아오기다 — 초점을 이 단계로 들어갈 때 누른 자리로(useStepFocus)
+              noteStepBack(e.currentTarget);
+              onBack();
             }}
           >
             <ChevronLeft aria-hidden strokeWidth={2} />
