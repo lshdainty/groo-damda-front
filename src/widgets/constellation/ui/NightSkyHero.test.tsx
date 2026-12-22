@@ -195,7 +195,13 @@ describe("CollectionSection", () => {
         <CollectionSection
           place="band"
           state="ready"
-          onRetry={() => {}}
+          query={{
+            data: undefined,
+            isError: false,
+            isFetching: false,
+            isFetchedAfterMount: false,
+            refetch: async () => {},
+          }}
           collection={{ entries, collectedKinds: 0, totalCollected: 0 }}
           todayKey="cen"
           today={TODAY}
@@ -231,7 +237,13 @@ describe("CollectionSection", () => {
         <CollectionSection
           place="band"
           state="ready"
-          onRetry={() => {}}
+          query={{
+            data: undefined,
+            isError: false,
+            isFetching: false,
+            isFetchedAfterMount: false,
+            refetch: async () => {},
+          }}
           collection={{
             entries: [
               {

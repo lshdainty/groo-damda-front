@@ -129,6 +129,14 @@ afterEach(async () => {
   document.body.removeAttribute("style");
   await new Promise((r) => setTimeout(r, 50));
 });
+/** 받기가 끝난 질의 — 실패 자리가 아닐 때 넘기는 질의 */
+const idleQuery = {
+  data: [],
+  isError: false,
+  isFetching: false,
+  isFetchedAfterMount: true,
+  refetch: async () => {},
+};
 const render = (n: ReactNode) =>
   act(() => root.render(<MemoryRouter>{n}</MemoryRouter>));
 const dlg = () => document.querySelector('[role="dialog"]');
@@ -612,7 +620,8 @@ describe("종목 이름은 화면 언어를 따른다 — 찾기 결과 · 관�
   const watchNames = () => {
     render(
       <WatchGroups
-        onRetry={() => {}}
+        query={idleQuery}
+        quotesQuery={idleQuery}
         priceOf={() => ({ price: null, changePct: null })}
         track={() => () => {}}
         onOpen={() => {}}
@@ -634,7 +643,8 @@ describe("종목 이름은 화면 언어를 따른다 — 찾기 결과 · 관�
   it("관심 종목 줄 — 거래소를 아직 못 채운 미국 종목은 시장(US) 이름표", () => {
     render(
       <WatchGroups
-        onRetry={() => {}}
+        query={idleQuery}
+        quotesQuery={idleQuery}
         priceOf={() => ({ price: null, changePct: null })}
         track={() => () => {}}
         onOpen={() => {}}
@@ -670,7 +680,8 @@ describe("종목 이름은 화면 언어를 따른다 — 찾기 결과 · 관�
 
 describe("관심 그룹 목록", () => {
   const props = {
-    onRetry: () => {},
+    query: idleQuery,
+    quotesQuery: idleQuery,
     priceOf: () => ({ price: null, changePct: null }),
     track: () => () => {},
     onOpen: () => {},
@@ -751,7 +762,8 @@ describe("그룹 삭제 확인 · 폼 닫기 · ⋮ 메뉴 (P 절 15 · 16 · �
   it("⋮ 메뉴 항목은 [이름 바꾸기, 그룹 삭제] 둘", async () => {
     render(
       <WatchGroups
-        onRetry={() => {}}
+        query={idleQuery}
+        quotesQuery={idleQuery}
         priceOf={() => ({ price: null, changePct: null })}
         track={() => () => {}}
         onOpen={() => {}}

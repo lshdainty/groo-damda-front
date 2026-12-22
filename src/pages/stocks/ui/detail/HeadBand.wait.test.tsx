@@ -106,6 +106,15 @@ const expectFragmentTimeline = () => {
   expect(visibleSlow()).toHaveLength(0);
 };
 
+/** 시세 질의 — 실패면 값 없이 실패한 질의 */
+const quoteQuery = (failed: boolean) => ({
+  data: undefined,
+  isError: failed,
+  isFetching: false,
+  isFetchedAfterMount: failed,
+  refetch: async () => {},
+});
+
 const render = (props: { loading: boolean; failed: boolean }) =>
   act(() =>
     root.render(
@@ -118,7 +127,7 @@ const render = (props: { loading: boolean; failed: boolean }) =>
           symbol="005930"
           isUs={false}
           broker="NAMU"
-          onRetry={() => {}}
+          query={quoteQuery(props.failed)}
           {...props}
         />
       </LoadingAnnouncer>,

@@ -24,21 +24,50 @@ export const isOfflineFailure = (state: {
 }): boolean =>
   state.status === "error" && networkFailure(state.error) === "offline";
 
-/** 지금 화면이 보는(관찰자가 있는) 질의 가운데 연결 없음 실패가 있는가 */
-const hasObservedOfflineFailure = (client: QueryClient | undefined): boolean =>
-  client
-    ?.getQueryCache()
-    .getAll()
-    .some((q) => q.getObserversCount() > 0 && isOfflineFailure(q.state)) ??
-  false;
+/**
+ * 실패 자리에서 다시 받는 중인가 — 값 없이 실패한 적이 있고 지금 받는 중. react-query 는 이때 error 를 비운다(query-core fetchState)
+ * — 연결 없음이었는지 알 수 없다.
+ */
+const retryingAfterFailure = (state: {
+  data: unknown;
+  fetchStatus: string;
+  errorUpdateCount: number;
+}): boolean =>
+  state.data === undefined &&
+  state.fetchStatus === "fetching" &&
+  state.errorUpdateCount > 0;
+
+/**
+ * 지금 화면이 보는(관찰자가 있는) 질의의 판정 — 연결 없음 실패가 있으면 "offline", 없고 실패 자리에서 다시 받는 질의가 있으면
+ * "retrying"(판정을 미룬다), 그 밖은 "none"
+ */
+const observedOfflineState = (
+  client: QueryClient | undefined,
+): "offline" | "retrying" | "none" => {
+  const observed =
+    client
+      ?.getQueryCache()
+      .getAll()
+      .filter((q) => q.getObserversCount() > 0) ?? [];
+  if (observed.some((q) => isOfflineFailure(q.state))) return "offline";
+  if (observed.some((q) => retryingAfterFailure(q.state))) return "retrying";
+  return "none";
+};
 
 const noop = () => {};
 
 /**
  * 실패 자리가 떠 있는 동안(active) 연결 없음 실패인지 — QueryCache 와 브라우저 online · offline 을 따라 다시 판단한다.
  * QueryClientProvider 밖(데모 · 단독 시험)이면 늘 false 다.
+ *
+ * 다시 시도하는 동안(retrying — [다시 시도] 버튼의 로딩, 또는 캐시에서 실패 뒤 다시 받는 질의가 보일 때)은 그 전 판정을 붙들어 둔다 —
+ * 실패를 그대로 두고 버튼에 로딩을 거는 동안 설명이 "잠시 뒤 …" 로 바뀌지 않게(skeleton.md "다시 시도"). 캐시는 화면(관찰자 결과)보다
+ * 먼저 바뀌므로 둘 다 본다.
  */
-export function useOfflineFailureShown(active: boolean): boolean {
+export function useOfflineFailureShown(
+  active: boolean,
+  retrying = false,
+): boolean {
   const client = React.useContext(QueryClientContext);
   const subscribe = (onChange: () => void) => {
     if (!active || !client) return noop;
@@ -51,6 +80,10 @@ export function useOfflineFailureShown(active: boolean): boolean {
       window.removeEventListener("offline", onChange);
     };
   };
-  const snapshot = () => active && hasObservedOfflineFailure(client);
-  return React.useSyncExternalStore(subscribe, snapshot, () => false);
+  const snapshot = () => (active ? observedOfflineState(client) : "none");
+  const state = React.useSyncExternalStore(subscribe, snapshot, () => "none");
+  const [held, setHeld] = React.useState(state === "offline");
+  const settled = state !== "retrying" && !retrying;
+  if (settled && held !== (state === "offline")) setHeld(state === "offline");
+  return settled ? state === "offline" : held;
 }

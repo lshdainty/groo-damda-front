@@ -18,6 +18,15 @@ vi.mock("react-i18next", () => ({
 }));
 
 const { CompositionBody } = await import("./composition");
+
+/** 받기가 끝난 질의 — 실패 자리가 아닐 때 넘기는 질의 */
+const idleQuery = {
+  data: [],
+  isError: false,
+  isFetching: false,
+  isFetchedAfterMount: true,
+  refetch: async () => {},
+};
 const { setHiddenCardsLocal } =
   await import("@/shared/lib/groo/hide-amounts-core");
 
@@ -45,6 +54,7 @@ describe("구성 도넛 (I-wrap-b1 ε 8)", () => {
     act(() =>
       root.render(
         <CompositionBody
+          query={idleQuery}
           data={{
             items: [
               { key: "A", name: "가나전자", pct: 60, krwValue: 123_456_789 },
@@ -71,6 +81,7 @@ describe("구성 도넛 (I-wrap-b1 ε 8)", () => {
     act(() =>
       root.render(
         <CompositionBody
+          query={idleQuery}
           data={{
             items: [
               { key: "A", name: "가나전자", pct: 60, krwValue: 123_456_789 },
@@ -102,6 +113,7 @@ describe("구성 도넛 (I-wrap-b1 ε 8)", () => {
     act(() =>
       root.render(
         <CompositionBody
+          query={idleQuery}
           data={{
             items: [
               { key: "A", name: "가나전자", pct: 60, krwValue: 123_456_789 },
@@ -126,7 +138,9 @@ describe("구성 도넛 (I-wrap-b1 ε 8)", () => {
       pct: 12 - i,
       krwValue: (12 - i) * 1_000_000,
     }));
-    act(() => root.render(<CompositionBody data={{ items }} />));
+    act(() =>
+      root.render(<CompositionBody query={idleQuery} data={{ items }} />),
+    );
     const rows = [
       ...container.querySelectorAll("[data-slot=chart-donut-legend-item]"),
     ];

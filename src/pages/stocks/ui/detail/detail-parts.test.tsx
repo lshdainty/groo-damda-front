@@ -89,7 +89,9 @@ describe("투자자별 매매동향 폰 띠 (I-13b 22)", () => {
     data: data as never,
     isPending: false,
     isError: false,
-    refetch: () => {},
+    isFetching: false,
+    isFetchedAfterMount: true,
+    refetch: async () => {},
     ...extra,
   });
   const rowsOf = (individual: string | null, foreigner = "0", inst = "700") => [
@@ -155,6 +157,13 @@ describe("투자자별 매매동향 폰 띠 (I-13b 22)", () => {
     expect(stale.textContent).not.toContain("investor.failTitle");
     expect(stale.textContent).toContain("100");
   });
+  it("실패에서 다시 받는 동안(isPending · 받는 중)은 스켈레톤이 아니라 실패 그대로 + [다시 시도] 로딩", () => {
+    const el = mount(
+      <InvestorBand q={q(undefined, { isPending: true, isFetching: true })} />,
+    );
+    expect(el.textContent).toContain("investor.failTitle");
+    expect(el.querySelector("button")?.getAttribute("aria-busy")).toBe("true");
+  });
 });
 
 describe("호가 · 체결 — 칸이 비어 올 수 있다 (M4) · 상세 시세에 실려 온 호가(나무)", () => {
@@ -162,7 +171,9 @@ describe("호가 · 체결 — 칸이 비어 올 수 있다 (M4) · 상세 시�
     data: { timestamp: null, currency: "KRW", asks, bids } as never,
     isPending: false,
     isError: false,
-    refetch: () => {},
+    isFetching: false,
+    isFetchedAfterMount: true,
+    refetch: async () => {},
   });
   const render = (b: ReturnType<typeof book>) =>
     mount(
@@ -222,7 +233,9 @@ describe("호가 · 체결 — 칸이 비어 올 수 있다 (M4) · 상세 시�
       data: undefined as never,
       isPending: true,
       isError: false,
-      refetch: () => {},
+      isFetching: true,
+      isFetchedAfterMount: false,
+      refetch: async () => {},
     });
     expect(el.textContent).not.toContain("quotes.orderbookEmpty");
     expect(el.querySelector("[aria-busy]")).not.toBeNull();

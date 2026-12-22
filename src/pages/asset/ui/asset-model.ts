@@ -107,13 +107,10 @@ export function useAssetGroups() {
     summaryFailed: assetsFailed || summaryFailed,
     isLoading: assetsQ.isLoading || summaryQ.isLoading,
     isFetching: assetsQ.isFetching || summaryQ.isFetching,
-    retryAssets: () => {
-      void assetsQ.refetch();
-    },
-    retrySummary: () => {
-      if (assetsFailed) void assetsQ.refetch();
-      if (summaryFailed) void summaryQ.refetch();
-    },
+    /** 자산 목록 질의 — 목록 카드 · 구성 실패 자리가 다시 부른다 */
+    assetsQ,
+    /** 순자산 요약이 기대는 두 질의(목록 · 요약) — 요약 실패 자리가 실패한 것만 다시 부른다 */
+    summaryQs: [assetsQ, summaryQ] as const,
     // 이 화면이 읽는 건 목록·요약만이 아니다. 순자산 추이(assetKeys.netWorthTrend) ·
     // 저축목표 · 예정 결제(반복 거래)가 같은 화면에 있는데, 목록·요약만 refetch 하던
     // 탓에 새로고침을 눌러도 아래 셋은 옛 값 그대로였다(QA #149).

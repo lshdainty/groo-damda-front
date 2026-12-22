@@ -7,6 +7,7 @@ import { ResultSection } from "@/shared/ds/result-section";
 import { Skeleton, LoadingRegion } from "@/shared/ds/skeleton";
 import { ProgressBar, type ProgressMeaning } from "@/shared/ds/progress";
 import { useDsText, withCommaBreaks, withJoiners } from "@/shared/ds/i18n";
+import { loadFailure, type RetryableQuery } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { formatPercent } from "@/shared/lib/groo/format";
 
@@ -64,25 +65,27 @@ export function HeadNote({ children }: { children: ReactNode }) {
   );
 }
 
-/** 구역 안 실패 — Result Section medium failure + "다시 시도". 서버 오류 원문은 그리지 않는다(I-08 17 · 23 · 28) */
+/**
+ * 구역 안 실패 — Result Section medium failure + "다시 시도". 서버 오류 원문은 그리지 않는다(I-08 17 · 23 · 28).
+ * 그 자리가 맡는 질의(`query`, 여럿이면 배열)를 받아 [다시 시도](실패한 질의만 다시 부름)와 다시 받는 동안의 버튼 로딩을 스스로 만든다 —
+ * 누르든 망이 돌아와 저절로 다시 부르든 실패 그대로 + 버튼 로딩 → 결과(skeleton.md "다시 시도", shared/api/query-state.ts)
+ */
 export function BandFailure({
   title,
   description,
-  onRetry,
+  query,
   band,
   className,
   size = "medium",
   as = "h3",
-  retrying,
 }: {
   title: string;
-  /** 다시 받는 중 — [다시 시도] 단추에 진행 원(B2a) */
-  retrying?: boolean;
+  /** 이 자리가 맡는 질의 — [다시 시도] 가 실패한 것을 다시 부르고, 다시 받는 동안 버튼에 로딩 */
+  query: RetryableQuery | readonly RetryableQuery[];
   /** 제목 태그 — 기본 h3. 화면 제목 바로 아래 구역이면 h2 */
   as?: "h2" | "h3";
   /** 설명 — 기본 "잠시 뒤 다시 시도해주세요." */
   description?: string;
-  onRetry: () => void;
   band?: boolean;
   className?: string;
   /** 화면 전체를 차지하는 실패(폰 목록)는 large, 카드 · 구역 안은 medium(result-section.md) */
@@ -90,6 +93,7 @@ export function BandFailure({
 }) {
   const dsT = useDsText();
   const { t } = useTranslation("common");
+  const { retry, retrying } = loadFailure(query);
   return (
     <ResultSection
       kind="failure"
@@ -99,7 +103,7 @@ export function BandFailure({
       description={description ?? t("loadFailedDesc")}
       primaryAction={{
         label: dsT("common.retry"),
-        onClick: onRetry,
+        onClick: retry,
         loading: retrying,
       }}
       className={cn(band && "px-x6", "[[data-slot=card]_&]:px-0", className)}

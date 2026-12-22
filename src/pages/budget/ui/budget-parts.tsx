@@ -105,7 +105,7 @@ export function TotalSection({
       <Body place={place}>
         <BandFailure
           title={t("loadFailed.header")}
-          onRetry={m.retryCore}
+          query={m.coreQs}
           band={false}
         />
       </Body>
@@ -285,7 +285,7 @@ export function PaceSection({
       <>
         {head}
         <Body place={place}>
-          <BandFailure title={t("loadFailed.pace")} onRetry={m.retryCore} />
+          <BandFailure title={t("loadFailed.pace")} query={m.coreQs} />
         </Body>
       </>
     );
@@ -383,7 +383,7 @@ export function StatusSection({
         <div className={place === "band" ? "pb-x6" : "px-x6 pb-x3"}>
           <BandFailure
             title={t("loadFailed.status")}
-            onRetry={m.retryCore}
+            query={m.coreQs}
             band={place === "band"}
           />
         </div>
@@ -461,7 +461,7 @@ export function CategorySection({
         <div className={place === "band" ? "pb-x6" : "px-x6 pb-x3"}>
           <BandFailure
             title={t("loadFailed.categories")}
-            onRetry={m.retryList}
+            query={m.listQs}
             band={place === "band"}
           />
         </div>
@@ -680,7 +680,7 @@ export function ComplianceSection({
         <Body place={place}>
           <BandFailure
             title={t("loadFailed.compliance")}
-            onRetry={m.retryCompliance}
+            query={m.complianceQ}
           />
         </Body>
       </>

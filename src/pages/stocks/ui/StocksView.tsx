@@ -147,7 +147,6 @@ export function StocksView({
   const loading = holdingsQ.isLoading;
   const unsupported = isUnsupported(holdingsQ);
   const failed = !unsupported && isHardError(holdingsQ);
-  const retryInvest = () => void holdingsQ.refetch();
 
   const pctOf = (p: number) => formatChangeRate(Math.abs(p), { sign: "none" });
   const cur = (c: CurrencyTotal) => mask(amountText(c.evalAmount, c.currency));
@@ -398,11 +397,10 @@ export function StocksView({
     downOf(krQ) &&
     downOf(usQ) &&
     isHardError(fxQ);
+  // 한 벌 실패 자리가 맡는 질의 — [다시 시도] 는 그 가운데 실패한 것을 다시 부른다
+  const marketQueries = hasTossExtras ? [idxQ, krQ, usQ, fxQ] : [krQ, usQ, fxQ];
   const refetchMarket = () => {
-    if (hasTossExtras) void idxQ.refetch();
-    void krQ.refetch();
-    void usQ.refetch();
-    void fxQ.refetch();
+    for (const q of marketQueries) void q.refetch();
   };
 
   // ---- 종목 ----------------------------------------------------------------
@@ -427,7 +425,10 @@ export function StocksView({
     filter === "ALL" || !summary.mixed
       ? lines
       : lines.filter((l) => l.currency === filter);
-  const holdingsList = loading ? (
+  // 실패를 받는 중보다 먼저 본다 — 실패에서 다시 받는 동안(isLoading)도 실패 그대로 + 버튼 로딩이다
+  const holdingsList = failed ? (
+    <BandFailure band title={t("holdings.failTitle")} query={holdingsQ} />
+  ) : loading ? (
     <LineSkeletons label={t("holdings.loading")} />
   ) : unsupported ? (
     <ResultSection
@@ -437,8 +438,6 @@ export function StocksView({
       icon={<Search aria-hidden />}
       title={t("unsupported.feature")}
     />
-  ) : failed ? (
-    <BandFailure band title={t("holdings.failTitle")} onRetry={retryInvest} />
   ) : (
     <>
       {/* 받아 둔 값이 있는 채 실패는 맨 위 내 투자 띠의 Callout 하나가 말한다(같은 실패에 하나 — 검수 2차 L5) */}
@@ -512,7 +511,7 @@ export function StocksView({
       loading={loading}
       failed={failed}
       failDescription={copy.investFailDesc ? t(copy.investFailDesc) : undefined}
-      onRetry={retryInvest}
+      query={holdingsQ}
       priceFailed={investStale}
       priceRetrying={
         holdingsQ.isFetching || cashKrwQ.isFetching || cashUsdQ.isFetching
@@ -549,7 +548,7 @@ export function StocksView({
       }
       priceRetrying={idxQ.isFetching || krQ.isFetching || usQ.isFetching}
       onRetryPrice={refetchMarket}
-      onRetry={refetchMarket}
+      query={marketQueries}
     />
   );
   const comp = composition(lines);
@@ -580,9 +579,10 @@ export function StocksView({
             groups={groups}
             loading={watchQ.isLoading}
             failed={isHardError(watchQ)}
-            onRetry={() => void watchQ.refetch()}
+            query={watchQ}
             priceOf={quotes.priceOf}
             quotesFailed={quotes.failed}
+            quotesQuery={quotes.queries}
             quotesRetrying={quotes.retrying}
             onRetryQuotes={quotes.retry}
             track={track}
@@ -643,7 +643,7 @@ export function StocksView({
                 }}
                 loading={loading}
                 failed={failed}
-                onRetry={retryInvest}
+                query={holdingsQ}
               />
             </DeskSlot>
           </>

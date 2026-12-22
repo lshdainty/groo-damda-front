@@ -35,6 +35,7 @@ import { ResultSection } from "@/shared/ds/result-section";
 import { toggleVariants } from "@/shared/ds/toggle";
 import { Badge } from "@/shared/ds/badge";
 import { Skeleton, LoadingRegion } from "@/shared/ds/skeleton";
+import { loadFailure, type RetryableQuery } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { formatDateSmart, formatMonthShort } from "@/shared/lib/date";
 import {
@@ -102,20 +103,25 @@ export function HomeHead({
 }
 
 // ── 실패 · 비었음 · 불러오는 중 ─────────────────────────────────
-/** 구역 안 실패 — Result Section medium failure + "다시 시도"(I-06 33). 서버 오류 원문은 그리지 않는다 */
+/**
+ * 구역 안 실패 — Result Section medium failure + "다시 시도"(I-06 33). 서버 오류 원문은 그리지 않는다.
+ * 그 구역이 맡는 질의(`query`, 여럿이면 배열)로 [다시 시도] 와 다시 받는 동안의 버튼 로딩을 스스로 만든다(shared/api/query-state.ts)
+ */
 export function SectionFailure({
   title,
-  onRetry,
+  query,
   band,
   className,
 }: {
   title: string;
-  onRetry: () => void;
+  /** 이 구역이 맡는 질의 — [다시 시도] 가 실패한 것을 다시 부르고, 다시 받는 동안 버튼에 로딩 */
+  query: RetryableQuery | readonly RetryableQuery[];
   band?: boolean;
   className?: string;
 }) {
   const dsT = useDsText();
   const { t } = useTranslation("dashboard");
+  const { retry, retrying } = loadFailure(query);
   return (
     <ResultSection
       kind="failure"
@@ -123,7 +129,11 @@ export function SectionFailure({
       as="h3"
       title={title}
       description={t("loadFailedDesc")}
-      primaryAction={{ label: dsT("common.retry"), onClick: onRetry }}
+      primaryAction={{
+        label: dsT("common.retry"),
+        onClick: retry,
+        loading: retrying,
+      }}
       className={cn(band && "px-x6", "[[data-slot=card]_&]:px-0", className)}
     />
   );
@@ -340,11 +350,11 @@ function HeroCell({
 /** 순자산 실패 — 채움 위가 아니라 흰 면 + 머리 "순자산"(ds Result Section 은 채움 위 톤이 없다 — 색을 덮지 않는다) */
 export function NetWorthFailure({
   title,
-  onRetry,
+  query,
   band,
 }: {
   title: string;
-  onRetry: () => void;
+  query: RetryableQuery | readonly RetryableQuery[];
   band?: boolean;
 }) {
   const { t } = useTranslation("dashboard");
@@ -352,7 +362,7 @@ export function NetWorthFailure({
     <>
       <HomeHead band={band} title={t("asset.netAsset")} />
       <div className={band ? "pb-x6" : undefined}>
-        <SectionFailure band={band} title={title} onRetry={onRetry} />
+        <SectionFailure band={band} title={title} query={query} />
       </div>
     </>
   );

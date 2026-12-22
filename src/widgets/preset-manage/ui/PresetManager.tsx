@@ -1,3 +1,4 @@
+import { loadFailed } from "@/shared/api";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { Bookmark, Pencil, Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -76,9 +77,9 @@ export function PresetManager({
   }
 
   const isLoading = templatesQ.isLoading || categoriesQ.isLoading;
-  const failed =
-    !isLoading &&
-    (templatesQ.data === undefined || categoriesQ.data === undefined);
+  // 둘 중 하나라도 내용 없이 실패 — 실패 자리에서 다시 받는 동안도 실패 그대로 + 버튼 로딩
+  const listQs = [templatesQ, categoriesQ];
+  const failed = listQs.some(loadFailed);
   const items = useMemo(() => templatesQ.data ?? [], [templatesQ.data]);
   const categories = useMemo(() => categoriesQ.data ?? [], [categoriesQ.data]);
 
@@ -192,19 +193,16 @@ export function PresetManager({
   });
 
   let content: React.ReactNode;
-  if (isLoading) {
-    content = <PresetListSkeleton sortControl={sortControl} />;
-  } else if (failed) {
+  if (failed) {
     content = (
       <BandFailure
         title={t("preset.loadFailed")}
         size={mobile ? "large" : "medium"}
-        onRetry={() => {
-          if (templatesQ.data === undefined) void templatesQ.refetch();
-          if (categoriesQ.data === undefined) void categoriesQ.refetch();
-        }}
+        query={listQs}
       />
     );
+  } else if (isLoading) {
+    content = <PresetListSkeleton sortControl={sortControl} />;
   } else if (items.length === 0) {
     // 안내는 빈 화면에만 — 폰은 본문 버튼 하나, 데스크톱 카드 안은 제목 줄 [프리셋 추가] 가 있어 버튼이 없다
     content = (

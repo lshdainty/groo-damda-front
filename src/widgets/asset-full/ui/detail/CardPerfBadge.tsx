@@ -1,3 +1,4 @@
+import { loadFailed } from "@/shared/api";
 import { useTranslation } from "react-i18next";
 import { Check, Target } from "lucide-react";
 import { Badge } from "@/shared/ds/badge";
@@ -30,6 +31,14 @@ export function CardPerfBadge({
   const { t: tc } = useTranslation("common");
   const perfQ = useCardPerformance(assetRowId, ym, { silent: true });
   const { data: p, isLoading } = perfQ;
+  // 실패가 먼저다 — 실패 자리에서 다시 받는 동안(isLoading)도 실패 그대로 + 버튼 로딩
+  if (loadFailed(perfQ))
+    return (
+      <BandFailure
+        title={tc("query.failedNamed", { name: t("assetDetail.perfName") })}
+        query={perfQ}
+      />
+    );
   if (isLoading) {
     return (
       <div aria-hidden className="flex items-center gap-x3 px-x6 py-x3">
@@ -41,13 +50,6 @@ export function CardPerfBadge({
       </div>
     );
   }
-  if (perfQ.isError && !p)
-    return (
-      <BandFailure
-        title={tc("query.failedNamed", { name: t("assetDetail.perfName") })}
-        onRetry={() => void perfQ.refetch()}
-      />
-    );
   if (!p || !p.isRequired || p.requiredAmount == null) return null;
   const done = p.isAchieved;
   const pct = progressPercentText(

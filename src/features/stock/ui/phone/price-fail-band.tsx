@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Callout } from "@/shared/ds/callout";
 import { cn } from "@/shared/lib/cn";
+import type { RetryableQuery } from "@/shared/api";
 import { BandFailure } from "@/shared/ui/groo/band-parts";
 
 /*
@@ -10,7 +11,7 @@ import { BandFailure } from "@/shared/ui/groo/band-parts";
  *                      Callout critical · actionable(상자 전체가 다시 시도). 이미 보이는 내용이 있으면 실패 Result Section 을
  *                      쓰지 않는다(result-section.md:53) — 그 자리 오류 안내는 Callout(callout.md:3). 다음 받기가 성공하면
  *                      부르는 쪽이 걷는다. 스낵바는 쓰지 않는다(POLL_META). "마지막으로 받은 시각" 은 두지 않는다.
- *   PriceFailBand      값이 하나도 없는 처음 실패 — 그 자리 Result Section + [다시 시도](다시 받는 동안 진행 원, B2a)
+ *   PriceFailBand      값이 하나도 없는 처음 실패 — 그 자리 Result Section + [다시 시도](다시 받는 동안 실패 그대로 + 진행 원, B2a)
  */
 
 /** 보이는 값이 있는 채 시세를 못 받았다 — 제목 "시세를 불러오지 못했어요" + 본문(무엇이 보이는지) */
@@ -54,13 +55,12 @@ export function PriceStaleCallout({
 
 /** 값이 하나도 없는 처음 실패 — 그 자리 Result Section "시세를 불러오지 못했어요" + [다시 시도] */
 export function PriceFailBand({
-  onRetry,
-  retrying,
+  query,
   band = true,
   className,
 }: {
-  onRetry: () => void;
-  retrying?: boolean;
+  /** 시세 · 환율 질의 — [다시 시도] 가 못 받은 것을 다시 부르고, 다시 받는 동안 버튼에 로딩 */
+  query: RetryableQuery | readonly RetryableQuery[];
   band?: boolean;
   className?: string;
 }) {
@@ -68,11 +68,7 @@ export function PriceFailBand({
   // 좌우 여백은 감싸는 상자가 맡는다 — BandFailure 의 band 여백은 카드 안에서 0 으로 덮인다(여백 없는 카드에서도)
   return (
     <div data-slot="price-fail-band" className={cn(band && "px-x6", className)}>
-      <BandFailure
-        title={t("detail.priceFail")}
-        onRetry={onRetry}
-        retrying={retrying}
-      />
+      <BandFailure title={t("detail.priceFail")} query={query} />
     </div>
   );
 }

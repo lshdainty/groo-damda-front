@@ -104,7 +104,7 @@ const model = (over: Partial<Record<keyof StatsModel, unknown>>) =>
   ({
     rangeQ: { isLoading: false, isError: false, data: {}, refetch: () => {} },
     trendFailed: false,
-    retryTrend: () => {},
+    trendQs: [],
     useDailyTrend: true,
     periodLbl: "11월",
     period: monthRangeOf(TODAY),

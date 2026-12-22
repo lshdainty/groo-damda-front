@@ -1,4 +1,4 @@
-import { loadFailed } from "@/shared/api";
+import { loadFailed, type LoadState } from "@/shared/api";
 import type { ReactNode } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -31,11 +31,8 @@ export const NightSkyPage = () => {
   return mobile ? <NightSkyMobile /> : <NightSkyDesktop />;
 };
 
-const stateOf = (q: {
-  isLoading: boolean;
-  isError: boolean;
-  data?: unknown;
-}) => (q.isError && !q.data ? "failed" : q.isLoading ? "loading" : "ready");
+const stateOf = (q: LoadState & { isLoading: boolean }) =>
+  loadFailed(q) ? "failed" : q.isLoading ? "loading" : "ready";
 
 /**
  * 폰 — 상단 바(← "밤하늘") + 띠 셋: ① 오늘(하늘 그림 + 관측 리포트 줄 — 한 띠) ② 지난 기록(나의 밤하늘) ③ 모음(별자리 도감 87줄).
@@ -66,7 +63,7 @@ function NightSkyMobile() {
                 band
                 size="large"
                 title={t("fail.today")}
-                onRetry={m.retryAll}
+                query={m.allQs}
               />
             </div>
           </div>
@@ -80,7 +77,7 @@ function NightSkyMobile() {
             <MySkySection
               place="band"
               state={stateOf(m.skyQ)}
-              onRetry={() => void m.skyQ.refetch()}
+              query={m.skyQ}
               sky={m.skyQ.data ?? []}
               today={today}
               entries={m.collectionQ.data?.entries ?? []}
@@ -90,7 +87,7 @@ function NightSkyMobile() {
             <CollectionSection
               place="band"
               state={stateOf(m.collectionQ)}
-              onRetry={() => void m.collectionQ.refetch()}
+              query={m.collectionQ}
               collection={m.collectionQ.data}
               todayKey={today?.constellation.constellationKey ?? ""}
               today={today}
@@ -161,11 +158,7 @@ function NightSkyDesktop() {
   if (m.failed)
     return frame(
       <Card>
-        <BandFailure
-          title={t("fail.today")}
-          onRetry={m.retryAll}
-          band={false}
-        />
+        <BandFailure title={t("fail.today")} query={m.allQs} band={false} />
       </Card>,
     );
   // 하늘 카드는 제 면(그라디언트)을 그리고 누르면 2px 축소만 한다(card.yaml hero 규칙) — Card 로 감싸 테두리 · 여백을 덮지 않는다
@@ -201,7 +194,7 @@ function NightSkyDesktop() {
           <CollectionSection
             place="card"
             state={stateOf(m.collectionQ)}
-            onRetry={() => void m.collectionQ.refetch()}
+            query={m.collectionQ}
             collection={m.collectionQ.data}
             todayKey={today?.constellation.constellationKey ?? ""}
             today={today}
@@ -214,7 +207,7 @@ function NightSkyDesktop() {
           <MySkySection
             place="card"
             state={stateOf(m.skyQ)}
-            onRetry={() => void m.skyQ.refetch()}
+            query={m.skyQ}
             sky={m.skyQ.data ?? []}
             today={today}
             entries={m.collectionQ.data?.entries ?? []}

@@ -94,8 +94,8 @@ export function NotificationsPage() {
   useScreenTitle(t("title"));
   // 상대시각 기준점 — 벨과 같은 훅(기준이 갈리면 같은 알림이 서로 다른 문구로 보인다)
   const now = useNow();
-  const { data, isLoading, isError, refetch, isRefetching } =
-    useNotifications();
+  const notificationsQ = useNotifications();
+  const { data, isLoading, isError, refetch, isRefetching } = notificationsQ;
   // 수가 오기 전에는 머리 줄을 숨긴다(받아 온 줄로 세지 않는다)
   const { data: unreadCount = 0 } = useUnreadCount({ reference: true });
   const notifications = data ?? [];
@@ -110,7 +110,7 @@ export function NotificationsPage() {
   // 목록 위 상태 줄(머리말이 아니다 — h2 를 주지 않는다). 안 읽은 것이 0 이면 줄 전체를 두지 않는다.
   // mt-x1: 상단 바 바로 아래라 "모두 읽음" 글 버튼(보이는 36)의 누르는 영역 44 가 바에 가렸다 — 위 여백 4 를 더한다
   const head =
-    !isLoading && !loadFailed({ isError, data }) && unreadCount > 0 ? (
+    !isLoading && !loadFailed(notificationsQ) && unreadCount > 0 ? (
       <ListHeader as="div" className="mt-x1 pt-x2">
         <span>
           {t("popover.unreadPlain", { count: formatCount(unreadCount) })}

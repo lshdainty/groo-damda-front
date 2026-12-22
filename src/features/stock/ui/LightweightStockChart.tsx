@@ -143,6 +143,7 @@ export function LightweightStockChart({
   fetcher = (symbol, interval, opts) =>
     securitiesApi.getCandles(symbol, interval, { ...opts, broker }),
   onFailed,
+  onLoaded,
 }: {
   symbol: string;
   isUs: boolean;
@@ -163,6 +164,8 @@ export function LightweightStockChart({
    * 과거 페이지 · 실시간 폴링 실패는 이미 그린 봉을 지우지 않으므로 알리지 않는다.
    */
   onFailed?: () => void;
+  /** 처음 페이지를 받았다(봉이 0개여도) — 실패 자리에서 다시 받던 부르는 쪽이 실패를 걷는다 */
+  onLoaded?: () => void;
 }) {
   const { resolvedTheme } = useTheme();
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -187,6 +190,8 @@ export function LightweightStockChart({
   const [settledKey, setSettledKey] = useState<string | null>(null);
   const onFailedRef = useRef(onFailed);
   onFailedRef.current = onFailed;
+  const onLoadedRef = useRef(onLoaded);
+  onLoadedRef.current = onLoaded;
 
   const interval = RANGE_CFG[range].interval;
   intervalRef.current = interval;
@@ -416,6 +421,7 @@ export function LightweightStockChart({
         applyData();
         setVersion((v) => v + 1);
         setSettledKey(`${symbol}|${interval}`);
+        onLoadedRef.current?.();
       })
       .catch(() => {
         if (reqId !== reqIdRef.current) return;

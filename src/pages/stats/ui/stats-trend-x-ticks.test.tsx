@@ -71,7 +71,7 @@ const model = () =>
   ({
     rangeQ: { isLoading: false, isError: false, data: {}, refetch: () => {} },
     trendFailed: false,
-    retryTrend: () => {},
+    trendQs: [],
     useDailyTrend: true,
     periodLbl: "11월",
     period: monthRangeOf(new Date(2026, 10, 18)),

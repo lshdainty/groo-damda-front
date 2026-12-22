@@ -45,12 +45,29 @@ afterEach(() => {
   container.remove();
 });
 
+/** 받기가 끝난 질의 — 그룹 목록(실패 아님) */
+const idleQuery = {
+  data: [],
+  isError: false,
+  isFetching: false,
+  isFetchedAfterMount: true,
+  refetch: async () => {},
+};
+
 const draw = (quotesFailed: "load" | "stale" | null, onRetryQuotes = vi.fn()) =>
   act(() =>
     root.render(
       <WatchGroups
         groups={groups}
-        onRetry={() => {}}
+        query={idleQuery}
+        // 처음부터 실패한 시세 묶음 — load 실패 자리(PriceFailBand)가 이 질의를 다시 부른다
+        quotesQuery={{
+          data: undefined,
+          isError: quotesFailed === "load",
+          isFetching: false,
+          isFetchedAfterMount: true,
+          refetch: onRetryQuotes,
+        }}
         priceOf={() => ({ price: null, changePct: null })}
         track={() => () => {}}
         onOpen={() => {}}

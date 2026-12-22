@@ -32,7 +32,15 @@ export function RecentSection({
     ? t("assetDetail.monthTx")
     : t("assetDetail.recentTx");
   let body;
-  if (relatedLoading) {
+  // 실패가 먼저다 — 실패 자리에서 다시 받는 동안(relatedLoading)도 실패 그대로 + 버튼 로딩
+  if (relatedFailed) {
+    body = (
+      <BandFailure
+        title={t("assetDetail.txLoadFailed")}
+        query={model.relatedQs}
+      />
+    );
+  } else if (relatedLoading) {
     body = (
       <div aria-hidden>
         {[0, 1].map((g) => (
@@ -53,13 +61,6 @@ export function RecentSection({
           </div>
         ))}
       </div>
-    );
-  } else if (relatedFailed) {
-    body = (
-      <BandFailure
-        title={t("assetDetail.txLoadFailed")}
-        onRetry={model.retryRelated}
-      />
     );
   } else if (relatedItems.length === 0) {
     body = (

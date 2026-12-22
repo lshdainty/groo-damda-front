@@ -11,7 +11,7 @@ import {
   useDeleteExpenseBudget,
 } from "@/features/expense";
 import type { ExpenseBudget, ExpenseCategory } from "@/entities/expense";
-import { isHttpStatus } from "@/shared/api";
+import { isHttpStatus, loadFailed } from "@/shared/api";
 import { plusOf } from "@/shared/lib/groo/format";
 import { formatMonthShort } from "@/shared/lib/date";
 import { won, useMasked } from "@/shared/lib/groo/money-text";
@@ -164,12 +164,9 @@ export function BudgetManager({ mobile }: { mobile: boolean }) {
 
   const loading = loadingBudgets || loadingCategories || loadingSummary;
   // 질의 하나라도 내용 없이 실패하면 0원 · 빈 목록으로 보이지 않게 실패 한 곳으로(I-08 23)
-  const failedQs = [budgetsQ, categoriesQ, summaryQ].filter(
-    (q) => q.isError && q.data === undefined,
-  );
-  const retryAll = () => {
-    for (const q of failedQs) void q.refetch();
-  };
+  // 실패 자리에서 다시 받는 동안도 실패 그대로 + 버튼 로딩(loadFailed)
+  const managerQs = [budgetsQ, categoriesQ, summaryQ];
+  const failedQs = managerQs.filter(loadFailed);
 
   // 폼 저장 실패 상태 — 열 때 · 닫을 때 · 다시 저장할 때 비운다(이전 실패가 새 폼에 비치지 않게)
   const saveFailed = createMut.isError || updateMut.isError;
@@ -402,12 +399,12 @@ export function BudgetManager({ mobile }: { mobile: boolean }) {
     failedQs.length > 0 ? (
       mobile ? (
         <div className="flex flex-1 flex-col px-x6 pb-x6 pt-x3">
-          <BandFailure title={t("manager.loadFailed")} onRetry={retryAll} />
+          <BandFailure title={t("manager.loadFailed")} query={managerQs} />
         </div>
       ) : (
         // 데스크톱 — 회색 바닥 위에 바로 두지 않고 머리 없는 카드 한 장(높이는 내용만큼 — 가계부 거래 카드 실패와 같은 꼴)
         <Card>
-          <BandFailure title={t("manager.loadFailed")} onRetry={retryAll} />
+          <BandFailure title={t("manager.loadFailed")} query={managerQs} />
         </Card>
       )
     ) : loading ? (

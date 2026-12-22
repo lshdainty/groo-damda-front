@@ -376,7 +376,10 @@ function DetailBody({
         }
         failed={
           todayFailed
-            ? { title: t("today.failTitle"), onRetry: retryToday }
+            ? {
+                title: t("today.failTitle"),
+                query: needBar ? [quoteQ, todayQ] : quoteQ,
+              }
             : undefined
         }
       />
@@ -473,12 +476,12 @@ function DetailBody({
           ? t(BROKER_COPY[broker].priceUnavailable)
           : undefined
       }
-      loading={quoteQ.isPending}
+      // 실패에서 다시 받는 동안(isPending)은 받는 중이 아니라 실패 그대로다 — 가격 자리 스켈레톤을 두지 않는다
+      loading={quoteQ.isPending && !quoteFailed}
       // 처음 실패는 그 자리 Result Section, 받아 둔 값이 있는 채 다시 받기 실패는 값을 두고 Callout(단계 4)
       failed={quoteFailed}
       stale={isStaleError(quoteQ)}
-      retrying={quoteQ.isFetching}
-      onRetry={() => void quoteQ.refetch()}
+      query={quoteQ}
       warnings={(info?.warnings ?? []).map((w) =>
         t(`warning.${w.warningType}`, { defaultValue: w.warningType }),
       )}
@@ -520,7 +523,8 @@ function DetailBody({
         isPending: quoteQ.isPending,
         isError: false,
         isFetching: quoteQ.isFetching,
-        refetch: () => void quoteQ.refetch(),
+        isFetchedAfterMount: quoteQ.isFetchedAfterMount,
+        refetch: () => quoteQ.refetch(),
       }}
     />
   );
@@ -531,11 +535,7 @@ function DetailBody({
       <section aria-labelledby="stock-info">
         <BandTitle id="stock-info">{t("info.title")}</BandTitle>
         <div className="pb-x6 pt-x3">
-          <BandFailure
-            band
-            title={t("info.failTitle")}
-            onRetry={() => void infoQ.refetch()}
-          />
+          <BandFailure band title={t("info.failTitle")} query={infoQ} />
         </div>
       </section>
     ) : (

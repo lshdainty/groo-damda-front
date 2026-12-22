@@ -8,6 +8,7 @@ import { useCalendarScreen } from "@/widgets/calendar/model/use-calendar-screen"
 import { CalendarDesktop } from "@/widgets/calendar/ui/CalendarDesktop";
 import { CalendarMobile } from "@/widgets/calendar/ui/CalendarMobile";
 import { ConfirmDialog } from "@/shared/ui/groo/dialogs";
+import type { RetryableQuery } from "@/shared/api";
 
 import { CalendarEventFormHost } from "./CalendarEventFormHost";
 
@@ -18,8 +19,8 @@ interface IProps {
   isLoading?: boolean;
   /** 일정 질의가 내용 없이 실패했다 */
   isFailed?: boolean;
-  /** 일정 질의만 다시 받는다 */
-  onRetry?: () => void;
+  /** 일정 질의 — 실패 자리의 [다시 시도] 는 이 질의만 다시 받는다 */
+  eventsQuery: RetryableQuery;
 }
 
 /**
@@ -30,7 +31,7 @@ const CalendarContainer = ({
   events,
   isLoading = false,
   isFailed = false,
-  onRetry = () => {},
+  eventsQuery,
 }: IProps) => {
   const { t } = useTranslation("calendar");
   const snackbar = useSnackbar();
@@ -55,14 +56,14 @@ const CalendarContainer = ({
           screen={screen}
           isLoading={isLoading}
           isFailed={isFailed}
-          onRetry={onRetry}
+          eventsQuery={eventsQuery}
         />
       ) : (
         <CalendarDesktop
           screen={screen}
           isLoading={isLoading}
           isFailed={isFailed}
-          onRetry={onRetry}
+          eventsQuery={eventsQuery}
         />
       )}
 

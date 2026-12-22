@@ -1,3 +1,4 @@
+import { loadFailed } from "@/shared/api";
 import { useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Search } from "lucide-react";
@@ -277,7 +278,7 @@ export function CategoryManager({
   const recurringUsing = (c: ExpenseCategory) =>
     recurrings?.filter((r) => r.categoryRowId === c.rowId).length ?? 0;
 
-  const failed = !isLoading && categories === undefined;
+  const failed = loadFailed(categoriesQ);
   const count = tab === "EXPENSE" ? counts.expense : counts.income;
 
   const tabs = (
@@ -334,14 +335,15 @@ export function CategoryManager({
     </ListHeader>
   );
 
-  const listBody = isLoading ? (
-    <CategoryListSkeleton />
-  ) : failed ? (
+  // 실패가 먼저다 — 실패 자리에서 다시 받는 동안(isLoading)도 실패 그대로 + 버튼 로딩
+  const listBody = failed ? (
     <BandFailure
       title={t("loadFailed")}
-      onRetry={() => void categoriesQ.refetch()}
+      query={categoriesQ}
       className="px-x6"
     />
+  ) : isLoading ? (
+    <CategoryListSkeleton />
   ) : list.length === 0 ? (
     <BandEmpty>{t("empty")}</BandEmpty>
   ) : tree.length === 0 ? (

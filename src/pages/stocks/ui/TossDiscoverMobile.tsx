@@ -93,14 +93,11 @@ export function TossDiscoverMobile({
           className="pb-x2"
         />
       )}
-      {q.isLoading ? (
+      {/* 실패를 받는 중보다 먼저 본다 — 실패에서 다시 받는 동안(isLoading)도 실패 그대로 + 버튼 로딩이다 */}
+      {isHardError(q) ? (
+        <BandFailure band title={t("discover.failTitle")} query={q} />
+      ) : q.isLoading ? (
         <LineSkeletons rows={10} label={t("discover.loading")} />
-      ) : isHardError(q) ? (
-        <BandFailure
-          band
-          title={t("discover.failTitle")}
-          onRetry={() => void q.refetch()}
-        />
       ) : rankings.length === 0 ? (
         <ResultSection
           kind="empty"

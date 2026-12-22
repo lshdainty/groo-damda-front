@@ -58,10 +58,14 @@ describe("고르기 받는 중 — 첫 영역(5초 글)", () => {
   it("고르기 받는 중(PickLoadGate) — 영역이고 5초에 글 하나", () => {
     render(
       <PickLoadGate
-        pending
-        failed={false}
+        query={{
+          data: undefined,
+          isError: false,
+          isFetching: true,
+          isFetchedAfterMount: false,
+          refetch: async () => {},
+        }}
         failedTitle="못 받음"
-        onRetry={() => {}}
       >
         {() => null}
       </PickLoadGate>,

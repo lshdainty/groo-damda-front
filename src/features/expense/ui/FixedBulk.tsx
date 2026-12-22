@@ -1,3 +1,4 @@
+import { loadFailed } from "@/shared/api";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { ReceiptText } from "lucide-react";
@@ -289,9 +290,17 @@ function FixedBulkBody({
   } = bulk;
   const px = padded ? "px-x6" : "";
   // 거래를 받지 못했다 — 지출 · 수입 / 고정 · 변동 고르기는 이 목록만 바꾸므로 함께 걷는다(실패 한 벌 + [다시 시도] 만)
-  const loadFailed = q.isError && !q.data;
+  const failed = loadFailed(q);
   let list: ReactNode;
-  if (q.isLoading) {
+  // 실패가 먼저다 — 실패 자리에서 다시 받는 동안(isLoading)도 실패 그대로 + 버튼 로딩
+  if (failed) {
+    // 실패는 빈 목록이 아니다 — 불러오지 못했다고 말하고 그 자리 [다시 시도]. 서버 글은 그리지 않는다
+    list = (
+      <div className={px}>
+        <BandFailure title={t("fixed.bulk.loadFailed")} query={q} />
+      </div>
+    );
+  } else if (q.isLoading) {
     // 실제 줄과 같은 체크 줄(같은 최소 높이 · 여백) 안에 글 자리만 스켈레톤 — 100% 에서는 실제 줄과 높이가 같고 큰 글자에서는
     // 함께 커진다. 체크는 틀이라 막힌 칸으로 그린다(skeleton.md "틀은 먼저, 데이터 자리만 스켈레톤").
     // 화면 전체를 대신해 기다리는 첫 영역 — 5초 오래 걸림 글을 화면에 둔다(앱 fixed_bulk 와 같다)
@@ -313,17 +322,6 @@ function FixedBulkBody({
           </ListCheckGroup>
         }
       />
-    );
-  } else if (loadFailed) {
-    // 실패는 빈 목록이 아니다 — 불러오지 못했다고 말하고 그 자리 [다시 시도]. 서버 글은 그리지 않는다
-    list = (
-      <div className={px}>
-        <BandFailure
-          title={t("fixed.bulk.loadFailed")}
-          retrying={q.isRefetching}
-          onRetry={() => void q.refetch()}
-        />
-      </div>
     );
   } else if (groups.length === 0) {
     list = (
@@ -396,7 +394,7 @@ function FixedBulkBody({
           components={{ range: <BulkRange from={startDate} to={endDate} /> }}
         />
       </p>
-      {!loadFailed && (
+      {!failed && (
         <div className={`flex flex-col gap-x2_5 ${px} pt-x4`}>
           <SegmentedControl
             aria-label={t("fixed.trend.kindAria")}
@@ -424,7 +422,7 @@ function FixedBulkBody({
           </SegmentedControl>
         </div>
       )}
-      <div className={loadFailed ? "pt-x4 pb-x4" : "pt-x3 pb-x4"}>{list}</div>
+      <div className={failed ? "pt-x4 pb-x4" : "pt-x3 pb-x4"}>{list}</div>
     </div>
   );
 }

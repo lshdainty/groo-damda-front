@@ -1,3 +1,4 @@
+import { loadFailed } from "@/shared/api";
 import { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pencil, Tag, Trash2 } from "lucide-react";
@@ -29,7 +30,7 @@ export function CalendarLabelsSection({ mobile }: { mobile: boolean }) {
   // 실패는 화면 안 Result Section 한 벌로 말한다 — 전역 서버 원문 토스트와 겹치지 않게 silent (49)
   const labelsQ = useEventLabels({ silent: true });
   const { data: labels, isLoading } = labelsQ;
-  const failed = labelsQ.isError && !labels;
+  const failed = loadFailed(labelsQ);
   const deleteMut = useDeleteEventLabel();
   const confirmFail = useConfirmFail();
   const uid = useId();
@@ -92,7 +93,7 @@ export function CalendarLabelsSection({ mobile }: { mobile: boolean }) {
     const failure = (
       <BandFailure
         title={t("labelsSection.loadFailed")}
-        onRetry={() => void labelsQ.refetch()}
+        query={labelsQ}
         band={mobile}
         size="medium"
         as="h2"

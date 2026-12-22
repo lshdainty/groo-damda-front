@@ -12,6 +12,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
+import { loadFailed, type RetryableQuery } from "@/shared/api";
 import {
   securitiesExchangeRateQuery,
   useSecuritiesPrices,
@@ -41,7 +42,9 @@ export interface LivePrices {
    * 보유 줄은 "—"), 모두 받아 둔 값이 있으면 lastPrice(옛 시세). 실패가 아니면 null
    */
   failedShows: "lastPrice" | "lastBalance" | null;
-  /** 다시 받는 중 — 다시 시도의 진행 원 · 다시 누름 무시 */
+  /** 시세 · 환율 질의 — 값 없는 실패 자리(PriceFailBand)가 [다시 시도] 와 버튼 로딩을 스스로 만든다 */
+  queries: readonly RetryableQuery[];
+  /** 다시 받는 중 — 받아 둔 값이 있는 채 실패한 Callout 의 다시 누름 무시 */
   retrying: boolean;
   /** 못 받은 시세 · 환율만 다시 받는다 */
   retry: () => void;
@@ -88,14 +91,25 @@ export function useLivePrices(symbols: string[], enabled: boolean): LivePrices {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currencies, rateQueries.map((r) => r.data?.rate).join(",")]);
 
+  // 값 없는 실패에서 다시 받는 동안(누름 · 폴링 · 망 복귀)도 실패다 — 실패 그대로 + 버튼 로딩(shared/api/query-state.ts)
   const failed =
-    active && (pricesQ.isError || rateQueries.some((r) => r.isError));
+    active &&
+    (pricesQ.isError ||
+      rateQueries.some((r) => r.isError) ||
+      loadFailed(pricesQ) ||
+      rateQueries.some(loadFailed));
   const failedShows = !failed
     ? null
-    : pricesQ.data === undefined ||
-        rateQueries.some((r) => r.isError && r.data === undefined)
+    : pricesQ.data === undefined || rateQueries.some(loadFailed)
       ? ("lastBalance" as const)
       : ("lastPrice" as const);
+  const queries: readonly RetryableQuery[] = [pricesQ, ...rateQueries];
+  const queriesKey = queries
+    .map(
+      (q) =>
+        `${q.data === undefined}${q.isError}${q.isFetching}${q.isFetchedAfterMount}`,
+    )
+    .join();
   const retrying = pricesQ.isFetching || rateQueries.some((r) => r.isFetching);
   // 다시 받기는 부르는 순간의 질의를 본다 — 함수 자체는 늘 같아 아래 묶음이 렌더마다 새로 만들어지지 않는다
   const retryRef = useRef(() => {});
@@ -137,8 +151,19 @@ export function useLivePrices(symbols: string[], enabled: boolean): LivePrices {
       currencyOf: (symbol) => bySymbol.get(symbol)?.currency,
       failed,
       failedShows,
+      queries,
       retrying,
       retry: retryFailed,
     };
-  }, [quotes, rateByCurrency, failed, failedShows, retrying, retryFailed]);
+    // queries 는 매 렌더 새 배열이다(useQueries) — 실패 자리가 읽는 상태(값 · 실패 · 받는 중 · 붙은 뒤 받음)만 본다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    quotes,
+    rateByCurrency,
+    failed,
+    failedShows,
+    retrying,
+    retryFailed,
+    queriesKey,
+  ]);
 }

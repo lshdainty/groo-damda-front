@@ -48,7 +48,13 @@ const detail = (o: Partial<CardDetail>) =>
     sort: "recent",
     setSort: () => {},
     usageFailed: false,
-    retryUsage: () => {},
+    usageQ: {
+      data: undefined,
+      isError: true,
+      isFetching: false,
+      isFetchedAfterMount: true,
+      refetch: async () => {},
+    },
     ...o,
   }) as unknown as CardDetail;
 

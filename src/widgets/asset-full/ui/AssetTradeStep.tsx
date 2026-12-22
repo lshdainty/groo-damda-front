@@ -831,7 +831,7 @@ export function AssetTradeStep({
               title={tc("query.failedNamed", {
                 name: t("trade.previewName"),
               })}
-              onRetry={() => void previewQ.refetch()}
+              query={previewQ}
             />
           ) : (
             <List aria-label={t("trade.preview")} className="-mx-global-gutter">

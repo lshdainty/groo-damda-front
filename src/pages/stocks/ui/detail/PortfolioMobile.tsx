@@ -83,7 +83,7 @@ function Composition({ broker }: { broker: SecuritiesBroker }) {
         data={data}
         loading={loading}
         failed={failed}
-        onRetry={retry}
+        query={holdingsQ}
       />
     </Band>
   );

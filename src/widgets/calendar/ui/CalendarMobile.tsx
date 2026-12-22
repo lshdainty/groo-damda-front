@@ -7,20 +7,27 @@ import {
 } from "@/widgets/calendar/ui/month-view/calendar-month-view-mobile";
 import { CalendarMonthViewMobileSkeleton } from "@/widgets/calendar/ui/month-view/calendar-month-view-mobile-skeleton";
 
+import type { RetryableQuery } from "@/shared/api";
 import type { CalendarScreen } from "@/widgets/calendar/model/use-calendar-screen";
 
 interface IProps {
   screen: CalendarScreen;
   isLoading: boolean;
   isFailed: boolean;
-  onRetry: () => void;
+  /** 일정 질의 — 실패 자리의 [다시 시도] 와 다시 받는 동안의 버튼 로딩 */
+  eventsQuery: RetryableQuery;
 }
 
 /**
  * 폰(768 미만) 캘린더 — 달 줄 + 월 격자만. 날을 누르면 그날 시트가 뜨고, 일정을 누르면 같은 시트가 상세로 바뀐다
  * (목록 → 상세 → 수정 폼 — `EventDetailSurface`, I-09b 5 · 9).
  */
-const CalendarMobile = ({ screen, isLoading, isFailed, onRetry }: IProps) => {
+const CalendarMobile = ({
+  screen,
+  isLoading,
+  isFailed,
+  eventsQuery,
+}: IProps) => {
   const {
     singleDayEvents,
     multiDayEvents,
@@ -43,10 +50,10 @@ const CalendarMobile = ({ screen, isLoading, isFailed, onRetry }: IProps) => {
         <WeekdayRow />
       </div>
 
-      {isLoading ? (
+      {isFailed ? (
+        <CalendarLoadFailed query={eventsQuery} />
+      ) : isLoading ? (
         <CalendarMonthViewMobileSkeleton />
-      ) : isFailed ? (
-        <CalendarLoadFailed onRetry={onRetry} />
       ) : (
         <CalendarMonthViewMobile
           singleDayEvents={singleDayEvents}

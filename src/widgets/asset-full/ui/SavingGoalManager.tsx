@@ -1,3 +1,4 @@
+import { loadFailed } from "@/shared/api";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pencil, PiggyBank, Plus, Target, Trash2 } from "lucide-react";
@@ -249,7 +250,7 @@ export function SavingGoalManager({ mobile }: { mobile: boolean }) {
   const totalCurrent = goals.reduce((s, g) => s + g.currentAmount, 0);
   const totalPct = totalTarget > 0 ? (totalCurrent / totalTarget) * 100 : 0;
 
-  const failed = goalsQ.isError && goalsQ.data === undefined;
+  const failed = loadFailed(goalsQ);
   const loading = goalsQ.data === undefined && !goalsQ.isError;
   const empty = !failed && !loading && goals.length === 0;
   const title = (
@@ -307,10 +308,7 @@ export function SavingGoalManager({ mobile }: { mobile: boolean }) {
   );
 
   const failure = (
-    <BandFailure
-      title={t("savingGoal.loadFailed")}
-      onRetry={() => void goalsQ.refetch()}
-    />
+    <BandFailure title={t("savingGoal.loadFailed")} query={goalsQ} />
   );
   const content = failed ? (
     mobile ? (

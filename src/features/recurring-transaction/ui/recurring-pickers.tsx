@@ -1,3 +1,4 @@
+import { loadFailed, type RetryableQuery } from "@/shared/api";
 import { useState, type ReactNode } from "react";
 import { ChevronRight, CircleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -153,16 +154,14 @@ export function CategoryPickRow({
   onChange,
   errorMessage,
   emptyText,
-  failed,
-  onRetry,
+  query,
 }: {
   prefix?: ReactNode;
   title: string;
   placeholder: string;
   surfaceTitle: string;
-  /** 카테고리 목록을 못 받았다 — 고르기 안에 실패 한 벌(Result Section + 다시 시도) */
-  failed?: boolean;
-  onRetry?: () => void;
+  /** 카테고리 목록 질의 — 내용 없이 못 받았으면 고르기 안에 실패 한 벌(Result Section + 다시 시도) */
+  query: RetryableQuery;
   categories: ExpenseCategory[];
   type: "EXPENSE" | "INCOME";
   value: number | null;
@@ -185,10 +184,10 @@ export function CategoryPickRow({
       scrollFog
     >
       {({ close }) =>
-        failed ? (
+        loadFailed(query) ? (
           <BandFailure
             title={tCat("loadFailed")}
-            onRetry={() => onRetry?.()}
+            query={query}
             className="-mx-x6"
           />
         ) : !any ? (
@@ -225,10 +224,7 @@ export function AssetPickRow({
   clearLabel,
   errorMessage,
   emptyText,
-  failed,
-  pending = false,
-  onRetry,
-  retrying,
+  query,
 }: {
   prefix?: ReactNode;
   title: string;
@@ -243,12 +239,8 @@ export function AssetPickRow({
   clearLabel?: string;
   errorMessage?: string | null;
   emptyText: string;
-  /** 자산 목록을 못 받았다 — 빈 글이 아니라 실패 한 벌(고정 글 + 다시 시도) */
-  failed?: boolean;
-  /** 자산 목록을 아직 못 받았다 — 빈 글("계좌가 없어요")이 아니라 Skeleton */
-  pending?: boolean;
-  onRetry?: () => void;
-  retrying?: boolean;
+  /** 자산 목록 질의 — 못 받았으면 빈 글이 아니라 실패 한 벌(고정 글 + 다시 시도), 아직 못 받았으면 Skeleton */
+  query: RetryableQuery;
 }) {
   const { t: tAsset } = useTranslation("asset");
   const picked = (valueAssets ?? assets).find((a) => a.rowId === value);
@@ -266,13 +258,7 @@ export function AssetPickRow({
     >
       {({ close }) => (
         // 받는 중 · 못 받음 · 받음 — 거래 시트 · 프리셋 계좌 고르기와 한 벌(shared/ui/groo/pick-load)
-        <PickLoadGate
-          pending={pending}
-          failed={!!failed}
-          failedTitle={tAsset("manager.loadFailed")}
-          onRetry={() => onRetry?.()}
-          retrying={retrying}
-        >
+        <PickLoadGate query={query} failedTitle={tAsset("manager.loadFailed")}>
           {() =>
             assets.length === 0 ? (
               <p className="m-0 py-x3 font-sans text-t4 text-fg-neutral-subtle">

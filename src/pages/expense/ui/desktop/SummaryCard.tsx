@@ -1,3 +1,4 @@
+import type { RetryableQuery } from "@/shared/api";
 import { useState, useRef } from "react";
 import { ChevronDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -73,7 +74,7 @@ export function SummaryCard({
   summaryLoading,
   onPickDay,
   failed = false,
-  onRetry,
+  failedQuery,
 }: {
   month: string;
   onPickMonth: (month: string) => void;
@@ -87,7 +88,8 @@ export function SummaryCard({
   onPickDay: (ds: string) => void;
   /** 날마다 막대를 못 받았다 — 주 달력 아래에서 말한다 */
   failed?: boolean;
-  onRetry?: () => void;
+  /** 날마다 막대 질의 — 실패 자리의 [다시 시도] · 다시 받는 동안 버튼 로딩 */
+  failedQuery?: RetryableQuery;
 }) {
   const { t } = useTranslation("expense");
   const { t: tc } = useTranslation("common");
@@ -188,10 +190,10 @@ export function SummaryCard({
           </div>
         ))}
       </div>
-      {failed && onRetry && (
+      {failed && failedQuery && (
         <BandFailure
           title={tc("query.failedNamed", { name: t("calendar.failedName") })}
-          onRetry={onRetry}
+          query={failedQuery}
         />
       )}
       <div className="-mb-x3 mt-x1 flex justify-center">

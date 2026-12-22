@@ -1,4 +1,3 @@
-import { loadFailed } from "@/shared/api";
 import { Fragment, useId, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -36,11 +35,8 @@ export function CategoryPickBody({
   const { t } = useTranslation("expense");
   return (
     <PickLoadGate
-      pending={f.categoriesQ.isPending}
-      failed={loadFailed(f.categoriesQ)}
+      query={f.categoriesQ}
       failedTitle={t("addTx.categoryLoadFailed")}
-      onRetry={() => void f.categoriesQ.refetch()}
-      retrying={f.categoriesQ.isFetching}
     >
       {() => <CategoryList f={f} close={close} />}
     </PickLoadGate>
@@ -164,13 +160,7 @@ export function AssetPickBody({
   const { t } = useTranslation("expense");
   const sorted = [...list].sort(ASSET_ORDER);
   return (
-    <PickLoadGate
-      pending={f.assetsQ.isPending}
-      failed={loadFailed(f.assetsQ)}
-      failedTitle={t("addTx.assetLoadFailed")}
-      onRetry={() => void f.assetsQ.refetch()}
-      retrying={f.assetsQ.isFetching}
-    >
+    <PickLoadGate query={f.assetsQ} failedTitle={t("addTx.assetLoadFailed")}>
       {() => (
         <div className="-mx-x6">
           {sorted.length === 0 && (

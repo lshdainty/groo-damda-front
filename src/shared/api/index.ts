@@ -18,7 +18,13 @@ export {
 } from "./base";
 export type { NetworkFailure, QuietRequestConfig, WriteKind } from "./base";
 export { silentConfig, type SilentOpts } from "./silent-config";
-export { loadFailed } from "./query-state";
+export {
+  loadFailed,
+  loadFailure,
+  retryingFailure,
+  type LoadState,
+  type RetryableQuery,
+} from "./query-state";
 export { isOfflineFailure, useOfflineFailureShown } from "./offline-failure";
 export {
   useInfiniteListEnd,

@@ -274,13 +274,8 @@ export function TxDetailDialog({
   );
   // 카테고리 · 계좌 · 연결 반복 · 더치페이 목록은 이름 · 연결 표시를 채운다 — 값 없이 실패하면 한 자리에서 말한다
   // (상세는 시트라 공용 참조 스낵바가 쉰다 — useHoldReferenceNotice)
-  const relatedFailed = [categoriesQ, assetsQ, recurringsQ, dutchPaysQ].some(
-    (q) => q.isError && !q.data,
-  );
-  const retryRelated = () => {
-    for (const q of [categoriesQ, assetsQ, recurringsQ, dutchPaysQ])
-      if (q.isError) void q.refetch();
-  };
+  const relatedQs = [categoriesQ, assetsQ, recurringsQ, dutchPaysQ];
+  const relatedFailed = relatedQs.some(loadFailed);
   const others = (historyQ.data ?? [])
     .filter((tx) => tx.rowId !== expense.rowId)
     .sort((a, b) => b.expenseDate.localeCompare(a.expenseDate));
@@ -709,7 +704,7 @@ export function TxDetailDialog({
                 sign={sign}
               />
             )}
-            {splitsQ.isLoading && <SplitSkeleton />}
+            {splitsQ.isLoading && !loadFailed(splitsQ) && <SplitSkeleton />}
             {loadFailed(splitsQ) && (
               <SplitFailure
                 onRetry={() => void splitsQ.refetch()}
@@ -717,12 +712,12 @@ export function TxDetailDialog({
               />
             )}
 
-            {merchantKey && historyQ.isError && !historyQ.data && (
+            {merchantKey && loadFailed(historyQ) && (
               <BandFailure
                 title={tc("query.failedNamed", {
                   name: t("txDetail.historyName"),
                 })}
-                onRetry={() => void historyQ.refetch()}
+                query={historyQ}
               />
             )}
             {relatedFailed && (
@@ -730,7 +725,7 @@ export function TxDetailDialog({
                 title={tc("query.failedNamed", {
                   name: t("txDetail.relatedName"),
                 })}
-                onRetry={retryRelated}
+                query={relatedQs}
               />
             )}
             {merchantKey && history.length > 0 && (

@@ -5,6 +5,7 @@ import { CardStat, type DeltaProps } from "@/shared/ds/card";
 import { withCommaBreaks } from "@/shared/ds/i18n";
 import { List, ListButtonItem, ListTile } from "@/shared/ds/list";
 import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
+import type { RetryableQuery } from "@/shared/api";
 import { BandFailure } from "@/shared/ui/groo/band-parts";
 import { KvListItem } from "./phone-parts";
 import { PriceStaleCallout } from "./price-fail-band";
@@ -32,7 +33,7 @@ export function InvestBand({
   loading,
   failed,
   failDescription,
-  onRetry,
+  query,
   emptyNote,
   columns,
   priceFailed,
@@ -53,7 +54,8 @@ export function InvestBand({
   failed?: boolean;
   /** 실패 설명 — 없으면 "잠시 뒤 다시 시도해주세요." */
   failDescription?: string;
-  onRetry?: () => void;
+  /** 실패 자리가 맡는 질의(보유) — [다시 시도] 와 다시 받는 동안의 버튼 로딩 */
+  query: RetryableQuery | readonly RetryableQuery[];
   /** 보유가 없을 때 지표 아래 글(나무) */
   emptyNote?: string;
   /**
@@ -79,7 +81,7 @@ export function InvestBand({
             band
             title={t("invest.failTitle")}
             description={failDescription}
-            onRetry={onRetry ?? (() => {})}
+            query={query}
           />
         </div>
       ) : (
@@ -87,7 +89,7 @@ export function InvestBand({
           {/* 섹션 첫 줄 — 숫자를 읽기 전에 "마지막으로 받은 값" 임을 먼저 알린다(앱 p4a 와 같은 자리) */}
           {!loading && priceFailed && (
             <PriceStaleCallout
-              onRetry={onRetryPrice ?? onRetry ?? (() => {})}
+              onRetry={onRetryPrice ?? (() => {})}
               retrying={priceRetrying}
               className="pb-x4"
             />

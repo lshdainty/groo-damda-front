@@ -66,6 +66,15 @@ const openRow = async () => {
 const sheet = () =>
   document.querySelector<HTMLElement>("[data-slot=bottom-sheet-body]")!;
 
+/** 자산 목록 질의 — 기본은 받음 */
+const query = (o: object = {}) => ({
+  data: { assets: [] } as unknown,
+  isError: false,
+  isFetching: false,
+  isFetchedAfterMount: true,
+  refetch: vi.fn(async () => {}),
+  ...o,
+});
 const row = (o: Partial<Parameters<typeof AssetPickRow>[0]>) => (
   <AssetPickRow
     title="계좌"
@@ -75,13 +84,22 @@ const row = (o: Partial<Parameters<typeof AssetPickRow>[0]>) => (
     value={null}
     onChange={() => {}}
     emptyText="noAssets"
+    query={query()}
     {...o}
   />
 );
 
 describe("반복 거래 계좌 고르기 — 받는 중 · 못 받음 · 받음", () => {
   it("받는 중이면 Skeleton — 빈 글이 아니다", async () => {
-    render(row({ pending: true }));
+    render(
+      row({
+        query: query({
+          data: undefined,
+          isFetching: true,
+          isFetchedAfterMount: false,
+        }),
+      }),
+    );
     await openRow();
     expect(sheet().querySelector("[data-slot=pick-skeleton]")).not.toBeNull();
     expect(sheet().textContent).not.toContain("noAssets");
@@ -89,8 +107,8 @@ describe("반복 거래 계좌 고르기 — 받는 중 · 못 받음 · 받음"
   });
 
   it("못 받았으면 실패 + [다시 시도] — 누르면 다시 받는다", async () => {
-    const onRetry = vi.fn();
-    render(row({ pending: true, failed: true, onRetry }));
+    const q = query({ data: undefined, isError: true });
+    render(row({ query: q }));
     await openRow();
     expect(sheet().textContent).toContain("manager.loadFailed");
     expect(sheet().textContent).toContain("loadFailedDesc");
@@ -99,7 +117,22 @@ describe("반복 거래 계좌 고르기 — 받는 중 · 못 받음 · 받음"
       (b) => b.textContent?.trim() === "retry",
     )!;
     act(() => retry.click());
-    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(q.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("못 받은 뒤 다시 받는 동안은 실패 그대로 + [다시 시도] 로딩 — Skeleton 으로 가지 않는다", async () => {
+    render(
+      row({
+        query: query({ data: undefined, isFetching: true }),
+      }),
+    );
+    await openRow();
+    expect(sheet().textContent).toContain("manager.loadFailed");
+    expect(sheet().querySelector("[data-slot=pick-skeleton]")).toBeNull();
+    const retry = Array.from(sheet().querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "retry",
+    )!;
+    expect(retry.getAttribute("aria-busy")).toBe("true");
   });
 
   it("받았는데 비었으면 빈 글, 있으면 목록", async () => {

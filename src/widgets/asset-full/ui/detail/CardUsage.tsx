@@ -76,10 +76,7 @@ export function CardUsage({
         </div>
       )}
       {c.usageFailed ? (
-        <BandFailure
-          title={t("assetDetail.txLoadFailed")}
-          onRetry={c.retryUsage}
-        />
+        <BandFailure title={t("assetDetail.txLoadFailed")} query={c.usageQ} />
       ) : c.sorted.length === 0 ? (
         <p className="m-0 px-global-gutter py-x6 text-center text-t4 text-fg-neutral-subtle">
           {t("assetDetail.noUsage")}

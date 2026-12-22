@@ -1,3 +1,4 @@
+import { loadFailed } from "@/shared/api";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowRightLeft, Lock, Repeat } from "lucide-react";
@@ -215,12 +216,12 @@ export function TransferDetailDialog({
               dateTime={dateTimeLabel(transfer.transferDate)}
             />
 
-            {assetsQ.isError && !assetsQ.data && (
+            {loadFailed(assetsQ) && (
               <BandFailure
                 title={tc("query.failedNamed", {
                   name: t("txDetail.accountName"),
                 })}
-                onRetry={() => void assetsQ.refetch()}
+                query={assetsQ}
               />
             )}
 

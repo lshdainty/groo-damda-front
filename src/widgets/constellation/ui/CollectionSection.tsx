@@ -1,3 +1,4 @@
+import type { RetryableQuery } from "@/shared/api";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Lock } from "lucide-react";
@@ -29,14 +30,15 @@ import { HeadNote, SectionHead, type Place } from "./section-parts";
 export function CollectionSection({
   place,
   state,
-  onRetry,
+  query,
   collection,
   todayKey,
   today,
 }: {
   place: Place;
   state: "ready" | "loading" | "failed";
-  onRetry: () => void;
+  /** 이 구역의 질의 — 실패 자리의 [다시 시도] · 다시 받는 동안 버튼 로딩 */
+  query: RetryableQuery;
   collection?: ConstellationCollection;
   todayKey: string;
   /** 오늘의 목표 별자리를 열면 하늘 카드와 같은 상세로 보인다(10-29 결정 3) */
@@ -73,7 +75,7 @@ export function CollectionSection({
         <BandFailure
           band={place === "band"}
           title={t("fail.collection")}
-          onRetry={onRetry}
+          query={query}
         />
       </section>
     );

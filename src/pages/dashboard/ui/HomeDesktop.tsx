@@ -81,7 +81,7 @@ import {
   useCurrentMonthKey,
 } from "./home-shared";
 import { useMasked, won, wonIn, wonOut } from "./home-money";
-import { loadFailed } from "@/shared/api";
+import { loadFailed, type RetryableQuery } from "@/shared/api";
 
 /**
  * 데스크톱 · 태블릿 홈(짝 2) — 같은 트리에서 폭만 다르다.
@@ -230,7 +230,7 @@ export function HomeDesktop() {
               <Card>
                 <NetWorthFailure
                   title={t("loadFailed.netWorth")}
-                  onRetry={() => void assetSummaryQ.refetch()}
+                  query={assetSummaryQ}
                 />
               </Card>
             ) : (
@@ -266,14 +266,13 @@ export function HomeDesktop() {
                 {monthFailed ? (
                   <SectionFailure
                     title={t("loadFailed.month")}
-                    onRetry={() => void monthlyQ.refetch()}
+                    query={monthlyQ}
                   />
                 ) : (
                   <IncomeExpenseChart
                     totalsLoading={monthLoading}
                     loading={monthLoading || trendQ.data === undefined}
-                    trendFailed={loadFailed(trendQ)}
-                    onRetryTrend={() => void trendQ.refetch()}
+                    trendQ={trendQ}
                     income={income}
                     expense={expense}
                     trend={trendArr}
@@ -303,10 +302,7 @@ export function HomeDesktop() {
                 }}
               />
               {todayFailed ? (
-                <SectionFailure
-                  title={t("loadFailed.today")}
-                  onRetry={() => void recentQ.refetch()}
-                />
+                <SectionFailure title={t("loadFailed.today")} query={recentQ} />
               ) : todayLoading ? (
                 <RowsSkeleton kind="tx" />
               ) : todayTx.length === 0 ? (
@@ -330,7 +326,7 @@ export function HomeDesktop() {
                 {monthFailed ? (
                   <SectionFailure
                     title={t("loadFailed.category")}
-                    onRetry={() => void monthlyQ.refetch()}
+                    query={monthlyQ}
                   />
                 ) : monthLoading ? (
                   <CategorySkeleton size={160} />
@@ -365,13 +361,10 @@ export function HomeDesktop() {
                 }}
               />
               <CardContent>
-                {monthFailed || (budgetsQ.isError && !budgetsQ.data) ? (
+                {monthFailed || loadFailed(budgetsQ) ? (
                   <SectionFailure
                     title={t("loadFailed.budget")}
-                    onRetry={() => {
-                      void monthlyQ.refetch();
-                      void budgetsQ.refetch();
-                    }}
+                    query={[monthlyQ, budgetsQ]}
                   />
                 ) : budgetsQ.data === undefined || monthLoading ? (
                   <BudgetSkeleton />
@@ -388,7 +381,7 @@ export function HomeDesktop() {
               {loadFailed(recurringQ) ? (
                 <SectionFailure
                   title={t("loadFailed.payment")}
-                  onRetry={() => void recurringQ.refetch()}
+                  query={recurringQ}
                 />
               ) : recurringQ.data === undefined ? (
                 <RowsSkeleton rows={3} kind="tx" />
@@ -413,7 +406,7 @@ export function HomeDesktop() {
               {summaryFailed ? (
                 <SectionFailure
                   title={t("loadFailed.todoCard")}
-                  onRetry={() => void dashboardQ.refetch()}
+                  query={dashboardQ}
                 />
               ) : summaryLoading ? (
                 <RowsSkeleton kind="dot" />
@@ -439,7 +432,7 @@ export function HomeDesktop() {
               {summaryFailed ? (
                 <SectionFailure
                   title={t("loadFailed.scheduled")}
-                  onRetry={() => void dashboardQ.refetch()}
+                  query={dashboardQ}
                 />
               ) : summaryLoading ? (
                 <RowsSkeleton kind="dot" />
@@ -491,8 +484,7 @@ const CHART_H = 280;
 function IncomeExpenseChart({
   totalsLoading,
   loading,
-  trendFailed,
-  onRetryTrend,
+  trendQ,
   income,
   expense,
   trend,
@@ -505,8 +497,8 @@ function IncomeExpenseChart({
    */
   totalsLoading: boolean;
   loading: boolean;
-  trendFailed: boolean;
-  onRetryTrend: () => void;
+  /** 월별 추이 질의 — 값 없이 실패하면 차트 자리에 실패 + [다시 시도] */
+  trendQ: RetryableQuery;
   income: number;
   expense: number;
   trend: {
@@ -558,8 +550,8 @@ function IncomeExpenseChart({
         hidden={off}
         onHiddenChange={setOff}
       />
-      {trendFailed ? (
-        <SectionFailure title={t("loadFailed.trend")} onRetry={onRetryTrend} />
+      {loadFailed(trendQ) ? (
+        <SectionFailure title={t("loadFailed.trend")} query={trendQ} />
       ) : loading ? (
         <LoadingRegion
           pending

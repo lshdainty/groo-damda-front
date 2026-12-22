@@ -1,3 +1,4 @@
+import { loadFailed } from "@/shared/api";
 import { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -37,7 +38,7 @@ export function CalendarShareSection({ mobile }: { mobile: boolean }) {
   // 실패는 화면 안 Result Section 한 벌로 말한다 — 전역 서버 원문 토스트와 겹치지 않게 silent (42)
   const calendarsQ = useUserCalendars({ silent: true });
   const { data: calendars, isLoading } = calendarsQ;
-  const failed = calendarsQ.isError && !calendars;
+  const failed = loadFailed(calendarsQ);
   const uid = useId();
 
   const [creating, setCreating] = useState(false);
@@ -81,7 +82,7 @@ export function CalendarShareSection({ mobile }: { mobile: boolean }) {
       mobile,
       <BandFailure
         title={t("shareSection.loadFailed")}
-        onRetry={() => void calendarsQ.refetch()}
+        query={calendarsQ}
         band={mobile}
         size="medium"
         as="h2"

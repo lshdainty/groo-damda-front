@@ -1,3 +1,4 @@
+import { loadFailed } from "@/shared/api";
 import { useMemo } from "react";
 import {
   useConstellationCollection,
@@ -30,12 +31,9 @@ export function useNightSkyModel() {
     collectionQ,
     doneToday,
     /** 오늘이 내용 없이 실패 — 화면 전체 실패 하나(세 질의 다시) */
-    failed: todayQ.isError && !todayQ.data,
-    retryAll: () => {
-      void todayQ.refetch();
-      void skyQ.refetch();
-      void collectionQ.refetch();
-    },
+    failed: loadFailed(todayQ),
+    /** 화면 전체 실패가 다시 부르는 질의 — 세 질의 가운데 실패한 것 */
+    allQs: [todayQ, skyQ, collectionQ] as const,
   };
 }
 

@@ -53,7 +53,7 @@ export function BudgetMobile({ month }: { month?: BudgetMonth } = {}) {
             <BandFailure
               band
               title={t("manager.loadFailed")}
-              onRetry={m.retryCore}
+              query={m.coreQs}
             />
           </div>
         ) : m.noBudgets ? (

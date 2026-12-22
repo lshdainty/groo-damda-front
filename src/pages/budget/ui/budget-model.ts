@@ -123,17 +123,11 @@ export function useBudgetModel(lifted?: BudgetMonth) {
   /** 총 예산 · 페이스 · 현황 — 예산과 이번 달 요약이 함께 있어야 센다 */
   const coreLoading = pending(budgetsQ) || pending(summaryQ);
   const coreFailed = loadFailed(budgetsQ) || loadFailed(summaryQ);
-  const retryCore = () => {
-    if (loadFailed(budgetsQ)) void budgetsQ.refetch();
-    if (loadFailed(summaryQ)) void summaryQ.refetch();
-  };
+  const coreQs = [budgetsQ, summaryQ] as const;
   /** 카테고리별 예산 — 카테고리(이름 · 색)도 필요 */
   const listLoading = coreLoading || pending(categoriesQ);
   const listFailed = coreFailed || loadFailed(categoriesQ);
-  const retryList = () => {
-    retryCore();
-    if (loadFailed(categoriesQ)) void categoriesQ.refetch();
-  };
+  const listQs = [budgetsQ, summaryQ, categoriesQ] as const;
   const complianceLoading = pending(complianceQ);
   const complianceFailed = loadFailed(complianceQ);
   /** 이번 달 예산이 하나도 없다(Q3-B) — 질의가 성공했고 비었을 때만 */
@@ -146,13 +140,14 @@ export function useBudgetModel(lifted?: BudgetMonth) {
   return {
     coreLoading,
     coreFailed,
-    retryCore,
+    /** 총 예산 · 페이스 · 현황 실패 자리가 다시 부르는 질의 */
+    coreQs,
     listLoading,
     listFailed,
-    retryList,
+    /** 카테고리별 예산 실패 자리가 다시 부르는 질의 */
+    listQs,
     complianceLoading,
     complianceFailed,
-    retryCompliance: () => void complianceQ.refetch(),
     noBudgets,
     complianceHasData,
     monthKey,

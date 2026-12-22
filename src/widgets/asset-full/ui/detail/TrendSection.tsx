@@ -1,3 +1,4 @@
+import { loadFailed } from "@/shared/api";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
@@ -80,15 +81,13 @@ export function TrendSection({
   });
 
   let body;
-  if (trendQ.isLoading) {
-    body = <Skeleton className="w-full" radius="8" style={{ height }} />;
-  } else if (trendQ.isError && !trendQ.data) {
+  // 실패가 먼저다 — 실패 자리에서 다시 받는 동안(isLoading)도 실패 그대로 + 버튼 로딩
+  if (loadFailed(trendQ)) {
     body = (
-      <BandFailure
-        title={t("assetDetail.trendLoadFailed")}
-        onRetry={() => void trendQ.refetch()}
-      />
+      <BandFailure title={t("assetDetail.trendLoadFailed")} query={trendQ} />
     );
+  } else if (trendQ.isLoading) {
+    body = <Skeleton className="w-full" radius="8" style={{ height }} />;
   } else if (data.length === 0) {
     body = (
       <div

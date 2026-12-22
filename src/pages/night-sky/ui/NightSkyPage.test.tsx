@@ -29,11 +29,18 @@ vi.mock("./DesktopFrame", () => ({
     <div data-slot="desktop-frame">{children as never}</div>
   ),
 }));
-const failedQ = { data: undefined, isError: true, isLoading: false };
+const failedQ = {
+  data: undefined,
+  isError: true,
+  isLoading: false,
+  isFetching: false,
+  isFetchedAfterMount: true,
+  refetch: vi.fn(),
+};
 vi.mock("@/widgets/constellation", () => ({
   useNightSkyModel: () => ({
     failed: true,
-    retryAll: vi.fn(),
+    allQs: [failedQ, failedQ, failedQ],
     todayQ: failedQ,
     skyQ: failedQ,
     collectionQ: failedQ,

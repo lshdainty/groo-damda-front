@@ -1,3 +1,4 @@
+import type { RetryableQuery } from "@/shared/api";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Cloudy } from "lucide-react";
@@ -30,14 +31,15 @@ import {
 export function MySkySection({
   place,
   state,
-  onRetry,
+  query,
   sky,
   today,
   entries,
 }: {
   place: Place;
   state: "ready" | "loading" | "failed";
-  onRetry: () => void;
+  /** 이 구역의 질의 — 실패 자리의 [다시 시도] · 다시 받는 동안 버튼 로딩 */
+  query: RetryableQuery;
   sky: SkyDay[];
   today?: ConstellationToday;
   entries: CollectionEntry[];
@@ -83,7 +85,7 @@ export function MySkySection({
         <BandFailure
           band={place === "band"}
           title={t("fail.sky")}
-          onRetry={onRetry}
+          query={query}
         />
       </section>
     );
