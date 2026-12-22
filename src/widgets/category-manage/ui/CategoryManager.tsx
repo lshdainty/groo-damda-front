@@ -90,31 +90,10 @@ export function CategoryManager({
     null,
   );
   const [movingTx, setMovingTx] = useState<ExpenseCategory | null>(null);
-  // 표면이 닫힌 뒤 초점을 돌려 둘 줄 — 수정 시트와 함께 ⋮ 가 사라지므로 그 카테고리 줄로 돌린다(삭제 뒤에는 이웃 줄 · 없으면 목록 머리)
-  const lastRowRef = useRef<number | null>(null);
-  const focusRow = (id: number | null) => {
-    window.setTimeout(() => {
-      const row =
-        id == null
-          ? null
-          : document.querySelector<HTMLElement>(`[data-category-row="${id}"]`);
-      (row ?? document.getElementById(titleId))?.focus({
-        preventScroll: false,
-      });
-    }, 200);
-  };
-  const neighborOf = (id: number): number | null => {
-    const ids = Array.from(
-      document.querySelectorAll<HTMLElement>("[data-category-row]"),
-    ).map((el) => Number(el.dataset.categoryRow));
-    const i = ids.indexOf(id);
-    return ids[i + 1] ?? ids[i - 1] ?? null;
-  };
   const closeEdit = () => {
     createMut.reset();
     updateMut.reset();
     setEditing(null);
-    focusRow(lastRowRef.current);
   };
   // 자식 이동 시 새 부모 예산 초과 확인 — 승인하면 저장 진행.
   const [pendingMove, setPendingMove] = useState<{
@@ -375,10 +354,7 @@ export function CategoryManager({
       onReorder={handleDragEnd}
       ariaLabelledBy={titleId}
       actions={{
-        onEdit: (c) => {
-          lastRowRef.current = c.rowId;
-          setEditing(c);
-        },
+        onEdit: (c) => setEditing(c),
       }}
     />
   );
@@ -424,10 +400,7 @@ export function CategoryManager({
         <CategoryMoveTxDialog
           source={movingTx}
           categories={list}
-          onClose={() => {
-            setMovingTx(null);
-            focusRow(movingTx.rowId);
-          }}
+          onClose={() => setMovingTx(null)}
         />
       )}
       {editing && (
@@ -446,10 +419,9 @@ export function CategoryManager({
           onClose={closeEdit}
           onSave={onSave}
           // 수정 시트 머리 ⋮ — 시트를 닫고 새 폼 · 시트 · 확인창을 연다(폼 위 폼은 겹치지 않는다)
-          onAddChild={(parent) => {
-            lastRowRef.current = parent.rowId;
-            setEditing({ kind: "new", parentRowId: parent.rowId });
-          }}
+          onAddChild={(parent) =>
+            setEditing({ kind: "new", parentRowId: parent.rowId })
+          }
           onMoveTx={(c) => {
             setEditing(null);
             setMovingTx(c);
@@ -469,10 +441,7 @@ export function CategoryManager({
       <AlertDialog
         open={confirmDelete?.hasChildren === true}
         onOpenChange={(open) => {
-          if (!open) {
-            focusRow(confirmDelete?.rowId ?? null);
-            setConfirmDelete(null);
-          }
+          if (!open) setConfirmDelete(null);
         }}
       >
         {confirmDelete?.hasChildren && (
@@ -492,10 +461,7 @@ export function CategoryManager({
       <AlertDialog
         open={confirmDelete != null && !confirmDelete.hasChildren}
         onOpenChange={(open) => {
-          if (!open && !deleteMut.isPending) {
-            focusRow(confirmDelete?.rowId ?? null);
-            setConfirmDelete(null);
-          }
+          if (!open && !deleteMut.isPending) setConfirmDelete(null);
         }}
       >
         {confirmDelete && !confirmDelete.hasChildren && (
@@ -515,14 +481,10 @@ export function CategoryManager({
                 loading={deleteMut.isPending}
                 onClick={(e) => {
                   e.preventDefault();
-                  const next = neighborOf(confirmDelete.rowId);
                   const target = confirmDelete;
                   const remove = () => deleteMut.mutateAsync(target.rowId);
                   remove().then(
-                    () => {
-                      setConfirmDelete(null);
-                      focusRow(next);
-                    },
+                    () => setConfirmDelete(null),
                     (error: unknown) => {
                       // 확인창을 닫고 critical 스낵바 + [다시 시도](묻지 않고 같은 삭제)
                       setConfirmDelete(null);
@@ -531,7 +493,6 @@ export function CategoryManager({
                         unconfirmedKind: "delete",
                         message: t("deleteFailed"),
                         retry: remove,
-                        onRetried: () => focusRow(next),
                       });
                     },
                   );

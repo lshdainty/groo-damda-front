@@ -85,10 +85,14 @@ const surfaceAnchors = new WeakMap<Element, FocusAnchor>();
 
 const ROW_SELECTOR =
   '[data-slot="list-item"],[data-slot="list-parent-item"],[data-slot="table-row"],tr,li,[role="row"],[role="listitem"]';
+// list-title 은 줄의 제목(List 줄 안)이라 머리가 아니다 — 목록 머리는 list-header
 const HEAD_SELECTOR =
-  'h1,h2,h3,h4,h5,h6,[role="heading"],[data-slot="list-header"],[data-slot="list-title"],thead,[data-slot="table-header"]';
+  'h1,h2,h3,h4,h5,h6,[role="heading"],[data-slot="list-header"],thead,[data-slot="table-header"]';
 
-/** 줄에서 목록 머리를 찾는다 — 표는 표 머리, 그 밖에는 줄을 품은 상자들을 거슬러 오르며 앞 형제의 제목 · 목록 머리 */
+/**
+ * 줄에서 목록 머리를 찾는다 — 표는 표 머리, 그 밖에는 줄을 품은 상자들을 거슬러 오르며 앞 형제의 제목 · 목록 머리.
+ * 앞 줄(과 하위 목록을 품은 부모 줄)은 건너뛴다 — 지운 줄의 앞 줄 제목은 목록 머리가 아니다(alert-dialog.md "닫힌 뒤").
+ */
 function findHead(row: Element): Element | null {
   const table = row.closest('table,[role="table"],[role="grid"]');
   if (table) {
@@ -107,6 +111,7 @@ function findHead(row: Element): Element | null {
       prev;
       prev = prev.previousElementSibling
     ) {
+      if (prev.closest(ROW_SELECTOR)) continue;
       if (prev.matches(HEAD_SELECTOR)) return prev;
       const inside = prev.querySelector(HEAD_SELECTOR);
       if (inside) return inside;

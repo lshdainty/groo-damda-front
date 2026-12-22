@@ -440,45 +440,8 @@ describe("순서 바꾸기", () => {
   });
 });
 
-describe("동작 뒤 초점(K2)", () => {
-  const settle = () => tick(300);
-  const focusedRow = () =>
-    (document.activeElement as HTMLElement | null)?.dataset?.categoryRow;
-
-  it("거래 옮기기 시트를 닫으면 그 카테고리 줄로 초점이 돌아온다", async () => {
-    render();
-    await viaSheet("교통", "move");
-    await click(document.querySelector<HTMLElement>("[data-act=close-move]")!);
-    await settle();
-    expect(focusedRow()).toBe("2");
-  });
-
-  it("삭제를 취소하면 그 줄로, 지우면 이웃 줄(없으면 앞 줄)로 돌아온다", async () => {
-    render();
-    await viaSheet("교통", "delete");
-    await tick(300);
-    const dlg = () => document.querySelector("[role=alertdialog]")!;
-    await click(
-      Array.from(dlg().querySelectorAll<HTMLElement>("button")).find(
-        (b) => b.textContent === "cancel",
-      )!,
-    );
-    await settle();
-    expect(focusedRow()).toBe("2");
-
-    await viaSheet("교통", "delete");
-    await tick(300);
-    await click(
-      Array.from(dlg().querySelectorAll<HTMLElement>("button")).find(
-        (b) => b.textContent === "delete",
-      )!,
-    );
-    // 서버가 지웠다고 알린다 — 교통은 맨 아래 줄이라 앞 줄(점심)로
-    await act(async () => {});
-    await settle();
-    expect(focusedRow()).toBe("3");
-  });
-
+// 표면이 닫힌 뒤 초점은 ds 한 길이 맡는다 — CategoryManager.focus.test.tsx
+describe("삭제 실패", () => {
   it("삭제가 실패하면 확인창을 닫고 critical 스낵바 + [다시 시도] 가 같은 삭제를 다시 한다", async () => {
     state.deleteMutate = vi.fn().mockRejectedValue(new Error("x"));
     render();

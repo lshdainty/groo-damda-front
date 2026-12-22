@@ -73,6 +73,30 @@ describe("focusOpener — 연 자리가 사라졌으면 그 줄 → 목록 머�
     expect(document.activeElement).toBe($("head"));
   });
 
+  it("앞 줄의 제목 · 하위 목록을 품은 부모 줄은 머리가 아니다 — 지운 줄 위로 목록 머리까지 간다", () => {
+    document.body.innerHTML = `
+      <main>
+        <div data-slot="list-header" id="head"><h2>지출 카테고리</h2></div>
+        <ul data-slot="list">
+          <li data-slot="list-parent-item" id="food">
+            <span data-slot="list-title"><h3>식비</h3></span>
+            <ul><li data-slot="list-item" id="lunch"><button id="b-lunch">점심</button></li></ul>
+          </li>
+          <li data-slot="list-parent-item" id="bus"><button id="b-bus">교통</button></li>
+        </ul>
+      </main>`;
+    const $ = (id: string) => document.getElementById(id)!;
+    const busAnchor = captureAnchor($("b-bus"));
+    $("bus").remove();
+    focusOpener(null, busAnchor);
+    expect(document.activeElement).toBe($("head"));
+    // 하위 줄도 — 부모 줄의 제목으로 가지 않는다
+    const lunchAnchor = captureAnchor($("b-lunch"));
+    $("lunch").remove();
+    focusOpener(null, lunchAnchor);
+    expect(document.activeElement).toBe($("head"));
+  });
+
   it("머리도 없으면 main 으로", () => {
     const { $ } = page();
     const anchor = captureAnchor($("menu1"));
