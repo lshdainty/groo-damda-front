@@ -540,6 +540,89 @@ export function AssetTradeStep({
             />
           </Field>
 
+          {/* 결제 계좌 · 받을 곳은 뒤 금액 칸의 단위(원 · 달러)를 정하므로 금액 칸들 앞, 수량 바로 뒤에 둔다(앱과 같은 순서) */}
+          {/* 매도 대금을 받을 곳 — 원화 투자 자산만 원화 예수금 · 달러 예수금 중에서 고른다(그 밖은 늘 예수금).
+              통장으로 자동 이체되지는 않는다 — 사용자가 이체로 관리한다. */}
+          {isSell && fxAllowed && (
+            <Field
+              label={t("trade.receiveTo")}
+              description={
+                fxMode
+                  ? t("trade.receiveFxHelp", {
+                      name: lowerFirst(fxLabel(fxCurrency ?? "USD")),
+                    })
+                  : t("trade.receiveCashHelp")
+              }
+            >
+              <Select
+                value={fxMode ? settleValue : "__cash__"}
+                onValueChange={chooseSettle}
+              >
+                <SelectGroup>
+                  {/* 매수 시트의 결제 칸과 같은 대상(이 계좌의 원화 예수금)이라 같은 이름이다(앱과 같다) */}
+                  <SelectItem
+                    value="__cash__"
+                    label={t("trade.settlementCash")}
+                  />
+                  {FX_CASH_CURRENCIES.map((c) => (
+                    <SelectItem
+                      key={c}
+                      value={`__fx_${c}__`}
+                      label={fxLabel(c)}
+                    />
+                  ))}
+                </SelectGroup>
+              </Select>
+            </Field>
+          )}
+
+          {/* 결제 계좌는 매수에만. 매도 대금은 예수금에 남기고 사용자가 이체로 관리한다 — 팔았다고 통장으로 자동 이체되지는 않는다. */}
+          {!isSell && (
+            <Field
+              label={t("trade.settlement")}
+              description={
+                fxMode
+                  ? t("trade.settlementFxHelp", {
+                      name: lowerFirst(fxLabel(fxCurrency ?? "USD")),
+                    })
+                  : viaCash
+                    ? t("trade.settlementCashHelp")
+                    : t("trade.settlementAccountHelp")
+              }
+            >
+              <Select value={settleValue} onValueChange={chooseSettle}>
+                <SelectGroup>
+                  <SelectItem
+                    value="__cash__"
+                    label={t("trade.settlementCash")}
+                  />
+                  {/* 달러 예수금 — 원화 투자 자산에서만(같은 계좌의 외화 예수금 줄) */}
+                  {fxAllowed &&
+                    FX_CASH_CURRENCIES.map((c) => (
+                      <SelectItem
+                        key={c}
+                        value={`__fx_${c}__`}
+                        label={fxLabel(c)}
+                      />
+                    ))}
+                </SelectGroup>
+                <SelectGroup>
+                  {settlementOptions.map((a) => (
+                    <SelectItem
+                      key={a.rowId}
+                      value={String(a.rowId)}
+                      label={
+                        a.institution
+                          ? joinMeta([a.institution, a.assetName])
+                          : a.assetName
+                      }
+                    />
+                  ))}
+                </SelectGroup>
+              </Select>
+            </Field>
+          )}
+
           {fxMode && fxCurrency ? (
             <>
               {/* 달러 결제 — 금액 · 수수료는 달러(센트까지). 원화는 서버가 적용 환율로 정한다 */}
@@ -629,88 +712,6 @@ export function AssetTradeStep({
                 <AmountInput value={fee} onValueChange={setFee} />
               </Field>
             </>
-          )}
-
-          {/* 매도 대금을 받을 곳 — 원화 투자 자산만 원화 예수금 · 달러 예수금 중에서 고른다(그 밖은 늘 예수금).
-              통장으로 자동 이체되지는 않는다 — 사용자가 이체로 관리한다. */}
-          {isSell && fxAllowed && (
-            <Field
-              label={t("trade.receiveTo")}
-              description={
-                fxMode
-                  ? t("trade.receiveFxHelp", {
-                      name: lowerFirst(fxLabel(fxCurrency ?? "USD")),
-                    })
-                  : t("trade.receiveCashHelp")
-              }
-            >
-              <Select
-                value={fxMode ? settleValue : "__cash__"}
-                onValueChange={chooseSettle}
-              >
-                <SelectGroup>
-                  {/* 매수 시트의 결제 칸과 같은 대상(이 계좌의 원화 예수금)이라 같은 이름이다(앱과 같다) */}
-                  <SelectItem
-                    value="__cash__"
-                    label={t("trade.settlementCash")}
-                  />
-                  {FX_CASH_CURRENCIES.map((c) => (
-                    <SelectItem
-                      key={c}
-                      value={`__fx_${c}__`}
-                      label={fxLabel(c)}
-                    />
-                  ))}
-                </SelectGroup>
-              </Select>
-            </Field>
-          )}
-
-          {/* 결제 계좌는 매수에만. 매도 대금은 예수금에 남기고 사용자가 이체로 관리한다 — 팔았다고 통장으로 자동 이체되지는 않는다. */}
-          {!isSell && (
-            <Field
-              label={t("trade.settlement")}
-              description={
-                fxMode
-                  ? t("trade.settlementFxHelp", {
-                      name: lowerFirst(fxLabel(fxCurrency ?? "USD")),
-                    })
-                  : viaCash
-                    ? t("trade.settlementCashHelp")
-                    : t("trade.settlementAccountHelp")
-              }
-            >
-              <Select value={settleValue} onValueChange={chooseSettle}>
-                <SelectGroup>
-                  <SelectItem
-                    value="__cash__"
-                    label={t("trade.settlementCash")}
-                  />
-                  {/* 달러 예수금 — 원화 투자 자산에서만(같은 계좌의 외화 예수금 줄) */}
-                  {fxAllowed &&
-                    FX_CASH_CURRENCIES.map((c) => (
-                      <SelectItem
-                        key={c}
-                        value={`__fx_${c}__`}
-                        label={fxLabel(c)}
-                      />
-                    ))}
-                </SelectGroup>
-                <SelectGroup>
-                  {settlementOptions.map((a) => (
-                    <SelectItem
-                      key={a.rowId}
-                      value={String(a.rowId)}
-                      label={
-                        a.institution
-                          ? joinMeta([a.institution, a.assetName])
-                          : a.assetName
-                      }
-                    />
-                  ))}
-                </SelectGroup>
-              </Select>
-            </Field>
           )}
 
           {/* 거래일 — 고르는 값이라 Input Button 줄 + Date Picker(1280 미만 시트 · 이상 팝오버, "완료" 로 넣는다) */}

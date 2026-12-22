@@ -333,3 +333,139 @@ describe("매도 — 받을 곳", () => {
     expect(fieldControl("trade.receiveTo")).toBeNull();
   });
 });
+
+// 칸 순서(안 B) — 결제 계좌(매수) · 받을 곳(매도)은 뒤 금액 칸의 단위(원 · 달러)를 정하므로 금액 칸들 앞, 수량 바로 뒤에 선다(앱과 같다).
+// 네 꼴(원화 · 달러 예수금 결제 × 매수 · 매도) + 외화(USD) 계좌 매수 모두 수량 → 결제/받을 곳 → 거래대금 → 수수료 → (환율).
+describe("칸 순서 — 결제 계좌 · 받을 곳이 금액 칸들 앞", () => {
+  const control = (key: string) => {
+    const el = fieldControl<HTMLElement>(key);
+    if (!el) throw new Error(`칸이 없다: ${key}`);
+    return el;
+  };
+  /** 칸들이 이 순서로 DOM 에 선다 */
+  const expectOrder = (...keys: string[]) => {
+    const els = keys.map(control);
+    for (let i = 1; i < els.length; i++) {
+      const follows =
+        els[i - 1]!.compareDocumentPosition(els[i]!) &
+        Node.DOCUMENT_POSITION_FOLLOWING;
+      expect(follows, `${keys[i - 1]} → ${keys[i]}`).toBeTruthy();
+    }
+  };
+
+  it("원화 결제 매수 — 수량 → 결제 계좌 → 거래대금 → 수수료", () => {
+    mount(krwInvest);
+    expectOrder(
+      "trade.quantity",
+      "trade.settlement",
+      "trade.amount",
+      "trade.fee",
+    );
+  });
+
+  it("달러 예수금 결제 매수 — 수량 → 결제 계좌 → 거래대금($) → 수수료($) → 환율", () => {
+    mount(krwInvest);
+    chooseSelect("trade.settlement", "fxCash.lineUSD");
+    expectOrder(
+      "trade.quantity",
+      "trade.settlement",
+      "trade.amountFx",
+      "trade.feeFx",
+      "form.exchangeRate",
+    );
+  });
+
+  it("원화로 받는 매도 — 수량 → 받을 곳 → 거래대금 → 수수료", () => {
+    mount(krwInvest, "SELL");
+    expectOrder(
+      "trade.quantity",
+      "trade.receiveTo",
+      "trade.amount",
+      "trade.fee",
+    );
+  });
+
+  it("달러 예수금으로 받는 매도 — 수량 → 받을 곳 → 거래대금($) → 수수료($) → 환율", () => {
+    mount(krwInvest, "SELL");
+    chooseSelect("trade.receiveTo", "fxCash.lineUSD");
+    expectOrder(
+      "trade.quantity",
+      "trade.receiveTo",
+      "trade.amountFx",
+      "trade.feeFx",
+      "form.exchangeRate",
+    );
+  });
+
+  it("외화(USD) 계좌 매수 — 받을 곳은 없고 결제 계좌가 거래대금 앞", () => {
+    mount({
+      ...krwInvest,
+      currency: "USD",
+      exchangeRate: 1380,
+      fxCash: [],
+    } as unknown as Asset);
+    expect(fieldControl("trade.receiveTo")).toBeNull();
+    expectOrder(
+      "trade.quantity",
+      "trade.settlement",
+      "trade.amount",
+      "trade.fee",
+    );
+  });
+});
+
+// 바뀌는 칸에 이미 적은 값은 지우지 않는다 — 되돌리면 다시 보이고, 숨은 동안에는 요청(미리보기 · 저장 본문)에 싣지 않는다
+// (groo-design #332 field.md 「칸 순서 — 뒤 칸을 바꾸는 칸이 먼저」)
+describe("숨은 칸의 값 — 남기되 싣지 않는다", () => {
+  it("매수 — 원화 금액을 적고 달러 예수금으로 바꾸면 원화 값은 본문에 없고, 되돌리면 다시 보이며 달러 값이 빠진다", async () => {
+    mount(krwInvest);
+    type(fieldControl("trade.quantity"), "10");
+    type(fieldControl("trade.amount"), "120000");
+    type(fieldControl("trade.fee"), "300");
+    chooseSelect("trade.settlement", "fxCash.lineUSD");
+    type(fieldControl("trade.amountFx"), "82.76");
+    type(fieldControl("trade.feeFx"), "0.2");
+    await settle();
+    expect(lastPreviewArg()).toMatchObject({ fxAmount: "82.76" });
+    expect("amount" in lastPreviewArg()!).toBe(false);
+    expect("fee" in lastPreviewArg()!).toBe(false);
+    click(button("trade.actionBuy"));
+    const fxBody = st.mutate.mock.calls[0]![0] as AssetTradeFormValues;
+    expect(fxBody).toMatchObject({
+      settlementCurrency: "USD",
+      fxAmount: "82.76",
+      fxFee: "0.2",
+    });
+    expect("amount" in fxBody).toBe(false);
+    expect("fee" in fxBody).toBe(false);
+
+    chooseSelect("trade.settlement", "trade.settlementCash");
+    // 원화 칸이 적어 둔 값 그대로 돌아온다
+    expect(fieldControl("trade.amount")!.value).toContain("120,000");
+    await settle();
+    expect(lastPreviewArg()).toMatchObject({ amount: 120_000, fee: 300 });
+    // 미리보기 본문 = 저장 본문(위 시험) — 저장은 한 번만 누른다
+    const krwBody = lastPreviewArg()!;
+    expect(krwBody).toMatchObject({ amount: 120_000, fee: 300 });
+    for (const k of ["settlementCurrency", "fxAmount", "fxFee", "fxRate"])
+      expect(k in krwBody, k).toBe(false);
+    // 달러 칸도 지우지 않았다 — 다시 고르면 그 값이 보인다
+    chooseSelect("trade.settlement", "fxCash.lineUSD");
+    expect(fieldControl("trade.amountFx")!.value).toBe("82.76");
+  });
+
+  it("매도 — 달러로 받다가 예수금으로 되돌리면 달러 값을 싣지 않는다", () => {
+    st.preview = { ...fxPreview, fxDelta: 82.56, fxAfter: 132.56 };
+    mount(krwInvest, "SELL");
+    type(fieldControl("trade.quantity"), "5");
+    chooseSelect("trade.receiveTo", "fxCash.lineUSD");
+    type(fieldControl("trade.amountFx"), "82.76");
+    chooseSelect("trade.receiveTo", "trade.settlementCash");
+    type(fieldControl("trade.amount"), "360000");
+    click(button("trade.actionSell"));
+    const body = st.mutate.mock.calls[0]![0] as AssetTradeFormValues;
+    expect(body).toMatchObject({ tradeType: "SELL", amount: 360_000 });
+    for (const k of ["settlementCurrency", "fxAmount", "fxFee", "fxRate"])
+      expect(k in body, k).toBe(false);
+  });
+});
