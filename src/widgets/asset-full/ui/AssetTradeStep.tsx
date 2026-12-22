@@ -1,6 +1,6 @@
 import { useSaveFailureText } from "@/shared/lib/save-failure-text";
 import { loadFailed } from "@/shared/api";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/ds/button";
@@ -8,7 +8,14 @@ import { Callout } from "@/shared/ds/callout";
 import { BandFailure } from "@/shared/ui/groo/band-parts";
 import { useScrollToError } from "@/shared/hooks/useScrollToError";
 import { ChipRadio, ChipRadioGroup } from "@/shared/ds/chip";
-import { DatePicker, dayKey, parseDayKey } from "@/shared/ds/date-picker";
+import { formatDateValue, parseDayKey } from "@/shared/ds/date-picker";
+import { InputButton } from "@/shared/ds/input-button";
+import { formatTimeValue } from "@/shared/ds/time-picker";
+import { CalendarDays, CircleAlert, Clock } from "lucide-react";
+import {
+  DayPickSurface,
+  TimePickSurface,
+} from "@/widgets/calendar/ui/event-form/pickers";
 import {
   ResponsiveDialogBody,
   ResponsiveDialogFooter,
@@ -19,7 +26,6 @@ import { List, ListItem } from "@/shared/ds/list";
 import { useWideSurface } from "@/shared/ds/overlay";
 import { Select, SelectGroup, SelectItem } from "@/shared/ds/select";
 import { AmountInput } from "@/shared/ui/groo/amount-input";
-import { PickerRow } from "@/shared/ui/groo/picker-row";
 import { i18n } from "@/shared/i18n/config";
 import { useCreateTrade, useAssets, useTradePreview } from "@/features/asset";
 import { keepDecimalCaret } from "./asset-form/decimal-caret";
@@ -139,12 +145,6 @@ export function AssetTradeStep({
   // 거래일은 날짜 고르기(Date Picker) · 시각은 시 칸 — 합쳐 지금 몸통의 tradeDate 가 된다(요청은 그대로)
   const dayPart = tradeDate.slice(0, 10);
   const timePart = tradeDate.slice(11, 16);
-  const [dateDraft, setDateDraft] = useState<Date | undefined>(undefined);
-  const dateText = new Intl.DateTimeFormat(i18n.language, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  }).format(parseDayKey(dayPart));
   const [description, setDescription] = useState("");
   // 결제 계좌 — 비우면 증권계좌 예수금에서. 예수금을 따로 관리하지 않으면 통장을 고른다.
   const [settlementAssetRowId, setSettlementAssetRowId] = useState<
@@ -404,6 +404,7 @@ export function AssetTradeStep({
     saveFailedShown,
     createMut.error ?? refFailed,
   );
+  const floorErrorId = useId();
   const floorErrorRef = useScrollToError<HTMLDivElement>(
     saveFloorError != null,
     createMut.error,
@@ -714,65 +715,97 @@ export function AssetTradeStep({
             </>
           )}
 
-          {/* 거래일 — 고르는 값이라 Input Button 줄 + Date Picker(1280 미만 시트 · 이상 팝오버, "완료" 로 넣는다) */}
-          <div ref={floorErrorRef} className="-mx-global-gutter">
-            <PickerRow
-              title={t("trade.date")}
-              value={dateText}
-              errorMessage={floorError}
-              surfaceTitle={t("trade.date")}
-              dismissible={false}
-              onOpen={() => setDateDraft(parseDayKey(dayPart))}
-              popoverClassName="w-[336px]"
-              pickerActions={({ close }) => (
-                <Button
-                  disabled={!dateDraft}
-                  onClick={() => {
-                    // 하한 날을 골랐는데 시각이 하한보다 이르면 하한 시각으로 올린다 — 같은 시각은 된다
-                    if (dateDraft)
-                      changeTradeDate(
-                        liftToTradeFloor(
-                          `${dayKey(dateDraft)}T${timePart}`,
-                          floorKey,
-                        ),
-                      );
-                    close();
-                  }}
-                >
-                  {t("savingGoal.done")}
-                </Button>
-              )}
+          {/* 거래일 · 시각 — 날짜 칸 옆에 시각 칸(time-picker.md "날짜와 함께"). 한 줄에 안 들어가면 시각 칸이 다음 줄로.
+              라벨은 짝마다 하나(날짜 칸 위) — 시각 칸은 라벨을 숨기고 아래를 맞춘다. 고르는 자리는 1280 미만 시트 · 이상 팝오버.
+              오류 글(AST_046)은 짝 아래 한 줄 — 날짜 칸 안에 두면 짝의 아래 맞춤 때문에 시각 칸이 같이 내려간다 */}
+          <div ref={floorErrorRef} className="flex flex-col gap-x2">
+            <div
+              data-slot="trade-date-pair"
+              className="flex flex-wrap items-end gap-x2"
             >
-              <DatePicker
-                selection="single"
-                aria-label={t("trade.date")}
-                value={dateDraft}
-                onValueChange={setDateDraft}
-                // 자산을 만든 날보다 이른 날은 막는다(그날은 된다 — 시각은 아래 칸이 하한으로 올린다)
-                min={floorDay ? parseDayKey(floorDay) : undefined}
-                autoFocus
-              />
-            </PickerRow>
+              <Field
+                label={t("trade.date")}
+                className="min-w-max flex-1"
+                invalid={floorError != null}
+              >
+                <DayPickSurface
+                  title={t("trade.date")}
+                  value={dayPart}
+                  // 자산을 만든 날보다 이른 날은 막는다(그날은 된다 — 시각은 하한으로 올린다)
+                  min={floorDay ? parseDayKey(floorDay) : undefined}
+                  // 하한 날을 골랐는데 시각이 하한보다 이르면 하한 시각으로 올린다 — 같은 시각은 된다
+                  onConfirm={(day) =>
+                    changeTradeDate(
+                      liftToTradeFloor(`${day}T${timePart}`, floorKey),
+                    )
+                  }
+                  trigger={({ open, onClick }) => (
+                    <InputButton
+                      value={formatDateValue(parseDayKey(dayPart), new Date())}
+                      suffixIcon={<CalendarDays />}
+                      aria-haspopup="dialog"
+                      aria-expanded={open}
+                      aria-describedby={floorError ? floorErrorId : undefined}
+                      onClick={onClick}
+                    />
+                  )}
+                />
+              </Field>
+              {/* 시각 칸 이름은 보조 기술에만 "거래 일시 시간"(time-picker.md 날짜와 함께 — 짝 라벨 + "시간") */}
+              <Field
+                label={t("trade.timeName")}
+                labelHidden
+                className="w-max min-w-[144px] shrink-0"
+                invalid={floorError != null}
+              >
+                <TimePickSurface
+                  title={t("trade.time")}
+                  value={timePart}
+                  // 하한 날에 하한보다 이른 시각을 고르면 하한 시각으로 올린다
+                  onConfirm={(hhmm) =>
+                    changeTradeDate(
+                      liftToTradeFloor(`${dayPart}T${hhmm}`, floorKey),
+                    )
+                  }
+                  trigger={({ open, onClick }) => (
+                    <InputButton
+                      value={formatTimeValue({
+                        hour: Number(timePart.slice(0, 2)),
+                        minute: Number(timePart.slice(3, 5)),
+                      })}
+                      suffixIcon={<Clock />}
+                      aria-haspopup="dialog"
+                      aria-expanded={open}
+                      aria-describedby={floorError ? floorErrorId : undefined}
+                      onClick={onClick}
+                    />
+                  )}
+                />
+              </Field>
+            </div>
+            {floorError != null && (
+              // Field 꼬리의 오류 글과 같은 모양 — 보이는 글은 설명으로 읽히고, 바뀔 때는 polite 자리가 한 번 읽는다
+              <div
+                data-slot="trade-date-error"
+                className="flex items-start gap-x2 px-x0_5 font-sans"
+              >
+                <p
+                  id={floorErrorId}
+                  aria-hidden
+                  className="m-0 flex min-w-0 text-t4 text-fg-critical"
+                >
+                  <CircleAlert
+                    aria-hidden
+                    className="mr-x1_5 mt-[calc((var(--text-t4--line-height)_-_16px)/2)] size-[16px] shrink-0"
+                  />
+                  <span className="min-w-0">{floorError}</span>
+                </p>
+              </div>
+            )}
+            <span className="sr-only" aria-live="polite">
+              {floorError}
+            </span>
           </div>
-          <Field label={t("trade.time")}>
-            <Input
-              type="time"
-              value={timePart}
-              // 하한 날이면 하한 시각부터 — 치는 중(시 칸만 바뀐 값)에는 올리지 않고 칸을 떠날 때 올린다
-              min={
-                floorKey && dayPart === floorDay
-                  ? floorKey.slice(11, 16)
-                  : undefined
-              }
-              onChange={(e) =>
-                changeTradeDate(`${dayPart}T${e.target.value || timePart}`)
-              }
-              onBlur={() => {
-                const lifted = liftToTradeFloor(tradeDate, floorKey);
-                if (lifted !== tradeDate) changeTradeDate(lifted);
-              }}
-            />
-          </Field>
 
           <Field label={t("trade.memo")} indicator={t("editDialog.optional")}>
             <Input

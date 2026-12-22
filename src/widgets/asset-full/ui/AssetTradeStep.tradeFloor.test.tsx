@@ -1,8 +1,11 @@
 // 자산을 만든 시각보다 이른 매매 막기(사용자 결정 2026-12-03, 서버 AST_046).
 //
 // 잠그는 것: ① 폼을 열면 하한만 묻는 첫 미리보기(거래일시 없음)를 부른다 ② 날짜 고르기는 하한 날보다 이른 날을 막는다(그날은 된다)
-// ③ 하한 날을 고르면 이른 시각은 하한 시각으로 오른다 · 시각 칸은 떠날 때 오른다 — 같은 시각은 그대로
-// ④ AST_046(미리보기 · 저장)은 서버 문구를 날짜 칸 오류 글로 — 맨 위 Callout · 미리보기 실패 띠가 아니다.
+// ③ 하한 날을 고르면 이른 시각은 하한 시각으로 오른다 · 시각 칸도 "완료" 때 오른다 — 같은 시각은 그대로
+// ④ AST_046(미리보기 · 저장)은 서버 문구를 날짜 · 시각 짝 아래 한 줄 오류 글로 — 맨 위 Callout · 미리보기 실패 띠가 아니다.
+// ⑤ 짝 모양(time-picker.md "날짜와 함께" 69-73 · 93-101) — 날짜 칸은 글이 다 들어가는 폭 이상으로 늘고(min-w-max flex-1),
+//    시각 칸은 최소 144 · 글만큼(w-max min-w-[144px] shrink-0), 한 줄에 안 들어가면 감싸기(flex-wrap)로 시각 칸이 다음 줄로.
+//    오류 글은 짝 밖 아래 — 날짜 칸 안에 두면 아래 맞춤(items-end) 때문에 시각 칸이 오류 글만큼 내려간다.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,7 +14,14 @@ import type {
   AssetHolding,
   AssetTradeFormValues,
 } from "@/entities/asset";
-import { click, installDomStubs, setInput } from "./asset-form/test-helpers";
+import { formatDateValue } from "@/shared/ds/date-picker";
+import {
+  click,
+  fieldControl,
+  installDomStubs,
+  lastButton,
+  setInput,
+} from "./asset-form/test-helpers";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -119,29 +129,39 @@ const mount = () =>
       <TradeStepHost asset={asset} holding={holding} onClose={vi.fn()} />,
     ),
   );
-const timeInput = () =>
-  document.body.querySelector<HTMLInputElement>("input[type=time]")!;
-const setTime = (v: string) => setInput(timeInput(), v);
-const leaveTime = () =>
-  act(() => {
-    timeInput().dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
-  });
-const openDate = () =>
-  click(
-    document.body.querySelector<HTMLElement>(
-      'button[aria-label^="trade.date"]',
-    ),
-  );
+const pair = () =>
+  document.body.querySelector<HTMLElement>("[data-slot=trade-date-pair]");
+const dateButton = () => fieldControl<HTMLButtonElement>("trade.date")!;
+const timeButton = () => fieldControl<HTMLButtonElement>("trade.timeName")!;
+const valueOf = (b: HTMLElement) =>
+  b
+    .closest("[data-slot=input-button]")
+    ?.querySelector("[data-slot=input-button-value]")?.textContent ?? null;
+const timeText = () => valueOf(timeButton());
+const openDate = () => click(dateButton());
+const openTime = () => click(timeButton());
 const day = (key: string) =>
   document.body.querySelector<HTMLButtonElement>(`button[data-date="${key}"]`);
-const done = () =>
-  click(
-    [...document.body.querySelectorAll<HTMLButtonElement>("button")].find(
-      (b) => b.textContent === "savingGoal.done",
-    ),
-  );
+const done = () => click(lastButton("done"));
+// 시각 휠 — ↓ 는 한 칸 뒤(+1), ↑ 는 한 칸 앞(-1). 굴린 값은 휠이 멈춘 뒤(≈350ms) 들어간다
+const wheel = async (column: "hour" | "minute", key: string) => {
+  const col = document.body.querySelector(`[data-column=${column}]`)!;
+  act(() => {
+    col.dispatchEvent(
+      new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+    );
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 450));
+  });
+};
+const pickDay = (key: string) => {
+  openDate();
+  click(day(key));
+  done();
+};
 const dateError = () =>
-  document.body.querySelector("[data-slot=picker-row-error]")?.textContent ??
+  document.body.querySelector("[data-slot=trade-date-error]")?.textContent ??
   null;
 
 describe("매매 하한 — 날짜 · 시각 고르기", () => {
@@ -167,31 +187,25 @@ describe("매매 하한 — 날짜 · 시각 고르기", () => {
   });
 
   it("하한 날을 고르면 하한보다 이른 시각은 하한 시각으로 오른다", () => {
+    vi.setSystemTime(new Date(2026, 11, 3, 10, 0)); // 지금 = 오늘 10:00 — 하한(전날 19:13) 뒤라 그대로
     mount();
-    setTime("10:00");
-    expect(timeInput().value).toBe("10:00"); // 오늘 10:00 은 하한(전날 19:13) 뒤라 그대로
-    openDate();
-    click(day("2026-12-02"));
-    done();
-    expect(timeInput().value).toBe("19:13");
-    expect(timeInput().min).toBe("19:13");
+    expect(timeText()).toBe("오전 10:00");
+    pickDay("2026-12-02");
+    expect(timeText()).toBe("오후 7:13");
   });
 
-  it("하한 날의 시각 칸 — 이른 시각은 칸을 떠날 때 하한으로, 같은 시각 · 뒤는 그대로", () => {
+  it("하한 날의 시각 칸 — 이른 시각은 '완료' 때 하한으로, 같은 시각 · 뒤는 그대로", async () => {
+    vi.setSystemTime(new Date(2026, 11, 3, 10, 0));
     mount();
-    openDate();
-    click(day("2026-12-02"));
+    pickDay("2026-12-02"); // 10:00 → 19:13
+    openTime();
+    await wheel("hour", "ArrowUp"); // 18:13 — 하한보다 이르다
     done();
-    setTime("08:00");
-    expect(timeInput().value).toBe("08:00"); // 치는 중에는 올리지 않는다
-    leaveTime();
-    expect(timeInput().value).toBe("19:13");
-    setTime("19:13");
-    leaveTime();
-    expect(timeInput().value).toBe("19:13");
-    setTime("19:14");
-    leaveTime();
-    expect(timeInput().value).toBe("19:14");
+    expect(timeText()).toBe("오후 7:13");
+    openTime();
+    await wheel("minute", "ArrowDown"); // 19:14
+    done();
+    expect(timeText()).toBe("오후 7:14");
   });
 
   it("하한이 없으면(기초 보유 · 옛 자산) 막지 않는다", () => {
@@ -199,12 +213,11 @@ describe("매매 하한 — 날짜 · 시각 고르기", () => {
     mount();
     openDate();
     expect(day("2026-12-01")?.getAttribute("aria-disabled")).toBeNull();
-    expect(timeInput().min).toBe("");
   });
 });
 
 describe("AST_046 — 날짜 칸 오류 글", () => {
-  it("미리보기가 AST_046 이면 서버 문구를 날짜 칸 아래에 — 미리보기 실패 띠가 아니다", async () => {
+  it("미리보기가 AST_046 이면 서버 문구를 짝 아래에 — 미리보기 실패 띠가 아니다", async () => {
     st.previewError = ast046;
     mount();
     // 입력을 다 채우면 손을 멈춘 뒤(350ms) 거래일시를 실은 미리보기가 간다
@@ -222,17 +235,34 @@ describe("AST_046 — 날짜 칸 오류 글", () => {
     expect(document.body.textContent).not.toContain("query.failedNamed");
   });
 
-  it("저장이 AST_046 이면 서버 문구를 날짜 칸 아래에 — 맨 위 Callout 은 없다", () => {
+  it("저장이 AST_046 이면 서버 문구를 짝 아래에 — 맨 위 Callout 은 없다", () => {
     st.saveError = ast046;
     mount();
     expect(dateError()).toBe(MSG);
     expect(document.querySelector('[role="alert"]')).toBeNull();
   });
 
+  it("오류 글은 짝 밖 아래 한 줄 — 날짜 칸 · 시각 칸 어느 안에도 없어 시각 칸이 내려오지 않는다", () => {
+    st.saveError = ast046;
+    mount();
+    const err = document.body.querySelector("[data-slot=trade-date-error]")!;
+    expect(pair()!.contains(err)).toBe(false);
+    expect(pair()!.nextElementSibling).toBe(err);
+    // 칸 꼬리(오류 자리)가 짝 안에 없다 — 있으면 아래 맞춤이 시각 칸을 그만큼 내린다
+    expect(pair()!.querySelector("[data-slot=field-footer]")).toBeNull();
+    // 두 칸 모두 오류로 그리고, 오류 글을 설명으로 읽는다
+    for (const b of [dateButton(), timeButton()]) {
+      expect(b.getAttribute("aria-invalid")).toBe("true");
+      expect(b.getAttribute("aria-describedby")).toContain(
+        err.firstElementChild!.id,
+      );
+    }
+  });
+
   it("거래일시를 바꾸면 저장 때 받은 AST_046 을 걷는다", () => {
     st.saveError = ast046;
     mount();
-    setTime("21:00");
+    pickDay("2026-12-03");
     expect(st.reset).toHaveBeenCalled();
   });
 
@@ -242,6 +272,39 @@ describe("AST_046 — 날짜 칸 오류 글", () => {
     expect(dateError()).toBeNull();
     expect(document.querySelector('[role="alert"]')?.textContent).toBe(
       "trade.saveInsufficientQty",
+    );
+  });
+});
+
+describe("날짜 · 시각 짝 모양(time-picker.md 날짜와 함께)", () => {
+  it("날짜 칸 다음에 시각 칸 — 라벨은 날짜 칸 위 하나, 시각 칸 라벨은 보조 기술에만", () => {
+    mount();
+    const fields = pair()!.querySelectorAll(":scope > [data-slot=field]");
+    expect(fields).toHaveLength(2);
+    expect(fields[0]!.contains(dateButton())).toBe(true);
+    expect(fields[1]!.contains(timeButton())).toBe(true);
+    expect(
+      fields[1]!.querySelector("[data-slot=field-header]")?.className,
+    ).toBe("sr-only");
+    // 읽는 이름 — 짝 라벨 + "시간"(groo-design #333 date-screens DateTimeRow)
+    expect(
+      fields[1]!.querySelector("[data-slot=field-header] label")?.textContent,
+    ).toBe("trade.timeName");
+    expect(valueOf(dateButton())).toBe(
+      formatDateValue(new Date(2026, 11, 3), new Date()),
+    );
+  });
+
+  it("넓으면 한 줄 · 좁으면 시각 칸이 다음 줄 — 감싸기 · 아래 맞춤, 날짜 칸은 글 폭 이상으로 늘고 시각 칸은 최소 144", () => {
+    mount();
+    const cls = (el: Element) => el.className.split(/\s+/);
+    expect(cls(pair()!)).toEqual(
+      expect.arrayContaining(["flex", "flex-wrap", "items-end"]),
+    );
+    const [date, time] = pair()!.querySelectorAll(":scope > [data-slot=field]");
+    expect(cls(date!)).toEqual(expect.arrayContaining(["min-w-max", "flex-1"]));
+    expect(cls(time!)).toEqual(
+      expect.arrayContaining(["w-max", "min-w-[144px]", "shrink-0"]),
     );
   });
 });

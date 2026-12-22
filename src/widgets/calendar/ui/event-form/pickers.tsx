@@ -40,12 +40,15 @@ export function DayPickSurface({
   title,
   value,
   onConfirm,
+  min,
 }: {
   trigger: (api: TriggerApi) => ReactNode;
   title: string;
   /** yyyy-MM-dd */
   value: string;
   onConfirm: (day: string) => void;
+  /** 고를 수 있는 가장 이른 날(그날은 된다) — 없으면 제한 없음 */
+  min?: Date;
 }) {
   const { t: tc } = useTranslation("common");
   const surface = useInputButtonSurface();
@@ -68,6 +71,7 @@ export function DayPickSurface({
       aria-label={title}
       value={draft}
       onValueChange={setDraft}
+      min={min}
       autoFocus
     />
   );
