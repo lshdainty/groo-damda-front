@@ -1,6 +1,7 @@
 // List · List Header 의 동작 — 모양 · 색은 scripts/check-ds-spec.mjs 가 크로미움에서 스펙 값과 맞춘다.
 // 검사기가 못 재는 값(누르는 영역 · 누름 축소 · 전환 시간 · 하위 줄 접힘 — list.measure.mjs 머리)은 여기서 클래스 · 속성으로 본다.
 import { act, useState, type ReactNode } from "react";
+import { ChevronRight } from "lucide-react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,6 +12,9 @@ import {
   pressPointer,
   ringTargets,
 } from "@/shared/lib/input-modality.test-utils";
+
+import { Button } from "@/shared/ds/button";
+import { Switch } from "@/shared/ds/switch";
 
 import * as variants from "./list-variants";
 import {
@@ -2235,5 +2239,89 @@ describe("뒤 붙이개 안의 버튼", () => {
     );
     // 모든 button 에 거는 규칙은 없다 — 있으면 Input Button 층의 폭이 0 이 된다
     expect(cls).not.toMatch(/(^|\s)\[&_button\]:relative/);
+  });
+});
+
+describe("List — 줄 단추 내리기(groo-design #329)", () => {
+  it("뒤 붙이개가 단추 · 링크뿐(감싸개 안 포함)일 때만 표식이 붙고, 콘텐츠 층이 줄바꿈 · 좁은 줄 흐름을 건다", () => {
+    render(
+      <List>
+        <ListItem
+          title="Ben"
+          suffix={
+            <span className="flex gap-x2">
+              <Button size="small">Request</Button>
+              <Button size="small">Received</Button>
+            </span>
+          }
+        />
+        <ListItem title="값" suffix="₩1,000" />
+        <ListItem
+          title="섞임"
+          suffix={
+            <>
+              ₩1,000
+              <Button size="small">Edit</Button>
+            </>
+          }
+        />
+        <ListItem title="링크" suffix={<a href="#x">Open</a>} />
+        <ListItem title="스위치" suffix={<Switch label="켜기" />} />
+        <ListItem
+          title="체크"
+          suffix={<input type="checkbox" aria-label="고르기" />}
+        />
+        <ListItem title="꺾쇠" suffix={<ChevronRight aria-hidden />} />
+      </List>,
+    );
+    const suffixes = [
+      ...container.querySelectorAll<HTMLElement>("[data-slot=list-suffix]"),
+    ];
+    // 단추 · 링크뿐인 줄만 내려갈 수 있다 — 값 + 단추, 스위치 · 체크 · 꺾쇠 줄은 늘 줄 끝(groo-design #329)
+    expect(suffixes.map((s) => s.hasAttribute("data-controls-only"))).toEqual([
+      true,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+    ]);
+    const content = classes(slot("list-content")).join(" ");
+    expect(content).toContain(
+      "has-[>[data-slot=list-suffix][data-controls-only]]:flex-wrap",
+    );
+    expect(content).toContain(
+      "@max-[calc(16rem+48px)]/list-item:has-[>[data-slot=list-suffix][data-controls-only]]:flex!",
+    );
+    // 설명 칸을 폭 0 에서 풀고 설명 잣대를 켠다(본문 최소 폭에 설명의 가장 긴 낱말도 든다)
+    expect(content).toContain(
+      "has-[>[data-slot=list-suffix][data-controls-only]]:[&_[data-slot=list-detail]]:w-auto",
+    );
+    expect(content).toContain(
+      "has-[>[data-slot=list-suffix][data-controls-only]]:[&_[data-slot=list-detail]]:before:block",
+    );
+    // 내려간 조작 요소도 줄 폭을 넘지 않는다 — 단추 라벨은 한 줄 "…"(button.md 282)
+    expect(content).toContain(
+      "[&>[data-slot=list-suffix][data-controls-only]]:max-w-full",
+    );
+    expect(content).toContain(
+      "[&>[data-slot=list-suffix][data-controls-only]]:min-w-0",
+    );
+  });
+
+  it('설명 잣대는 금액 쉼표 뒤 줄바꿈 기회(U+200B)를 빼 "₩12,000" 을 한 낱말로 잰다', () => {
+    render(
+      <List>
+        <ListItem
+          title="Ben"
+          detail={`₩12,${"\u200B"}000 to send`}
+          suffix={<Button size="small">Received</Button>}
+        />
+      </List>,
+    );
+    const detail = slot("list-detail");
+    expect(detail.dataset.ruler).toBe("₩12,000 to send");
+    expect(classes(detail).join(" ")).toContain("before:hidden");
   });
 });

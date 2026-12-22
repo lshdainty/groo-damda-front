@@ -15,6 +15,7 @@ import {
 } from "@/shared/ds/radio-group";
 import { withJoiners, withCommaBreaks } from "@/shared/ds/i18n";
 import { Switchmark, type SwitchmarkProps } from "@/shared/ds/switch";
+import { Button } from "@/shared/ds/button";
 
 import {
   LIST_EXPAND_SLOT,
@@ -90,6 +91,21 @@ function mixedSuffix(suffix: React.ReactNode): React.ReactNode {
 }
 
 const has = (node: React.ReactNode) => node != null && node !== false;
+
+// 뒤 붙이개가 단추 · 링크뿐인가(list.md "줄 단추가 넓으면 단추를 본문 아래로" · list.yaml suffix.controlsBelow,
+// groo-design #329) — 감싸개(span · div · Fragment)는 안을 따라 들어간다. 글 · 금액 · 배지 · 아이콘 같은 값이 하나라도
+// 섞이면 기존 16em 규칙을 따르고, 꺾쇠 · 스위치 · 체크 · 라디오(입력)는 늘 줄 끝이라 아니다.
+function controlsOnly(node: React.ReactNode): boolean {
+  const kids = React.Children.toArray(node).filter(has);
+  if (kids.length === 0) return false;
+  return kids.every((k) => {
+    if (!React.isValidElement(k)) return false;
+    if (k.type === Button || k.type === "button" || k.type === "a") return true;
+    if (k.type === React.Fragment || k.type === "span" || k.type === "div")
+      return controlsOnly((k.props as { children?: React.ReactNode }).children);
+    return false;
+  });
+}
 const hl = (highlighted?: boolean) => (highlighted ? "highlighted" : "none");
 
 // 누르는 순간 기준 길이 max(높이, 폭 ÷ 4, 24) 를 --press-basis 로(Button 과 같은 식) — 줄은 폭 ÷ 4 가 커서 세로로는 2px 보다 덜 준다.
@@ -155,6 +171,14 @@ function Texts({ title, detail, disabled, highlighted }: TextsProps) {
     const text = el?.textContent ?? "";
     if (el && el.dataset.ruler !== text) el.dataset.ruler = text;
   });
+  // 설명의 낱말 폭 잣대 — 단추 · 링크만 든 줄에서 본문 최소 폭에 설명의 가장 긴 낱말(금액 낱말 포함)도 넣는다.
+  // 금액 쉼표 뒤의 줄바꿈 기회(U+200B)는 빼 "₩12,000" 을 한 낱말로 잰다
+  const detailRef = React.useRef<HTMLSpanElement>(null);
+  React.useLayoutEffect(() => {
+    const el = detailRef.current;
+    const text = (el?.textContent ?? "").replace(/\u200B/g, "");
+    if (el && el.dataset.ruler !== text) el.dataset.ruler = text;
+  });
   return (
     <>
       <span
@@ -170,6 +194,7 @@ function Texts({ title, detail, disabled, highlighted }: TextsProps) {
       {has(detail) && (
         <span
           data-slot="list-detail"
+          ref={detailRef}
           className={listDetailVariants({
             disabled: !!disabled,
             highlighted: !!highlighted,
@@ -245,6 +270,7 @@ function Row({
         <span
           data-slot="list-suffix"
           data-value={suffixValue}
+          data-controls-only={controlsOnly(suffix) ? "" : undefined}
           className={listSuffixVariants({
             disabled: !!disabled,
             highlighted: !!highlighted,
