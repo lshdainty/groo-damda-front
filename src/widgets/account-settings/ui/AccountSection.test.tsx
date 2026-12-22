@@ -254,6 +254,16 @@ describe("계정 구역 줄", () => {
     expect(text()).toContain("account.unlink");
   });
 
+  it("Google 줄 앞 자리는 G 로고 svg 다 — 글자 G 가 아니고, 앞 자리가 px 로 22 고정(글자 배율 안 받음)", () => {
+    render(true);
+    const mark = container.querySelector('svg[data-slot="google-mark"]');
+    expect(mark).not.toBeNull();
+    const prefix = mark!.closest('[data-slot="list-prefix"]');
+    expect(prefix).not.toBeNull();
+    expect(prefix!.className).toContain("[&>svg]:size-[22px]");
+    expect(prefix!.textContent).toBe("");
+  });
+
   it("Pro 가 아니면 증권 데이터 연동 묶음이 없다", () => {
     state.features = [];
     render(true);
