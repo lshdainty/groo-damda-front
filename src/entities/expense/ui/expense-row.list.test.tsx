@@ -99,7 +99,8 @@ describe("거래 줄 — ds List", () => {
     expect(q("[data-slot=tag-group]")?.className).toContain(
       "whitespace-nowrap",
     );
-    expect(q("[data-slot=tag-group-item-label]")?.className).toContain(
+    // 말줄임은 글 칸(grid) 안의 글 상자가 한다(tag-group, groo-design#344)
+    expect(q("[data-slot=tag-group-item-label] > span")?.className).toContain(
       "truncate",
     );
   });
