@@ -167,8 +167,9 @@ export function HoldingRow({
           cost: holding.totalCost != null ? m(won(holding.totalCost)) : null,
         })
       }
+      // 값 + 꺾쇠는 Fragment 로 — 좁은 줄(줄 안 폭 < 16em)에서 값만 본문 아래로 내려가고 꺾쇠는 줄 끝에 남는다(list.md 150 · 177)
       suffix={
-        <span className="flex min-w-0 items-start gap-x2">
+        <>
           <span className="flex min-w-0 flex-col items-end gap-x0_5">
             <span className="text-end text-t5 font-bold tabular-nums text-fg-neutral">
               {value != null ? withCommaBreaks(m(won(value))) : null}
@@ -184,7 +185,7 @@ export function HoldingRow({
             )}
           </span>
           <ChevronRight aria-hidden className="shrink-0" />
-        </span>
+        </>
       }
     />
   );
