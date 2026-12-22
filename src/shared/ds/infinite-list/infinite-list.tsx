@@ -32,7 +32,10 @@ import {
  *
  * 못 불러옴 · 끝 글은 상태 글(role="status")로 한 번 읽힌다. 받는 동안 목록에 aria-busy 를 거는 것은 목록(쓰는 쪽)의 몫이다.
  * onReachEnd — 한 번 부르면 목록이 자라거나(바로 앞 목록 · 부모의 크기가 바뀜) 300 밖으로 나갔다 올 때까지 다시 부르지 않는다 —
- *   받는 동안 거듭 부르지 않게. 못 불러온 뒤 "다시 시도" 로 돌아온 loading 은 다시 시도가 받고 있으니 부르지 않는다.
+ *   받는 동안 거듭 부르지 않게. 못 불러온 뒤 "다시 시도" 를 눌러 돌아온 loading 은 다시 시도가 받고 있으니 부르지 않는다.
+ *   누르지 않고 돌아온 loading(망이 돌아와 질의가 다시 받았다 — QueryClient refetchOnReconnect)은 이미 받은 쪽만 다시 받았을 뿐
+ *   다음 쪽은 아무도 받지 않으므로 바로 무장한다 — 아니면 목록 끝이 원에 멈춘다(result-section.md "연결 없음 실패가 보이는 동안
+ *   망이 돌아옴", groo-design#340).
  *   "더 보기" 버튼은 두지 않는다(폰은 끝없이, 데스크톱은 쪽 넘김). 첫 쪽을 못 불러오면 이 자리가 아니라 목록 자리가 Result Section 의 실패다.
  */
 export interface InfiniteListEndProps extends Omit<
@@ -59,10 +62,14 @@ const InfiniteListEnd = React.forwardRef<HTMLDivElement, InfiniteListEndProps>(
       onReachEndRef.current = onReachEnd;
     });
     const prevStatusRef = React.useRef<InfiniteListStatus | null>(null);
+    // 이 자리의 [다시 시도] 를 눌렀는가 — 눌러서 돌아온 loading 만 다시 시도가 받고 있다
+    const retriedRef = React.useRef(false);
 
     React.useEffect(() => {
       const prev = prevStatusRef.current;
       prevStatusRef.current = status;
+      const retried = retriedRef.current;
+      retriedRef.current = false;
       const el = own.current;
       if (
         !el ||
@@ -70,8 +77,8 @@ const InfiniteListEnd = React.forwardRef<HTMLDivElement, InfiniteListEndProps>(
         typeof IntersectionObserver === "undefined"
       )
         return;
-      // 다시 시도로 돌아왔으면 그 요청이 받고 있다 — 목록이 자라거나 나갔다 올 때까지 기다린다
-      let armed = prev !== "error";
+      // [다시 시도] 로 돌아왔으면 그 요청이 받고 있다 — 목록이 자라거나 나갔다 올 때까지 기다린다
+      let armed = !(prev === "error" && retried);
       const io = new IntersectionObserver(
         (entries) => {
           const entry = entries[entries.length - 1];
@@ -156,7 +163,10 @@ const InfiniteListEnd = React.forwardRef<HTMLDivElement, InfiniteListEndProps>(
             size="small"
             data-slot="infinite-list-end-retry"
             className={INFINITE_LIST_RETRY}
-            onClick={() => onRetry?.()}
+            onClick={() => {
+              retriedRef.current = true;
+              onRetry?.();
+            }}
           >
             {dsT("common.retry")}
           </Button>

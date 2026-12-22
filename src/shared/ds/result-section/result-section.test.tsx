@@ -3,6 +3,13 @@ import { act, createRef, type ReactNode, type SVGProps } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from "@tanstack/react-query";
+import { AxiosError, type InternalAxiosRequestConfig } from "axios";
+
 import { ResultSection } from "./result-section";
 
 declare global {
@@ -241,5 +248,113 @@ describe("ResultSection", () => {
       .firstElementChild as HTMLElement;
     expect(btn.firstElementChild?.getAttribute("data-testid")).toBe("plus");
     expect(btn.textContent).toBe("프리셋 추가");
+  });
+});
+
+// 연결 없음 실패 — 설명만 연결 글, 제목은 그대로(result-section.md "연결이 없어 실패했으면 설명만 바꿉니다", groo-design#340).
+// 판정은 망 복귀 뒤 저절로 다시 부르기와 같은 함수(shared/api/offline-failure.ts) — 화면이 보는 질의 가운데 연결 없음 실패가 있는가
+describe("ResultSection — 연결 없음 실패의 설명", () => {
+  const config = (sentOffline: boolean) =>
+    ({ headers: {}, sentOffline }) as unknown as InternalAxiosRequestConfig;
+  // 보낼 때 오프라인이라 보내지 못함(요청 예산 · base.ts 와 같은 꼴)
+  const offlineError = () =>
+    new AxiosError("Network Error", AxiosError.ERR_NETWORK, config(true), {});
+  // 온라인인데 서버에 닿지 못함 — 응답 없음
+  const connectError = () =>
+    new AxiosError("Network Error", AxiosError.ERR_NETWORK, config(false), {});
+  // 서버가 답한 실패
+  const serverError = () =>
+    new AxiosError(
+      "Server Error",
+      AxiosError.ERR_BAD_RESPONSE,
+      config(false),
+      {},
+      {
+        status: 500,
+        statusText: "",
+        headers: {},
+        config: config(false),
+        data: null,
+      },
+    );
+
+  function Failing({
+    error,
+    offlineDescription,
+  }: {
+    error: () => Error;
+    offlineDescription?: boolean;
+  }) {
+    const q = useQuery({
+      queryKey: ["failing"],
+      queryFn: () => Promise.reject(error()),
+      retry: false,
+    });
+    if (!q.isError) return null;
+    return (
+      <ResultSection
+        kind="failure"
+        size="medium"
+        title="예산을 불러오지 못했어요"
+        description="잠시 뒤 다시 시도해주세요."
+        offlineDescription={offlineDescription}
+      />
+    );
+  }
+
+  async function renderFailing(
+    error: () => Error,
+    offlineDescription?: boolean,
+  ) {
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <Failing error={error} offlineDescription={offlineDescription} />
+      </QueryClientProvider>,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(20);
+    });
+    return client;
+  }
+
+  const text = () => ({
+    title: slot("result-section-title")?.textContent,
+    description: slot("result-section-description")?.textContent,
+  });
+
+  it("연결 없음이면 설명만 연결 글 — 제목은 그 자리 그대로", async () => {
+    await renderFailing(offlineError);
+    expect(text()).toEqual({
+      title: "예산을 불러오지 못했어요",
+      description: "인터넷 연결을 확인하고 다시 시도해주세요.",
+    });
+  });
+
+  it.each([
+    ["서버 오류(5xx)", serverError],
+    ["서버에 닿지 못함(connect)", connectError],
+  ])("%s 면 지금 글 그대로", async (_name, error) => {
+    await renderFailing(error);
+    expect(text()).toEqual({
+      title: "예산을 불러오지 못했어요",
+      description: "잠시 뒤 다시 시도해주세요.",
+    });
+  });
+
+  it("offlineDescription={false}(화면 오류)는 연결 없음이어도 지금 글 그대로", async () => {
+    await renderFailing(offlineError, false);
+    expect(text().description).toBe("잠시 뒤 다시 시도해주세요.");
+  });
+
+  it("QueryClient 밖(데모 · 카탈로그)이면 늘 지금 글", () => {
+    render(
+      <ResultSection
+        kind="failure"
+        title="예산을 불러오지 못했어요"
+        description="잠시 뒤 다시 시도해주세요."
+      />,
+    );
+    expect(text().description).toBe("잠시 뒤 다시 시도해주세요.");
   });
 });

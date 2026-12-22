@@ -91,6 +91,8 @@ function ScreenError({ place, head }: { place: Place; head?: boolean }) {
         as={head ? "h2" : "h1"}
         title={t("screenError")}
         description={t("loadFailedDesc")}
+        // 화면 오류는 질의 실패가 아니다 — 연결 없음 설명으로 바꾸지 않는다(이 자리의 연결 없음 글은 따로 정한다)
+        offlineDescription={false}
         primaryAction={{
           label: t("retry"),
           onClick: retry,
