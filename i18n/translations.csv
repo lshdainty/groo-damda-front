@@ -590,7 +590,8 @@ asset,trade.openRow,{{date}} {{name}} 거래 기록,{{name}} trade record on {{d
 asset,trade.qtyRequired,수량을 넣어주세요.,Enter the quantity.
 asset,trade.amountRequired,거래대금을 넣어주세요.,Enter the trade amount.
 asset,trade.time,거래 시각,Trade time
-asset,trade.timeName,거래 일시 시간,Trade time
+asset,trade.dateFieldName,날짜,Date
+asset,trade.timeFieldName,시각,Time
 asset,trade.floorError,자산을 만든 {{when}} 이후로 골라주세요.,"Pick a time on or after {{when}}, when this asset was created."
 asset,trade.floorErrorNoTime,자산을 만든 때보다 이른 매매는 적을 수 없어요. 거래 일시를 확인해주세요.,You can't record a trade before this asset was created. Check the trade date.
 asset,trade.preview,거래 후 미리보기,Preview after the trade

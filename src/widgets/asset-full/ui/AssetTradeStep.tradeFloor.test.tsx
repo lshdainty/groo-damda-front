@@ -18,7 +18,6 @@ import type {
 import { formatDateValue } from "@/shared/ds/date-picker";
 import {
   click,
-  fieldControl,
   installDomStubs,
   lastButton,
   setInput,
@@ -135,8 +134,13 @@ const mount = () =>
   );
 const pair = () =>
   document.body.querySelector<HTMLElement>("[data-slot=trade-date-pair]");
-const dateButton = () => fieldControl<HTMLButtonElement>("trade.date")!;
-const timeButton = () => fieldControl<HTMLButtonElement>("trade.timeName")!;
+// 칸의 이름은 "종류, 값"(#336) — t 는 키를 그대로 돌려준다
+const named = (kind: string) =>
+  document.body.querySelector<HTMLButtonElement>(
+    `button[aria-label^="${kind}, "]`,
+  )!;
+const dateButton = () => named("trade.dateFieldName");
+const timeButton = () => named("trade.timeFieldName");
 const valueOf = (b: HTMLElement) =>
   b
     .closest("[data-slot=input-button]")
@@ -260,10 +264,11 @@ describe("AST_046 — 날짜 칸 오류 글", () => {
     st.saveError = ast046;
     mount();
     const err = document.body.querySelector("[data-slot=trade-date-error]")!;
-    expect(pair()!.contains(err)).toBe(false);
-    expect(pair()!.nextElementSibling).toBe(err);
+    const field = pair()!.closest("[data-slot=field]")!;
+    expect(field.contains(err)).toBe(false);
+    expect(field.nextElementSibling).toBe(err);
     // 칸 꼬리(오류 자리)가 짝 안에 없다 — 있으면 아래 맞춤이 시각 칸을 그만큼 내린다
-    expect(pair()!.querySelector("[data-slot=field-footer]")).toBeNull();
+    expect(field.querySelector("[data-slot=field-footer]")).toBeNull();
     // 두 칸 모두 오류로 그리고, 오류 글을 설명으로 읽는다
     for (const b of [dateButton(), timeButton()]) {
       expect(b.getAttribute("aria-invalid")).toBe("true");
@@ -291,19 +296,23 @@ describe("AST_046 — 날짜 칸 오류 글", () => {
 });
 
 describe("날짜 · 시각 짝 모양(time-picker.md 날짜와 함께)", () => {
-  it("날짜 칸 다음에 시각 칸 — 라벨은 날짜 칸 위 하나, 시각 칸 라벨은 보조 기술에만", () => {
+  it("짝은 라벨 하나(날짜 칸 위)를 이름으로 한 group — 그 안에 날짜 칸 다음 시각 칸, 시각 칸에 라벨 줄이 따로 없다", () => {
     mount();
-    const fields = pair()!.querySelectorAll(":scope > [data-slot=field]");
-    expect(fields).toHaveLength(2);
-    expect(fields[0]!.contains(dateButton())).toBe(true);
-    expect(fields[1]!.contains(timeButton())).toBe(true);
-    expect(
-      fields[1]!.querySelector("[data-slot=field-header]")?.className,
-    ).toBe("sr-only");
-    // 읽는 이름 — 짝 라벨 + "시간"(groo-design #333 date-screens DateTimeRow)
-    expect(
-      fields[1]!.querySelector("[data-slot=field-header] label")?.textContent,
-    ).toBe("trade.timeName");
+    const group = pair()!;
+    expect(group.getAttribute("role")).toBe("group");
+    // 묶음의 이름 = 보이는 Field 라벨(#336)
+    const label = document.getElementById(
+      group.getAttribute("aria-labelledby")!,
+    );
+    expect(label?.textContent).toBe("trade.date");
+    expect(label?.closest("[data-slot=field-header]")?.className).not.toBe(
+      "sr-only",
+    );
+    const boxes = group.querySelectorAll(":scope > [data-slot=input-button]");
+    expect(boxes).toHaveLength(2);
+    expect(boxes[0]!.contains(dateButton())).toBe(true);
+    expect(boxes[1]!.contains(timeButton())).toBe(true);
+    expect(group.querySelector("[data-slot=field-header]")).toBeNull();
     expect(valueOf(dateButton())).toBe(
       formatDateValue(new Date(2026, 11, 3), new Date()),
     );
@@ -315,7 +324,9 @@ describe("날짜 · 시각 짝 모양(time-picker.md 날짜와 함께)", () => {
     expect(cls(pair()!)).toEqual(
       expect.arrayContaining(["flex", "flex-wrap", "items-end"]),
     );
-    const [date, time] = pair()!.querySelectorAll(":scope > [data-slot=field]");
+    const [date, time] = pair()!.querySelectorAll(
+      ":scope > [data-slot=input-button]",
+    );
     expect(cls(date!)).toEqual(expect.arrayContaining(["min-w-max", "flex-1"]));
     expect(cls(time!)).toEqual(
       expect.arrayContaining(["w-max", "min-w-[144px]", "shrink-0"]),
