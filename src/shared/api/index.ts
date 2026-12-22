@@ -19,6 +19,7 @@ export {
 export type { NetworkFailure, QuietRequestConfig, WriteKind } from "./base";
 export { silentConfig, type SilentOpts } from "./silent-config";
 export { loadFailed } from "./query-state";
+export { isOfflineFailure, useOfflineFailureShown } from "./offline-failure";
 export {
   POLL_META,
   clearRefreshFailure,

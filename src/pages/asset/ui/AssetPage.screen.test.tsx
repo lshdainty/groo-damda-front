@@ -80,7 +80,11 @@ vi.mock("@/features/recurring-transaction", () => ({
 vi.mock("@/features/savingGoal", () => ({
   useSavingGoals: () => state.goals,
 }));
-vi.mock("@tanstack/react-query", () => ({
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+  // Result Section 이 연결 없음 실패를 보려고 읽는다 — Provider 가 없으면 늘 지금 글이다
+  QueryClientContext: (
+    await importOriginal<typeof import("@tanstack/react-query")>()
+  ).QueryClientContext,
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));
 

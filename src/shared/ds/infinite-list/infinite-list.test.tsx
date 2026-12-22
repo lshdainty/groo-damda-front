@@ -177,10 +177,25 @@ describe("InfiniteListEnd — 받는 시점(300)", () => {
   it("다시 시도로 돌아온 loading 은 다시 시도가 받고 있어 바로 부르지 않는다 — 나갔다 오면 부른다", () => {
     const onReachEnd = vi.fn();
     render(<InfiniteListEnd status="error" onReachEnd={onReachEnd} />);
+    act(() =>
+      container
+        .querySelector<HTMLButtonElement>(
+          "[data-slot=infinite-list-end-retry]",
+        )!
+        .click(),
+    );
     render(<InfiniteListEnd status="loading" onReachEnd={onReachEnd} />);
     reach(true);
     expect(onReachEnd).not.toHaveBeenCalled();
     reach(false);
+    reach(true);
+    expect(onReachEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("누르지 않고 돌아온 loading(망 복귀 뒤 다시 받기)은 바로 다음 쪽을 부른다 — 목록 끝이 원에 멈추지 않게", () => {
+    const onReachEnd = vi.fn();
+    render(<InfiniteListEnd status="error" onReachEnd={onReachEnd} />);
+    render(<InfiniteListEnd status="loading" onReachEnd={onReachEnd} />);
     reach(true);
     expect(onReachEnd).toHaveBeenCalledTimes(1);
   });

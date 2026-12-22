@@ -2,8 +2,9 @@ import * as React from "react";
 import { CircleAlert, CircleCheck } from "lucide-react";
 
 import { cn } from "@/shared/lib/cn";
-import { useHoldReferenceNotice } from "@/shared/api";
+import { useHoldReferenceNotice, useOfflineFailureShown } from "@/shared/api";
 import { Button } from "@/shared/ds/button";
+import { useDsText } from "@/shared/ds/i18n";
 
 import { resultSectionVariants } from "./result-section-variants";
 
@@ -27,6 +28,11 @@ import { resultSectionVariants } from "./result-section-variants";
  *   secondaryAction 둘째 버튼 — 보조 동작(홈으로 · 다른 파일 가져오기). Button ghost small 36 — 위아래로 블리드(−8)해
  *                   글 자리만 차지한다. 버튼은 위아래로, 사이 20 — 블리드 때문에 상자 사이는 12(SEED 와 같다)
  *   (버튼: { label, onClick?, href?, loading? } — href 면 링크, loading 이면 Button 의 로딩 — "다시 시도" 하는 동안)
+ *   offlineDescription  failure 가 연결 없음으로 끝났으면 설명만 "인터넷 연결을 확인하고 다시 시도해주세요." 로 바꾼다(기본 켜짐 —
+ *                   result-section.md "연결이 없어 실패했으면 설명만 바꿉니다", groo-design#340). 제목은 그 자리 제목 그대로다. 판정은
+ *                   망 복귀 뒤 저절로 다시 부르기(QueryClient refetchOnReconnect)와 같은 함수다(shared/api/offline-failure.ts) — 화면이 보는
+ *                   질의 가운데 연결 없음 실패가 있을 때. 서버가 답한 실패 · 온라인인데 서버에 못 닿은 실패는 지금 글 그대로다.
+ *                   질의 실패가 아닌 자리(셸 안 화면 오류)는 끈다
  *
  * 묶음 — 좌우 48 · 위아래 16, 놓인 자리의 가로 · 세로 가운데(부모가 flex 세로면 남는 높이를 채운다), 글은 가운데 정렬.
  * 카드(card.md) 안에서는 좌우 0 — 카드 안 여백 24(표의 빈 줄은 칸의 24)가 가장자리를 맡는다(2026-10-09 사용자 결정 23B).
@@ -66,6 +72,8 @@ type ResultSectionCommon = Omit<
   secondaryAction?: ResultSectionAction;
   /** 제목 태그 — 기본 h2. 화면 전체 결과면 그 화면의 제목 단계로 */
   as?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
+  /** failure 가 연결 없음이면 설명을 연결 글로 바꾼다 — 기본 켜짐. 질의 실패가 아닌 자리(화면 오류)는 false */
+  offlineDescription?: boolean;
 };
 
 export type ResultSectionProps = ResultSectionCommon &
@@ -165,14 +173,26 @@ const ResultSection = React.forwardRef<HTMLDivElement, ResultSectionProps>(
       primaryAction,
       secondaryAction,
       as: Heading = "h2",
+      offlineDescription = true,
       className,
       ...props
     },
     ref,
   ) => {
+    const dsT = useDsText();
     // 실패 자리가 떠 있는 동안 공용 참조 실패 스낵바는 쉰다 — 이 자리가 이미 "불러오지 못했어요" 를 말한다.
     // 사라지면(다시 받기 성공 · 화면을 떠남) 참조 알림이 한 번 다시 판단한다(시트 보류와 같은 카운트)
     useHoldReferenceNotice(kind === "failure");
+    // 연결 없음 실패면 설명만 연결 글로 — 제목은 그 자리 그대로. 설명이 없는 자리에는 새로 넣지 않는다
+    const offline = useOfflineFailureShown(
+      kind === "failure" &&
+        offlineDescription &&
+        description != null &&
+        description !== false,
+    );
+    const shownDescription = offline
+      ? dsT("resultSection.offlineDescription")
+      : description;
     // 처음 한 프레임은 내용을 감춘다 — status 에 나중에 들어온 내용이어야 보조 기술이 읽는다
     const [revealed, setRevealed] = React.useState(false);
     React.useEffect(() => {
@@ -218,12 +238,13 @@ const ResultSection = React.forwardRef<HTMLDivElement, ResultSectionProps>(
         >
           {title}
         </Heading>
-        {description != null && description !== false && (
+        {shownDescription != null && shownDescription !== false && (
           <p
             data-slot="result-section-description"
+            data-offline={offline || undefined}
             className={cn(DESCRIPTION, s.description)}
           >
-            {description}
+            {shownDescription}
           </p>
         )}
         {(primaryAction || secondaryAction) && (
