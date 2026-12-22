@@ -40,6 +40,7 @@ import {
   ListSwitchItem,
   ListTile,
 } from "./list";
+import { GoogleMark } from "@/shared/lib/groo/google-mark";
 
 // 카테고리 색 타일 — 옅은 바탕(chart-{색}-weak) + 아이콘 색(chart-{색}). 이체 줄은 회색(카테고리가 아니라 돈의 이동)
 const TILE = {
@@ -1541,7 +1542,7 @@ const WrapDemo = () => (
         />
         <ListItem
           data-wrap-case="google"
-          prefix={<span className="text-t5 font-bold">G</span>}
+          prefix={<GoogleMark />}
           title="Google"
           detail="Connected"
           suffix={

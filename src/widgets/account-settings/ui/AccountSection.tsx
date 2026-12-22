@@ -23,6 +23,7 @@ import { Skeleton } from "@/shared/ds/skeleton";
 import { useSnackbar } from "@/shared/ds/snackbar";
 import { ConfirmDialog } from "@/shared/ui/groo/dialogs";
 import { isEn, money } from "@/shared/lib/groo/format";
+import { GoogleMark } from "@/shared/lib/groo/google-mark";
 import { lazyChunk } from "@/shared/lib/lazy-chunk";
 import {
   formatDateSmart,
@@ -464,14 +465,7 @@ function GoogleRow() {
   return (
     <>
       <ListItem
-        prefix={
-          <span
-            aria-hidden
-            className="inline-grid size-[22px] place-items-center font-sans text-t5 font-bold text-fg-neutral"
-          >
-            G
-          </span>
-        }
+        prefix={<GoogleMark />}
         title="Google"
         detail={detail}
         suffix={action}
