@@ -51,6 +51,12 @@ export type QuietRequestConfig = AxiosRequestConfig & {
   /** 보낼 때 기기가 오프라인이었나 — 요청 인터셉터가 적는다(검수 3차 M1). 오류가 난 때가 아니라 보낸 때로 가른다 */
   sentOffline?: boolean;
   /**
+   * 응답 없이 실패한 순간 기기가 오프라인이었나 — 응답 인터셉터가 적는다. 온라인에서 보낸 뒤 응답 전에 망이 끊긴 실패(지하철)를
+   * 망이 돌아온 뒤에도 연결 없음으로 기억한다 — 끊긴 동안 설명은 연결 글인데 망이 돌아오면 "connect" 로 바뀌어 저절로 다시 받지
+   * 않던 어긋남을 막는다(networkFailure, groo-design#340 "글과 동작이 늘 함께"). 쓰기의 "확인 못 함" 은 sentOffline 으로만 가른다
+   */
+  failedOffline?: boolean;
+  /**
    * 이 요청의 401 은 "세션이 끊겼다" 가 아니라 **이 요청의 답**이다 — 응답 인터셉터가 `/login?expired=1` 로 보내지 않고
    * 그대로 호출처에 던진다. 로그인 단계 자신(인가 코드 교환)과 로그아웃이 쓴다(`AUTH_STEP`).
    * 교환의 401 을 세션 만료로 읽으면 로그인 화면이 곧장 그루 계정 로그인으로 다시 보내, 거절된 로그인이
@@ -142,8 +148,9 @@ export type NetworkFailure = "offline" | "connect";
 
 /**
  * 망 오류인가, 어느 갈래인가 — 요청은 있는데 응답이 없다(오프라인이라 보내지 않음 · 연결 실패 · 시간 초과). 서버가 답한
- * 실패(4xx · 5xx)는 null 이다. 확인 못 한 쓰기는 따로 말하므로 null 이다. 보낼 때(sentOffline) 또는 지금 기기가 오프라인이면
- * "offline", 그 밖은 "connect". 담다 챗봇의 망 오류도 같은 판정이다(features/assistant/lib/error-code.ts).
+ * 실패(4xx · 5xx)는 null 이다. 확인 못 한 쓰기는 따로 말하므로 null 이다. 보낼 때(sentOffline) · 실패한 순간(failedOffline)
+ * 또는 지금 기기가 오프라인이면 "offline", 그 밖은 "connect". 실패한 순간을 남기므로 망이 돌아온 뒤에 물어도 같은 답이다 —
+ * 끊긴 동안의 설명(Result Section)과 망 복귀 뒤 저절로 다시 받기(refetchOnReconnect)가 늘 함께 갈린다(shared/api/offline-failure.ts). 담다 챗봇의 망 오류도 같은 판정이다(features/assistant/lib/error-code.ts).
  */
 export const networkFailure = (error: unknown): NetworkFailure | null => {
   if (isWriteUnconfirmed(error)) return null;
@@ -153,7 +160,9 @@ export const networkFailure = (error: unknown): NetworkFailure | null => {
     config?: QuietRequestConfig;
   } | null;
   if (e?.request == null || e.response != null) return null;
-  return e.config?.sentOffline === true || isDeviceOffline()
+  return e.config?.sentOffline === true ||
+    e.config?.failedOffline === true ||
+    isDeviceOffline()
     ? "offline"
     : "connect";
 };
@@ -226,6 +235,14 @@ apiClient.interceptors.response.use(
     return response.data;
   },
   (error) => {
+    // 응답 없이 실패한 순간 기기가 오프라인이었다 — 망이 돌아온 뒤에도 연결 없음으로 판정하도록 적어 둔다(networkFailure)
+    if (
+      error?.config &&
+      error.request != null &&
+      error.response == null &&
+      isDeviceOffline()
+    )
+      (error.config as QuietRequestConfig).failedOffline = true;
     if (
       error.response?.status === 401 &&
       // 로그인 · 로그아웃 단계 자신의 401 은 호출처가 받는다 — 세션 만료가 아니다(AUTH_STEP)

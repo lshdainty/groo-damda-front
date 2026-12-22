@@ -83,6 +83,9 @@ function reply(cfg: InternalAxiosRequestConfig): unknown {
 let online = false;
 /** 망은 있는데 실패한다 — server: 서버가 5xx 로 답함 · connect: 온라인인데 서버에 닿지 못함(응답 없음) */
 let fail: null | "server" | "connect" = null;
+/** 거래 목록 요청을 응답 없이 붙잡는다 — 보낸 뒤 응답 전에 망이 끊기는 때(지하철) */
+let stall = false;
+const stalled: (() => void)[] = [];
 /** 어댑터까지 온 요청 — 오프라인 읽기는 요청 예산이 보내지 않고 기다리므로 망이 돌아오기 전에는 0 이다 */
 let sent = 0;
 const originalAdapter = apiClient.defaults.adapter;
@@ -99,6 +102,8 @@ beforeEach(async () => {
   resetBudget();
   sent = 0;
   fail = null;
+  stall = false;
+  stalled.length = 0;
   // 비행기 모드 — 처음부터 연결이 없다
   online = false;
   Object.defineProperty(navigator, "onLine", {
@@ -109,6 +114,14 @@ beforeEach(async () => {
   apiClient.defaults.adapter = (config) => {
     sent += 1;
     const cfg = config as InternalAxiosRequestConfig;
+    if (stall && cfg.url === "/v1/expenses")
+      return new Promise((_, reject) =>
+        stalled.push(() =>
+          reject(
+            new AxiosError("Network Error", AxiosError.ERR_NETWORK, cfg, {}),
+          ),
+        ),
+      );
     if (!online || fail === "connect")
       return Promise.reject(
         new AxiosError("Network Error", AxiosError.ERR_NETWORK, cfg, {}),
@@ -265,6 +278,39 @@ describe("지출 탭 — 연결 없음 실패에서 망이 돌아오면", () => 
   });
 });
 
+describe("지출 탭 — 보낸 뒤 응답 전에 망이 끊긴 실패", () => {
+  it("끊긴 동안 설명은 연결 글이고, 망이 돌아오면 저절로 다시 받아 결과를 그린다 — 글과 동작이 함께 간다", async () => {
+    // 온라인에서 거래 목록을 보낸다 — 응답이 오기 전에 망이 끊긴다
+    online = true;
+    onlineManager.setOnline(true);
+    stall = true;
+    render(true);
+    await at(100);
+    expect(stalled, "거래 목록이 나가 응답을 기다린다").toHaveLength(1);
+    online = false;
+    act(() => window.dispatchEvent(new Event("offline")));
+    // 오프라인 다시 시도 한도(약 3초)가 지난 뒤에야 연결이 끊어졌다고 떨어진다 — 다시 보내지 않고 실패
+    await at(4000);
+    act(() => stalled.splice(0).forEach((fail) => fail()));
+    await at(500);
+    expect(failures(), "실패 자리").toHaveLength(1);
+    expect(failureText(), "끊긴 동안은 연결 글").toEqual({
+      title: "거래를 불러오지 못했어요",
+      description: OFFLINE_KO,
+    });
+    expect(rowShown()).toBe(false);
+
+    // 망이 돌아온다 — [다시 시도] 는 누르지 않는다
+    stall = false;
+    const before = sent;
+    act(() => comeOnline());
+    await at(1500);
+    expect(sent, "망이 돌아오자 다시 보냈다").toBeGreaterThan(before);
+    expect(failures(), "실패가 걷혔다").toHaveLength(0);
+    expect(rowShown(), "결과(이 달 거래)를 그렸다").toBe(true);
+  });
+});
+
 describe("지출 탭 — 망이 있는데 난 실패는 망이 돌아와도", () => {
   it.each([
     ["서버 오류(5xx)", "server" as const],
@@ -287,6 +333,8 @@ describe("지출 탭 — 망이 있는데 난 실패는 망이 돌아와도", ()
     act(() => window.dispatchEvent(new Event("offline")));
     await at(1000);
     fail = null;
+    stall = false;
+    stalled.length = 0;
     const before = sent;
     act(() => comeOnline());
     expect(onlineManager.isOnline()).toBe(true);
