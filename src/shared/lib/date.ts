@@ -261,9 +261,13 @@ export const formatDateDowTime = (
  * 날짜 글 + 시각 글을 한 값으로 — International Design 날짜 표 "요일 · 시각"(`E, MMM d 'at' h:mm a`)의 이음.
  * en 은 "Sat, Dec 5 at 6:05 PM" — "at" 앞뒤는 보통 띄어쓰기(U+00A0 은 시각과 AM/PM 사이만, 시각 글이 이미 묶어 온다).
  * ko 는 띄어 붙인다 "12월 5일 (토) 오후 6:05". 날짜 · 시각 글은 부르는 쪽이 로케일 포맷터로 만든다.
+ * `en` 은 언어를 인자로 받는 쪽(일정 줄 eventLineParts)이 그 언어로 고를 때만 준다 — 기본은 i18n 현재 언어.
  */
-export const joinDateTime = (date: string, time: string): string =>
-  isEnLocale() ? `${date} at ${time}` : `${date} ${time}`;
+export const joinDateTime = (
+  date: string,
+  time: string,
+  en: boolean = isEnLocale(),
+): string => (en ? `${date} at ${time}` : `${date} ${time}`);
 
 /** 서버 `[UTC]` 시각 → [formatDateDowTime]. 못 읽으면 null(부르는 쪽이 원문으로 폴백). */
 export const formatServerDateDowTime = (

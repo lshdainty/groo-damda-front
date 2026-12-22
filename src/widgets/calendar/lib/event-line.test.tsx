@@ -1,8 +1,9 @@
 // 일정 줄 설명 — 글(aria-label 값)과 화면 꼴. 여러 날 구간만 ds 날짜 구간(DateRangeText)으로 그린다(DESIGN.md 2859)
 import { renderToStaticMarkup } from "react-dom/server";
 import type { TFunction } from "i18next";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { i18n } from "@/shared/i18n/config";
 import type { IEvent } from "@/widgets/calendar/model/interfaces";
 
 import { eventLineDetail, eventLineDetailNode } from "./event-line";
@@ -82,6 +83,61 @@ describe("일정 줄 설명", () => {
       expect(copy.textContent).toBe(text);
     },
   );
+
+  describe('영어 여러 날 시각 — 날짜 + 시각은 joinDateTime("at", DESIGN.md 날짜 표 · 앱 eventTimeText 와 한 벌)', () => {
+    // 구간 기호(dsText)는 i18n 현재 언어로 고른다 — 앱 화면과 같이 언어를 맞춘다
+    beforeEach(async () => {
+      await i18n.changeLanguage("en");
+    });
+    afterEach(async () => {
+      await i18n.changeLanguage("ko");
+    });
+    const en = ((k: string) =>
+      k === "allDay" ? "All day" : k) as unknown as TFunction;
+    const multi = event({
+      isAllDay: false,
+      startDate: "2026-12-15T15:00:00",
+      endDate: "2026-12-16T11:00:00",
+      calendarName: "My calendar",
+    });
+
+    it('글 — "Dec 15 at 3:00 PM–Dec 16 at 11:00 AM"', () => {
+      expect(eventLineDetail(multi, en, "en")).toBe(
+        "Dec 15 at 3:00\u00a0PM\u2013Dec 16 at 11:00\u00a0AM\u00a0· My calendar",
+      );
+    });
+
+    it('화면 — 앞 상자는 "Dec 15 at 3:00 PM–" · 기호 뒤가 끊을 자리 · 이름은 원문 한 벌', () => {
+      const el = document.createElement("div");
+      el.innerHTML = renderToStaticMarkup(
+        <>{eventLineDetailNode(multi, en, "en")}</>,
+      );
+      const range = el.querySelector("[data-slot=date-range-text]")!;
+      expect(range.querySelector("[data-range-break]")).not.toBeNull();
+      const visual = range.querySelector("[data-visual-text]")!;
+      expect(visual.children[0]!.textContent).toBe(
+        "Dec 15 at 3:00\u00a0PM\u2013",
+      );
+      expect(visual.children[2]!.textContent).toBe(
+        "Dec 16 at 11:00\u00a0AM\u00a0·",
+      );
+      const copy = el.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll("[aria-hidden=true]").forEach((n) => n.remove());
+      expect(copy.textContent).toBe(eventLineDetail(multi, en, "en"));
+    });
+
+    it('하루 안 시각은 시각만 — "at" 없음', () => {
+      const day = event({
+        isAllDay: false,
+        startDate: "2026-12-15T10:00:00",
+        endDate: "2026-12-15T12:00:00",
+        calendarName: "My calendar",
+      });
+      expect(eventLineDetail(day, en, "en")).toBe(
+        "10:00\u00a0AM\u201312:00\u00a0PM\u00a0· My calendar",
+      );
+    });
+  });
 
   it("하루 안 시각 · 하루 종일은 구간 부품을 쓰지 않는다 — 글 그대로", () => {
     const day = event({
