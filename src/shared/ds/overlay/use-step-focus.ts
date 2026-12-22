@@ -6,7 +6,7 @@ import {
   focusWithin,
   pressSignature,
   recentPressIn,
-  sameSignature,
+  sameHead,
   takeStepBack,
   type PressSignature,
 } from "./overlay-utils";
@@ -71,11 +71,11 @@ export function useStepFocus(
       { depth, key, mark: null },
     ];
     if (!surface) return;
-    // 누른 요소가 그대로 남아 같은 표지면 그 요소, 아니면(지워짐 · 다른 단추로 고쳐 씀) 표지가 같은 자리
+    // 누른 요소가 그대로 남아 같은 이름(값만 바뀐 줄도)이면 그 요소, 아니면(지워짐 · 다른 단추로 고쳐 씀) 표지가 같은 자리
     const same =
       mark?.el.isConnected &&
       surface.contains(mark.el) &&
-      sameSignature(pressSignature(mark.el), mark.signature);
+      sameHead(pressSignature(mark.el), mark.signature);
     const target = mark
       ? same
         ? mark.el

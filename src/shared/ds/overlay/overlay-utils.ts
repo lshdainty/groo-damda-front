@@ -236,12 +236,25 @@ export function takeStepBack(surface: Element): boolean {
 
 /**
  * 누른 자리의 표지 — 단계가 바뀌어 다시 그려진 앞 단계에서 같은 자리를 찾는다. `key` 는 태그 · 역할 · 읽는 이름 · data-* 속성(열림
- * 상태 · 슬롯 말고), `text` 는 글. 둘 다 같아야 같은 자리다 — 글이 바뀌었으면(연결을 끊은 줄의 "연결 안 됨") 그 단계의 제목으로
- * 간다(앱 PStepFocus 와 같다). 같은 표지가 둘이면 앞의 것이다.
+ * 상태 · 슬롯 말고), `text` 는 글, `head` 는 첫 글(줄 제목 · 단추 글). key · 글이 모두 같으면 같은 자리다. 안 단계의 [완료] 로 값만
+ * 바뀐 줄은 첫 글이 그대로라 같은 이름의 자리로 본다(앱 PStepFocus 와 같다). 같은 표지가 둘이면 앞의 것이다.
  */
 export interface PressSignature {
   key: string;
   text: string;
+  head: string;
+}
+
+const squash = (s: string | null | undefined) =>
+  (s ?? "").replace(/\s+/g, " ").trim();
+
+function firstText(el: Element) {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const t = squash(n.textContent);
+    if (t) return t;
+  }
+  return "";
 }
 
 export function pressSignature(el: Element): PressSignature {
@@ -263,7 +276,8 @@ export function pressSignature(el: Element): PressSignature {
       el.getAttribute("aria-label") ?? "",
       data,
     ].join("|"),
-    text: (el.textContent ?? "").replace(/\s+/g, " ").trim(),
+    text: squash(el.textContent),
+    head: firstText(el),
   };
 }
 
@@ -272,16 +286,24 @@ export function sameSignature(a: PressSignature, b: PressSignature) {
   return a.key === b.key && a.text === b.text;
 }
 
-/** 표면 안에서 표지가 같은 자리 — 누를 수 있는 곳만 본다 */
+/** 같은 이름의 자리 — key 와 첫 글이 같다(값만 바뀐 줄) */
+export function sameHead(a: PressSignature, b: PressSignature) {
+  return a.key === b.key && a.head === b.head;
+}
+
+/** 표면 안에서 표지가 같은 자리 — 없으면 첫 글이 같은 자리가 하나뿐일 때 그 자리. 누를 수 있는 곳만 본다 */
 export function findBySignature(
   surface: Element,
   sig: PressSignature,
 ): HTMLElement | null {
-  return (
-    Array.from(surface.querySelectorAll<HTMLElement>(PRESSABLE)).find(
-      (el) => usable(el) && sameSignature(pressSignature(el), sig),
-    ) ?? null
-  );
+  const places = Array.from(
+    surface.querySelectorAll<HTMLElement>(PRESSABLE),
+  ).filter(usable);
+  const exact = places.find((el) => sameSignature(pressSignature(el), sig));
+  if (exact) return exact;
+  if (!sig.head) return null;
+  const heads = places.filter((el) => sameHead(pressSignature(el), sig));
+  return heads.length === 1 ? heads[0]! : null;
 }
 
 /** 표면의 제목(시트 · 대화상자 머리) — 초점을 둘 수 있게 tabindex -1 을 달아 옮긴다 */

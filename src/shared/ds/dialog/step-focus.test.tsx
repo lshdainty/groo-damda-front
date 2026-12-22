@@ -60,6 +60,7 @@ function Flow({
 }) {
   const [step, setStep] = useState<Step>("list");
   const [count, setCount] = useState(0);
+  const [account, setAccount] = useState("");
   const title =
     step === "list"
       ? "종목"
@@ -109,14 +110,23 @@ function Flow({
             <>
               {autoField && <AutoField />}
               <button type="button" onClick={() => setStep("sub")}>
-                계좌 고르기
+                <span>계좌 고르기</span>
+                {account && <span>{account}</span>}
               </button>
               <button type="button" onClick={() => setStep("done")}>
                 기록
               </button>
             </>
           ) : step === "sub" ? (
-            <button type="button">입출금</button>
+            <button
+              type="button"
+              onClick={() => {
+                setAccount("입출금");
+                setStep("form");
+              }}
+            >
+              입출금
+            </button>
           ) : (
             <p>기록했어요</p>
           )}
@@ -155,6 +165,17 @@ for (const surface of ["시트", "1280 대화상자"] as const) {
   describe(`두 단계 초점 — ${surface}`, () => {
     beforeEach(() => {
       wide = surface !== "시트";
+    });
+
+    it("안 단계에서 골라 돌아오면 값만 바뀐 그 단추(첫 글이 같은 자리)", () => {
+      act(() => root.render(<Flow />));
+      press(btn("가람"));
+      press(btn("계좌 고르기"));
+      press(btn("입출금"));
+      expect(titleNow().textContent).toContain("매수");
+      const picked = btn("계좌 고르기입출금");
+      expect(picked).toBeTruthy();
+      expect(document.activeElement).toBe(picked);
     });
 
     it("들어가면 새 단계 제목 · ← 로 돌아오면 누른 단추(다시 그려진 같은 자리)", () => {
