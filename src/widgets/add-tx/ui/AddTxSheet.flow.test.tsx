@@ -396,6 +396,26 @@ describe("새 거래 — 1단계 · 2단계", () => {
     expect(amountInput().value).toBe("128,000,000");
   });
 
+  // 두 단계 시트의 초점(bottom-sheet.md "초점 · 뒤로 가기") — ds 시트가 맡는다(useStepFocus)
+  it("[다음] 으로 들어가면 2단계가 정한 첫 자리(거래처 칸) 그대로, ← 로 돌아오면 [다음] 에 초점", async () => {
+    await open();
+    setValue(amountInput(), "5000");
+    // 브라우저는 누른 단추에 초점을 준다(jsdom 의 click 은 주지 않는다)
+    act(() => lastButton("addTx.next").focus());
+    await press("addTx.next");
+    // 2단계는 제 첫 자리를 정한다(거래처 칸 — focusMerchant) — 시트는 제목으로 옮기지 않는다
+    expect(
+      (document.activeElement as HTMLInputElement).getAttribute("placeholder"),
+    ).toBe("addTx.merchantPlaceholder");
+    click(
+      document.body.querySelector<HTMLElement>(
+        "[data-slot=bottom-sheet-back]",
+      )!,
+    );
+    await tick();
+    expect(document.activeElement).toBe(lastButton("addTx.next"));
+  });
+
   it("카테고리 없이 [추가] 를 누르면 요청 없이 그 줄 아래에 글이 뜬다", async () => {
     await open();
     setValue(amountInput(), "5000");

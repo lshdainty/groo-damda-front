@@ -246,6 +246,17 @@ describe("시트 안 한 단계 (I-09 29)", () => {
     expect(closed).toBe(0);
   });
 
+  // 두 단계 시트의 초점(bottom-sheet.md "초점 · 뒤로 가기") — 값만 바뀐 줄도 누른 그 줄로 돌아온다(첫 글이 같다)
+  it('"완료" 로 돌아오면 값이 바뀐 장소 줄에 초점', () => {
+    show(timed);
+    const loc = row("form.location");
+    act(() => loc.focus());
+    click(loc);
+    setValue(stepInput(), "치과 3층");
+    click(lastButton("done"));
+    expect(document.activeElement).toBe(row("form.location"));
+  });
+
   const asking = () =>
     document.body.textContent?.includes("작성한 내용이 사라져요");
   const leaveBtn = (label: string) =>

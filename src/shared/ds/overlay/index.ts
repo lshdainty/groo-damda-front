@@ -1,6 +1,7 @@
 export {
   captureAnchor,
   focusOpener,
+  noteStepBack,
   type FocusAnchor,
   surfaceTookOver,
   mergeRefs,
@@ -30,3 +31,4 @@ export {
   useKeyboardViewport,
 } from "./use-keyboard-viewport";
 export { useRevealKeyboardFocus } from "./use-reveal-keyboard-focus";
+export { useStepFocus } from "./use-step-focus";

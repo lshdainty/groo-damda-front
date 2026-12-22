@@ -91,27 +91,9 @@ export function SecuritiesLinkDialog({
   // 목록에서 사라진 증권사의 단계는 첫 단계로 본다
   const kind = step.kind === "broker" && !brokerStep ? "list" : step.kind;
 
-  // 단계가 바뀔 때 초점 — 들어가면 새 단계 제목, 첫 단계로 돌아오면 누른 줄(누른 줄 · ← 가 사라지며 초점이 표면으로 떨어지지 않게)
-  const lastRow = useRef<string | null>(null);
-  const focusKey = `${kind}:${step.kind === "broker" ? step.broker : ""}:${brokerStep?.connected ?? ""}:${flow.issued ? "issued" : ""}`;
-  const prevFocusKey = useRef(focusKey);
-  useEffect(() => {
-    if (prevFocusKey.current === focusKey) return;
-    prevFocusKey.current = focusKey;
-    const root = contentRef.current;
-    if (!root) return;
-    if (kind === "list") {
-      root
-        .querySelector<HTMLElement>(`[data-sec-row="${lastRow.current}"]`)
-        ?.focus({ preventScroll: true });
-    } else {
-      const title = root.querySelector<HTMLElement>('[data-slot$="-title"]');
-      if (title) {
-        title.tabIndex = -1;
-        title.focus({ preventScroll: true });
-      }
-    }
-  }, [focusKey, kind]);
+  // 단계가 바뀔 때 초점은 ds 표면의 몫이다(useStepFocus) — 들어가면 새 단계 제목, 첫 단계로 돌아오면 누른 줄. 같은 단계 안에서
+  // 연결 · 끊기 · 발급으로 내용이 바뀌면(stepKey) 새 내용의 제목으로(누른 단추가 사라지며 초점이 표면으로 떨어지지 않게)
+  const stepKey = `${step.kind === "broker" ? step.broker : kind}:${brokerStep?.connected ?? ""}:${flow.issued ? "issued" : ""}`;
 
   const backAsk = useLeaveConfirm({
     dirty: flow.brokerDirty || flow.tokenDirty,
@@ -161,6 +143,7 @@ export function SecuritiesLinkDialog({
         <ResponsiveDialogContent
           ref={contentRef}
           title={<span id={titleId}>{title}</span>}
+          stepKey={stepKey}
           onBack={
             kind === "list"
               ? undefined
@@ -181,9 +164,6 @@ export function SecuritiesLinkDialog({
               onRetry={() => void connectionsQ.refetch()}
               tokenCount={tokensQ.data?.length}
               tokenLoading={tokensQ.isLoading}
-              onOpenRow={(key) => {
-                lastRow.current = key;
-              }}
             />
           ) : kind === "broker" && brokerStep ? (
             <BrokerStep connection={brokerStep} flow={flow} />
@@ -296,7 +276,6 @@ function ListStep({
   onRetry,
   tokenCount,
   tokenLoading,
-  onOpenRow,
 }: {
   flow: SecuritiesLinkFlow;
   /** 대화상자 제목 id — 증권사 목록의 이름 */
@@ -307,7 +286,6 @@ function ListStep({
   onRetry: () => void;
   tokenCount: number | undefined;
   tokenLoading: boolean;
-  onOpenRow: (key: string) => void;
 }) {
   const { t } = useTranslation("subscription");
   const { t: tDs } = useTranslation("ds");
@@ -377,10 +355,7 @@ function ListStep({
                   }
                   suffix={<ChevronRight aria-hidden />}
                   data-sec-row={c.broker}
-                  onClick={() => {
-                    onOpenRow(c.broker);
-                    flow.go({ kind: "broker", broker: c.broker });
-                  }}
+                  onClick={() => flow.go({ kind: "broker", broker: c.broker })}
                 />
               );
             })}
@@ -410,10 +385,7 @@ function ListStep({
                 </>
               }
               data-sec-row="tokens"
-              onClick={() => {
-                onOpenRow("tokens");
-                flow.go({ kind: "tokens" });
-              }}
+              onClick={() => flow.go({ kind: "tokens" })}
             />
           </List>
         </>

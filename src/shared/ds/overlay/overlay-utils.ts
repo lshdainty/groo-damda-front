@@ -165,7 +165,12 @@ function isLiveElement(el: Element | null): el is Element {
  * 누른 지 오래면 쓰지 않는다 — 그 사이 다른 일로 연 표면에 엉뚱한 자리를 물려주지 않게.
  */
 const PRESS_FRESH_MS = 1000;
-let lastPress: { anchor: FocusAnchor; at: number } | null = null;
+let lastPress: {
+  anchor: FocusAnchor;
+  at: number;
+  /** 누른 순간의 표지 — React 가 같은 요소를 다음 단계에 고쳐 쓰면 글이 바뀌므로 누를 때 잡는다 */
+  signature: PressSignature;
+} | null = null;
 const PRESSABLE = 'a[href],button,[role="button"],[role="menuitem"],[tabindex]';
 
 function recentPress(): FocusAnchor | null {
@@ -180,10 +185,135 @@ if (typeof document !== "undefined") {
       const target = e.target instanceof Element ? e.target : null;
       const pressed = target?.closest(PRESSABLE) ?? target;
       if (!isLiveElement(pressed)) return;
-      lastPress = { anchor: captureAnchor(pressed), at: Date.now() };
+      // 표면 안을 다시 눌렀다 — 앞서 누른 ← 는 지난 일이다(← 자체는 이 다음 onClick 에서 다시 건다)
+      const host = pressed.closest(SURFACE_SELECTOR);
+      if (host) stepBackSurfaces.delete(host);
+      lastPress = {
+        anchor: captureAnchor(pressed),
+        at: Date.now(),
+        signature: pressSignature(pressed),
+      };
     },
     true,
   );
+}
+
+/**
+ * 이 표면 안에서 방금 누른 곳과 누른 순간의 표지 — 두 단계 표면이 단계를 바꿀 때 앞 단계에서 누른 자리를 맡겨 둔다
+ * (use-step-focus.ts). 누르기는 click 이라 손가락 · 마우스 · 키보드(Enter · Space) · 화면 낭독의 두 번 탭이 모두 여기 든다. 누른
+ * 요소는 단계가 바뀌며 지워졌거나 React 가 다음 단계의 다른 단추로 고쳐 썼을 수 있다 — 그래서 표지는 누를 때 잡아 둔다.
+ */
+export function recentPressIn(
+  surface: Element,
+): { el: Element; signature: PressSignature } | null {
+  const press = lastPress;
+  if (!press || Date.now() - press.at > PRESS_FRESH_MS) return null;
+  const el = press.anchor.opener;
+  if (!el) return null;
+  return press.anchor.surface === surface || surface.contains(el)
+    ? { el, signature: press.signature }
+    : null;
+}
+
+/**
+ * 두 단계 표면의 머리 ← 를 눌렀다 — 다음 단계 바뀜은 "돌아오기" 다(use-step-focus.ts). 같은 깊이의 단계끼리 오가는 흐름은 깊이로
+ * 방향을 알 수 없어 ← 를 누른 것으로 가른다. 묻는 창([나가기])을 거쳐 늦게 바뀌어도 남고, 그 표면 안을 다시 누르면 지운다.
+ */
+const stepBackSurfaces = new WeakSet<Element>();
+
+export function noteStepBack(from: Element | null) {
+  const host = from?.closest(SURFACE_SELECTOR);
+  if (host) stepBackSurfaces.add(host);
+}
+
+/** ← 를 누르고 바뀌었는지 — 읽으면 지운다 */
+export function takeStepBack(surface: Element): boolean {
+  const host = surface.closest(SURFACE_SELECTOR) ?? surface;
+  const had = stepBackSurfaces.has(host);
+  stepBackSurfaces.delete(host);
+  return had;
+}
+
+/**
+ * 누른 자리의 표지 — 단계가 바뀌어 다시 그려진 앞 단계에서 같은 자리를 찾는다. `key` 는 태그 · 역할 · 읽는 이름 · data-* 속성(열림
+ * 상태 · 슬롯 말고), `text` 는 글, `head` 는 첫 글(줄 제목 · 단추 글). key · 글이 모두 같으면 같은 자리다. 안 단계의 [완료] 로 값만
+ * 바뀐 줄은 첫 글이 그대로라 같은 이름의 자리로 본다(앱 PStepFocus 와 같다). 같은 표지가 둘이면 앞의 것이다.
+ */
+export interface PressSignature {
+  key: string;
+  text: string;
+  head: string;
+}
+
+const squash = (s: string | null | undefined) =>
+  (s ?? "").replace(/\s+/g, " ").trim();
+
+function firstText(el: Element) {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const t = squash(n.textContent);
+    if (t) return t;
+  }
+  return "";
+}
+
+export function pressSignature(el: Element): PressSignature {
+  const data = Array.from(el.attributes)
+    .filter(
+      (a) =>
+        a.name.startsWith("data-") &&
+        a.name !== "data-state" &&
+        a.name !== "data-slot" &&
+        !a.name.startsWith("data-radix"),
+    )
+    .map((a) => `${a.name}=${a.value}`)
+    .sort()
+    .join(",");
+  return {
+    key: [
+      el.tagName,
+      el.getAttribute("role") ?? "",
+      el.getAttribute("aria-label") ?? "",
+      data,
+    ].join("|"),
+    text: squash(el.textContent),
+    head: firstText(el),
+  };
+}
+
+/** 두 표지가 같은 자리 — key · 글이 모두 같다 */
+export function sameSignature(a: PressSignature, b: PressSignature) {
+  return a.key === b.key && a.text === b.text;
+}
+
+/** 같은 이름의 자리 — key 와 첫 글이 같다(값만 바뀐 줄) */
+export function sameHead(a: PressSignature, b: PressSignature) {
+  return a.key === b.key && a.head === b.head;
+}
+
+/** 표면 안에서 표지가 같은 자리 — 없으면 첫 글이 같은 자리가 하나뿐일 때 그 자리. 누를 수 있는 곳만 본다 */
+export function findBySignature(
+  surface: Element,
+  sig: PressSignature,
+): HTMLElement | null {
+  const places = Array.from(
+    surface.querySelectorAll<HTMLElement>(PRESSABLE),
+  ).filter(usable);
+  const exact = places.find((el) => sameSignature(pressSignature(el), sig));
+  if (exact) return exact;
+  if (!sig.head) return null;
+  const heads = places.filter((el) => sameHead(pressSignature(el), sig));
+  return heads.length === 1 ? heads[0]! : null;
+}
+
+/** 표면의 제목(시트 · 대화상자 머리) — 초점을 둘 수 있게 tabindex -1 을 달아 옮긴다 */
+export function focusSurfaceTitle(surface: Element): boolean {
+  return focusPlace(surface.querySelector('[data-slot$="-title"]'));
+}
+
+/** 표면 안의 자리에 초점 — 일반 요소는 tabindex -1 을 달아 준다 */
+export function focusWithin(el: Element | null): boolean {
+  return focusPlace(el);
 }
 
 /** 지금 초점을 받아 보여 줄 수 있는 곳 — 닫힌 밀기 트레이처럼 숨긴(aria-hidden · inert · 안 보임) 단추는 아니다 */

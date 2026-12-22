@@ -85,6 +85,10 @@ function AddTxSheetBody(props: TxFormProps) {
               .join(" ") || undefined
           }
           onBack={sub || twoOfTwo ? () => void back() : undefined}
+          // 단계 깊이 — 새 거래 1단계 0 · 2단계 1, 2단계에서 들어간 안 단계는 2(1단계 · 수정 폼에서 들어갔으면 1). ← 로 돌아오면
+          // 그 단계에서 누른 자리로 초점이 간다(bottom-sheet.md "초점 · 뒤로 가기")
+          step={sub ? (isNew && f.main === "2" ? 2 : 1) : twoOfTwo ? 1 : 0}
+          stepKey={sub ?? ""}
           // 프리셋 "모두 보기" 는 검색 시트다 — 그 단계 동안 시트를 화면 높이의 90% 로 고정해 거르는 대로 줄고 늘지 않게
           // (searchable-list.md "높이는 처음부터 가장 높게" · bottom-sheet.md "검색 시트는 90% 로 고정합니다")
           fixedHeight={pickBody}

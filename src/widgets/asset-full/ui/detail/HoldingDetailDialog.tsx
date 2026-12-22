@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLeaveConfirm } from "@/shared/ds/alert-dialog";
 import { Button, ResponsivePair } from "@/shared/ds/button";
@@ -62,17 +62,12 @@ export function HoldingDetailDialog({
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [trade, setTrade] = useState<TradeType | null>(null);
   const [step, setStep] = useState({ dirty: false, busy: false });
-  // 마지막으로 누른 바닥 단추 — ← 로 돌아오면 그 단추로 초점을 돌린다
-  const lastPressed = useRef<TradeType | null>(null);
-
   const backToDetail = () => {
     setTrade(null);
     setStep({ dirty: false, busy: false });
   };
-  const openTrade = (type: TradeType) => {
-    lastPressed.current = type;
-    setTrade(type);
-  };
+  // 단계가 바뀔 때 초점(들어가면 새 단계 제목, ← 로 돌아오면 누른 단추)은 ds 표면의 몫이다(useStepFocus)
+  const openTrade = (type: TradeType) => setTrade(type);
   // ← · 기기 뒤로 가기 · 1280 이상 [취소] — 쓴 값이 있으면 먼저 "작성한 내용이 사라져요", 저장 중이면 받지 않는다
   const stepLeave = useLeaveConfirm({
     dirty: step.dirty,
@@ -84,29 +79,6 @@ export function HoldingDetailDialog({
   useBackClose(!wide && trade != null, (keep) => {
     if (!stepLeave.request()) keep();
   });
-
-  // 단계가 바뀔 때 초점 — 들어가면 새 단계 제목, ← 로 돌아오면 앞 단계에서 누른 단추(누른 단추 · ← 가 사라지며 초점이 표면으로
-  // 떨어지지 않게 — 증권 연결 대화상자와 같은 길)
-  const prevTrade = useRef(trade);
-  useEffect(() => {
-    if (prevTrade.current === trade) return;
-    prevTrade.current = trade;
-    const root = contentRef.current;
-    if (!root) return;
-    if (trade == null) {
-      root
-        .querySelector<HTMLElement>(
-          `[data-holding-trade="${lastPressed.current}"]`,
-        )
-        ?.focus({ preventScroll: true });
-    } else {
-      const title = root.querySelector<HTMLElement>('[data-slot$="-title"]');
-      if (title) {
-        title.tabIndex = -1;
-        title.focus({ preventScroll: true });
-      }
-    }
-  }, [trade]);
 
   const sell = (
     <Button

@@ -25,7 +25,6 @@ import { useBackClose, useWideSurface } from "@/shared/ds/overlay";
 import { formatMonthDayDow } from "@/shared/lib/date";
 import { useEventLabels } from "@/features/event-label";
 import {
-  eventKey,
   findEvent,
   refOf,
   type EventRef,
@@ -102,7 +101,6 @@ export function EventDetailSurface({
   const contentRef = useRef<HTMLDivElement | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const listScroll = useRef(0);
-  const lastKey = useRef<string | null>(null);
 
   const current =
     step.kind === "list" ? undefined : findEvent(events, step.ref);
@@ -171,7 +169,6 @@ export function EventDetailSurface({
   const openDetail = (e: IEvent, el: HTMLElement) => {
     const body = el.closest("[data-slot=bottom-sheet-body]");
     listScroll.current = body?.scrollTop ?? 0;
-    lastKey.current = eventKey(e);
     setStep({ kind: "detail", ref: refOf(e) });
   };
   const toList = () => setStep({ kind: "list" });
@@ -203,8 +200,9 @@ export function EventDetailSurface({
     if (!editLeave.request()) keep();
   });
 
-  // 단계가 바뀔 때 초점 — 상세로 들어가면 제목, 목록으로 돌아오면 연 줄
-  useEffect(() => {
+  // 단계가 바뀔 때 초점은 ds 시트의 몫이다(useStepFocus — 목록으로 돌아오면 연 줄, 수정에서 돌아오면 [수정]). 상세는 제 첫 자리
+  // (본문의 일정 이름)를 정한다 — 레이아웃 단계에 옮겨 두면 시트가 그대로 둔다
+  useLayoutEffect(() => {
     if (step.kind === "detail")
       titleRef.current?.focus({ preventScroll: true });
   }, [step.kind]);
@@ -214,11 +212,6 @@ export function EventDetailSurface({
       "[data-slot=bottom-sheet-body]",
     );
     if (body) body.scrollTop = listScroll.current;
-    if (lastKey.current) {
-      contentRef.current
-        ?.querySelector<HTMLElement>(`[data-event-key="${lastKey.current}"]`)
-        ?.focus({ preventScroll: true });
-    }
   }, [step.kind]);
 
   const editable = current ? canEdit(current) : false;
@@ -311,7 +304,12 @@ export function EventDetailSurface({
         {inEdit ? (
           <BottomSheetContent
             {...sheetProps}
-            {...formSheetContentProps(flow, t, () => void editLeave.request())}
+            {...formSheetContentProps(
+              flow,
+              t,
+              () => void editLeave.request(),
+              hasList ? 2 : 1,
+            )}
           >
             {formReady && <EventFormSheetChildren key="edit" flow={flow} />}
           </BottomSheetContent>

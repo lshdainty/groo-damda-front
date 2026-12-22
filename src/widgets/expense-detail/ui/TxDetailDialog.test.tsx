@@ -1097,6 +1097,19 @@ describe("7a — [수정] 은 상세 위에서 수정 폼을 열고 저장하면
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  // 두 단계 시트의 초점(bottom-sheet.md "초점 · 뒤로 가기") — ds 표면이 맡는다(useStepFocus)
+  it("[수정] 으로 들어가면 수정 단계 제목, 상세로 돌아오면 누른 [수정] 에 초점", () => {
+    render();
+    const edit = lastButton("edit");
+    act(() => edit.focus());
+    click(edit);
+    expect(document.activeElement?.getAttribute("data-slot")).toMatch(
+      /-title$/,
+    );
+    act(() => api.parts!.onBack());
+    expect(document.activeElement?.textContent).toBe("edit");
+  });
+
   it("저장하면 응답 거래로 상세가 다시 그려진다 — 옛 값이 먼저 보이지 않는다", () => {
     render();
     click(lastButton("edit"));
