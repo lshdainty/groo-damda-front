@@ -1,11 +1,19 @@
 // 내용이 있는 채 다시 받다 실패 — 공용 스낵바 "새로 고치지 못했어요." 한 줄(I-wrap-b2b 2-1).
 // 앱과 같은 QueryClient 설정(createAppQueryClient — QueryCache onError)으로 돌린다.
-import { QueryClientProvider, QueryObserver } from "@tanstack/react-query";
+import {
+  InfiniteQueryObserver,
+  QueryClientProvider,
+  QueryObserver,
+} from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { POLL_META, refreshByUser } from "@/shared/api/refresh-failure";
+import {
+  LIST_END_META,
+  POLL_META,
+  refreshByUser,
+} from "@/shared/api/refresh-failure";
 import { REFERENCE_META } from "@/shared/api/reference";
 import type { QueryClient } from "@tanstack/react-query";
 
@@ -509,6 +517,77 @@ describe("연속 실패로 세지 않는 실패(검수 2차 L1)", () => {
       await again.refetch().catch(() => undefined);
       await vi.advanceTimersByTimeAsync(400);
     });
+    expect(show).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("무한 목록 — 다음 쪽 실패는 목록 끝이 말한다(snackbar.md ①, 디자인시스템 판정)", () => {
+  /** 첫 쪽을 받아 둔 무한 목록 — 돌려받은 뒤의 받기는 실패한다. listEnd 면 목록 끝이 다음 쪽 실패를 말하는 목록이다 */
+  async function infiniteList(key: string, listEnd = true) {
+    const state = { fail: false };
+    const observer = new InfiniteQueryObserver(client, {
+      queryKey: [key],
+      queryFn: ({ pageParam }: { pageParam: number }) =>
+        state.fail
+          ? Promise.reject(httpError(500))
+          : Promise.resolve({ rows: [pageParam], next: pageParam + 1 }),
+      initialPageParam: 0,
+      getNextPageParam: (last: { next: number }) => last.next,
+      meta: listEnd ? LIST_END_META : undefined,
+      retry: false,
+    });
+    unsubs.push(observer.subscribe(() => undefined));
+    await act(async () => {
+      await observer.refetch();
+    });
+    state.fail = true;
+    return observer;
+  }
+
+  it("다음 쪽(fetchNextPage)이 실패하면 스낵바를 띄우지 않는다", async () => {
+    const observer = await infiniteList("benefits-next");
+    await act(async () => {
+      await observer.fetchNextPage().catch(() => undefined);
+    });
+    await flush();
+    expect(observer.getCurrentResult().isFetchNextPageError).toBe(true);
+    expect(show).not.toHaveBeenCalled();
+  });
+
+  it("목록 끝이 없는 무한 목록(LIST_END_META 없음)의 다음 쪽 실패는 그대로 알린다 — 말할 자리가 없다", async () => {
+    const observer = await infiniteList("history-next", false);
+    await act(async () => {
+      await observer.fetchNextPage().catch(() => undefined);
+    });
+    await flush();
+    expect(show).toHaveBeenCalledTimes(1);
+  });
+
+  it("같은 목록을 다시 받다(refetch) 실패하면 그대로 한 번 알린다", async () => {
+    const observer = await infiniteList("benefits-refetch");
+    await act(async () => {
+      await observer.refetch().catch(() => undefined);
+    });
+    await flush();
+    expect(observer.getCurrentResult().isRefetchError).toBe(true);
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(show.mock.calls[0]?.[0]).toEqual({
+      message: "query.refreshFailed",
+      tone: "critical",
+    });
+  });
+
+  it("다음 쪽 실패는 연속 실패로 세지 않는다 — 뒤이은 다시 받기 실패가 첫 번째다", async () => {
+    const observer = await infiniteList("benefits-next-then-refetch");
+    await act(async () => {
+      await observer.fetchNextPage().catch(() => undefined);
+    });
+    await flush();
+    expect(show).not.toHaveBeenCalled();
+    await act(async () => {
+      await observer.refetch().catch(() => undefined);
+    });
+    await flush();
     expect(show).toHaveBeenCalledTimes(1);
   });
 });

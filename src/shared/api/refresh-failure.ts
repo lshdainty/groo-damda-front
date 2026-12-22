@@ -20,6 +20,9 @@ import { isHttpStatus } from "./base";
  *     평가 환율) — 그 자리가 실패를 말한다(단계 4 · skeleton.md "폴링 시세는 그 자리에서 알립니다")
  *   - 값이 없는 참조 실패 — ReferenceFailureNotice 가 "일부 정보를 불러오지 못했어요." 로 맡는다(처음 불러오기 실패라 여기 대상도 아니다)
  *   - 화면을 떠난 뒤 끝난 질의(관찰자 0)와 지금 그리지 않는 질의(켜 둔 관찰자 0) — 보이지 않는 내용의 실패다
+ *   - 목록 끝(InfiniteListEnd)이 있는 무한 목록(`meta: LIST_END_META`)의 다음 쪽 실패(fetchNextPage) — 목록 끝이 말한다
+ *     (snackbar.md ①, 디자인시스템 판정). 이 글은 같은 내용을 다시 받을 때의 글이다 — 같은 목록을 다시 받다(refetch) 실패하면
+ *     그대로 알린다. 다음 쪽 실패는 연속 실패로도 세지 않는다. 목록 끝이 없는 무한 목록(대화 목록 [더 보기])은 뺄 자리가 없어 그대로다
  *   - 401 — 응답 인터셉터가 로그인으로 보낸다. 403 · 404 는 빼지 않는다 — 다른 기기에서 지운 경우가 많아 보는 내용이 낡았다
  *   - 저절로 받는 조회(돌아오기 · 60초 · 폴링)의 연달은 실패 — 같은 조회(queryKey)는 첫 실패만 알리고, 한 번 성공하면 다시 센다
  *     (웹 · 앱 공용 규칙, 2026-11-06). 홈 요약처럼 되풀이해 받는 조회가 망이 끊긴 동안 1분마다 같은 스낵바를 띄우지 않는다.
@@ -40,8 +43,21 @@ export const isPollQuery = (meta: unknown): boolean =>
   (meta as { poll?: unknown }).poll === true;
 
 type QueryLike = Pick<Query, "meta" | "isActive" | "queryHash"> & {
-  state: { data: unknown };
+  state: { data: unknown; fetchMeta?: Query["state"]["fetchMeta"] };
 };
+
+/** 다음 쪽 실패를 목록 끝(InfiniteListEnd)이 말하는 무한 목록 — useInfiniteQuery 의 meta 로 단다 */
+export const LIST_END_META = { listEnd: true } as const;
+
+const isListEndQuery = (meta: unknown): boolean =>
+  typeof meta === "object" &&
+  meta !== null &&
+  (meta as { listEnd?: unknown }).listEnd === true;
+
+/** 목록 끝이 말하는 다음 쪽 받기였나 — react-query 의 isFetchNextPageError 와 같은 판정(fetchMeta.fetchMore.direction) */
+const isListEndNextPage = (query: QueryLike): boolean =>
+  isListEndQuery(query.meta) &&
+  query.state.fetchMeta?.fetchMore?.direction === "forward";
 
 /** 이 실패를 공용 스낵바로 알릴까 — 받아 둔 값이 있고 · 폴링이 아니고 · 지금 화면이 그리고 있고 · 401 이 아니면(참조도 같다) */
 export const shouldNotifyRefreshFailure = (
@@ -102,6 +118,8 @@ export const notifyRefreshFailure = (error: unknown, query: QueryLike) => {
   // 값이 없거나(처음 불러오기 실패) 지금 그리지 않는(켜 둔 관찰자 0) 실패는 연속 실패로 세지 않는다 — 알릴 대상이 아니었으니
   // 다음에 값이 있는 채 실패하면 그게 첫 번째다(검수 2차 L1)
   if (query.state.data === undefined || !query.isActive()) return;
+  // 다음 쪽 실패는 목록 끝이 말한다(snackbar.md ①) — 알리지도, 다시 받기의 연속 실패로 세지도 않는다
+  if (isListEndNextPage(query)) return;
   // 두 셈은 따로다(skeleton.md "같은 내용을 다시 받을 때", groo-design #293) — 직접 새로 고친 실패는 늘 알리고, 저절로 받기의
   // "첫 실패" 셈에 넣지도 빼지도 않는다. 저절로 받기의 셈은 저절로 받기 실패만 쌓는다. 어느 쪽이든 한 번 성공하면 처음부터 센다
   if (!userRefresh) {
