@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { CalendarDays, Clock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -11,6 +11,8 @@ import { Switch } from "@/shared/ds/switch";
 import { Textarea } from "@/shared/ds/textarea";
 import { formatDateValue, parseDayKey } from "@/shared/ds/date-picker";
 import { formatTimeValue } from "@/shared/ds/time-picker";
+import { DateTimePairGroup } from "@/shared/ui/groo/date-time-pair";
+import { pairFieldName } from "@/shared/ui/groo/date-time-pair-name";
 import {
   CONTENT_MAX,
   LOCATION_MAX,
@@ -25,6 +27,8 @@ import { NO_LABEL, reminderKey, type EventFormView } from "./types";
  * "자세히" 대화상자 본문 (I-09 32) — ds Field 칸을 24 간격으로. 칸 차례는 시트와 같다
  * (제목 → 캘린더 · 라벨 → 종일 · 시작 · 종료 → 반복 · 알림 → 장소 · 설명). 필수 점은 제목 · 캘린더 · 시작 · 종료 넷.
  * 날짜 · 시각 Input Button 은 칸 아래 팝오버(336)에서 고르고 "완료" 에 들어간다.
+ * 짝이 둘(시작 · 종료)이라 칸 이름은 짝 라벨을 앞에 붙인 "시작 날짜, …" · "종료 시각, …", 라벨("시작")은 두 칸을 감싼 group 의
+ * 이름이다(groo-design #336 time-picker.md 접근성 "날짜 칸 · 시각 칸 짝").
  */
 export function EventFormDialogBody({ view }: { view: EventFormView }) {
   const { t } = useTranslation("calendar");
@@ -53,6 +57,7 @@ export function EventFormDialogBody({ view }: { view: EventFormView }) {
     selectedCalendarRowId,
   } = ctrl;
   const [today] = useState(() => new Date());
+  const ids = useId();
   const dayText = (day: string) => formatDateValue(parseDayKey(day), today);
   const timeText = (hhmm: string) =>
     formatTimeValue({
@@ -76,7 +81,7 @@ export function EventFormDialogBody({ view }: { view: EventFormView }) {
         invalid={invalid}
         errorMessage={t("form.endBeforeStart")}
       >
-        <div className="flex flex-wrap gap-x2">
+        <DateTimePairGroup className="flex flex-wrap gap-x2">
           <DayPickSurface
             title={t(`form.${kind}Day`)}
             value={day}
@@ -85,7 +90,11 @@ export function EventFormDialogBody({ view }: { view: EventFormView }) {
               <InputButton
                 ref={kind === "end" ? endRef : undefined}
                 rootClassName="min-w-0 flex-1 basis-[160px]"
-                aria-label={`${t(`form.${kind}Day`)}, ${dayText(day)}`}
+                {...pairFieldName(
+                  `${ids}${kind}-day`,
+                  t(`form.${kind}Day`),
+                  dayText(day),
+                )}
                 value={dayText(day)}
                 suffixIcon={<CalendarDays />}
                 aria-haspopup="dialog"
@@ -102,7 +111,11 @@ export function EventFormDialogBody({ view }: { view: EventFormView }) {
               trigger={({ open, onClick }) => (
                 <InputButton
                   rootClassName="w-[9rem] max-w-full"
-                  aria-label={`${t(`form.${kind}Time`)}, ${timeText(time)}`}
+                  {...pairFieldName(
+                    `${ids}${kind}-time`,
+                    t(`form.${kind}Time`),
+                    timeText(time),
+                  )}
                   value={timeText(time)}
                   suffixIcon={<Clock />}
                   aria-haspopup="dialog"
@@ -112,7 +125,7 @@ export function EventFormDialogBody({ view }: { view: EventFormView }) {
               )}
             />
           )}
-        </div>
+        </DateTimePairGroup>
       </Field>
     );
   };

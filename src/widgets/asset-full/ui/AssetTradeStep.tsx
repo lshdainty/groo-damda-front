@@ -26,6 +26,8 @@ import { List, ListItem } from "@/shared/ds/list";
 import { useWideSurface } from "@/shared/ds/overlay";
 import { Select, SelectGroup, SelectItem } from "@/shared/ds/select";
 import { AmountInput } from "@/shared/ui/groo/amount-input";
+import { DateTimePairGroup } from "@/shared/ui/groo/date-time-pair";
+import { pairFieldName } from "@/shared/ui/groo/date-time-pair-name";
 import { i18n } from "@/shared/i18n/config";
 import { useCreateTrade, useAssets, useTradePreview } from "@/features/asset";
 import { keepDecimalCaret } from "./asset-form/decimal-caret";
@@ -145,6 +147,12 @@ export function AssetTradeStep({
   // 거래일은 날짜 고르기(Date Picker) · 시각은 시 칸 — 합쳐 지금 몸통의 tradeDate 가 된다(요청은 그대로)
   const dayPart = tradeDate.slice(0, 10);
   const timePart = tradeDate.slice(11, 16);
+  // 칸에 보이는 표기 — 칸의 이름("날짜, …" · "시각, …")도 이 글을 그대로 잇는다
+  const dateText = formatDateValue(parseDayKey(dayPart), new Date());
+  const timeText = formatTimeValue({
+    hour: Number(timePart.slice(0, 2)),
+    minute: Number(timePart.slice(3, 5)),
+  });
   const [description, setDescription] = useState("");
   // 결제 계좌 — 비우면 증권계좌 예수금에서. 예수금을 따로 관리하지 않으면 통장을 고른다.
   const [settlementAssetRowId, setSettlementAssetRowId] = useState<
@@ -405,6 +413,8 @@ export function AssetTradeStep({
     createMut.error ?? refFailed,
   );
   const floorErrorId = useId();
+  const dateFieldId = useId();
+  const timeFieldId = useId();
   const floorErrorRef = useScrollToError<HTMLDivElement>(
     saveFloorError != null,
     createMut.error,
@@ -716,17 +726,14 @@ export function AssetTradeStep({
           )}
 
           {/* 거래일 · 시각 — 날짜 칸 옆에 시각 칸(time-picker.md "날짜와 함께"). 한 줄에 안 들어가면 시각 칸이 다음 줄로.
-              라벨은 짝마다 하나(날짜 칸 위) — 시각 칸은 라벨을 숨기고 아래를 맞춘다. 고르는 자리는 1280 미만 시트 · 이상 팝오버.
+              라벨("거래 일시")은 짝에 하나 — 두 칸을 감싼 group 의 이름이고, 칸의 이름은 "날짜, …" · "시각, …"(접근성 "날짜 칸 ·
+              시각 칸 짝" #336). 고르는 자리는 1280 미만 시트 · 이상 팝오버.
               오류 글(AST_046)은 짝 아래 한 줄 — 날짜 칸 안에 두면 짝의 아래 맞춤 때문에 시각 칸이 같이 내려간다 */}
           <div ref={floorErrorRef} className="flex flex-col gap-x2">
-            <div
-              data-slot="trade-date-pair"
-              className="flex flex-wrap items-end gap-x2"
-            >
-              <Field
-                label={t("trade.date")}
-                className="min-w-max flex-1"
-                invalid={floorError != null}
+            <Field label={t("trade.date")} invalid={floorError != null}>
+              <DateTimePairGroup
+                data-slot="trade-date-pair"
+                className="flex flex-wrap items-end gap-x2"
               >
                 <DayPickSurface
                   title={t("trade.date")}
@@ -741,7 +748,13 @@ export function AssetTradeStep({
                   }
                   trigger={({ open, onClick }) => (
                     <InputButton
-                      value={formatDateValue(parseDayKey(dayPart), new Date())}
+                      {...pairFieldName(
+                        dateFieldId,
+                        t("trade.dateFieldName"),
+                        dateText,
+                      )}
+                      rootClassName="min-w-max flex-1"
+                      value={dateText}
                       suffixIcon={<CalendarDays />}
                       aria-haspopup="dialog"
                       aria-expanded={open}
@@ -750,14 +763,6 @@ export function AssetTradeStep({
                     />
                   )}
                 />
-              </Field>
-              {/* 시각 칸 이름은 보조 기술에만 "거래 일시 시간"(time-picker.md 날짜와 함께 — 짝 라벨 + "시간") */}
-              <Field
-                label={t("trade.timeName")}
-                labelHidden
-                className="w-max min-w-[144px] shrink-0"
-                invalid={floorError != null}
-              >
                 <TimePickSurface
                   title={t("trade.time")}
                   value={timePart}
@@ -769,10 +774,13 @@ export function AssetTradeStep({
                   }
                   trigger={({ open, onClick }) => (
                     <InputButton
-                      value={formatTimeValue({
-                        hour: Number(timePart.slice(0, 2)),
-                        minute: Number(timePart.slice(3, 5)),
-                      })}
+                      {...pairFieldName(
+                        timeFieldId,
+                        t("trade.timeFieldName"),
+                        timeText,
+                      )}
+                      rootClassName="w-max min-w-[144px] shrink-0"
+                      value={timeText}
                       suffixIcon={<Clock />}
                       aria-haspopup="dialog"
                       aria-expanded={open}
@@ -781,8 +789,8 @@ export function AssetTradeStep({
                     />
                   )}
                 />
-              </Field>
-            </div>
+              </DateTimePairGroup>
+            </Field>
             {floorError != null && (
               // Field 꼬리의 오류 글과 같은 모양 — 보이는 글은 설명으로 읽히고, 바뀔 때는 polite 자리가 한 번 읽는다
               <div
