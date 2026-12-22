@@ -40,7 +40,11 @@ import { NO_LABEL, reminderKey, type EventFormView } from "./types";
 
 const ROW_ICON = "size-[22px]";
 
-/** 날짜 · 시각 조각 — 누르는 자리 44 이상, 글은 자르지 않고 줄을 바꾼다(time-picker.md:71). 줄 높이는 다른 줄과 같게 위아래로 블리드한다(44 − 22 의 절반 11, list.md "위아래로 블리드해 줄 높이를 바꾸지 않는다") */
+/**
+ * 날짜 · 시각 조각 — 누르는 자리 44 이상, 글은 자르지 않고 줄을 바꾼다(time-picker.md "고르는 칸이 List 줄인 폼"). 줄 높이는 다른 줄과
+ * 같게 위아래로 블리드한다(list.md "위아래로 블리드해 줄 높이를 바꾸지 않는다"). 번짐은 max(0, (44 − 값 줄 높이) ÷ 2) 다 — 글자 100% 에서
+ * 11, 줄 높이가 44 를 넘는 큰 글자에서는 0 이라 조각 상자가 제목 · 이웃 줄을 덮지 않는다(앱 `FormPiece` 와 같은 식).
+ */
 export function Piece({
   label,
   onClick,
@@ -65,17 +69,21 @@ export function Piece({
       aria-haspopup="dialog"
       aria-expanded={expanded}
       onClick={onClick}
-      className="-my-[11px] min-h-[44px] cursor-pointer rounded-r2 border-0 bg-transparent px-x1 text-t5 text-fg-neutral-subtle hover:bg-bg-neutral-weak-pressed focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-stroke-focus-ring"
+      className="my-[min(0px,calc((var(--text-t5--line-height)-var(--touch-min))/2))] min-h-(--touch-min) cursor-pointer rounded-r2 border-0 bg-transparent px-x1 text-t5 text-fg-neutral-subtle hover:bg-bg-neutral-weak-pressed focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-stroke-focus-ring"
     >
       {children}
     </button>
   );
 }
 
-/** 날짜 · 시각 조각 묶음 — 값 글자 끝이 다른 줄과 같은 선에 서도록 조각의 안쪽 여백만큼 오른쪽으로 블리드하고, 좁은 줄에서 값이 내려가면 왼쪽으로 푼다(거래 폼과 같은 부품) */
+/**
+ * 날짜 · 시각 조각 묶음 — 값 글자 끝이 다른 줄과 같은 선에 서도록 조각의 안쪽 여백만큼 오른쪽으로 블리드하고, 좁은 줄에서 값이 내려가면
+ * 왼쪽으로 푼다(거래 폼과 같은 부품). 두 줄로 내려가면 줄 사이는 조각 번짐의 두 배 max(0, 44 − 값 줄 높이) — 위아래 조각의 누르는
+ * 자리가 겹치지 않고 맞닿는다(글자 100% 에서 22, 큰 글자에서 0).
+ */
 export function PieceGroup({ children }: { children: ReactNode }) {
   return (
-    <span className="-mr-x1 flex flex-wrap items-center justify-end gap-y-[22px] @max-[calc(16rem+48px)]/list-item:mr-0 @max-[calc(16rem+48px)]/list-item:-ml-x1">
+    <span className="-mr-x1 flex flex-wrap items-center justify-end gap-y-[max(0px,calc(var(--touch-min)-var(--text-t5--line-height)))] @max-[calc(16rem+48px)]/list-item:mr-0 @max-[calc(16rem+48px)]/list-item:-ml-x1">
       {children}
     </span>
   );
