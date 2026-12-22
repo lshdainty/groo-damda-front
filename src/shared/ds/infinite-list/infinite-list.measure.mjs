@@ -13,6 +13,7 @@ const RETRY = "[data-slot=infinite-list-end-retry]";
 
 export default {
   "root.paddingY": ["root", "px", "padding-top"],
+  "root.paddingX": ["root", "px", "padding-left"],
   "root.justifyContent": ["root", "exact", "justify-content"],
   "progress.size": ["[data-slot=infinite-list-end-progress]", "px", "width"],
   "message.typography": [MESSAGE, "typography"],

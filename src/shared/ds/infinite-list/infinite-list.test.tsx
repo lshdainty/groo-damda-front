@@ -146,6 +146,62 @@ describe("InfiniteListEnd — 상태", () => {
   });
 });
 
+describe("InfiniteListEnd — 연결 없음 · 다시 받는 중 · 양옆 여백(groo-design#342)", () => {
+  it('offline 이면 같은 글 상자에 한 문장을 잇는다 — "더 불러오지 못했어요. 인터넷 연결을 확인해주세요."', () => {
+    render(<InfiniteListEnd status="error" offline />);
+    const p = slot("infinite-list-end-message")!.querySelector("p")!;
+    expect(p.textContent).toBe(
+      "더 불러오지 못했어요. 인터넷 연결을 확인해주세요.",
+    );
+    // 같은 t4 · 400 · muted 글 하나 — 가운데 맞춤으로 줄을 바꾼다
+    expect(
+      slot("infinite-list-end-message")!.querySelectorAll("p"),
+    ).toHaveLength(1);
+    expect(p.className).toContain("text-t4");
+    expect(p.className).toContain("text-fg-neutral-muted");
+    expect(slot("infinite-list-end-message")!.className).toContain(
+      "text-center",
+    );
+    expect(slot("infinite-list-end-retry")!.textContent).toBe("다시 시도");
+  });
+
+  it("offline 이 아니면 지금 글 그대로 — end · loading 에는 offline 이 뜻이 없다", () => {
+    render(<InfiniteListEnd status="error" offline={false} />);
+    expect(slot("infinite-list-end-message")!.textContent).toBe(
+      "더 불러오지 못했어요.",
+    );
+    render(<InfiniteListEnd status="end" offline />);
+    expect(slot("infinite-list-end-message")!.textContent).toBe("모두 봤어요.");
+  });
+
+  it("retrying 이면 글 · 버튼을 그대로 두고 버튼에 로딩 — 원은 없다, 누름은 먹는다", () => {
+    const onRetry = vi.fn();
+    render(
+      <InfiniteListEnd status="error" offline retrying onRetry={onRetry} />,
+    );
+    expect(slot("infinite-list-end-message")!.textContent).toBe(
+      "더 불러오지 못했어요. 인터넷 연결을 확인해주세요.",
+    );
+    const retry = slot("infinite-list-end-retry") as HTMLButtonElement;
+    expect(retry.getAttribute("aria-busy")).toBe("true");
+    expect(slot("infinite-list-end-progress")).toBeNull();
+    act(() => retry.click());
+    expect(onRetry).not.toHaveBeenCalled();
+    render(<InfiniteListEnd status="error" onRetry={onRetry} />);
+    expect(slot("infinite-list-end-retry")!.getAttribute("aria-busy")).toBe(
+      null,
+    );
+  });
+
+  it("양옆 global-gutter 는 모든 상태에 걸린다", () => {
+    for (const status of ["loading", "error", "end"] as const) {
+      const el = render(<InfiniteListEnd status={status} />);
+      expect(el.className, status).toContain("px-global-gutter");
+      expect(el.className, status).toContain("py-x6");
+    }
+  });
+});
+
 describe("InfiniteListEnd — 받는 시점(300)", () => {
   it("화면 아래 끝에서 300 안으로 오면 한 번 부른다 — 받는 동안 거듭 부르지 않는다", () => {
     const onReachEnd = vi.fn();
@@ -174,7 +230,7 @@ describe("InfiniteListEnd — 받는 시점(300)", () => {
     expect(onReachEnd).not.toHaveBeenCalled();
   });
 
-  it("다시 시도로 돌아온 loading 은 다시 시도가 받고 있어 바로 부르지 않는다 — 나갔다 오면 부른다", () => {
+  it("다시 시도가 끝나 돌아온 loading(줄이 붙었다 — 받는 동안은 error · retrying)은 바로 무장한다", () => {
     const onReachEnd = vi.fn();
     render(<InfiniteListEnd status="error" onReachEnd={onReachEnd} />);
     act(() =>
@@ -184,10 +240,9 @@ describe("InfiniteListEnd — 받는 시점(300)", () => {
         )!
         .click(),
     );
+    render(<InfiniteListEnd status="error" retrying onReachEnd={onReachEnd} />);
+    expect(observers, "받는 동안은 관찰하지 않는다").toHaveLength(0);
     render(<InfiniteListEnd status="loading" onReachEnd={onReachEnd} />);
-    reach(true);
-    expect(onReachEnd).not.toHaveBeenCalled();
-    reach(false);
     reach(true);
     expect(onReachEnd).toHaveBeenCalledTimes(1);
   });

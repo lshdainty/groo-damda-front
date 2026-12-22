@@ -25,6 +25,7 @@
       "enabled": {
         "root": {
           "paddingY": 24,
+          "paddingX": 24,
           "justifyContent": "center"
         },
         "sentinel": {
@@ -98,6 +99,13 @@
     {
       "rule": 0,
       "state": "enabled",
+      "slot": "root",
+      "prop": "paddingX",
+      "note": "목록 줄의 양옆 여백과 같다(list.yaml) — 모든 상태에 걸린다. 글이 한 줄에 들지 않으면 이 안에서 가운데 맞춰 줄을 바꾼다"
+    },
+    {
+      "rule": 0,
+      "state": "enabled",
       "slot": "sentinel",
       "prop": "threshold",
       "note": "목록 끝이 화면 아래 끝에서 300 안으로 오면 다음 쪽을 받는다. 받는 중이거나 끝이면 부르지 않는다"
@@ -114,7 +122,7 @@
       "state": "enabled",
       "slot": "message",
       "prop": "foreground",
-      "note": "\"더 불러오지 못했어요.\" — 이미 받은 줄은 그대로 둔다. 문장으로 된 상태 문구라 muted"
+      "note": "\"더 불러오지 못했어요.\" — 연결이 없어 못 불러왔으면 같은 글에 한 문장을 이어 \"더 불러오지 못했어요. 인터넷 연결을 확인해주세요.\"(en \"Couldn't load more. Check your internet connection.\") — 이미 받은 줄은 그대로 둔다. 문장으로 된 상태 문구라 muted"
     },
     {
       "rule": 2,

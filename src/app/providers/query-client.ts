@@ -4,6 +4,7 @@ import { isOfflineFailure } from "@/shared/api/offline-failure";
 import { retryDelay, retryOnlyServerErrors } from "@/shared/api/retry";
 import {
   clearRefreshFailure,
+  isListEndNextPage,
   notifyRefreshFailure,
 } from "@/shared/api/refresh-failure";
 
@@ -73,7 +74,10 @@ export const createAppQueryClient = () =>
         // groo-design#340). networkMode "always" 면 react-query 의 기본값이 false 라(query-core queryClient.defaultQueryOptions)
         // 실패 자리 · 목록 끝 오류가 [다시 시도] 를 누를 때까지 남았다. 서버가 답한 실패(4xx · 5xx)와 온라인인데 서버에 못 닿은
         // 실패("connect")는 망이 돌아와도 다시 받지 않는다. 판정은 Result Section 의 연결 없음 설명과 같은 함수다(shared/api/offline-failure.ts)
-        refetchOnReconnect: (q) => isOfflineFailure(q.state),
+        // 목록 끝이 있는 무한 목록(LIST_END_META)의 다음 쪽 실패는 뺀다 — 이미 받은 쪽은 멀쩡하고, 다음 쪽은 목록 끝이 [다시 시도] 를
+        // 저절로 눌러 받는다(그림은 누를 때와 같다 — shared/api/infinite-list-end.ts, groo-design#342)
+        refetchOnReconnect: (q) =>
+          isOfflineFailure(q.state) && !isListEndNextPage(q),
       },
       // 쓰기도 멈춰 두지 않는다 — 기본("online")은 오프라인 동안 저장을 멈춰 두었다가 망이 돌아오면 사용자 모르게 보낸다.
       // 연결이 없으면 그냥 실패다(callout.md "연결 자체가 안 됨", skeleton.md "기다리는 동안"). 보낼 때 이미 오프라인이면
