@@ -9,9 +9,10 @@ export const REACH_THRESHOLD = 300;
 
 export type InfiniteListStatus = "loading" | "error" | "end";
 
-// 목록 끝 자리 — 목록 마지막 줄 아래 24 · 가운데(그 아래는 화면 바닥 여백 — 탭 바가 있으면 그 여백)
+// 목록 끝 자리 — 목록 마지막 줄 아래 24 · 가운데(그 아래는 화면 바닥 여백 — 탭 바가 있으면 그 여백). 양옆은 목록 줄과 같은
+// global-gutter — 모든 상태에 걸린다. 글이 한 줄에 들지 않으면 이 안에서 가운데 맞춰 줄을 바꾼다(infinite-list.yaml root.paddingX)
 export const INFINITE_LIST_ROOT =
-  "flex flex-col items-center justify-center py-x6 font-sans";
+  "flex flex-col items-center justify-center px-global-gutter py-x6 font-sans";
 
 // 글 — 못 불러옴 · 끝. t4 · 400. 못 불러옴은 문장이라 muted, 끝은 덧붙인 정보라 subtle(글자 역할 D5)
 export const INFINITE_LIST_MESSAGE =

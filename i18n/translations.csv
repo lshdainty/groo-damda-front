@@ -2818,6 +2818,7 @@ ds,pagination.previous,이전 페이지,Previous page
 ds,pagination.next,다음 페이지,Next page
 ds,pagination.page,{{page}}페이지,Page {{page}}
 ds,infiniteList.error,더 불러오지 못했어요.,Couldn't load more.
+ds,infiniteList.errorOffline,더 불러오지 못했어요. 인터넷 연결을 확인해주세요.,Couldn't load more. Check your internet connection.
 ds,infiniteList.end,모두 봤어요.,You've reached the end.
 ds,resultSection.offlineDescription,인터넷 연결을 확인하고 다시 시도해주세요.,Check your internet connection and try again.
 ds,quantityPicker.decrease,줄이기,Decrease

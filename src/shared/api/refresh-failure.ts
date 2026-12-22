@@ -55,7 +55,9 @@ const isListEndQuery = (meta: unknown): boolean =>
   (meta as { listEnd?: unknown }).listEnd === true;
 
 /** 목록 끝이 말하는 다음 쪽 받기였나 — react-query 의 isFetchNextPageError 와 같은 판정(fetchMeta.fetchMore.direction) */
-const isListEndNextPage = (query: QueryLike): boolean =>
+export const isListEndNextPage = (
+  query: Pick<QueryLike, "meta" | "state">,
+): boolean =>
   isListEndQuery(query.meta) &&
   query.state.fetchMeta?.fetchMore?.direction === "forward";
 

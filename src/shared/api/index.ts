@@ -21,6 +21,10 @@ export { silentConfig, type SilentOpts } from "./silent-config";
 export { loadFailed } from "./query-state";
 export { isOfflineFailure, useOfflineFailureShown } from "./offline-failure";
 export {
+  useInfiniteListEnd,
+  type InfiniteListEndState,
+} from "./infinite-list-end";
+export {
   LIST_END_META,
   POLL_META,
   clearRefreshFailure,

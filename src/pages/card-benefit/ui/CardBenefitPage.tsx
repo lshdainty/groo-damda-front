@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Search, SearchX } from "lucide-react";
+import { useInfiniteListEnd } from "@/shared/api";
 import { Card } from "@/shared/ds/card";
 import { Checkbox } from "@/shared/ds/checkbox";
 import { useDsText } from "@/shared/ds/i18n";
@@ -131,6 +132,8 @@ export const CardBenefitPage = () => {
     { ...baseParams, size: PHONE_PAGE_SIZE },
     { enabled: mobile, silent: true },
   );
+  // 목록 끝 — 다음 쪽 실패 · 연결 없음 · 다시 받는 중 · 망 복귀 뒤 저절로 다시 받기(groo-design#342)
+  const listEnd = useInfiniteListEnd(infQ);
 
   const cards = mobile
     ? (infQ.data?.pages.flatMap((p) => p.content) ?? [])
@@ -271,21 +274,8 @@ export const CardBenefitPage = () => {
         </List>
         {mobile && (
           <InfiniteListEnd
-            status={
-              infQ.isFetchingNextPage
-                ? "loading"
-                : infQ.isFetchNextPageError
-                  ? "error"
-                  : infQ.hasNextPage
-                    ? "loading"
-                    : "end"
-            }
+            {...listEnd}
             endText={t("benefit.endText")}
-            onReachEnd={() => {
-              if (infQ.hasNextPage && !infQ.isFetchingNextPage)
-                void infQ.fetchNextPage();
-            }}
-            onRetry={() => void infQ.fetchNextPage()}
             className={
               !infQ.hasNextPage && (infQ.data?.pages.length ?? 0) < 2
                 ? "hidden"

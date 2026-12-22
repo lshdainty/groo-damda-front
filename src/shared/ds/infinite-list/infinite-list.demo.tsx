@@ -10,10 +10,38 @@ import type { InfiniteListStatus } from "./infinite-list-variants";
 const noop = () => {};
 
 // 견본 — 상태마다 목록 끝 자리 하나. 받는 중 원은 1초가 지나야 보인다(useWaitPhase) — 검사기는 원의 크기를 잰다(보이지 않아도 상자는 있다)
-const STATUSES: { status: InfiniteListStatus; label: string }[] = [
-  { status: "loading", label: "받는 중 — 원 24 · neutral(1초 뒤에 보인다)" },
-  { status: "error", label: "못 불러옴 — 글 + 다시 시도(neutralWeak small)" },
-  { status: "end", label: "끝 — 모두 봤어요." },
+const STATUSES: {
+  key: string;
+  status: InfiniteListStatus;
+  offline?: boolean;
+  retrying?: boolean;
+  label: string;
+}[] = [
+  {
+    key: "loading",
+    status: "loading",
+    label: "받는 중 — 원 24 · neutral(1초 뒤에 보인다)",
+  },
+  {
+    key: "error",
+    status: "error",
+    label: "못 불러옴 — 글 + 다시 시도(neutralWeak small)",
+  },
+  {
+    key: "error-offline",
+    status: "error",
+    offline: true,
+    label:
+      "못 불러옴 · 연결 없음 — 같은 글 상자에 한 문장을 잇는다(가운데 줄바꿈)",
+  },
+  {
+    key: "error-retrying",
+    status: "error",
+    offline: true,
+    retrying: true,
+    label: "다시 받는 중 — 글 · 버튼 그대로, 버튼에 로딩",
+  },
+  { key: "end", status: "end", label: "끝 — 모두 봤어요." },
 ];
 
 const ROWS = ["다온 모아", "가람 체크", "숲길 신용", "다온 플러스"];
@@ -23,8 +51,10 @@ const LiveDemo = () => {
   const [count, setCount] = useState(8);
   const [failNext, setFailNext] = useState(true);
   const [status, setStatus] = useState<InfiniteListStatus>("loading");
+  const [retrying, setRetrying] = useState(false);
   const load = () => {
     window.setTimeout(() => {
+      setRetrying(false);
       if (failNext) {
         setFailNext(false);
         setStatus("error");
@@ -48,9 +78,11 @@ const LiveDemo = () => {
         </List>
         <InfiniteListEnd
           status={status}
+          retrying={retrying}
           onReachEnd={load}
           onRetry={() => {
-            setStatus("loading");
+            // 받는 동안은 error 그대로 · 버튼에 로딩 — 줄이 붙으면 loading · end 로 간다
+            setRetrying(true);
             load();
           }}
           endText="카드를 모두 봤어요."
@@ -74,13 +106,15 @@ const LiveDemo = () => {
 /** 카탈로그(/dev/ds) — 목록 끝 자리 세 상태 · 직접 밀어 보기. 폰 폭(320)에 놓는다 */
 export const InfiniteListDemo = () => (
   <div className="flex flex-col gap-x6">
-    <DemoBlock title="목록 끝 자리 — 목록 마지막 줄 아래 24 · 가운데. 폭 320">
-      {STATUSES.map(({ status, label }) => (
-        <DemoRow key={status} label={label}>
+    <DemoBlock title="목록 끝 자리 — 목록 마지막 줄 아래 24 · 양옆 global-gutter · 가운데. 폭 320">
+      {STATUSES.map(({ key, status, offline, retrying, label }) => (
+        <DemoRow key={key} label={label}>
           <div className="w-[320px] rounded-r2 bg-bg-layer-default">
             <Specimen spec="infinite-list" combo={{ status }}>
               <InfiniteListEnd
                 status={status}
+                offline={offline}
+                retrying={retrying}
                 onRetry={noop}
                 endText={status === "end" ? "카드를 모두 봤어요." : undefined}
               />

@@ -64,6 +64,19 @@ const pageOf = (page: number) => ({
 let online = true;
 /** 망은 있는데 서버가 실패한다(5xx) — 연결 없음과 다른 실패 */
 let serverDown = false;
+/** 망은 있는데 서버에 닿지 못한다(응답 없음 · 기기는 온라인) — "connect" */
+let unreachable = false;
+/** 걸어 두면 어댑터가 답을 미룬다 — 받는 중의 그림을 본다. release() 로 푼다 */
+let gate: Promise<void> | null = null;
+let release = () => {};
+const hold = () => {
+  gate = new Promise<void>((r) => {
+    release = () => {
+      gate = null;
+      r();
+    };
+  });
+};
 /** 어댑터까지 온 쪽 번호 — 오프라인 읽기는 요청 예산이 보내지 않고 기다리므로 여기 오지 않는다 */
 let sentPages: number[] = [];
 const originalAdapter = apiClient.defaults.adapter;
@@ -100,6 +113,8 @@ beforeEach(async () => {
   sentPages = [];
   online = true;
   serverDown = false;
+  unreachable = false;
+  gate = null;
   show.mockClear();
   endVisible = false;
   observers.length = 0;
@@ -109,12 +124,17 @@ beforeEach(async () => {
     get: () => online,
   });
   onlineManager.setOnline(true);
-  apiClient.defaults.adapter = (config) => {
+  apiClient.defaults.adapter = async (config) => {
     const cfg = config as InternalAxiosRequestConfig;
     if (cfg.url !== "/v1/card-catalogs")
       throw new Error(`시험이 모르는 요청: ${cfg.url}`);
     const page = Number(cfg.params?.page ?? 0);
     sentPages.push(page);
+    if (gate) await gate;
+    if (unreachable)
+      return Promise.reject(
+        new AxiosError("Network Error", AxiosError.ERR_NETWORK, cfg, {}),
+      );
     if (!online)
       return Promise.reject(
         new AxiosError("Network Error", AxiosError.ERR_NETWORK, cfg, {}),
@@ -194,6 +214,16 @@ function render() {
 const end = () =>
   container.querySelector<HTMLElement>("[data-slot=infinite-list-end]");
 const shown = (name: string) => container.textContent?.includes(name) ?? false;
+const message = () =>
+  container.querySelector("[data-slot=infinite-list-end-message]")?.textContent;
+const retry = () =>
+  container.querySelector<HTMLButtonElement>(
+    "[data-slot=infinite-list-end-retry]",
+  );
+const progress = () =>
+  container.querySelector("[data-slot=infinite-list-end-progress]");
+const OFFLINE_KO = "더 불러오지 못했어요. 인터넷 연결을 확인해주세요.";
+const OFFLINE_EN = "Couldn't load more. Check your internet connection.";
 
 describe("폰 카드 목록 — 다음 쪽 연결 없음 실패에서 망이 돌아오면", () => {
   it("[다시 시도] 를 누르지 않아도 다음 쪽까지 받아 원이 사라진다", async () => {
@@ -217,13 +247,23 @@ describe("폰 카드 목록 — 다음 쪽 연결 없음 실패에서 망이 돌
     expect(shown("더 불러오지 못했어요.")).toBe(true);
     expect(sentPages, "오프라인 다음 쪽은 보내지 않았다").toEqual([0]);
 
-    // 실패에 머문 채 망이 돌아온다 — [다시 시도] 는 누르지 않는다
+    // 실패에 머문 채 망이 돌아온다 — [다시 시도] 는 누르지 않는다. 저절로 다시 부르는 동안도 누를 때와 같은 그림이다
+    // (실패 글 그대로 + 버튼 로딩 — 디자인시스템 판정, infinite-list.yaml retryButton)
     await at(2000);
     online = true;
+    hold();
     act(() => window.dispatchEvent(new Event("online")));
+    await at(50);
+    expect(end()?.dataset.status, "받는 동안 실패 꼴 그대로").toBe("error");
+    expect(message()).toBe(OFFLINE_KO);
+    expect(retry()?.getAttribute("aria-busy"), "버튼에 로딩").toBe("true");
+    expect(progress(), "원이 뜨지 않는다").toBeNull();
+    release();
     await at(1500);
 
-    expect(sentPages, "다음 쪽(1)까지 받았다").toContain(1);
+    expect(sentPages, "이미 받은 쪽(0)은 다시 받지 않고 다음 쪽(1)만").toEqual([
+      0, 1,
+    ]);
     expect(shown("다음 쪽 카드"), "다음 쪽 줄을 그렸다").toBe(true);
     expect(
       container.querySelector("[data-slot=infinite-list-end-progress]"),
@@ -283,5 +323,99 @@ describe("폰 카드 목록 — 다음 쪽 실패는 목록 끝이 말하고 스
       tone: "critical",
     });
     expect(shown("첫 쪽 카드"), "보던 줄은 그대로").toBe(true);
+  });
+});
+
+describe("폰 카드 목록 — 목록 끝 글 · 양옆 여백 · 다시 시도 로딩(groo-design#341 · #342)", () => {
+  /** 첫 쪽을 받은 뒤 목록 끝까지 내려 다음 쪽을 부르고 실패에 닿을 때까지 기다린다 */
+  async function nextPageFails(how: "offline" | "server" | "connect") {
+    render();
+    await at(500);
+    expect(shown("첫 쪽 카드")).toBe(true);
+    if (how === "offline") {
+      online = false;
+      act(() => window.dispatchEvent(new Event("offline")));
+    } else if (how === "server") serverDown = true;
+    else unreachable = true;
+    await scrollToEnd();
+    // 연결 없음은 약 3초, 5xx 는 1초 · 2초 뒤 두 번 더 받고 실패, connect 도 예산 안에서 다시 보낸 끝
+    await at(11_000);
+    expect(end()?.dataset.status).toBe("error");
+  }
+
+  it("연결 없음이면 (ㄹ) 한 문장을 잇는다 — ko", async () => {
+    await nextPageFails("offline");
+    expect(message()).toBe(OFFLINE_KO);
+    expect(retry()?.textContent).toBe("다시 시도");
+  });
+
+  it("연결 없음이면 (ㄹ) — en", async () => {
+    await i18n.changeLanguage("en");
+    await nextPageFails("offline");
+    expect(message()).toBe(OFFLINE_EN);
+  });
+
+  it("망이 있을 때 난 실패(5xx)는 지금 글 그대로 — ko", async () => {
+    await nextPageFails("server");
+    expect(message()).toBe("더 불러오지 못했어요.");
+  });
+
+  it("망이 있을 때 난 실패(5xx)는 지금 글 그대로 — en", async () => {
+    await i18n.changeLanguage("en");
+    await nextPageFails("server");
+    expect(message()).toBe("Couldn't load more.");
+  });
+
+  it("서버에 닿지 못한 실패(connect)는 지금 글 그대로", async () => {
+    await nextPageFails("connect");
+    expect(message()).toBe("더 불러오지 못했어요.");
+  });
+
+  it("양옆 여백(global-gutter)은 목록 끝의 모든 상태에 붙는다 — loading · error · end", async () => {
+    render();
+    await at(500);
+    expect(end()?.dataset.status).toBe("loading");
+    expect(end()?.className).toContain("px-global-gutter");
+    serverDown = true;
+    await scrollToEnd();
+    await at(5000);
+    expect(end()?.dataset.status).toBe("error");
+    expect(end()?.className).toContain("px-global-gutter");
+    serverDown = false;
+    act(() => retry()!.click());
+    await at(500);
+    expect(end()?.dataset.status).toBe("end");
+    expect(end()?.className).toContain("px-global-gutter");
+  });
+
+  it("[다시 시도] 를 누르면 글 · 버튼을 그대로 두고 버튼에 로딩 — 받으면 다음 쪽 줄이 붙는다", async () => {
+    await nextPageFails("server");
+    serverDown = false;
+    // 받는 동안을 붙잡는다
+    hold();
+    act(() => retry()!.click());
+    await at(50);
+    expect(end()?.dataset.status).toBe("error");
+    expect(retry()?.getAttribute("aria-busy")).toBe("true");
+    expect(progress()).toBeNull();
+    release();
+    await at(500);
+    expect(shown("다음 쪽 카드")).toBe(true);
+    expect(end()?.dataset.status).toBe("end");
+  });
+
+  it("누른 다시 시도가 또 실패하면 실패 꼴로 — 버튼 로딩이 풀린다", async () => {
+    await nextPageFails("server");
+    hold();
+    act(() => retry()!.click());
+    await at(50);
+    expect(retry()?.getAttribute("aria-busy")).toBe("true");
+    expect(message()).toBe("더 불러오지 못했어요.");
+    release();
+    await at(5000);
+    expect(end()?.dataset.status).toBe("error");
+    expect(retry()?.getAttribute("aria-busy")).toBeNull();
+    expect(message()).toBe("더 불러오지 못했어요.");
+    expect(shown("다음 쪽 카드")).toBe(false);
   });
 });
