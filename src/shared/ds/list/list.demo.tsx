@@ -1491,6 +1491,70 @@ const LiveDemo = () => {
   );
 };
 
+/** 줄 단추 내리기(list.md "줄 단추가 넓으면 단추를 본문 아래로", groo-design #329) — scripts/check-list-controls-wrap.mjs 가 100% · 200% 에서 잰다.
+ *  견본(data-spec)이 아니라 ds:check 는 재지 않는다. 폭 480(더치 상세 대화상자 폭) · 375(폰) */
+const WrapDemo = () => (
+  <DemoBlock title="줄 단추 내리기">
+    <div data-wrap-demo className="w-[480px] max-w-full">
+      <List>
+        <ListItem
+          data-wrap-case="payment-day"
+          title="Payment date"
+          suffix={
+            <Button type="button" variant="ghost" size="small">
+              Please set a payment day
+            </Button>
+          }
+        />
+        {["Alexandra", "Ben"].map((name) => (
+          <ListItem
+            key={name}
+            data-wrap-case={name}
+            prefix={<Avatar name={name} size={36} />}
+            title={name}
+            detail={withCommaBreaks("₩12,000 to send")}
+            suffix={
+              <span className="flex items-center gap-x2">
+                <Button variant="neutralWeak" size="small" disabled>
+                  Request
+                </Button>
+                <Button variant="neutralWeak" size="small">
+                  Received
+                </Button>
+              </span>
+            }
+          />
+        ))}
+      </List>
+    </div>
+    {/* 폰 폭 375 — 연결된 계정 줄 · 줄 안 폭보다 긴 단추 라벨(내려가도 줄 폭을 넘지 않고 "…" 로 준다) */}
+    <div data-wrap-demo className="w-[375px] max-w-full">
+      <List>
+        <ListItem
+          data-wrap-case="long-label"
+          title="Payment date"
+          suffix={
+            <Button type="button" variant="ghost" size="small">
+              Please set a payment day for this card
+            </Button>
+          }
+        />
+        <ListItem
+          data-wrap-case="google"
+          prefix={<span className="text-t5 font-bold">G</span>}
+          title="Google"
+          detail="Connected"
+          suffix={
+            <Button variant="neutralWeak" size="small">
+              Disconnect
+            </Button>
+          }
+        />
+      </List>
+    </div>
+  </DemoBlock>
+);
+
 /** 카탈로그(/dev/ds) — 줄의 종류 · 앞 · 뒤 · 설명 · 맞춤 · 강조 · 합계에 안 드는 줄 · 상태 · 목록 제목 · 구분선 · 하위 줄 · 가장 나쁜 값 */
 export const ListDemo = () => (
   <div className="flex flex-col gap-x8">
@@ -1504,5 +1568,6 @@ export const ListDemo = () => (
     <WorstDemo />
     <NarrowDemo />
     <LiveDemo />
+    <WrapDemo />
   </div>
 );
