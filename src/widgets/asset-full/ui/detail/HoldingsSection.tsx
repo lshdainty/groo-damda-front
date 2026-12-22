@@ -1,9 +1,9 @@
 import { PriceFailBand } from "@/features/stock/ui/phone/price-fail-band";
 import { useMemo, useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Delta } from "@/shared/ds/card";
-import { Button, ResponsivePair } from "@/shared/ds/button";
-import { List, ListButtonItem, ListItem } from "@/shared/ds/list";
+import { List, ListButtonItem } from "@/shared/ds/list";
 import { Skeleton } from "@/shared/ds/skeleton";
 import {
   joinMeta,
@@ -27,13 +27,15 @@ import {
   type Asset,
   type AssetHolding,
   type AssetTrade,
-  type TradeType,
 } from "@/entities/asset";
 import { holdingsOf, useAssetTrades, useDeleteTrade } from "@/features/asset";
 import { useLivePrices } from "@/features/stock/model/useLivePrices";
 import { useMyFeatures } from "@/features/subscription/model/useSubscription";
 import { useAssetMask } from "../../lib/asset-groups";
-import { AssetTradeDialog } from "../AssetTradeDialog";
+import {
+  HoldingDetailDialog,
+  type HoldingDetailSummary,
+} from "./HoldingDetailDialog";
 import { TradeDetailSurface } from "./TradeDetailSurface";
 import { useTradeLabel } from "./trade-label";
 import { useConfirmFail } from "@/shared/lib/confirm-fail";
@@ -41,7 +43,7 @@ import { useSnackbar } from "@/shared/ds/snackbar";
 
 /**
  * 보유 종목 한 줄(I-17 50) — List 줄 위 맞춤: 제목 종목 이름 · 설명 "{수량}{단위} · 현재가 {가격} 연동" / "직접 입력" · 뒤 기둥(오른쪽 맞춤)
- * 평가액 R13 → 등락 Delta → [매수] [매도] ghost small. 줄 자체는 누르지 않는다(웹 사용자 결정 — 수정은 머리 하나, 4-3A).
+ * 평가액 R13 → 등락 Delta · 끝 꺾쇠. 줄을 누르면 보유 상세(groo-design #328) — 매도 · 매수는 그 바닥에 둔다(list.md "줄의 동작은 들어간 화면에").
  */
 export function HoldingRow({
   asset,
@@ -52,7 +54,7 @@ export function HoldingRow({
   live,
   priceFailed = false,
   pricesPending = false,
-  onTrade,
+  onOpen,
 }: {
   asset: Asset;
   holding: AssetHolding;
@@ -67,7 +69,8 @@ export function HoldingRow({
   priceFailed?: boolean;
   /** 시세를 받는 중이다 — 이때만 금액 자리가 Skeleton. 받았는데 이 종목이 없거나 종목 코드가 없으면 "—"(검수 2차 L3) */
   pricesPending?: boolean;
-  onTrade?: (type: TradeType) => void;
+  /** 줄을 눌렀다 — 줄이 셈한 값 그대로 보유 상세를 연다 */
+  onOpen: (summary: HoldingDetailSummary) => void;
 }) {
   const { t, i18n } = useTranslation("asset");
   const m = useAssetMask("asset.detail", asset.isAmountHidden === "Y");
@@ -125,59 +128,62 @@ export function HoldingRow({
       : t("holdings.manualSub");
   const sub = code ? joinMeta([code, status]) : status;
 
+  const placeholder =
+    holding.linked &&
+    (!live ||
+      priceFailed ||
+      !holding.tossSymbol ||
+      !pricesPending ||
+      (price != null && unitKrw == null))
+      ? "—"
+      : null;
+  const changeText =
+    changePct != null ? m(formatChangeRate(changePct, { sign: "none" })) : null;
+
   return (
-    <ListItem
+    <ListButtonItem
       align="top"
       title={name}
       detail={sub}
+      onClick={() =>
+        onOpen({
+          name,
+          detail: sub,
+          value:
+            value != null
+              ? withCommaBreaks(m(won(value)))
+              : (placeholder ?? "—"),
+          changePct,
+          changeText,
+          // 수량이 0 인 종목 · 매수원가를 적지 않은 종목은 그 줄을 뺀다
+          qty:
+            qty > 0
+              ? holdingQtyText(
+                  t,
+                  holding.quantity,
+                  holding.holdingType ?? "STOCK",
+                )
+              : null,
+          cost: holding.totalCost != null ? m(won(holding.totalCost)) : null,
+        })
+      }
       suffix={
-        <span className="flex min-w-0 flex-col items-end gap-x0_5">
-          <span className="text-end text-t5 font-bold tabular-nums text-fg-neutral">
-            {value != null ? withCommaBreaks(m(won(value))) : null}
-            {value == null &&
-              (holding.linked &&
-              (!live ||
-                priceFailed ||
-                !holding.tossSymbol ||
-                !pricesPending ||
-                (price != null && unitKrw == null)) ? (
-                "—"
-              ) : (
-                <Skeleton text="t5" className="w-x10" />
-              ))}
+        <span className="flex min-w-0 items-start gap-x2">
+          <span className="flex min-w-0 flex-col items-end gap-x0_5">
+            <span className="text-end text-t5 font-bold tabular-nums text-fg-neutral">
+              {value != null ? withCommaBreaks(m(won(value))) : null}
+              {value == null &&
+                (placeholder ?? <Skeleton text="t5" className="w-x10" />)}
+            </span>
+            {changePct != null && changeText != null && (
+              <Delta
+                direction={changePct >= 0 ? "up" : "down"}
+                value={changeText}
+                className="text-t3"
+              />
+            )}
           </span>
-          {changePct != null && (
-            <Delta
-              direction={changePct >= 0 ? "up" : "down"}
-              value={m(formatChangeRate(changePct, { sign: "none" }))}
-              className="text-t3"
-            />
-          )}
-          {onTrade && (
-            // 짝 버튼(button.md "긴 라벨" · 앱 PResponsivePair 와 같은 부품) — 두 라벨이 한 줄에 안 들어가면(큰 글자 · 번역) 세로로
-            // 쌓는다(주 버튼이 위). 한 줄일 때 지금처럼 [매수] [매도] — 보조 = 매수 · 주 = 매도. 줄 뒤 기둥은 글자만큼 넓어지는 자리라
-            // 두 버튼 모두 글자만큼(data-fit="content")이고 오른쪽 끝에 붙는다
-            <ResponsivePair className="-mr-x2 -mb-x1 justify-end">
-              <Button
-                type="button"
-                variant="ghost"
-                size="small"
-                data-fit="content"
-                onClick={() => onTrade("BUY")}
-              >
-                {t("trade.entryBuy")}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="small"
-                data-fit="content"
-                onClick={() => onTrade("SELL")}
-              >
-                {t("trade.entrySell")}
-              </Button>
-            </ResponsivePair>
-          )}
+          <ChevronRight aria-hidden className="shrink-0" />
         </span>
       }
     />
@@ -361,13 +367,13 @@ function TradeCancelConfirm({
   );
 }
 
-/** 보유 종목(I-17 50) — 목록 제목 "보유 종목 · {n}" + 보유 줄. 비면 R9 한 줄. 매수 · 매도는 거래 기록 시트(종목이 정해진 채) */
+/** 보유 종목(I-17 50) — 목록 제목 "보유 종목 · {n}" + 보유 줄. 비면 R9 한 줄. 줄을 누르면 보유 상세 — 매수 · 매도는 그 안 다음 단계 */
 export function HoldingsSection({ asset }: { asset: Asset }) {
   const { t } = useTranslation("asset");
-  // 매수·매도는 종목마다 연다 — 어떤 종목인지 정해진 채로 들어가야 다시 고를 일이 없다.
-  const [trade, setTrade] = useState<{
-    type: TradeType;
+  // 보유 상세 — 매수·매도는 그 안에서 종목마다 연다(어떤 종목인지 정해진 채로 들어가야 다시 고를 일이 없다).
+  const [detail, setDetail] = useState<{
     holding: AssetHolding;
+    summary: HoldingDetailSummary;
   } | null>(null);
   const { data: features } = useMyFeatures({ reference: true });
   const live =
@@ -432,7 +438,7 @@ export function HoldingsSection({ asset }: { asset: Asset }) {
               live={live}
               priceFailed={prices.failed}
               pricesPending={prices.retrying}
-              onTrade={(type) => setTrade({ type, holding: h })}
+              onOpen={(summary) => setDetail({ holding: h, summary })}
             />
           ))}
         </List>
@@ -441,12 +447,12 @@ export function HoldingsSection({ asset }: { asset: Asset }) {
           {t("trade.noHolding")}
         </p>
       )}
-      {trade && (
-        <AssetTradeDialog
+      {detail && (
+        <HoldingDetailDialog
           asset={asset}
-          holding={trade.holding}
-          defaultType={trade.type}
-          onClose={() => setTrade(null)}
+          holding={detail.holding}
+          summary={detail.summary}
+          onClose={() => setDetail(null)}
         />
       )}
     </section>

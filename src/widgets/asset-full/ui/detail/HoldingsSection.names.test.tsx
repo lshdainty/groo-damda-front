@@ -236,22 +236,3 @@ describe("코드 · 별칭(결정 D) — 보유 줄 · 거래 기록", () => {
     expect(rowDetails()[0]).not.toContain("2026-12-01");
   });
 });
-
-// 보유 줄의 [매수] [매도] — 짝 버튼(ResponsivePair, 앱 PResponsivePair 와 같은 부품). 큰 글자 · 번역으로 한 줄에 안 들어가면
-// 세로로 쌓고 주 버튼(매도)이 위다(button.md "긴 라벨"). 한 줄일 때는 지금처럼 [매수] [매도] 순서.
-describe("보유 줄 매수 · 매도 — 짝 버튼", () => {
-  it("줄마다 짝 버튼 하나 — 보조 [매수] · 주 [매도] 순서, 둘 다 글자만큼", () => {
-    act(() => root.render(<HoldingsSection asset={asset} />));
-    const pairs = container.querySelectorAll("[data-slot=responsive-pair]");
-    expect(pairs).toHaveLength(2);
-    for (const pair of pairs) {
-      const buttons = [...pair.children];
-      expect(buttons.map((b) => b.textContent)).toEqual([
-        "trade.entryBuy",
-        "trade.entrySell",
-      ]);
-      for (const b of buttons)
-        expect(b.getAttribute("data-fit")).toBe("content");
-    }
-  });
-});

@@ -36,7 +36,7 @@ vi.mock("@/features/asset", () => ({
   }),
 }));
 
-const { AssetTradeDialog } = await import("./AssetTradeDialog");
+const { TradeStepHost } = await import("./trade-step.test-utils");
 
 const asset = {
   rowId: 11,
@@ -87,7 +87,7 @@ async function heldSummary(
   });
   act(() =>
     root.render(
-      <AssetTradeDialog
+      <TradeStepHost
         asset={asset}
         holding={holdingOf(quantity, holdingType)}
         onClose={vi.fn()}

@@ -40,7 +40,7 @@ vi.mock("@/features/asset", () => ({
   useTradePreview: () => ({ data: undefined }),
 }));
 
-const { AssetTradeDialog } = await import("./AssetTradeDialog");
+const { TradeStepHost } = await import("./trade-step.test-utils");
 
 const asset = { rowId: 1, assetName: "증권 계좌" } as unknown as Asset;
 const holding = {
@@ -83,7 +83,7 @@ afterEach(async () => {
 const mount = () =>
   act(() =>
     root.render(
-      <AssetTradeDialog asset={asset} holding={holding} onClose={vi.fn()} />,
+      <TradeStepHost asset={asset} holding={holding} onClose={vi.fn()} />,
     ),
   );
 const inputs = () =>
