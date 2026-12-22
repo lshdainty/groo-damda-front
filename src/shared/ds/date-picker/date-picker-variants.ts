@@ -21,17 +21,21 @@ export const ROOT_SIZE = {
 // 빠른 기간 칩 줄 — 머리와 12
 export const PRESETS = "shrink-0 pb-x3";
 
-// 머리 최소 48(글이 크면 그만큼만 늘어난다 — 03-C 결정 1B) — 왼쪽 제목, 오른쪽 이전 · 다음(사이 0)
-export const HEADER = "flex min-h-[48px] shrink-0 items-center justify-between";
-// 제목 — 누르는 자리는 머리 높이 48 전체, 글자는 왼쪽에서 4 · 셰브론과 4. 바탕이 없어 모서리 8 은 초점 링에만 보인다
+// 머리 최소 48(글이 크면 그만큼만 늘어난다 — 03-C 결정 1B) — 왼쪽 제목, 오른쪽 이전 · 다음(사이 0). 제목이 줄을 바꾸면 줄 수만큼
+// 높아지고 이전 · 다음은 첫 줄(위 48)에 남는다(groo-design #334)
+export const HEADER = "flex min-h-[48px] shrink-0 items-start justify-between";
+// 제목 — 누르는 자리는 줄을 바꾼 제목 전체(최소 48), 글자는 왼쪽에서 4 · 셰브론과 4. 바탕이 없어 모서리 8 은 초점 링에만 보인다.
+// 한 줄에 들지 않으면 말줄임 없이 낱말 사이에서 줄을 바꾸고, 셰브론은 마지막 낱말에 붙는다(TITLE_TAIL)
 export const TITLE = [
-  "inline-flex min-h-[48px] min-w-0 cursor-pointer items-center gap-x1 rounded-r2 border-0 bg-transparent px-x1 font-sans text-t5 font-bold text-fg-neutral outline-none",
+  "flex min-h-[48px] min-w-0 cursor-pointer items-center rounded-r2 border-0 bg-transparent px-x1 text-start font-sans text-t5 font-bold text-fg-neutral outline-none break-keep [overflow-wrap:break-word]",
   "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-stroke-focus-ring",
 ].join(" ");
+// 마지막 낱말 + 셰브론 — 한 덩어리로 줄을 바꾼다
+export const TITLE_TAIL = "inline-flex items-center gap-x1 whitespace-nowrap";
 // 셰브론 20 — 휠이 열리면 위로(150ms easing). 모션 줄이기면 바로
 export const TITLE_ICON =
   "size-[20px] shrink-0 text-fg-neutral [transition:rotate_var(--motion-duration-d3)_var(--motion-ease-easing)] motion-reduce:[transition:none]";
-export const NAV = "flex shrink-0 items-center";
+export const NAV = "flex h-[48px] shrink-0 items-center";
 
 // 두 달 — 사이 24, 달마다 가운데 이름 48 · 이전은 첫 달 왼쪽 끝 · 다음은 둘째 달 오른쪽 끝(위 4)
 export const TWO_MONTHS = "grid grid-cols-2 gap-x-x6";

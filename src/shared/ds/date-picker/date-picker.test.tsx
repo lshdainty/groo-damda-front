@@ -1383,6 +1383,54 @@ describe("DatePicker — 큰 글자 · 눌림 색 (I-04 03-C 결정 1B · 2B)", 
     expect(cls(weekdayRow)).toContain("min-h-[48px]");
   });
 
+  /**
+   * 320 시트 · 200% — 제목 "2026년 12월" 이 자리(272 − 이전 · 다음 80)에 들지 않으면 말줄임("2026년 1…") 없이 낱말 사이에서 줄을
+   * 바꾼다("2026년" / "12월 ⌄"). 셰브론은 마지막 낱말과 한 덩어리, 머리는 줄 수만큼 늘고 이전 · 다음은 첫 줄 띠(위 48)에 남는다
+   * (date-picker.md "글자 크기 설정" · groo-design #334). 배치 자체는 scripts/check-date-picker-header-wrap.mjs 가 크로미움에서 잰다.
+   */
+  it("머리 제목은 자르지 않는다 — 낱말 사이 줄바꿈, 마지막 낱말 + 셰브론 한 덩어리, 이전 · 다음은 첫 줄 띠", () => {
+    render(<Single today={d(2026, 12, 22)} />);
+    const header = container.querySelector("[data-slot=date-picker-header]");
+    // 말줄임 · 한 줄 고정이 어디에도 없다
+    for (const el of [title(), ...title().querySelectorAll("*")]) {
+      expect(cls(el)).not.toMatch(
+        /(^|\s)(truncate|text-ellipsis|line-clamp-\d+)(\s|$)/,
+      );
+    }
+    // 낱말 가운데서 끊지 않는다(한국어도 낱말 단위)
+    expect(cls(title())).toContain("break-keep");
+    // 마지막 낱말 + 셰브론 — 한 덩어리로 줄을 넘는다(셰브론 홀로 넘지 않는다)
+    const tail = title().querySelector("[data-slot=date-picker-title-tail]")!;
+    expect(tail.textContent).toBe("12월");
+    expect(
+      tail.querySelector("[data-slot=date-picker-title-icon]"),
+    ).not.toBeNull();
+    expect(cls(tail)).toContain("whitespace-nowrap");
+    expect(title().textContent).toBe("2026년 12월");
+    // 머리는 위 정렬 — 줄이 늘면 머리가 늘고, 이전 · 다음 줄은 첫 줄 띠 48 가운데
+    expect(cls(header)).toContain("items-start");
+    const nav = container.querySelector(
+      "[data-slot=date-picker-previous]",
+    )!.parentElement;
+    expect(cls(nav)).toContain("h-[48px]");
+    expect(cls(nav)).toContain("items-center");
+    // 누르는 자리는 줄을 바꾼 제목 전체 — 버튼이 글을 다 감싼다
+    expect(title().tagName).toBe("BUTTON");
+    expect(cls(title())).toContain("min-h-[48px]");
+  });
+
+  it('영어 제목도 마지막 낱말과 셰브론이 한 덩어리다 — "December" / "2026 ⌄"', () => {
+    render(
+      <Single
+        today={d(2026, 12, 22)}
+        labels={{ month: () => "December 2026" }}
+      />,
+    );
+    const tail = title().querySelector("[data-slot=date-picker-title-tail]")!;
+    expect(tail.textContent).toBe("2026");
+    expect(title().textContent).toBe("December 2026");
+  });
+
   it("제목 셰브론은 20 px, 이전 · 다음은 40 px 다 — 글자 배율을 따르지 않는다", () => {
     render(<Single today={TODAY} />);
     expect(
