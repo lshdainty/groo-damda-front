@@ -300,12 +300,17 @@ const server = await createServer({
 let ds;
 let tagGroup;
 let eventLine;
+let i18nConfig;
 try {
   ds = await server.ssrLoadModule("/src/shared/ds/i18n.ts");
   tagGroup = await server.ssrLoadModule("/src/shared/ds/tag-group/index.ts");
   eventLine = await server.ssrLoadModule(
     "/src/widgets/calendar/lib/event-line.ts",
   );
+  // 일정 줄은 공용 날짜 모듈(shared/lib/date — joinDateTime)을 거쳐 앱 i18n 을 띄운다. ds 글은 한국어 원본이 기준이라 ko 로 두고,
+  // 일정 줄만 그 줄의 언어로 바꿔 그린다(앱 화면처럼 구간 기호 · "at" 이 한 언어로 맞는다)
+  i18nConfig = await server.ssrLoadModule("/src/shared/i18n/config.ts");
+  await i18nConfig.i18n.changeLanguage("ko");
 } finally {
   await server.close();
 }
@@ -740,9 +745,10 @@ for (const name of wanted) {
     }
     // 3-3. 일정 줄 설명 — 날짜 구간 상자 뒤 구분이 어느 칸 폭에서도 줄 첫머리에 오지 않는다
     for (const line of EVENT_LINES) {
-      await stage(
-        `<p data-measure style="width:40px;margin:0">${eventLineMarkup(line)}</p>`,
-      );
+      await i18nConfig.i18n.changeLanguage(line[0]);
+      const html = eventLineMarkup(line);
+      await i18nConfig.i18n.changeLanguage("ko");
+      await stage(`<p data-measure style="width:40px;margin:0">${html}</p>`);
       const [from, to] = TAG_AMOUNT_WIDTHS;
       const bad = await page.evaluate(lineStartSweep, [from, to]);
       expectEqual(

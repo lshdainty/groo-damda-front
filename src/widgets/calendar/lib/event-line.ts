@@ -9,6 +9,7 @@ import {
   joinMeta,
   joinMetaNodes,
 } from "@/shared/ds/i18n";
+import { joinDateTime } from "@/shared/lib/date";
 import type { IEvent } from "@/widgets/calendar/model/interfaces";
 
 const REPEAT_KEY: [string, string][] = [
@@ -73,9 +74,11 @@ function eventLineParts(
     };
   return {
     lead: null,
+    // 날짜 + 시각은 공용 joinDateTime 으로 잇는다 — en "Dec 15 at 3:00 PM"(DESIGN.md 날짜 표 `E, MMM d 'at' h:mm a`, 앱
+    // eventTimeText 와 한 벌). 언어는 이 함수가 받은 language 로 고른다
     range: {
-      start: `${monthDay(start)} ${clock(start)}`,
-      end: `${monthDay(end)} ${clock(end)}`,
+      start: joinDateTime(monthDay(start), clock(start), !isKo),
+      end: joinDateTime(monthDay(end), clock(end), !isKo),
     },
     when: null,
     rest,
