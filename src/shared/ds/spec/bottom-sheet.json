@@ -3,7 +3,7 @@
   "source": "specs/components/bottom-sheet.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "df3500db2c58"
+    "sha256": "8beb5cbdd4b7"
   },
   "slots": {
     "overlay": "딤 — 시트 뒤 화면 전체",

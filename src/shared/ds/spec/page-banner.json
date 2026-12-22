@@ -3,7 +3,7 @@
   "source": "specs/components/page-banner.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "df3500db2c58"
+    "sha256": "8beb5cbdd4b7"
   },
   "slots": {
     "root": "띠 — 화면 폭 전체, 모서리 없음",
