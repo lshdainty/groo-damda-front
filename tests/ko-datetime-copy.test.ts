@@ -217,7 +217,7 @@ const ALLOWED: Record<string, string> = {
   // 일정 끌어 옮기기 — 서버 LocalDateTime 'yyyy-MM-ddTHH:mm:ss' 로 보낸다
   "widgets/calendar/ui/CalendarContent.tsx": "서버 전송",
   // 매매 폼 상태 — datetime-local 꼴 'yyyy-MM-ddTHH:mm'(시각 입력 칸 값 · 서버 전송). 보이는 날짜는 Intl · 시각은 입력 칸
-  "widgets/asset-full/ui/AssetTradeDialog.tsx": "입력 칸 값 · 서버 전송",
+  "widgets/asset-full/ui/AssetTradeStep.tsx": "입력 칸 값 · 서버 전송",
   // 장 시각 셈 — 'HH:MM'(h23)으로 견준 뒤 보일 때는 clock12 로 "오후 1:00"
   "features/stock/lib/market-state.ts": "장 시각 셈(보일 때 clock12)",
 };

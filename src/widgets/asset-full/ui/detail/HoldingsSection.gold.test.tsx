@@ -70,6 +70,7 @@ describe("연동 금 보유 줄", () => {
           unitKrw={152_340}
           prevUnitKrw={null}
           live
+          onOpen={() => {}}
         />,
       ),
     );
@@ -92,6 +93,7 @@ describe("연동 금 보유 줄", () => {
           prevUnitKrw={null}
           live
           priceFailed
+          onOpen={() => {}}
         />,
       ),
     );

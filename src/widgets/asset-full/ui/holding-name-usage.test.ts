@@ -26,7 +26,7 @@ const NAME_SITES = [
   "widgets/asset-full/ui/detail/HoldingsSection.tsx",
   "widgets/asset-full/ui/detail/trade-label.ts",
   "widgets/asset-full/ui/AssetRow.tsx",
-  "widgets/asset-full/ui/AssetTradeDialog.tsx",
+  "widgets/asset-full/ui/AssetTradeStep.tsx",
   "widgets/asset-full/ui/asset-form/HoldingsEditor.tsx",
   "widgets/asset-full/ui/asset-form/StockAddButton.tsx",
   "features/stock/ui/phone/stock-search.tsx",

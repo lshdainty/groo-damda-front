@@ -64,7 +64,7 @@ vi.mock("@/widgets/expense-detail/ui/TxDetailDialog", () => ({
 vi.mock("@/widgets/expense-detail/ui/TransferDetailDialog", () => ({
   TransferDetailDialog: () => null,
 }));
-vi.mock("./AssetTradeDialog", () => ({ AssetTradeDialog: () => null }));
+vi.mock("./AssetTradeStep", () => ({ AssetTradeStep: () => null }));
 
 const empty = { data: undefined, isLoading: false, isFetching: false };
 const billing = vi.hoisted(() => ({ data: undefined as unknown }));

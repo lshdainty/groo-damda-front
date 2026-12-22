@@ -58,7 +58,7 @@ vi.mock("@/features/asset", () => ({
   },
 }));
 
-const { AssetTradeDialog } = await import("./AssetTradeDialog");
+const { TradeStepHost } = await import("./trade-step.test-utils");
 
 const krwInvest = {
   rowId: 11,
@@ -142,7 +142,7 @@ afterEach(async () => {
 const mount = (asset: Asset, type: "BUY" | "SELL" = "BUY") =>
   act(() =>
     root.render(
-      <AssetTradeDialog
+      <TradeStepHost
         asset={asset}
         holding={holding}
         defaultType={type}
