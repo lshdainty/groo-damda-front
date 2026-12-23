@@ -17,7 +17,10 @@ import { cva } from "class-variance-authority";
  *   truncate  false(기본) — 넘치면 낱말 단위로 줄을 바꾼다(keep-all + break-word, v114 — 항목 사이 · 항목 안 띄어쓰기에서)
  *             true — 한 줄(inline-flex · 최대 폭 100%). 넘치면 항목 글이 각자 말줄임(…)하고 구분은 줄지 않는다.
  *             줄어드는 차례는 항목의 shrink — 기본 1, 0 은 줄지 않고 수가 클수록 먼저 · 많이 준다(금액처럼 꼭 보일 항목은 0).
- *             줄어드는 항목도 첫 글자 + "…" 까지만 — 항목 최소 폭 2.1em(+ 아이콘), 두 글자 이하면 글 폭(max-content)
+ *             줄어드는 항목도 첫 글자 + "…" 까지만 — 항목 최소 폭 2.1em(+ 아이콘), 두 글자 이하면 글 폭(max-content).
+ *             그래도 넘치면 들어가지 못한 항목을 항목째 다음 줄로 넘긴다(flex-wrap — 구분은 앞 줄 끝에 남는다, groo-design#344).
+ *             줄을 나눌 때는 줄어든 폭으로 센다 — 이어진 이름 항목(shrink ≥ 1)은 한 칸(RUN), 줄지 않는 항목(shrink 0)은 한 칸(FIXED).
+ *             넘긴 뒤 첫 줄의 이름 항목은 남은 폭만큼 다시 넓어진다. 이름 항목만으로 최소 폭에서도 넘치면 그 줄 끝(이름)이 잘린다
  *
  * 구분 " · " 는 줄이 안 바뀌는 공백(U+00A0) · 가운뎃점(U+00B7) · 공백 — 앞 항목에 붙어, 줄이 바뀌면 앞 줄 끝에 남고 다음 줄은
  * 항목으로 시작한다. 아이콘은 그 글과 한 줄에 붙어 있다(아이콘만 줄 끝에 남지 않는다 — 항목 + 구분을 한 칸으로 묶어 칸 안은
@@ -40,9 +43,10 @@ export const tagGroupVariants = cva("font-sans", {
     },
     truncate: {
       false: "inline-block break-keep [overflow-wrap:break-word]",
-      // min-width 0 — 제목 옆처럼 flex 줄의 칸이어도 줄어들어 말줄임한다
-      // overflow-x clip — 줄어들 수 없는 항목(shrink 0)만으로 칸 폭이 모자라면 "줄 끝이 잘린다"(tag-group.md). 자르지 않으면 넘친 글이 옆 칸(금액)을 덮는다
-      true: "inline-flex min-w-0 max-w-full items-center overflow-x-clip whitespace-nowrap",
+      // min-width 0 — 제목 옆처럼 flex 줄의 칸이어도 줄어들어 말줄임한다. flex-wrap — 줄어든 항목까지 넣어도 넘치면 들어가지 못한
+      // 칸(RUN · FIXED)을 다음 줄로 넘긴다(groo-design#344).
+      // overflow-x clip — 이름 항목만으로 최소 폭에서도 넘치면 "그 줄 끝(이름)이 잘린다"(tag-group.md). 자르지 않으면 넘친 글이 옆 칸(금액)을 덮는다
+      true: "inline-flex min-w-0 max-w-full flex-wrap items-center overflow-x-clip whitespace-nowrap",
     },
   },
   defaultVariants: { size: "t2", truncate: false },

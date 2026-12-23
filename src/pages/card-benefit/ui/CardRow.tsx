@@ -76,9 +76,16 @@ export function CardRow({
       detail={
         <>
           <span className="flex min-w-0">
+            {/* 카드사 이름만 줄어든다(첫 글자 + "…"). 카드 종류 · 혜택 유형은 짧은 분류 값이라 줄지 않고, 자리가 모자라면
+                항목째 다음 줄로 넘어간다(tag-group.md:62, 디자인시스템 판정) */}
             <TagGroup size="t3" truncate>
-              {cardMetaParts(card, companyName, t, tAsset).map((x) => (
-                <TagGroupItem key={x}>{x}</TagGroupItem>
+              {cardMetaParts(card, companyName, t, tAsset).map((x, i) => (
+                <TagGroupItem
+                  key={x}
+                  shrink={i === 0 && companyName.trim() !== "" ? 1 : 0}
+                >
+                  {x}
+                </TagGroupItem>
               ))}
             </TagGroup>
           </span>

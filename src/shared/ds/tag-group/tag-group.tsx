@@ -42,20 +42,31 @@ const ICON_SIZE: Record<TagGroupSize, string> = {
   t4: "[&>svg]:size-x3_5",
 };
 
-// 항목 글 — wrap 은 안쪽 띄어쓰기에서 줄을 바꾸고(묶음 칸의 nowrap 을 푼다), truncate 는 각자 말줄임
+// 항목 글 — wrap 은 안쪽 띄어쓰기에서 줄을 바꾸고(묶음 칸의 nowrap 을 푼다), truncate 는 각자 말줄임.
+// truncate 의 글 칸은 grid(열 minmax(0, max-content)) 안에 글을 두어 최소 폭(min-content)을 0 으로 만든다 — 그래야 RUN 의
+// min-content 가 '항목마다 최소 폭' 의 합이 되어, 줄을 나눌 때 줄어든 폭으로 센다. 최대 폭(max-content)은 글 폭 그대로다(groo-design#344)
 const LABEL: Record<"wrap" | "truncate", string> = {
   wrap: "whitespace-normal",
-  truncate: "min-w-0 truncate",
+  truncate: "grid min-w-0 grid-cols-[minmax(0,max-content)]",
 };
+const LABEL_TEXT = "min-w-0 truncate";
 
 // 묶음 칸 — 항목 하나 + 뒤 구분. wrap 은 칸을 nowrap 으로 두어 아이콘 ↔ 글 · 글(아이콘) ↔ 구분 사이에서 줄이 바뀌지 않게 한다.
 // 아이콘은 한 덩어리(inline-flex)라 그 앞뒤는 NBSP · 이음 문자가 있어도 줄바꿈 자리가 된다(CSS Text) — 둘의 가장 가까운 공통
 // 조상의 white-space 만 그 자리를 막는다. 글 안 · 구분 뒤 공백은 normal 로 풀어 거기서만 줄이 바뀐다.
-// truncate 는 칸을 contents 로 지워 항목 · 구분이 묶음의 flex 칸이 된다
+// truncate 는 칸을 contents 로 지워 항목 · 구분이 RUN · FIXED 의 flex 칸이 된다
 const UNIT: Record<"wrap" | "truncate", string> = {
   wrap: "whitespace-nowrap",
   truncate: "contents",
 };
+
+// truncate 의 줄 나눔 칸 — 줄어드는 항목(shrink ≥ 1)이 이어진 묶음은 RUN 하나, 줄지 않는 항목(shrink 0)은 FIXED 하나다(groo-design#344).
+// RUN 은 바탕 폭 0 · 최소 폭 min-content(항목마다 최소 폭 + 구분의 합) · 최대 폭 max-content 라, 묶음의 flex-wrap 이 줄을 나눌 때
+// 줄어든 폭으로 세고, 줄 안에서는 남은 폭을 채운다. RUN 안은 한 줄 flex 라 항목이 '글 폭 × shrink' 비율로 함께 준다.
+// 그래서 이름 항목이 첫 글자 + "…" 까지 줄어도 넘칠 때만 들어가지 못한 칸이 다음 줄로 간다(구분은 앞 칸 끝 — 앞 줄 끝에 남는다)
+const RUN =
+  "flex min-w-[min-content] max-w-[max-content] flex-[1_1_0px] items-center";
+const FIXED = "flex flex-none items-center";
 
 // 구분 — 보이는 " · "(숨김) + 보이지 않는 ", "(읽힘). wrap 은 "\u00a0·" 를 nowrap, 뒤 공백만 normal 로 둔다 — 뒤 공백이 줄바꿈 자리라
 // 다음 항목이 다음 줄에서 시작하고, "·" 앞은 줄바꿈 자리가 아니다. 앞 항목이 원자 상자(금액 · 구간 낱말 · 날짜 구간)로 끝나면 "\u00a0·" 는
@@ -147,6 +158,48 @@ const TagGroup = React.forwardRef<HTMLSpanElement, TagGroupProps>(
       }
       return true;
     });
+    // truncate — 칸을 줄 나눔 칸(RUN · FIXED)으로 묶는다. wrap 은 그대로
+    const shrinkOf = (child: React.ReactNode) =>
+      React.isValidElement<TagGroupItemProps>(child) &&
+      child.type === TagGroupItem
+        ? (child.props.shrink ?? 1)
+        : 1;
+    const group = (units: React.ReactElement[]) => {
+      if (!truncate) return units;
+      const out: React.ReactElement[] = [];
+      let run: React.ReactElement[] = [];
+      const flush = () => {
+        if (run.length)
+          out.push(
+            <span
+              key={`run-${out.length}`}
+              data-slot="tag-group-run"
+              className={RUN}
+            >
+              {run}
+            </span>,
+          );
+        run = [];
+      };
+      units.forEach((unit, i) => {
+        if (shrinkOf(items[i]) > 0) {
+          run.push(unit);
+          return;
+        }
+        flush();
+        out.push(
+          <span
+            key={`fixed-${out.length}`}
+            data-slot="tag-group-fixed"
+            className={FIXED}
+          >
+            {unit}
+          </span>,
+        );
+      });
+      flush();
+      return out;
+    };
     return (
       <TagGroupContext.Provider value={{ size, truncate, tone, weight }}>
         <span
@@ -155,59 +208,63 @@ const TagGroup = React.forwardRef<HTMLSpanElement, TagGroupProps>(
           className={cn(tagGroupVariants({ size, truncate }), className)}
           {...props}
         >
-          {items.map((child, i) => {
-            const hasNext = i < items.length - 1;
-            // wrap 에서 항목이 원자 상자(금액 · 구간 낱말 · 날짜 구간)로 끝나면 구분 머리 "\u00a0·" 를 그 상자 안 끝에 넣고, 구분 칸에는
-            // 뒤 띄어쓰기만 둔다 — 상자 밖 "·" 는 상자가 칸 폭을 다 쓸 때 크로미움은 다음 줄에 홀로, WebKit 은 칸 밖으로 보낸다
-            // (groo-design #326, 디자인시스템 판정 "상자 안 끝 구분"). 머리는 흐린 구분색 · aria-hidden, 읽는 구분은 그대로 ", "
-            const placed =
-              mode === "wrap" &&
-              hasNext &&
-              React.isValidElement<TagGroupItemProps>(child) &&
-              child.type === TagGroupItem &&
-              child.props.suffixIcon == null
-                ? withTrailingMetaHead(child.props.children, SEPARATOR)
-                : null;
-            return (
-              <span
-                key={
-                  React.isValidElement(child) && child.key != null
-                    ? child.key
-                    : i
-                }
-                data-slot="tag-group-unit"
-                className={UNIT[mode]}
-              >
-                {typeof child === "string" || typeof child === "number" ? (
-                  <TagGroupItem>{child}</TagGroupItem>
-                ) : placed !== null && React.isValidElement(child) ? (
-                  React.cloneElement(
-                    child as React.ReactElement<{ children?: React.ReactNode }>,
-                    { children: placed },
-                  )
-                ) : (
-                  child
-                )}
-                {hasNext && (
-                  <span
-                    data-slot="tag-group-separator"
-                    className={cn(SEPARATOR, SEPARATOR_MODE[mode])}
-                  >
-                    <span aria-hidden>
-                      {mode === "truncate" ? (
-                        SEPARATOR_GLYPH
-                      ) : placed === null ? (
-                        <MetaSeparator />
-                      ) : (
-                        <MetaSeparatorTail />
-                      )}
+          {group(
+            items.map((child, i) => {
+              const hasNext = i < items.length - 1;
+              // wrap 에서 항목이 원자 상자(금액 · 구간 낱말 · 날짜 구간)로 끝나면 구분 머리 "\u00a0·" 를 그 상자 안 끝에 넣고, 구분 칸에는
+              // 뒤 띄어쓰기만 둔다 — 상자 밖 "·" 는 상자가 칸 폭을 다 쓸 때 크로미움은 다음 줄에 홀로, WebKit 은 칸 밖으로 보낸다
+              // (groo-design #326, 디자인시스템 판정 "상자 안 끝 구분"). 머리는 흐린 구분색 · aria-hidden, 읽는 구분은 그대로 ", "
+              const placed =
+                mode === "wrap" &&
+                hasNext &&
+                React.isValidElement<TagGroupItemProps>(child) &&
+                child.type === TagGroupItem &&
+                child.props.suffixIcon == null
+                  ? withTrailingMetaHead(child.props.children, SEPARATOR)
+                  : null;
+              return (
+                <span
+                  key={
+                    React.isValidElement(child) && child.key != null
+                      ? child.key
+                      : i
+                  }
+                  data-slot="tag-group-unit"
+                  className={UNIT[mode]}
+                >
+                  {typeof child === "string" || typeof child === "number" ? (
+                    <TagGroupItem>{child}</TagGroupItem>
+                  ) : placed !== null && React.isValidElement(child) ? (
+                    React.cloneElement(
+                      child as React.ReactElement<{
+                        children?: React.ReactNode;
+                      }>,
+                      { children: placed },
+                    )
+                  ) : (
+                    child
+                  )}
+                  {hasNext && (
+                    <span
+                      data-slot="tag-group-separator"
+                      className={cn(SEPARATOR, SEPARATOR_MODE[mode])}
+                    >
+                      <span aria-hidden>
+                        {mode === "truncate" ? (
+                          SEPARATOR_GLYPH
+                        ) : placed === null ? (
+                          <MetaSeparator />
+                        ) : (
+                          <MetaSeparatorTail />
+                        )}
+                      </span>
+                      <span className="sr-only">, </span>
                     </span>
-                    <span className="sr-only">, </span>
-                  </span>
-                )}
-              </span>
-            );
-          })}
+                  )}
+                </span>
+              );
+            }),
+          )}
         </span>
       </TagGroupContext.Provider>
     );
@@ -314,7 +371,13 @@ const TagGroupItem = React.forwardRef<HTMLSpanElement, TagGroupItemProps>(
           aria-hidden={hideText || undefined}
           className={glued?.nowrap ? "whitespace-nowrap" : LABEL[mode]}
         >
-          {glued ? glued.label : children}
+          {glued ? (
+            glued.label
+          ) : mode === "truncate" ? (
+            <span className={LABEL_TEXT}>{children}</span>
+          ) : (
+            children
+          )}
         </span>
         {suffixIcon != null && !glued && icon(suffixIcon, "suffix")}
         {hideText && <span className="sr-only">{srLabel}</span>}

@@ -280,7 +280,9 @@ describe("TagGroup", () => {
     }
     const last = items(group)[2]!;
     const label = last.querySelector("[data-slot=tag-group-item-label]")!;
-    expect(label.className).toContain("truncate");
+    // 글 칸은 grid(열 minmax(0, max-content)) — 말줄임은 그 안의 글 상자가 한다(groo-design#344)
+    expect(label.className).toContain("grid-cols-[minmax(0,max-content)]");
+    expect(label.firstElementChild!.className).toContain("truncate");
     // 글만 말줄임 — 뒤 아이콘은 글 밖이라 잘리지 않는다
     expect(
       label.querySelector("[data-slot=tag-group-item-suffix-icon]"),
@@ -306,7 +308,7 @@ describe("TagGroup", () => {
       expect(item.style.flexBasis).toBe("");
       expect(item.style.flexGrow).toBe("");
       const label = item.querySelector("[data-slot=tag-group-item-label]")!;
-      expect(label.className).toContain("truncate");
+      expect(label.firstElementChild!.className).toContain("truncate");
     }
     // 항목 · 구분이 번갈아 한 줄에 바로 이어진다(사이에 다른 칸 · 여백 없음)
     const seq = Array.from(group.querySelectorAll("[data-slot=tag-group-unit]"))
@@ -415,5 +417,117 @@ describe('줄바꿈 모드 — 금액 낱말로 끝나는 항목 뒤 구분 "\u0
     const glyph = separators(group)[0]!.querySelector("[aria-hidden]")!;
     expect(glyph.childNodes).toHaveLength(1);
     expect(glyph.textContent).toBe("\u00a0· ");
+  });
+});
+
+// truncate 의 줄 나눔(groo-design#344) — 이름 항목은 첫 글자 + "…" 까지 먼저 줄고, 그래도 넘치면 들어가지 못한 칸을 항목째 다음 줄로.
+// jsdom 은 배치를 하지 않으므로 여기서는 짜임(RUN · FIXED · flex-wrap · grid 글 칸)을 보고, 배치 결과는 아래 크로미움 실측으로 둔다.
+// 크로미움 141.0.7390.37 headless(playwright 1.56.1), 카탈로그 /dev/ds?spec=tag-group 의 장면(data-scene), t3 · 글자 100%(2026-12-23):
+//   tag-shrink-first  폭 160  [오후 2:10 (0) · 카페 · 간식 · 디저트 모임 장소]  → 1줄. 이름이 100.1 로 줄어 "…"(통째로 넘어가지 않음)
+//   tag-wrap-fixed    폭 100  [아시아나카드 · 신용 (0) · 마일리지 (0)]           → 2줄. 1줄 "아시아나카드 · 신용 ·"(구분은 1줄 끝,
+//                     카드사는 최소 27.3 이 아니라 남은 폭 57.9 로 다시 넓어짐) · 2줄 "마일리지"(잘리지 않음)
+//   tag-wrap-run      폭 110  [오후 2:10 (0) · 식비 · 숲길카드 새싹 체크]        → 2줄. 1줄 "오후 2:10 ·" · 2줄 "식비 · 숲길카드…"
+//                     (이어진 이름 항목은 한 묶음으로 넘어간다)
+//   tag-120           폭 120  [교통 · 숲길카드 새싹 체크(1234) · 오후 2:10 도착] → 1줄(모두 이름 항목 — 한 묶음, 최소 폭이면 줄 끝이 잘림)
+describe("truncate — 줄어도 넘치면 항목째 다음 줄(groo-design#344)", () => {
+  const slots = (group: HTMLElement) =>
+    Array.from(group.children).map((c) => c.getAttribute("data-slot"));
+  const textOf = (box: Element) =>
+    Array.from(box.querySelectorAll("[data-slot=tag-group-item]")).map(
+      (i) => i.textContent,
+    );
+
+  it("묶음은 flex-wrap — 들어가지 못한 칸이 다음 줄로 간다", () => {
+    const group = render(
+      <TagGroup size="t3" truncate>
+        <TagGroupItem>식비</TagGroupItem>
+      </TagGroup>,
+    );
+    expect(group.className).toContain("flex-wrap");
+  });
+
+  it("이어진 이름 항목은 RUN 한 칸, 줄지 않는 항목은 FIXED 한 칸 — 차례대로", () => {
+    const group = render(
+      <TagGroup size="t3" truncate>
+        <TagGroupItem shrink={0}>오후 2:10</TagGroupItem>
+        <TagGroupItem>식비</TagGroupItem>
+        <TagGroupItem shrink={2}>숲길카드 새싹 체크</TagGroupItem>
+        <TagGroupItem shrink={0}>5,600원</TagGroupItem>
+        <TagGroupItem>메모</TagGroupItem>
+      </TagGroup>,
+    );
+    expect(slots(group)).toEqual([
+      "tag-group-fixed",
+      "tag-group-run",
+      "tag-group-fixed",
+      "tag-group-run",
+    ]);
+    const boxes = Array.from(group.children);
+    expect(boxes.map(textOf)).toEqual([
+      ["오후 2:10"],
+      ["식비", "숲길카드 새싹 체크"],
+      ["5,600원"],
+      ["메모"],
+    ]);
+    // 읽는 글은 그대로 — 칸을 나눠도 항목마다 쉼표
+    expect(spokenText(group)).toBe(
+      "오후 2:10, 식비, 숲길카드 새싹 체크, 5,600원, 메모",
+    );
+  });
+
+  it("이름만 길 때 통째로 넘어가지 않고 먼저 줄어든다 — RUN 은 바탕 폭 0 · 최소 폭 min-content, 글 칸의 최소 폭은 0", () => {
+    const group = render(
+      <TagGroup size="t3" truncate>
+        <TagGroupItem shrink={0}>오후 2:10</TagGroupItem>
+        <TagGroupItem>카페 · 간식 · 디저트 모임 장소</TagGroupItem>
+      </TagGroup>,
+    );
+    const run = group.querySelector("[data-slot=tag-group-run]")!;
+    // 줄을 나눌 때 RUN 은 줄어든 폭(min-content = 항목마다 최소 폭의 합)으로 세고, 줄 안에서는 글 폭(max-content)까지 넓어진다
+    for (const c of [
+      "flex-[1_1_0px]",
+      "min-w-[min-content]",
+      "max-w-[max-content]",
+    ])
+      expect(run.className).toContain(c);
+    const name = items(group)[1]!;
+    // 항목의 최소 폭은 첫 글자 + "…"(2.1em), 글 칸은 grid 열 minmax(0, max-content) — min-content 가 글 폭이 아니라 최소 폭이 된다
+    expect(name.style.minWidth).toBe("2.1em");
+    const label = name.querySelector("[data-slot=tag-group-item-label]")!;
+    expect(label.className).toContain("grid-cols-[minmax(0,max-content)]");
+    expect(label.firstElementChild!.className).toContain("truncate");
+    expect(label.textContent).toBe("카페 · 간식 · 디저트 모임 장소");
+  });
+
+  it("줄지 않는 항목(FIXED)은 줄지도 넓어지지도 않는다 — 구분은 그 칸 끝에 붙어 앞 줄 끝에 남는다", () => {
+    const group = render(
+      <TagGroup size="t3" truncate>
+        <TagGroupItem>아시아나카드</TagGroupItem>
+        <TagGroupItem shrink={0}>신용</TagGroupItem>
+        <TagGroupItem shrink={0}>마일리지</TagGroupItem>
+      </TagGroup>,
+    );
+    const [run, credit, mileage] = Array.from(group.children);
+    expect(run!.getAttribute("data-slot")).toBe("tag-group-run");
+    expect(credit!.className).toContain("flex-none");
+    // 항목 + 뒤 구분이 한 칸(칸 안의 묶음 칸은 contents) — 칸째 넘어가므로 구분만 다음 줄 머리로 가지 않는다
+    const inner = (box: Element) =>
+      Array.from(box.querySelectorAll("[data-slot=tag-group-unit] > *")).map(
+        (c) => c.getAttribute("data-slot"),
+      );
+    expect(inner(credit!)).toEqual(["tag-group-item", "tag-group-separator"]);
+    expect(inner(run!)).toEqual(["tag-group-item", "tag-group-separator"]);
+    expect(inner(mileage!)).toEqual(["tag-group-item"]);
+  });
+
+  it("wrap(기본)은 칸을 나누지 않는다", () => {
+    const group = render(
+      <TagGroup size="t3">
+        <TagGroupItem shrink={0}>오후 2:10</TagGroupItem>
+        <TagGroupItem>식비</TagGroupItem>
+      </TagGroup>,
+    );
+    expect(slots(group)).toEqual(["tag-group-unit", "tag-group-unit"]);
+    expect(group.className).not.toContain("flex-wrap");
   });
 });

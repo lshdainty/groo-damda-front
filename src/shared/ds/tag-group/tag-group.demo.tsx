@@ -106,7 +106,7 @@ export const TagGroupDemo = () => (
       </DemoRow>
     </DemoBlock>
 
-    <DemoBlock title="한 줄 말줄임(truncate) — 항목 글이 각자 말줄임, 구분은 줄지 않는다(폭 240)">
+    <DemoBlock title="한 줄 말줄임(truncate) — 항목 글이 각자 말줄임, 구분은 줄지 않는다. 줄어도 넘치면 항목째 다음 줄(폭 240)">
       <DemoRow label="shrink 1(기본)">
         <div className="flex w-[240px]">
           <Specimen
@@ -136,6 +136,32 @@ export const TagGroupDemo = () => (
             <TagGroupItem>교통</TagGroupItem>
             <TagGroupItem>숲길카드 새싹 체크(1234)</TagGroupItem>
             <TagGroupItem suffixIcon={<Eye />}>오후 2:10 도착</TagGroupItem>
+          </TagGroup>
+        </div>
+      </DemoRow>
+      <DemoRow label="이름만 길면 먼저 줄어든다 — 통째로 다음 줄로 가지 않는다(폭 160)">
+        <div className="flex w-[160px]" data-scene="tag-shrink-first">
+          <TagGroup size="t3" truncate>
+            <TagGroupItem shrink={0}>오후 2:10</TagGroupItem>
+            <TagGroupItem>카페 · 간식 · 디저트 모임 장소</TagGroupItem>
+          </TagGroup>
+        </div>
+      </DemoRow>
+      <DemoRow label="줄어도 넘치면 항목째 다음 줄 — 구분은 앞 줄 끝, 첫 줄 이름은 남은 폭만큼 다시 넓어진다(폭 100)">
+        <div className="flex w-[100px]" data-scene="tag-wrap-fixed">
+          <TagGroup size="t3" truncate>
+            <TagGroupItem>아시아나카드</TagGroupItem>
+            <TagGroupItem shrink={0}>신용</TagGroupItem>
+            <TagGroupItem shrink={0}>마일리지</TagGroupItem>
+          </TagGroup>
+        </div>
+      </DemoRow>
+      <DemoRow label="이어진 이름 항목은 한 묶음으로 넘어간다(폭 110)">
+        <div className="flex w-[110px]" data-scene="tag-wrap-run">
+          <TagGroup size="t3" truncate>
+            <TagGroupItem shrink={0}>오후 2:10</TagGroupItem>
+            <TagGroupItem>식비</TagGroupItem>
+            <TagGroupItem>숲길카드 새싹 체크</TagGroupItem>
           </TagGroup>
         </div>
       </DemoRow>
