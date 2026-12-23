@@ -3,7 +3,7 @@
   "source": "specs/components/popover.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "8beb5cbdd4b7"
+    "sha256": "9e04033e3e30"
   },
   "slots": {
     "root": "표면 — 트리거 아래(모자라면 위)",

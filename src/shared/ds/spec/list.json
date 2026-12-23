@@ -3,7 +3,7 @@
   "source": "specs/components/list.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "8beb5cbdd4b7"
+    "sha256": "9e04033e3e30"
   },
   "slots": {
     "root": "목록(List) — 줄을 세로로 잇는다. 배경 · 줄 사이 간격 없음",
@@ -575,7 +575,7 @@
       "state": "enabled",
       "slot": "detail",
       "prop": "overflowWrap",
-      "note": "글 설명도 제목처럼 — 본문이 낱말 하나보다 좁아질 때만 글자 사이에서 끊어 뒤 붙이개에 닿지 않는다. Tag Group 설명은 그 스펙대로 한 줄 말줄임"
+      "note": "글 설명도 제목처럼 — 본문이 낱말 하나보다 좁아질 때만 글자 사이에서 끊어 뒤 붙이개에 닿지 않는다. Tag Group 설명은 그 스펙(truncate)대로 이름 항목만 말줄임하고, 꼭 보일 항목은 자리가 모자라면 항목째 다음 줄로 넘긴다"
     },
     {
       "rule": 0,
