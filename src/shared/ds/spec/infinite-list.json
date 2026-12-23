@@ -3,7 +3,7 @@
   "source": "specs/components/infinite-list.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "8beb5cbdd4b7"
+    "sha256": "9e04033e3e30"
   },
   "slots": {
     "root": "목록 끝 자리 — 목록 맨 아래 가운데. 상태 하나를 보인다",
@@ -108,7 +108,7 @@
       "state": "enabled",
       "slot": "sentinel",
       "prop": "threshold",
-      "note": "목록 끝이 화면 아래 끝에서 300 안으로 오면 다음 쪽을 받는다. 받는 중이거나 끝이면 부르지 않는다"
+      "note": "목록 끝이 화면(시트 · 옆 패널이면 그 스크롤 상자) 아래 끝에서 300 안으로 오면 다음 쪽을 받는다. 받는 중이거나 끝이면 부르지 않는다"
     },
     {
       "rule": 1,
@@ -129,7 +129,7 @@
       "state": "enabled",
       "slot": "retryButton",
       "prop": "buttonSize",
-      "note": "Button neutralWeak small \"다시 시도\" — 누르면 그 쪽을 다시 받는다(로딩을 건다)"
+      "note": "Button neutralWeak small \"다시 시도\" — 누르면 그 쪽을 다시 받는다(로딩을 건다). 다시 받는 동안(눌렀거나 망이 돌아와 저절로 다시 받음)에도 status 는 error 그대로 — 글 · 버튼을 두고 버튼에만 loading(retrying). 받으면 줄이 붙고, 또 못 받으면 다시 이 상태"
     },
     {
       "rule": 3,

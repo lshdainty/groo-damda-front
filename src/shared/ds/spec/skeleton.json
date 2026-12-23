@@ -3,7 +3,7 @@
   "source": "specs/components/skeleton.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "8beb5cbdd4b7"
+    "sha256": "9e04033e3e30"
   },
   "slots": {
     "root": "면 — 곧 나타날 내용 하나의 자리(글 한 줄 · 숫자 · 카드 · 아바타 · 사진)",
@@ -220,7 +220,7 @@
       "state": "enabled",
       "slot": "region",
       "prop": "offlineTimeout",
-      "note": "연결이 없다고 확실히 알 때(앱 연결 오류 · 웹 navigator.onLine 이 false)의 읽기 실패 — 1초 · 2초 뒤 다시 시도한 끝입니다. 오래 걸림 글 없이 실패(Result Section failure + \"다시 시도\")로 바꿉니다. 그 사이 망이 돌아오면(웹 online) 보내고 결과를 보입니다. 느린 망 · 응답 없음은 timeout 을 따릅니다"
+      "note": "연결이 없다고 확실히 알 때(앱 연결 오류 · 웹 navigator.onLine 이 false)의 읽기 실패 — 1초 · 2초 뒤 다시 시도한 끝입니다. 오래 걸림 글 없이 실패(Result Section failure + \"다시 시도\")로 바꿉니다. 그 사이 망이 돌아오면 웹은 online 이 오는 즉시, 앱은 다음 다시 시도 때 보내고 결과를 보입니다. 느린 망 · 응답 없음은 timeout 을 따릅니다"
     },
     {
       "rule": 0,

@@ -3,7 +3,7 @@
   "source": "specs/components/tag-group.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "8beb5cbdd4b7"
+    "sha256": "9e04033e3e30"
   },
   "slots": {
     "root": "묶음 — 항목을 \" · \" 로 잇습니다. 줄바꿈하거나(기본) 한 줄에서 항목마다 말줄임합니다(줄어도 넘치면 항목째 다음 줄)",

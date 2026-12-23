@@ -3,7 +3,7 @@
   "source": "specs/components/floating-action-button.yaml",
   "design": {
     "file": "DESIGN.desk.md",
-    "sha256": "8beb5cbdd4b7"
+    "sha256": "9e04033e3e30"
   },
   "slots": {
     "root": "버튼 — 원 56. 오른쪽 아래에 떠 있다",
