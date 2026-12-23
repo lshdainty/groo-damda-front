@@ -103,7 +103,7 @@ export function AssetRow({
     formatAssetAmount(Math.abs(cash), asset.currency, dsLocale());
 
   const tags: ReactNode[] = [];
-  // 줄어드는 항목: 요약 설명은 기관 2 · 보유 요약/메모 1, 종류 설명은 기관만 1(종류 · 결제일은 0 — 꼭 보여야 한다, tag-group.md)
+  // 줄어드는 항목: 요약 설명은 기관 2 · 보유 종목 이름/메모 1, 종류 설명은 기관만 1(종류 · 결제일 · 상태 글은 0 — 꼭 보여야 한다, tag-group.md)
   if (asset.institution) {
     tags.push(
       <TagGroupItem key="inst" shrink={describe === "kind" ? 1 : 2}>
@@ -127,8 +127,10 @@ export function AssetRow({
       );
     }
   } else if (asset.assetType === "INVESTMENT") {
+    // 보유 요약은 종목 이름("삼성전자 외 2개")이면 이름 항목이라 줄고(1), 보유가 없을 때의 "보유 종목 없음" 은 상태 글이라
+    // 줄지 않는다(0) — 자리가 모자라면 말줄임 대신 항목째 다음 줄로 넘어간다(tag-group.md:62 · groo-design#344)
     tags.push(
-      <TagGroupItem key="hold" shrink={1}>
+      <TagGroupItem key="hold" shrink={holdingsOf(asset).length > 0 ? 1 : 0}>
         <InvestHoldingsSub asset={asset} />
       </TagGroupItem>,
     );
