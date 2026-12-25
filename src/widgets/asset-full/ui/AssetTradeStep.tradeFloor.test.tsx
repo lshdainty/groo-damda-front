@@ -151,17 +151,31 @@ const openTime = () => click(timeButton());
 const day = (key: string) =>
   document.body.querySelector<HTMLButtonElement>(`button[data-date="${key}"]`);
 const done = () => click(lastButton("done"));
-// 시각 휠 — ↓ 는 한 칸 뒤(+1), ↑ 는 한 칸 앞(-1). 굴린 값은 휠이 멈춘 뒤(≈350ms) 들어간다
-const wheel = async (column: "hour" | "minute", key: string) => {
+// 시각 휠 — ↓ 는 한 칸 뒤(+1), ↑ 는 한 칸 앞(-1). 굴린 값은 휠이 멈춘 뒤 들어간다 — 200ms 미끄럼(rAF) + 멈춤 판정.
+// 정해 둔 시간(옛 450ms)만 기다리지 않고 칼럼의 값 글(aria-valuetext)이 `expected` 가 될 때까지 본다 — 기계가 바쁘면
+// rAF · 타이머가 밀려 450ms 안에 값이 안 들어가, 굴리기 전 값으로 '완료' 되고 "오후 7:14" 대신 "오후 7:13" 이 남았다.
+// 시계(Date)는 beforeEach 가 멈춰 두니 분이 넘어갈 일은 없다 — 흔들린 것은 실제 시간에 기대는 휠 애니메이션이다.
+const wheel = async (
+  column: "hour" | "minute",
+  key: string,
+  expected: string,
+) => {
   const col = document.body.querySelector(`[data-column=${column}]`)!;
   act(() => {
     col.dispatchEvent(
       new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
     );
   });
-  await act(async () => {
-    await new Promise((r) => setTimeout(r, 450));
-  });
+  const until = performance.now() + 5000;
+  while (
+    col.getAttribute("aria-valuetext") !== expected &&
+    performance.now() < until
+  ) {
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+    });
+  }
+  expect(col.getAttribute("aria-valuetext")).toBe(expected);
 };
 const pickDay = (key: string) => {
   openDate();
@@ -207,11 +221,11 @@ describe("매매 하한 — 날짜 · 시각 고르기", () => {
     mount();
     pickDay("2026-12-02"); // 10:00 → 19:13
     openTime();
-    await wheel("hour", "ArrowUp"); // 18:13 — 하한보다 이르다
+    await wheel("hour", "ArrowUp", "6"); // 18:13 — 하한보다 이르다
     done();
     expect(timeText()).toBe("오후 7:13");
     openTime();
-    await wheel("minute", "ArrowDown"); // 19:14
+    await wheel("minute", "ArrowDown", "14"); // 19:14
     done();
     expect(timeText()).toBe("오후 7:14");
   });
