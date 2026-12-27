@@ -1463,7 +1463,7 @@ settings,hideAmounts.verifyFailed,확인하지 못했어요. 잠시 뒤 다시 �
 settings,hideAmounts.passwordRequired,비밀번호를 입력해주세요.,Enter your password.
 settings,hideAmounts.cancel,취소,Cancel
 settings,hideAmounts.viewAmounts,금액 보기,View amounts
-settings,hideAmounts.sectionDesc,가릴 카드를 골라 두세요. 저장할 때 한 번만 본인 확인을 해요.,Pick the cards to hide. You'll verify once when you save.
+settings,hideAmounts.sectionDesc,가릴 카드를 골라 두세요. 가린 금액을 다시 볼 때만 본인 확인을 해요.,Pick the cards to hide. You'll verify only when you view amounts again.
 settings,hideAmounts.tabAll,전체,All
 settings,hideAmounts.selectAll,모두 선택,Select all
 settings,hideAmounts.clearAll,모두 해제,Clear all
