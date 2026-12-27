@@ -98,6 +98,9 @@ export function BudgetManager({ mobile }: { mobile: boolean }) {
     null,
   );
   const [editMonthly, setEditMonthly] = useState(false);
+  // 총 예산 삭제 확인창 — 지울 대상은 그때의 총 예산 하나다(달을 넘기면 다른 예산이라 연 순간의 값을 쥔다)
+  const [confirmTotalDelete, setConfirmTotalDelete] =
+    useState<ExpenseBudget | null>(null);
   const [confirmCopy, setConfirmCopy] = useState(false);
 
   const budgetList = budgets ?? EMPTY_BUDGETS;
@@ -512,6 +515,12 @@ export function BudgetManager({ mobile }: { mobile: boolean }) {
             setEditMonthly(false);
           }}
           onSave={(draft) => saveMonthlyBudget(draft.budgetAmount)}
+          onDelete={() => {
+            // 카테고리 예산과 같은 흐름 — 수정 폼을 닫고 확인창 하나
+            clearSaveError();
+            setEditMonthly(false);
+            setConfirmTotalDelete(monthlyBudget);
+          }}
           submitting={submitting}
           saveFailed={saveFailed}
           saveError={saveError}
@@ -525,6 +534,20 @@ export function BudgetManager({ mobile }: { mobile: boolean }) {
           onConfirm={() => deleteMut.mutateAsync(confirmDelete.rowId)}
           onError={() => deleteFailed(confirmDelete)}
           onClose={() => setConfirmDelete(null)}
+        />
+      )}
+      {confirmTotalDelete && (
+        <AlertConfirm
+          title={t("deleteTotalTitle", {
+            month,
+            monthName: formatMonthShort(month),
+          })}
+          message={t("deleteTotalMessage")}
+          confirmLabel={tCommon("delete")}
+          // 지운 뒤 초점은 폼을 연 글 버튼([수정] → [예산 설정], 같은 요소)으로 — 확인창의 닫힌 뒤 초점 길이 정한다(focusOpener)
+          onConfirm={() => deleteMut.mutateAsync(confirmTotalDelete.rowId)}
+          onError={() => deleteFailed(confirmTotalDelete)}
+          onClose={() => setConfirmTotalDelete(null)}
         />
       )}
       {confirmCopy && (

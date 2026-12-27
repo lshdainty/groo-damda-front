@@ -268,24 +268,28 @@ describe("수정 폼의 [삭제] — 밀기는 지름길이라 삭제는 들어�
     expect(onSave).not.toHaveBeenCalled();
   });
 
-  it("추가 · 총 예산에는 [삭제] 가 없다", () => {
-    mount({ kind: "category", budget: null, onDelete: vi.fn() });
-    expect(
-      Array.from(document.querySelectorAll("button")).some(
-        (b) => b.textContent === "delete",
-      ),
-    ).toBe(false);
-    act(() => root.unmount());
-    root = createRoot(container);
-    mount({
+  it("총 예산 수정에도 [삭제] 가 같은 자리에 있고 누르면 onDelete 만 부른다(QA 12-25 결정 1)", () => {
+    const onDelete = vi.fn();
+    const { onSave } = mount({
       kind: "total",
       budget: budget(1, null, 500_000),
-      onDelete: vi.fn(),
+      onDelete,
     });
-    expect(
+    click(byText("delete"));
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("처음 정하는 폼(카테고리 추가 · 총 예산 없음)에는 [삭제] 가 없다", () => {
+    const hasDelete = () =>
       Array.from(document.querySelectorAll("button")).some(
         (b) => b.textContent === "delete",
-      ),
-    ).toBe(false);
+      );
+    mount({ kind: "category", budget: null, onDelete: vi.fn() });
+    expect(hasDelete()).toBe(false);
+    act(() => root.unmount());
+    root = createRoot(container);
+    mount({ kind: "total", budget: null, onDelete: vi.fn() });
+    expect(hasDelete()).toBe(false);
   });
 });
