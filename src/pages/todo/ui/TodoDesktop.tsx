@@ -21,7 +21,7 @@ import {
   monthTodos as selectMonthTodos,
   relKindOf,
   tagOf,
-  todayLeft as countTodayLeft,
+  todayStateOf,
   type TodoFilter,
 } from "@/pages/todo/model/todo-ledger";
 import { TodoFilterBar } from "./desktop/TodoFilterBar";
@@ -128,7 +128,7 @@ export function TodoDesktop({
     () => groupByDay(selectMonthTodos(todos, ym, EMPTY_FILTER)),
     [todos, ym],
   );
-  const todayLeft = countTodayLeft(todos, today);
+  const todayState = todayStateOf(todos, today);
   const hasUntagged = todos.some((td) => tagOf(td) === "");
 
   const skyByDate = useMemo(() => new Map(sky.map((d) => [d.date, d])), [sky]);
@@ -250,7 +250,7 @@ export function TodoDesktop({
             marks={marks}
             loading={loading}
             failed={failed}
-            todayLeft={todayLeft}
+            todayState={todayState}
             constellationToday={constellationToday}
             doneToday={doneToday}
             lit={lit}

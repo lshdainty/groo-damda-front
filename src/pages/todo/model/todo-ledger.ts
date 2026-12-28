@@ -117,9 +117,15 @@ export function groupByDay(
   return map;
 }
 
-/** 오늘 남은(안 끝낸) 할 일 수 */
-export function todayLeft(todos: Todo[], today: string): number {
-  return todos.filter((td) => !isDone(td) && dueOf(td) === today).length;
+/** 오늘 상태 — 오늘 마감인 할 일이 없음 · 남은(안 끝낸) 수 · 다 끝냄 */
+export type TodayState =
+  { kind: "none" } | { kind: "left"; count: number } | { kind: "done" };
+
+export function todayStateOf(todos: Todo[], today: string): TodayState {
+  const due = todos.filter((td) => dueOf(td) === today);
+  if (due.length === 0) return { kind: "none" };
+  const left = due.filter((td) => !isDone(td)).length;
+  return left > 0 ? { kind: "left", count: left } : { kind: "done" };
 }
 
 /** 달력 칸 아래 표시의 판정 — 오늘: 수집 ★ 또는 남은 수 · 지난 날: 키운 별자리 ★ · 놓친 날 구름 · 남은 수 · 다 끝냄 ✓ · 오는 날: 남은 수 */

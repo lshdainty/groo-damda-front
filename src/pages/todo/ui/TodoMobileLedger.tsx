@@ -70,7 +70,7 @@ import {
   relKindOf,
   tagOf,
   todayISO,
-  todayLeft as countTodayLeft,
+  todayStateOf,
   type TodoFilter,
 } from "@/pages/todo/model/todo-ledger";
 import { TodoRow } from "./TodoRow";
@@ -170,7 +170,7 @@ export function TodoMobileLedger({
   const monthTodos = selectMonthTodos(todos, ym, filter, holdIds);
   const byDay = groupByDay(monthTodos, holdIds);
   const dayKeys = [...byDay.keys()].sort();
-  const todayLeft = countTodayLeft(todos, today);
+  const todayState = todayStateOf(todos, today);
   const hasUntagged = todos.some((td) => tagOf(td) === "");
 
   const skyByDate = useMemo(() => new Map(sky.map((d) => [d.date, d])), [sky]);
@@ -380,8 +380,10 @@ export function TodoMobileLedger({
             <LedgerTotal>
               {loading ? (
                 <Skeleton text="t9" className="w-[160px]" />
-              ) : failed ? null : todayLeft > 0 ? (
-                t("tdm.todayLeft", { count: todayLeft })
+              ) : failed ? null : todayState.kind === "left" ? (
+                t("tdm.todayLeft", { count: todayState.count })
+              ) : todayState.kind === "none" ? (
+                t("tdm.todayNone")
               ) : (
                 t("tdm.todayDone")
               )}

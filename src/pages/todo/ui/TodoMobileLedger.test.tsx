@@ -206,6 +206,27 @@ const rowTitles = () =>
     container.querySelectorAll<HTMLElement>("[data-slot=list-title]"),
   ).map((e) => e.textContent);
 
+describe("머리 — 오늘 상태 글", () => {
+  it("오늘 마감 할 일이 남았으면 남은 수", () => {
+    render();
+    expect(container.textContent).toContain("오늘 할 일 2개");
+  });
+
+  it("오늘 마감 할 일을 다 끝냈으면 끝", () => {
+    render({ todos: [todo(1, "끝낸 일", { status: "COMPLETED" })] });
+    expect(container.textContent).toContain(COPY["todo:tdm.todayDone"]);
+    expect(container.textContent).not.toContain(COPY["todo:tdm.todayNone"]);
+  });
+
+  it("오늘 마감 할 일이 하나도 없으면 없음 — 끝이 아니다(QA 12-25)", () => {
+    for (const todos of [[], [todo(4, "다른 날", { dueDate: "2026-10-23" })]]) {
+      render({ todos });
+      expect(container.textContent).toContain(COPY["todo:tdm.todayNone"]);
+      expect(container.textContent).not.toContain(COPY["todo:tdm.todayDone"]);
+    }
+  });
+});
+
 describe("머리 — 단추 · 펼침 (I-10 7 · 9 · 10)", () => {
   it("월 이동 · 거르기는 이름이 있는 아이콘 단추고 개수 숫자가 없다", () => {
     render();
