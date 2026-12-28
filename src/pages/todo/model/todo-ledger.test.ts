@@ -15,7 +15,7 @@ import {
   remainByPrio,
   remainByTag,
   sortDayItems,
-  todayLeft,
+  todayStateOf,
   type TodoFilter,
 } from "./todo-ledger";
 
@@ -158,7 +158,19 @@ describe("달 + 거르기", () => {
       todo(2, { status: "COMPLETED" }),
       todo(3, { dueDate: "2026-10-23" }),
     ];
-    expect(todayLeft(l, TODAY)).toBe(1);
+    expect(todayStateOf(l, TODAY)).toEqual({ kind: "left", count: 1 });
+  });
+
+  it("오늘 마감 할 일을 다 끝냈으면 끝, 하나도 없으면 없음", () => {
+    const done = [
+      todo(1, { status: "COMPLETED" }),
+      todo(2, { dueDate: "2026-10-23" }),
+    ];
+    expect(todayStateOf(done, TODAY)).toEqual({ kind: "done" });
+    expect(todayStateOf([todo(3, { dueDate: "2026-10-23" })], TODAY)).toEqual({
+      kind: "none",
+    });
+    expect(todayStateOf([], TODAY)).toEqual({ kind: "none" });
   });
 });
 

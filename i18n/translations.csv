@@ -2276,6 +2276,7 @@ expense,filter.chipMax,{{amount}} 이하,Max. {{amount}}
 todo,tdm.filter,필터,Filter
 todo,tdm.todayLeft,오늘 할 일 {{count}}개,{{count}} to do today
 todo,tdm.todayDone,오늘 할 일 끝!,All done today!
+todo,tdm.todayNone,오늘 할 일이 없어요,No to-dos today
 todo,tdm.insightProgress,별빛 {{lit}}/{{goal}} · {{left}}개 더 모으면 {{name}} 수집,Starlight {{lit}}/{{goal}} · {{left}} more to collect {{name}}
 todo,tdm.insightDone,{{name}} 수집 완료 · 연속 {{streak}}일,{{name}} collected · {{streak}}-day streak
 todo,tdm.nightSky,밤하늘,Night sky

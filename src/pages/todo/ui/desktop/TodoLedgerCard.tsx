@@ -21,6 +21,7 @@ import {
 } from "@/shared/ui/groo/ledger";
 import type { ConstellationToday } from "@/features/constellation";
 import { NightSkyHero } from "@/widgets/constellation";
+import type { TodayState } from "@/pages/todo/model/todo-ledger";
 import type { useTodoCellMarks } from "../todo-cell-marks";
 
 type Marks = ReturnType<typeof useTodoCellMarks>;
@@ -38,7 +39,7 @@ export function TodoLedgerCard({
   marks,
   loading,
   failed,
-  todayLeft,
+  todayState,
   constellationToday,
   doneToday,
   lit,
@@ -56,7 +57,7 @@ export function TodoLedgerCard({
   loading: boolean;
   /** 할 일을 처음 받지 못했다 — 오늘 상태 글 자리를 비운다("오늘 할 일 끝!" 으로 보이지 않게, content-placeholder.md 113) */
   failed: boolean;
-  todayLeft: number;
+  todayState: TodayState;
   constellationToday: ConstellationToday | undefined;
   doneToday: number;
   lit: number;
@@ -85,8 +86,10 @@ export function TodoLedgerCard({
           <LedgerTotal>
             {loading ? (
               <Skeleton text="t9" className="w-[160px]" />
-            ) : failed ? null : todayLeft > 0 ? (
-              t("tdm.todayLeft", { count: todayLeft })
+            ) : failed ? null : todayState.kind === "left" ? (
+              t("tdm.todayLeft", { count: todayState.count })
+            ) : todayState.kind === "none" ? (
+              t("tdm.todayNone")
             ) : (
               t("tdm.todayDone")
             )}
