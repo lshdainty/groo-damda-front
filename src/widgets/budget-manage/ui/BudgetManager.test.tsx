@@ -335,6 +335,8 @@ describe("예산 확인창 — ds Alert Dialog (I-28 3-6)", () => {
       (x) => x.textContent === "edit",
     );
   const openTotalDelete = async () => {
+    // 키보드 사용자처럼 [수정] 에 초점을 둔 채 연다 — 누른 자리 기억(1초)에 기대지 않는다(부하가 크면 넘긴다)
+    totalEdit()!.focus();
     await press(totalEdit());
     await act(async () => formProps.last!.onDelete!());
   };
