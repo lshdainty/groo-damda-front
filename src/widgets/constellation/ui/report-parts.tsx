@@ -426,7 +426,10 @@ export function MissedSection({ m, place }: { m: ReportModel; place: Place }) {
             place === "band" ? "px-x6 pb-x4 pt-x1" : "px-x6 pb-x6 pt-x1",
           )}
         >
-          {t("report.missedNone")}
+          {/* 모은 날만 "별을 모두 켰어요" — 못 모은 오늘은 남은 할 일이 없다는 사실만(밤하늘 화면과 같은 출처 · QA 12-25 F6) */}
+          {m.todayQ.data?.collected
+            ? t("report.missedNone")
+            : tTodo("remain.none")}
         </p>
       ) : (
         <List className={cn(place === "band" && "pb-x2")}>
