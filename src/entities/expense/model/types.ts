@@ -237,12 +237,12 @@ export interface MonthlyTrend {
   fixedExpense?: number;
 }
 
+/** 한 달의 한도 · 지출(원). 사용률은 화면이 `budgetUsedPercent` 로 센다 — 서버는 퍼센트를 싣지 않는다(QA 12-25 F9). */
 export interface BudgetComplianceMonth {
   year: number;
   month: number;
   totalLimit: number;
   totalSpent: number;
-  compliancePercent: number;
 }
 
 export interface CategoryBreakdown {

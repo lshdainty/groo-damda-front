@@ -88,7 +88,6 @@ const months = (limits: number[]) =>
     month: i + 1,
     totalLimit: limit,
     totalSpent: limit / 2,
-    compliancePercent: limit > 0 ? 50 : 0,
   }));
 
 let container: HTMLDivElement;
@@ -218,9 +217,9 @@ describe("목록 짜임 · 페이스 값 글 · 한 줄 금액 쌓기(검수 12 
 
   it("예산 이행률 — 표 · 사용률 글이 같은 정수다(B3 1A 진행률: 76.43 → 76%, 한 자리 아님)", () => {
     state.compliance = q(
-      months([100, 100, 100, 100, 100, 100]).map((r) => ({
+      months([10_000, 10_000, 10_000, 10_000, 10_000, 10_000]).map((r) => ({
         ...r,
-        compliancePercent: 76.43,
+        totalSpent: 7_643,
       })),
     );
     render();
@@ -235,9 +234,9 @@ describe("목록 짜임 · 페이스 값 글 · 한 줄 금액 쌓기(검수 12 
 
   it("이행률 100 을 넘으면 글에서 사라지지 않는다 — 100.3 → 101%, 99.6 → 99%", () => {
     state.compliance = q(
-      months([100, 100, 100, 100, 100, 100]).map((r, i) => ({
+      months([1_000, 1_000, 1_000, 1_000, 1_000, 1_000]).map((r, i) => ({
         ...r,
-        compliancePercent: i === 0 ? 100.3 : 99.6,
+        totalSpent: i === 0 ? 1_003 : 996,
       })),
     );
     render();
@@ -247,6 +246,24 @@ describe("목록 짜임 · 페이스 값 글 · 한 줄 금액 쌓기(검수 12 
     expect(cells).toContain("101%");
     expect(cells).toContain("99%");
     expect(cells).not.toContain("100%");
+  });
+
+  it("한 화면에서 같은 사용률 — 2,173,950 / 3,000,000(72.465%)이 페이스 · 이행률 모두 72%(QA 12-25 F9, 두 번 반올림하면 73%)", () => {
+    state.budgets = q([budget(1, null, 3_000_000)]);
+    state.summary = q(summary(2_173_950));
+    state.compliance = q(
+      months([0, 0, 0, 0, 0, 3_000_000]).map((r) =>
+        r.totalLimit > 0 ? { ...r, totalSpent: 2_173_950 } : r,
+      ),
+    );
+    render();
+    const cells = Array.from(section("compliance").querySelectorAll("td")).map(
+      (td) => td.textContent,
+    );
+    expect(cells).toContain("72%");
+    expect(cells).not.toContain("73%");
+    const meter = section("pace").querySelector("[role=meter]")!;
+    expect(meter.getAttribute("aria-valuetext")).toContain('"used":"72%"');
   });
 
   it("키-값 스켈레톤 줄은 실제 줄(38 = py-x2)과 같고 달 줄 위는 12(pt-x3)", () => {
@@ -429,7 +446,10 @@ describe("예산 이행률 — 예산 없는 달이 섞여도 막대 위 값 글
   };
   /** 달마다 이행률 10 · 20 · … · 60% — 한도 0 인 달은 예산 없음 */
   const monthsWith = (limits: number[]) =>
-    months(limits).map((r, i) => ({ ...r, compliancePercent: 10 * (i + 1) }));
+    months(limits).map((r, i) => ({
+      ...r,
+      totalSpent: (r.totalLimit * (i + 1)) / 10,
+    }));
   const valueTexts = () =>
     Array.from(
       section("compliance").querySelectorAll("[data-slot=bar-value] text"),

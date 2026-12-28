@@ -47,7 +47,7 @@ import {
   type KeyValue,
 } from "@/shared/ui/groo/band-parts";
 import { Icon } from "@/shared/ui/groo/primitives";
-import type { BudgetModel } from "./budget-model";
+import { budgetUsedPercent, type BudgetModel } from "./budget-model";
 import { useTickFontVersion } from "@/shared/lib/groo/axisWidth";
 import {
   PERCENT_LABEL_LINE,
@@ -708,7 +708,8 @@ export function ComplianceSection({
   const data: ComplianceDatum[] = rows.map((b, index) => ({
     index,
     label: formatMonthShort(b.month),
-    percent: b.totalLimit > 0 ? b.compliancePercent : null,
+    percent:
+      b.totalLimit > 0 ? budgetUsedPercent(b.totalSpent, b.totalLimit) : null,
     limit: b.totalLimit,
     spent: b.totalSpent,
     year: b.year,
