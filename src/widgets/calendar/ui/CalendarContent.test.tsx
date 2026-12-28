@@ -18,6 +18,10 @@ type Props = {
 };
 const mocks = vi.hoisted(() => ({
   props: null as unknown,
+  selectedDate: new Date(2026, 9, 22),
+  view: "month",
+  eventArgs: [] as unknown[],
+  holidayArgs: [] as unknown[],
   events: {
     data: undefined as unknown,
     isLoading: false,
@@ -38,16 +42,22 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/widgets/calendar/model/calendar-context", () => ({
   useCalendar: () => ({
-    selectedDate: new Date(2026, 9, 22),
-    view: "month",
+    selectedDate: mocks.selectedDate,
+    view: mocks.view,
     isBuiltinSourceEnabled: (id: string) => id === "holiday",
   }),
 }));
 vi.mock("@/widgets/calendar/model/useCalendarEvents", () => ({
-  useCalendarEvents: () => mocks.events,
+  useCalendarEvents: (...args: unknown[]) => {
+    mocks.eventArgs = args;
+    return mocks.events;
+  },
 }));
 vi.mock("@/widgets/calendar/model/useCalendarHolidays", () => ({
-  useCalendarHolidays: () => mocks.holidays,
+  useCalendarHolidays: (...args: unknown[]) => {
+    mocks.holidayArgs = args;
+    return mocks.holidays;
+  },
 }));
 vi.mock("@/widgets/calendar/ui/CalendarContainer", () => ({
   CalendarContainer: (p: unknown) => {
@@ -62,6 +72,8 @@ let container: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  mocks.selectedDate = new Date(2026, 9, 22);
+  mocks.view = "month";
   mocks.events = {
     data: undefined,
     isLoading: false,
@@ -137,5 +149,27 @@ describe("일정 질의 실패", () => {
     render();
     expect(props().isFailed).toBe(true);
     expect(props().isLoading).toBe(false);
+  });
+});
+
+describe("받는 범위 — 월 격자는 보이는 첫 칸 ~ 마지막 칸(QA 12-25 F5)", () => {
+  it("12월 격자는 11/29 ~ 1/2 — 1월 1일 칸의 신정 · 일정도 받는다", () => {
+    mocks.selectedDate = new Date(2026, 11, 25);
+    render();
+    expect(mocks.eventArgs.slice(0, 2)).toEqual([
+      "2026-11-29T00:00:00",
+      "2027-01-02T23:59:59",
+    ]);
+    expect(mocks.holidayArgs.slice(0, 2)).toEqual(["2026-11-29", "2027-01-02"]);
+  });
+
+  it("목록(agenda)은 그 달 1일 ~ 말일 그대로", () => {
+    mocks.selectedDate = new Date(2026, 11, 25);
+    mocks.view = "agenda";
+    render();
+    expect(mocks.eventArgs.slice(0, 2)).toEqual([
+      "2026-12-01T00:00:00",
+      "2026-12-31T23:59:59",
+    ]);
   });
 });
