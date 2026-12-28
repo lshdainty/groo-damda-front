@@ -7,9 +7,14 @@ import {
   CategoryBody,
   EventRows,
   MonthNote,
+  TodayTotal,
   TodoRows,
   type ColoredSlice,
 } from "./home-parts";
+import {
+  HIDE_AMOUNTS_MASK,
+  setHiddenCardsLocal,
+} from "@/shared/lib/groo/hide-amounts-core";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -180,5 +185,34 @@ describe("홈 지출 도넛 비중(B3 1A — 비중은 늘 소수 한 자리)", 
       (td) => td.textContent,
     );
     expect(table).toContain("30.0%");
+  });
+});
+
+describe("오늘 쓴 돈 합계 가리기", () => {
+  afterEach(() => act(() => setHiddenCardsLocal([])));
+
+  it("아무것도 안 가리면 합계가 보인다", () => {
+    act(() => setHiddenCardsLocal([]));
+    act(() => root.render(<TodayTotal total={12_000} />));
+    expect(container.textContent).not.toContain(HIDE_AMOUNTS_MASK);
+    expect(container.textContent).toMatch(/^\u221212,\u200b?000원$/);
+  });
+
+  it("홈 카드를 가리면 합계도 가린다", () => {
+    act(() => setHiddenCardsLocal(["home.todaySpend"]));
+    act(() => root.render(<TodayTotal total={12_000} />));
+    expect(container.textContent).toBe(HIDE_AMOUNTS_MASK);
+  });
+
+  it("지출 거래만 가려도 합계를 가린다 — 줄이 가려지는데 지출만 더한 합계가 보이면 안 된다", () => {
+    act(() => setHiddenCardsLocal(["kind.expense"]));
+    act(() => root.render(<TodayTotal total={12_000} />));
+    expect(container.textContent).toBe(HIDE_AMOUNTS_MASK);
+  });
+
+  it("수입 거래만 가리면 합계는 그대로 — 지출만 더한 값이다", () => {
+    act(() => setHiddenCardsLocal(["kind.income"]));
+    act(() => root.render(<TodayTotal total={12_000} />));
+    expect(container.textContent).not.toContain(HIDE_AMOUNTS_MASK);
   });
 });

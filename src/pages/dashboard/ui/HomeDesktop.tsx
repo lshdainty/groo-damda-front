@@ -515,7 +515,6 @@ function IncomeExpenseChart({
   const hidden = useHideAmounts("home.monthExpense");
   const mIn = useMasked("home.monthExpense", "income");
   const mOut = useMasked("home.monthExpense", "expense");
-  const m = useMasked("home.monthExpense");
   const [off, setOff] = useState<ReadonlySet<string>>(new Set());
   // 월 눈금 — 한 해 안이면 "5월", 해가 섞이면 "2025. 12." (날짜 규칙)
   const tickLabels = formatMonthTicks(trend);
@@ -589,7 +588,10 @@ function IncomeExpenseChart({
               <ChartTooltip
                 content={
                   <ChartTooltipContent
-                    valueFormatter={(v) => m(won(Number(v)))}
+                    // 계열마다 그 종류 카드도 본다 — 지표 타일이 가려졌는데 툴팁에 같은 달 값이 드러나면 안 된다
+                    valueFormatter={(v, key) =>
+                      (key === "income" ? mIn : mOut)(won(Number(v)))
+                    }
                   />
                 }
               />
@@ -618,8 +620,8 @@ function IncomeExpenseChart({
             ]}
             rows={data.map((d) => [
               d.label,
-              m(won(d.income)),
-              m(won(d.expense)),
+              mIn(won(d.income)),
+              mOut(won(d.expense)),
             ])}
           />
         </>

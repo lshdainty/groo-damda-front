@@ -846,9 +846,12 @@ export function TodayRows({
   );
 }
 
-/** 오늘 합계 — 머리 덧붙임(R13 줄 금액) */
+/**
+ * 오늘 합계 — 머리 덧붙임(R13 줄 금액). 지출만 더한 값이라 "지출 거래" 종류 카드도 본다 — 줄이 가려지는데 합계가
+ * 보이면 같은 값이 드러난다(설정 안내 "지출을 가리면 합계 · 잔액도 함께")
+ */
 export function TodayTotal({ total }: { total: number }) {
-  const m = useMasked("home.todaySpend");
+  const m = useMasked("home.todaySpend", "expense");
   return (
     <span className="min-w-0 max-w-full text-t5 font-bold tabular-nums text-fg-neutral">
       {withCommaBreaks(m(MINUS + dsMoney(total)))}
