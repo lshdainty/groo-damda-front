@@ -111,6 +111,10 @@ describe("DevicesSection", () => {
       "[data-slot=list-suffix] button",
     ) as HTMLButtonElement;
     expect(btn.getAttribute("aria-label")).toContain(LONG);
+    // 끝 블리드(−14)만큼 최대 폭도 넓힌다 — 글 폭 상자 안에서 max-w-full 만이면 단추가 14 줄어 "로…" 로 잘렸다(QA 12-25 W1 F2)
+    expect(btn.className).toContain("-mr-x3_5");
+    expect(btn.className).toContain("max-w-[calc(var(--spacing-x3_5)+100%)]");
+    expect(btn.className).not.toMatch(/(^| )max-w-full( |$)/);
     // 모두 로그아웃: ghost critical large 화면 폭
     const all = [...container.querySelectorAll("button")].find((b) =>
       b.textContent?.includes("devices.logoutAll"),
