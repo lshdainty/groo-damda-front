@@ -139,35 +139,36 @@ export function WeekPicker({ m, place }: { m: ReportModel; place: Place }) {
 export function ResultSection({ m, place }: { m: ReportModel; place: Place }) {
   const { t, i18n } = useTranslation("constellation");
   const streak = m.todayQ.data?.streak ?? 0;
-  const grown = m.grownEntry;
+  // 모은 별자리 — 오늘은 밤하늘 화면과 같은 출처(오늘 하늘의 collected), 지난날은 그날 하늘 기록(GROWN)
+  const collected = m.isToday
+    ? m.todayQ.data?.collected
+      ? m.todayQ.data.constellation
+      : null
+    : (m.grownEntry?.constellation ?? null);
   let value: ReactNode;
-  if (m.isToday) {
-    value = t("report.resultProgress", {
-      name: m.todayName,
-      lit: Math.min(m.pts, m.goal),
-      goal: m.goal,
-    });
-  } else if (grown) {
+  if (collected) {
     value = (
       <span className="inline-flex items-start gap-x1_5">
         <span
           aria-hidden
           className="mt-x0_5 shrink-0"
-          style={{ color: constellationColorVar(grown.constellation.colorKey) }}
+          style={{ color: constellationColorVar(collected.colorKey) }}
         >
-          <ConstellationSVG
-            starMap={grown.constellation.starMap}
-            size={20}
-            linesOnly
-          />
+          <ConstellationSVG starMap={collected.starMap} size={20} linesOnly />
         </span>
         <span className="min-w-0">
           {t("report.resultCollected", {
-            name: constellationName(grown.constellation, i18n.language),
+            name: constellationName(collected, i18n.language),
           })}
         </span>
       </span>
     );
+  } else if (m.isToday) {
+    value = t("report.resultProgress", {
+      name: m.todayName,
+      lit: Math.min(m.pts, m.goal),
+      goal: m.goal,
+    });
   } else if (m.selSky?.status === "WITHERED") {
     value = (
       <span className="text-fg-neutral-subtle">
