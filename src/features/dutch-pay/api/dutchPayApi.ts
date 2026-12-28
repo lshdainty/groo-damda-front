@@ -68,6 +68,22 @@ export const dutchPayApi = {
     return resp.data;
   },
 
+  /**
+   * 거래 금액을 고친 뒤 [바꾸기] — 그 거래로 만든 더치페이 전부의 총액을 `totalAmount` 로 바꾸고 몫을 지금 비율대로 다시 나눈다(한 번에).
+   * 바뀐 뒤의 더치페이들을 돌려준다.
+   */
+  retotalBySourceExpense: async (
+    data: { sourceExpenseRowId: number; totalAmount: number },
+    opts?: Opts,
+  ): Promise<DutchPay[]> => {
+    const resp: ApiResponse<{ dutchPays: DutchPay[] }> = await apiClient.patch(
+      "/v1/dutch-pays/total",
+      data,
+      quiet(opts),
+    );
+    return resp.data.dutchPays;
+  },
+
   settleAll: async (id: number, opts?: Opts): Promise<DutchPay> => {
     const resp: ApiResponse<DutchPay> = await apiClient.patch(
       `/v1/dutch-pay/${id}/settle`,

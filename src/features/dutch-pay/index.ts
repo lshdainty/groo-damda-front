@@ -8,3 +8,5 @@ export {
   useMarkParticipantPaid,
   useSettleAll,
 } from "./model/useDutchPay";
+export { useAskDutchFollow } from "./model/use-ask-dutch-follow";
+export { DutchFollowHost } from "./ui/DutchFollowHost";
