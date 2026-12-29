@@ -272,6 +272,12 @@ export interface Asset {
    * 보유(주식 · 금 · 코인) 평가만은 `holdingBalance − fxCashBalance` 다.
    */
   fxCashBalance?: number;
+  /**
+   * 집계에서 부채 쪽인가 — 서버 요약(총자산 · 총부채)과 같은 규칙(백엔드 `AssetSignPolicy.isDebt`) 한 곳에서 온다.
+   * 카드 · 대출과 마이너스 통장(잔액이 음수인 입출금, QA 12-25 결정 3). 화면은 이 분류를 다시 짓지 않는다.
+   * 옛 서버면 없다(그때는 부채로 보지 않는다 — 고치기 전 동작).
+   */
+  debt?: boolean;
   /** 이번 달(1일~말일) 사용 합계 — CHECK_CARD 전용, 서버 계산(예정 제외·환불 상계).
       연결계좌 즉시 차감으로 잔액이 늘 0 이라, 행·상세는 잔액 대신 이 값을 보여준다 */
   monthlyUsedAmount?: number | null;

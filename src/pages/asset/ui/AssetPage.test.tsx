@@ -15,6 +15,7 @@ import {
   vi,
 } from "vitest";
 import { i18n } from "@/shared/i18n/config";
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
 import type { Asset } from "@/entities/asset";
 import type { SavingGoal } from "@/entities/savingGoal";
 
@@ -204,6 +205,28 @@ describe("자산 구성 도넛 합계", () => {
       { rowId: 2, balance: 9_000_000, isIncludedInTotal: "N" },
     ]);
     expect(out).toContain("1,000,000원");
+  });
+
+  it('마이너스 통장(서버 debt)은 현금 조각에서 빠지고 빚 목록에 "마이너스 통장" 줄로 선다(QA 12-25 결정 3)', () => {
+    const out = renderComposition(1_000_000, [
+      { rowId: 2, balance: -300_000, cashBalance: -300_000, debt: true },
+    ]);
+    // 현금 · 예금 조각 = 1,000,000 그대로(700,000 으로 깎이지 않는다)
+    expect(out).toContain("1,000,000원");
+    const debts = container.querySelector("[data-slot=asset-donut-debts]");
+    // 이름표는 기존 키(마이너스 통장) — 시험 환경은 키를 그대로 낸다
+    expect(debts?.textContent).toContain("assetType.overdraft");
+    expect(stripInvisibleBreaks(debts?.textContent ?? "")).toContain(
+      "300,000원",
+    );
+  });
+
+  it("debt 칸이 없는 옛 서버 응답 — 고치기 전처럼 계좌 조각에 더한다", () => {
+    const out = renderComposition(1_000_000, [
+      { rowId: 2, balance: -300_000, cashBalance: -300_000 },
+    ]);
+    expect(out).toContain("700,000원");
+    expect(container.querySelector("[data-slot=asset-donut-debts]")).toBeNull();
   });
 
   it("외화 자산은 원화로 환산해 더한다(USD 1,000 × 1,385)", () => {
