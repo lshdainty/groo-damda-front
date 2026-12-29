@@ -509,7 +509,11 @@ export function AssetTradeStep({
           </ChipRadioGroup>
 
           {/* 어떤 종목인지 — 여기서 고르는 게 아니라 이미 정해져서 들어온다. 종목 추가는 편집(검색)에서 한다. */}
-          <List aria-label={t("trade.holding")} className="-mx-global-gutter">
+          {/* 줄 여백(24)을 화면 여백 밖으로 — 양쪽으로 내고 폭도 48 넓힌다. 폭을 두면(100%) 왼쪽으로만 옮겨져 줄 끝 값이 칸 끝선보다 48 안쪽에 선다 */}
+          <List
+            aria-label={t("trade.holding")}
+            className="w-[calc(100%+2*var(--spacing-global-gutter))] -mx-global-gutter"
+          >
             <ListItem
               title={holdingName}
               detail={`${holdingCode ? `${holdingCode}${META_SEPARATOR}` : ""}${t(
@@ -834,7 +838,11 @@ export function AssetTradeStep({
               query={previewQ}
             />
           ) : (
-            <List aria-label={t("trade.preview")} className="-mx-global-gutter">
+            <List
+              aria-label={t("trade.preview")}
+              // 위 종목 줄과 같다 — 값 오른끝 = 입력칸 오른끝(QA 12-25 W2 F1)
+              className="w-[calc(100%+2*var(--spacing-global-gutter))] -mx-global-gutter"
+            >
               {fxMode && fxCurrency ? (
                 <>
                   {/* 달러 예수금 — 거래 전 → 거래 후(원화 예수금은 그대로다) */}
