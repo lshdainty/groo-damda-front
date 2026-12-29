@@ -177,6 +177,56 @@ describe("focusOpener — 겹침 표면 안에서 연 표면(상세 → ⋮ → 
   });
 });
 
+describe("focusOpener — 창 안 ⋮ 의 띄운 메뉴(1280 이상 Menu)에서 연 확인창", () => {
+  // 1280 이상 Menu 는 body 에 따로 그려진다 — 메뉴 줄에서 거슬러 오르면 창 · 줄이 없다. 창의 ⋮ → [삭제] 가 창을 닫으며 확인창을 열면
+  // 열 때 초점이 body 라 방금 누른 메뉴 줄의 둘레를 쓰는데, 그 둘레가 창으로 이어지지 않아 main 으로 빠졌다(QA 12-25 W2 F4)
+  function viaMenu() {
+    const { $ } = page();
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<div role="dialog" id="edit" tabindex="-1"><button id="more">⋮</button></div>
+       <div role="menu" data-slot="menu-content" aria-labelledby="more"><div role="menuitem" tabindex="-1" id="del">삭제</div></div>`,
+    );
+    captureAnchor($("menu2"), $("edit")); // 줄 2 를 눌러 창을 열었다
+    $("del").click(); // 메뉴 [삭제]
+    // 메뉴 · 창이 닫히고 확인창이 열린다 — 열 때 초점은 body
+    $("del").closest("[role=menu]")!.remove();
+    $("edit").remove();
+    const anchor = captureAnchor(document.body);
+    return { $, anchor };
+  }
+
+  it("메뉴 줄의 둘레는 메뉴를 연 ⋮ 의 창으로 이어진다", () => {
+    const { $, anchor } = viaMenu();
+    expect(anchor.surface?.id).toBe("edit");
+    expect(anchor.parent?.opener).toBe($("menu2"));
+  });
+
+  it("[취소] — 창을 연 줄로 간다", () => {
+    const { $, anchor } = viaMenu();
+    focusOpener(null, anchor);
+    expect(document.activeElement).toBe($("menu2"));
+  });
+
+  it("[삭제] — 그 줄도 지워졌으면 목록 머리로 간다", () => {
+    const { $, anchor } = viaMenu();
+    $("row2").remove();
+    focusOpener(null, anchor);
+    expect(document.activeElement).toBe($("head"));
+  });
+
+  it("목록 줄 ⋮ 의 메뉴면 그 줄을 둘레로 잡는다", () => {
+    const { $ } = page();
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<div role="menu" data-slot="menu-content" aria-labelledby="menu1"><div role="menuitem" tabindex="-1" id="del1">삭제</div></div>`,
+    );
+    const anchor = captureAnchor($("del1"));
+    expect(anchor.row).toBe($("row1"));
+    expect(anchor.head).toBe($("head"));
+  });
+});
+
 describe("captureAnchor — 열 때 초점이 이미 빠졌으면 방금 누른 곳의 둘레", () => {
   it("누른 단추가 열기 전에 지워졌어도(창 [삭제] → 창 닫힘 + 확인창) 누를 때의 줄 · 머리를 쓴다", () => {
     const { $ } = page();
