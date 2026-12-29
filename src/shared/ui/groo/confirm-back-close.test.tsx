@@ -9,6 +9,7 @@
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 import { useBackClose as dsBackClose } from "@/shared/ds/overlay";
 
@@ -174,14 +175,21 @@ describe("시트 위의 확인창 — 같은 훅이라 뒤로 가기 한 번은 
       );
     }
     act(() => root.render(<Stack />));
-    await wait(50);
+    // 시트가 히스토리 칸을 쌓을 때까지(옛 50ms 고정 대기)
+    await waitUntil(() => window.history.state?.grooOverlayBack === true);
+    expect(window.history.state?.grooOverlayBack).toBe(true);
+    const sheetLength = window.history.length;
     await act(async () => {
       document.querySelector<HTMLElement>("[data-testid=open]")!.click();
     });
-    await wait(50);
+    // 확인창이 제 칸을 하나 더 쌓을 때까지(옛 50ms 고정 대기)
+    await waitUntil(() => alertOpen() && window.history.length > sheetLength);
+    expect(window.history.length).toBeGreaterThan(sheetLength);
     await act(async () => {
       window.history.back();
     });
+    await waitUntil(() => cancelled === 1);
+    // 부정 대기 — 뒤로 가기 한 번은 시트까지 닫지 않는다(설 조건이 없어 잠깐 자고 본다)
     await wait();
     expect(cancelled).toBe(1);
     expect(sheetClosed).toBe(0);

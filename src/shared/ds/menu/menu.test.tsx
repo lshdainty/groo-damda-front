@@ -2,6 +2,7 @@
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 import {
   Menu,
@@ -434,7 +435,8 @@ describe("키보드", () => {
     press("Enter");
     await tick();
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
-    await tick(250);
+    // 닫힘이 끝나면 부른다 — 정해 둔 250ms 대신 불릴 때까지
+    await waitUntil(() => onSelect.mock.calls.length > 0);
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(onSelect).toHaveBeenCalledWith("수정");
     expect(document.activeElement).toBe(trigger());
@@ -445,7 +447,9 @@ describe("키보드", () => {
     render(<Basic onSelect={onSelect} />);
     await open();
     press("Escape");
-    await tick(250);
+    await waitUntil(
+      () => menu() === null && document.activeElement === trigger(),
+    );
     expect(menu()).toBeNull();
     expect(document.activeElement).toBe(trigger());
     expect(onSelect).not.toHaveBeenCalled();
@@ -472,7 +476,11 @@ describe("키보드", () => {
     // 줄이 지워졌다(열린 동안 다른 곳에서 지움)
     act(() => document.getElementById("row")!.remove());
     press("Escape");
-    await tick(250);
+    await waitUntil(
+      () =>
+        menu() === null &&
+        document.activeElement === document.querySelector("h2"),
+    );
     expect(menu()).toBeNull();
     expect(document.activeElement).toBe(document.querySelector("h2"));
   });
@@ -484,7 +492,7 @@ describe("키보드", () => {
     press("Tab");
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
     expect(document.activeElement).toBe(trigger());
-    await tick(250);
+    await waitUntil(() => menu() === null);
     // 닫혀도 초점을 다시 가져가지 않는다 — Tab 이 옮긴 자리를 존중한다
     expect(menu()).toBeNull();
   });
@@ -512,7 +520,7 @@ describe("고르기 · 닫기", () => {
     render(<Basic onSelect={onSelect} />);
     await open();
     await click(item("비밀번호 초기화"));
-    await tick(250);
+    await waitUntil(() => onSelect.mock.calls.length > 0);
     expect(menu()).toBeNull();
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(onSelect).toHaveBeenCalledWith("비밀번호 초기화");
@@ -526,6 +534,7 @@ describe("고르기 · 닫기", () => {
     await open();
     onOpenChange.mockClear();
     await click(item("휴가 내역"));
+    // 부정 대기 — "막힌 줄은 실행하지도 닫히지도 않는다" 는 설 조건이 없어 잠깐 자고 본다
     await tick(250);
     expect(onSelect).not.toHaveBeenCalled();
     expect(onOpenChange).not.toHaveBeenCalled();
@@ -546,7 +555,7 @@ describe("고르기 · 닫기", () => {
         }),
       );
     });
-    await tick(250);
+    await waitUntil(() => menu() === null);
     expect(menu()).toBeNull();
   });
 
@@ -582,7 +591,7 @@ describe("고르기 · 닫기", () => {
         }),
       );
     });
-    await tick(250);
+    await waitUntil(() => onOpenChange.mock.lastCall?.[0] === false);
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
   });
 
@@ -690,7 +699,8 @@ describe("ResponsiveMenu — 1280 에서 Menu ↔ Menu Sheet", () => {
         document.querySelectorAll<HTMLElement>("[data-slot=menu-sheet-item]"),
       ).find((b) => b.textContent === "수정")!,
     );
-    await tick(1100);
+    // Menu Sheet 는 다 닫힌 뒤(jsdom 은 1초 안전 타이머) 부른다 — 정해 둔 1100ms 대신 불릴 때까지
+    await waitUntil(() => onSelect.mock.calls.length > 0);
     expect(onSelect).toHaveBeenCalledWith("수정");
   });
 });

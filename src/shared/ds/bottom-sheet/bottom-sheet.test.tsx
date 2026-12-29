@@ -594,7 +594,8 @@ describe("Trigger 로 연 시트는 iOS 에서도 문서 스크롤을 건드리�
       await tick();
       act(() => byText("열기")!.click());
       await tick();
-      await new Promise((r) => setTimeout(r, 400)); // vaul 의 툴바 보정 타이머(300ms)까지
+      // 부정 대기 — "scrollTo 를 부르지 않는다" 는 설 조건이 없어 vaul 의 툴바 보정 타이머(300ms)를 넘겨 자고 본다
+      await new Promise((r) => setTimeout(r, 400));
       expect(sheet()).not.toBeNull();
       expect(scrollTo).not.toHaveBeenCalled();
       expect(document.body.style.position).not.toBe("fixed");

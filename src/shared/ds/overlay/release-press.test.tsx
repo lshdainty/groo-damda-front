@@ -210,6 +210,7 @@ describe("닫기 [×] — 키보드가 뜬 채 손가락으로 누르면 뗄 때
     pointer(close, "pointerup");
     click(close);
     await keyboard(false);
+    // 부정 대기 — "두 번째로 닫지 않는다" 는 설 조건이 없어 잠깐 자고 본다
     await act(() => new Promise((r) => setTimeout(r, 500)));
     expect(onOpenChange).toHaveBeenCalledTimes(1);
   });

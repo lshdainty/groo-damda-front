@@ -3,6 +3,7 @@
 import { act, createRef, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 import {
   SideNavigation,
@@ -641,10 +642,8 @@ describe("접힌 사이드바 — 말풍선 · 펼침 메뉴", () => {
       );
     });
     expect(items()[0]?.getAttribute("aria-expanded")).toBe("false");
-    // 초점 복귀는 Radix FocusScope 가 한 틱 뒤에 한다
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 20));
-    });
+    // 초점 복귀는 Radix FocusScope 가 한 틱 뒤에 한다 — 정해 둔 20ms 대신 돌아올 때까지
+    await waitUntil(() => document.activeElement === items()[0]);
     expect(document.activeElement).toBe(items()[0]);
 
     act(() => items()[0]?.click());

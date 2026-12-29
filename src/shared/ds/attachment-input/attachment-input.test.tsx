@@ -13,6 +13,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 import { Field } from "@/shared/ds/field";
 import { i18n } from "@/shared/i18n/config";
@@ -92,16 +93,15 @@ const settle = () =>
     }
     await new Promise((r) => setTimeout(r, 0));
   });
-const choosing = async (el: HTMLElement) => {
+const choosing = async (el: HTMLElement, chosen: () => boolean) => {
   await act(async () => {
     el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await new Promise((r) => setTimeout(r, 0));
   });
   await settle();
-  // 모션이 끝나지 않으면 시트가 1초 뒤에 고른 줄의 동작을 부른다(use-pending-select)
-  await act(async () => {
-    await new Promise((r) => setTimeout(r, 1050));
-  });
+  // 모션이 끝나지 않으면 시트가 1초 뒤에 고른 줄의 동작을 부른다(use-pending-select) — 정해 둔 1050ms 대신 불릴 때까지
+  await waitUntil(chosen);
+  expect(chosen()).toBe(true);
 };
 
 function render(node: ReactNode) {
@@ -723,7 +723,7 @@ describe("항목 메뉴 · 순서 바꾸기", () => {
         row("앞으로 옮기기").getAttribute("aria-disabled") === "true" ||
         row("앞으로 옮기기").hasAttribute("data-disabled"),
     ).toBe(true);
-    await choosing(row("뒤로 옮기기"));
+    await choosing(row("뒤로 옮기기"), () => onReorder.mock.calls.length > 0);
     expect(onReorder).toHaveBeenCalledTimes(1);
     expect(
       onReorder.mock.calls[0]![0].map((e: AttachmentEntry) => e.name),
@@ -745,7 +745,7 @@ describe("항목 메뉴 · 순서 바꾸기", () => {
       el.hasAttribute("data-disabled");
     expect(blocked(row("뒤로 옮기기"))).toBe(true);
     expect(blocked(row("앞으로 옮기기"))).toBe(false);
-    await choosing(row("대표로 정하기"));
+    await choosing(row("대표로 정하기"), () => onReorder.mock.calls.length > 0);
     expect(
       onReorder.mock.calls[0]![0].map((e: AttachmentEntry) => e.name),
     ).toEqual(["c.jpg", "a.jpg", "b.jpg"]);
@@ -772,7 +772,10 @@ describe("항목 메뉴 · 순서 바꾸기", () => {
     const rows = Array.from(
       document.body.querySelectorAll<HTMLElement>("button, [role=menuitem]"),
     );
-    await choosing(rows.find((r) => r.textContent?.trim() === "지우기")!);
+    await choosing(
+      rows.find((r) => r.textContent?.trim() === "지우기")!,
+      () => onRemove.mock.calls.length > 0,
+    );
     expect(onRemove).toHaveBeenCalledWith(list[1]!.id);
   });
 
