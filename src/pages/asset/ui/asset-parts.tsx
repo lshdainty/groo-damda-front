@@ -401,7 +401,8 @@ type Slice = {
 };
 
 /**
- * 자산 구성(58) — 조각은 자산 묶음(현금 · 투자)만, 누르면 계좌별로 쪼개진다. 빚(카드 · 대출)은 범례 아래 "빚" 목록 줄 — 조각 · %에 들지 않는다(chart.md 8B).
+ * 자산 구성(58) — 조각은 자산 묶음(현금 · 투자)만, 누르면 계좌별로 쪼개진다. 빚(카드 · 마이너스 통장 · 대출)은 범례 아래 "빚" 목록 줄 — 조각 · %에 들지 않는다(chart.md 8B).
+ * 마이너스 통장(서버 `debt` — 잔액이 음수인 입출금)은 계좌 묶음에 있어도 현금 조각이 아니라 빚 줄이다(QA 12-25 결정 3 — 현금 조각을 깎아 "자산 데이터가 없어요" 가 됐다).
  * 가운데 = 자산 합계(원까지). 합계 글 폭이 구멍 − 16 을 넘으면 목록 범례 위에 합계 줄(chart.md:94).
  * 전체 자산 합계에 포함을 끈 자산은 순자산에서 빠지므로 도넛에서도 뺀다.
  */
@@ -426,8 +427,10 @@ export function AssetCompositionCard({
 
   const included = (arr: Asset[]) =>
     arr.filter((a) => a.isIncludedInTotal === "Y");
+  const isDebt = (a: Asset) => a.debt === true;
+  const overdrafts = accounts.filter(isDebt);
   const groupAssets: Record<GroupKey, Asset[]> = {
-    cash: included(accounts),
+    cash: included(accounts.filter((a) => !isDebt(a))),
     invest: included(investments),
   };
   const groupLabel = (k: GroupKey) =>
@@ -476,6 +479,11 @@ export function AssetCompositionCard({
     ? []
     : [
         { key: "card", name: t("group.card"), list: cards },
+        {
+          key: "overdraft",
+          name: t("assetType.overdraft"),
+          list: overdrafts,
+        },
         { key: "loan", name: t("assetType.loan"), list: loans },
       ]
         .map((d) => ({ ...d, amount: Math.abs(sumKrw(included(d.list))) }))
