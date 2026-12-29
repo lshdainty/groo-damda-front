@@ -10,6 +10,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 import type {
   Asset,
   AssetHolding,
@@ -166,15 +167,7 @@ const wheel = async (
       new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
     );
   });
-  const until = performance.now() + 5000;
-  while (
-    col.getAttribute("aria-valuetext") !== expected &&
-    performance.now() < until
-  ) {
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 20));
-    });
-  }
+  await waitUntil(() => col.getAttribute("aria-valuetext") === expected);
   expect(col.getAttribute("aria-valuetext")).toBe(expected);
 };
 const pickDay = (key: string) => {
@@ -250,9 +243,8 @@ describe("AST_046 — 날짜 칸 오류 글", () => {
     ];
     setInput(inputs[0]!, "3");
     setInput(inputs[1]!, "30000");
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 400));
-    });
+    // 정해 둔 400ms 대신 미리보기 답(AST_046)이 칸 오류로 설 때까지
+    await waitUntil(() => dateError() === FLOOR_TEXT);
     expect(dateError()).toBe(FLOOR_TEXT);
     expect(document.body.textContent).not.toContain("2026-12-02 19:13");
     expect(document.body.textContent).not.toContain("query.failedNamed");

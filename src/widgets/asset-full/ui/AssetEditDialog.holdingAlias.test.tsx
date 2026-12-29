@@ -7,6 +7,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 import type { Asset, AssetHolding } from "@/entities/asset";
 import {
   click,
@@ -23,6 +24,8 @@ declare global {
 const st = vi.hoisted(() => ({
   live: false,
   results: [] as unknown[],
+  /** 종목 검색 질의가 받은 검색어 — 디바운스(300ms) 뒤 보낸 검색어가 닿았는지 본다 */
+  stockCalls: [] as string[],
 }));
 
 vi.mock("react-i18next", () => ({
@@ -36,11 +39,10 @@ vi.mock("@/features/card-catalog", () => ({
   useCardCatalogs: () => ({ data: undefined, isFetching: false }),
 }));
 vi.mock("@/features/stock/model/useStockMaster", () => ({
-  useStockSearch: () => ({
-    data: st.results,
-    isFetching: false,
-    refetch: vi.fn(),
-  }),
+  useStockSearch: (q: string) => {
+    st.stockCalls.push(q);
+    return { data: st.results, isFetching: false, refetch: vi.fn() };
+  },
 }));
 vi.mock("@/features/stock/model/useLivePrices", () => ({
   useLivePrices: () => ({
@@ -142,6 +144,7 @@ beforeEach(() => {
   installDomStubs();
   st.live = false;
   st.results = [apple];
+  st.stockCalls = [];
   updated = null;
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -210,10 +213,9 @@ describe("종목 검색으로 고른 수동 줄(비구독)", () => {
   it("이미 담은 코드 든 수동 줄의 종목은 목록에서 빠진다 — 같은 수동 줄이 또 생기지 않게", async () => {
     draw(investWith([codedManual]));
     searchStock("애플");
-    // 검색어를 보낸 뒤(300ms)에 본다 — 치는 동안은 받는 중이라 줄을 그리지 않는다
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 350));
-    });
+    // 검색어를 보낸 뒤(300ms)에 본다 — 치는 동안은 받는 중이라 줄을 그리지 않는다. 정해 둔 350ms 대신 보낸 검색어가 질의에 닿을 때까지
+    await waitUntil(() => st.stockCalls[st.stockCalls.length - 1] === "애플");
+    expect(st.stockCalls[st.stockCalls.length - 1]).toBe("애플");
     const found = options();
     // 남는 건 "직접 추가" 줄 하나
     expect(found).toHaveLength(1);

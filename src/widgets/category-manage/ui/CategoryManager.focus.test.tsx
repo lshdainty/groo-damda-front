@@ -5,6 +5,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ResponsiveDialog, ResponsiveDialogContent } from "@/shared/ds/dialog";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -175,10 +176,7 @@ afterEach(async () => {
   await new Promise((r) => setTimeout(r, 50));
 });
 
-const tick = (ms = 0) =>
-  act(async () => {
-    await new Promise((r) => setTimeout(r, ms));
-  });
+// 누른 뒤 무엇을 기다릴지는 부르는 쪽이 정한다(표면이 서기 · 다 내려가고 초점이 돌아오기)
 const click = async (el: Element) => {
   await act(async () => {
     (el as HTMLElement).focus();
@@ -187,7 +185,6 @@ const click = async (el: Element) => {
     );
     await new Promise((r) => setTimeout(r, 0));
   });
-  await tick(300);
 };
 const rowBtn = (text: string) =>
   Array.from(
@@ -204,30 +201,47 @@ const focusedRow = () =>
     "[data-category-row]",
   )?.dataset.categoryRow ?? null;
 const listHead = () => container.querySelector('[data-slot="list-header"]');
+const surface = (sel: string) => document.querySelector(sel) !== null;
+/** 겹침 표면이 하나도 안 남았다 — 닫힘(Presence)이 끝나 ds 가 초점을 돌려줄 때다 */
+const allClosed = () =>
+  document.querySelector("[role=dialog], [role=alertdialog]") === null;
+/** 표면이 다 내려가고 초점이 [cond] 에 설 때까지 — 잠깐 거쳐 가는 초점이 아니라 닫힘이 끝난 뒤의 초점을 본다 */
+const settle = (cond: () => boolean) => waitUntil(() => allClosed() && cond());
 
 describe("표면이 닫힌 뒤 초점 — ds 한 길", () => {
   it("수정 시트를 닫으면 연 줄로", async () => {
     render();
     await click(rowBtn("교통"));
+    await waitUntil(() => surface("[data-stub=edit]"));
     expect(document.querySelector("[data-stub=edit]")).not.toBeNull();
     await click(stubAct("close-edit"));
+    await settle(() => focusedRow() === "2");
+    expect(allClosed()).toBe(true);
     expect(focusedRow()).toBe("2");
   });
 
   it("⋮ → 거래 옮기기 시트를 닫으면 그 카테고리 줄로", async () => {
     render();
     await click(rowBtn("교통"));
+    await waitUntil(() => surface("[data-stub=edit]"));
     await click(stubAct("move"));
+    await waitUntil(() => surface("[data-act=close-move]"));
     await click(stubAct("close-move"));
+    await settle(() => focusedRow() === "2");
+    expect(allClosed()).toBe(true);
     expect(focusedRow()).toBe("2");
   });
 
   it("⋮ → 삭제를 취소하면 그 줄로", async () => {
     render();
     await click(rowBtn("교통"));
+    await waitUntil(() => surface("[data-stub=edit]"));
     await click(stubAct("delete"));
+    await waitUntil(() => surface("[role=alertdialog]"));
     expect(document.querySelector("[role=alertdialog]")).not.toBeNull();
     await click(alertButton("cancel"));
+    await settle(() => focusedRow() === "2");
+    expect(allClosed()).toBe(true);
     expect(state.deleteMutate).not.toHaveBeenCalled();
     expect(focusedRow()).toBe("2");
   });
@@ -235,9 +249,16 @@ describe("표면이 닫힌 뒤 초점 — ds 한 길", () => {
   it("⋮ → 삭제하면 목록 머리로 — 이웃 줄로 가지 않는다", async () => {
     render();
     await click(rowBtn("교통"));
+    await waitUntil(() => surface("[data-stub=edit]"));
     await click(stubAct("delete"));
+    await waitUntil(() => surface("[role=alertdialog]"));
     await click(alertButton("delete"));
-    await tick(300);
+    await settle(
+      () =>
+        container.querySelector('[data-category-row="2"]') === null &&
+        document.activeElement === listHead(),
+    );
+    expect(allClosed()).toBe(true);
     expect(state.deleteMutate).toHaveBeenCalledWith(2);
     expect(container.querySelector('[data-category-row="2"]')).toBeNull();
     expect(focusedRow()).toBeNull();

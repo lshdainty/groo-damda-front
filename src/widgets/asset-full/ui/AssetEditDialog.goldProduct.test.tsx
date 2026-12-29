@@ -11,6 +11,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 import type { Asset, AssetHolding } from "@/entities/asset";
 import {
   click,
@@ -28,6 +29,8 @@ const st = vi.hoisted(() => ({
   features: { features: [] as string[], connectedBrokers: [] as string[] },
   products: [] as unknown[],
   productsFailed: false,
+  /** 종목 검색 질의가 받은 검색어 — 디바운스(300ms) 뒤 보낸 검색어가 닿았는지 본다 */
+  stockCalls: [] as string[],
 }));
 
 vi.mock("react-i18next", () => ({
@@ -41,7 +44,10 @@ vi.mock("@/features/card-catalog", () => ({
   useCardCatalogs: () => ({ data: undefined, isFetching: false }),
 }));
 vi.mock("@/features/stock/model/useStockMaster", () => ({
-  useStockSearch: () => ({ data: [], isFetching: false, refetch: vi.fn() }),
+  useStockSearch: (q: string) => {
+    st.stockCalls.push(q);
+    return { data: [], isFetching: false, refetch: vi.fn() };
+  },
 }));
 vi.mock("@/features/stock/model/useGoldProducts", () => ({
   useGoldProducts: () =>
@@ -144,6 +150,7 @@ beforeEach(() => {
   };
   st.products = [kg, mini];
   st.productsFailed = false;
+  st.stockCalls = [];
   updated = null;
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -331,9 +338,9 @@ describe("기관마다 추가 단추 · 빈 보유 안내", () => {
       )!,
       "비상장",
     );
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 400));
-    });
+    // 서버 검색(300ms 뒤)이 나간 뒤 — 정해 둔 400ms 대신 보낸 검색어가 질의에 닿을 때까지
+    await waitUntil(() => st.stockCalls[st.stockCalls.length - 1] === "비상장");
+    expect(st.stockCalls[st.stockCalls.length - 1]).toBe("비상장");
     const manual = options().find((o) =>
       (o.textContent ?? "").includes("holdings.addManual"),
     );

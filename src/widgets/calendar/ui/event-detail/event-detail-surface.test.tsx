@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 import {
   click,
@@ -373,11 +374,6 @@ describe("[수정] → 같은 시트가 수정 폼으로 (9)", () => {
     [...document.querySelectorAll("[role=alertdialog] button")].find(
       (b) => b.textContent === label,
     )!;
-  // 확인창이 닫히는 것(Presence)을 기다린다
-  const later = () =>
-    act(async () => {
-      await new Promise((r) => setTimeout(r, 80));
-    });
   const stepBack = () =>
     press(sheet().querySelector("[data-slot=bottom-sheet-back]")!);
   const titleInput = () =>
@@ -399,13 +395,14 @@ describe("[수정] → 같은 시트가 수정 폼으로 (9)", () => {
     stepBack();
     expect(asking()).not.toBeNull();
     press(askBtn("계속 작성"));
-    await later();
+    // 확인창이 닫히는 것(Presence)을 기다린다
+    await waitUntil(() => asking() === null);
     expect(asking()).toBeNull();
     expect(title()).toBe("editEvent");
     expect(titleInput().value).toBe("바꾼 제목");
     stepBack();
     press(askBtn("나가기"));
-    await later();
+    await waitUntil(() => title() === "eventDetail");
     expect(title()).toBe("eventDetail");
     expect(updates).toHaveLength(0);
   });
@@ -432,12 +429,13 @@ describe("[수정] → 같은 시트가 수정 폼으로 (9)", () => {
     press(sheet().querySelector("[data-slot=bottom-sheet-close]")!);
     expect(asking()).not.toBeNull();
     press(askBtn("계속 작성"));
-    await later();
+    await waitUntil(() => asking() === null);
+    expect(asking()).toBeNull();
     expect(f.onClose).not.toHaveBeenCalled();
     expect(title()).toBe("editEvent");
     press(sheet().querySelector("[data-slot=bottom-sheet-close]")!);
     press(askBtn("나가기"));
-    await later();
+    await waitUntil(() => f.onClose.mock.calls.length > 0);
     expect(f.onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -454,7 +452,7 @@ describe("[수정] → 같은 시트가 수정 폼으로 (9)", () => {
     stepBack();
     expect(asking()).not.toBeNull();
     press(askBtn("나가기"));
-    await later();
+    await waitUntil(() => title() === "editEvent");
     expect(title()).toBe("editEvent");
   });
 

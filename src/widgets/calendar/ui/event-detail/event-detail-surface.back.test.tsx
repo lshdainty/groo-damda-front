@@ -1,7 +1,16 @@
 // 폰 그날 시트 — 기기 뒤로 가기 (I-09b 5). ds `useBackClose` 는 히스토리 칸을 모듈 전역으로 세므로 다른 시험과 파일을 나눈다.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 import { click, setValue, setupFormDom } from "../event-form/test-utils";
 
@@ -149,26 +158,21 @@ const title = () =>
   sheet().querySelector("[data-slot=bottom-sheet-title]")!.textContent;
 const rows = () => [...sheet().querySelectorAll("button[data-slot=list-body]")];
 const press = (el: Element) => click(el);
-const settle = () =>
-  act(async () => {
-    await new Promise((r) => setTimeout(r, 120));
-  });
+/** 열린 표면이 히스토리 칸을 쌓았다(useBackClose 의 grooOverlayBack) — 뒤로 가기가 이 시트로 온다 */
+const slotOnTop = () => window.history.state?.grooOverlayBack === true;
 describe("폰 그날 시트 — 기기 뒤로 가기", () => {
   it("기기 뒤로 가기는 상세에서 목록으로, 한 번 더 누르면 시트를 닫는다", async () => {
     const { f } = phone([event(1)]);
     press(rows()[0]!);
-    await settle();
+    await waitUntil(() => title() === "eventDetail" && slotOnTop());
     expect(title()).toBe("eventDetail");
-    await act(async () => {
-      window.history.back();
-      await new Promise((r) => setTimeout(r, 80));
-    });
+    expect(slotOnTop()).toBe(true);
+    act(() => window.history.back());
+    await waitUntil(() => title() === "10월 22일 (목)");
     expect(title()).toBe("10월 22일 (목)");
     expect(f.onClose).not.toHaveBeenCalled();
-    await act(async () => {
-      window.history.back();
-      await new Promise((r) => setTimeout(r, 80));
-    });
+    act(() => window.history.back());
+    await waitUntil(() => f.onClose.mock.calls.length > 0);
     expect(f.onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -181,25 +185,42 @@ describe("폰 그날 시트 — 기기 뒤로 가기", () => {
         ...sheet().querySelectorAll("[data-slot=bottom-sheet-footer] button"),
       ][1]!,
     );
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 120));
-    });
-    setValue(sheet().querySelector<HTMLInputElement>("[name=title]")!, "바꾼");
+    const titleInput = () =>
+      sheet().querySelector<HTMLInputElement>("[name=title]");
+    await waitUntil(() => titleInput() !== null && slotOnTop());
+    expect(title()).toBe("editEvent");
+    expect(slotOnTop()).toBe(true);
+    setValue(titleInput()!, "바꾼");
+    let pops = 0;
+    const onPop = () => {
+      pops += 1;
+    };
+    window.addEventListener("popstate", onPop);
+    onTestFinished(() => window.removeEventListener("popstate", onPop));
     for (let i = 0; i < 3; i++) {
-      await act(async () => {
-        window.history.back();
-        await new Promise((r) => setTimeout(r, 120));
-      });
+      act(() => window.history.back());
+      await waitUntil(
+        () => document.querySelector("[role=alertdialog]") !== null,
+      );
       const alert = document.querySelector("[role=alertdialog]");
       expect(alert).not.toBeNull();
       const stay = [...alert!.querySelectorAll("button")].find(
         (b) => b.textContent === "계속 작성",
       )!;
+      // 확인창이 닫히며 제 칸을 되감는다(history.go 는 비동기) — 그 popstate 가 닿기 전에 다음 뒤로 가기를 하면 jsdom 이 되감기를 버린다
+      const popsBefore = pops;
       press(stay);
-      await act(async () => {
-        await new Promise((r) => setTimeout(r, 120));
-      });
+      await waitUntil(
+        () =>
+          document.querySelector("[role=alertdialog]") === null &&
+          pops > popsBefore &&
+          slotOnTop(),
+      );
+      expect(pops).toBeGreaterThan(popsBefore);
+      expect(document.querySelector("[role=alertdialog]")).toBeNull();
+      expect(slotOnTop()).toBe(true);
       expect(title()).toBe("editEvent");
+      expect(titleInput()!.value).toBe("바꾼");
     }
   });
 });

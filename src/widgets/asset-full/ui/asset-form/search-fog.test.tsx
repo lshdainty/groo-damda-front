@@ -9,6 +9,7 @@ import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 import { click, installDomStubs, lastButton, setInput } from "./test-helpers";
 import type { AssetForm } from "./use-asset-form";
@@ -154,6 +155,12 @@ const wait = (ms: number) =>
   act(async () => {
     await new Promise((r) => setTimeout(r, ms));
   });
+/** 검색은 마지막 입력 뒤 300ms 에 나간다 — 정해 둔 350ms 대신 그 검색어의 요청이 나갈 때까지 본다
+ *  (덜 기다리면 아래 answer 가 앞 검색어의 요청에 답해 버린다) */
+const sent = async (list: Pending[], keyword: string) => {
+  await waitUntil(() => latest(list)?.keyword === keyword);
+  expect(latest(list)?.keyword).toBe(keyword);
+};
 const answer = async (list: Pending[], body: unknown) => {
   const last = latest(list);
   if (!last) throw new Error("나간 요청이 없다");
@@ -217,7 +224,7 @@ describe("종목 추가 — 끝 흐림은 결과가 있을 때만", () => {
   it("결과가 오면 흐림을 건다", async () => {
     open();
     setInput(input(), "삼성");
-    await wait(350);
+    await sent(api.stock, "삼성");
     await answer(api.stock, stockPage([stock("005930", "삼성전자")]));
     expect(titles()).toEqual(["삼성전자", "holdings.addManual|삼성"]);
     expect(fogged(results())).toBe(true);
@@ -229,8 +236,11 @@ describe("종목 추가 — 끝 흐림은 결과가 있을 때만", () => {
     setInput(input(), "삼성");
     expect(skeletonPhase()).toBe("quiet");
     expect(fogged(results())).toBe(true);
-    await wait(320);
-    await wait(1100);
+    // 보낸 뒤(300ms) 1초 — 정해 둔 1420ms 대신 waiting 이 설 때까지 본다. 1초 전에 서지 않았는지는 걸린 시간의 아래 한도로
+    // (기계가 바빠 늦어지는 것은 시간을 늘릴 뿐이라 아래 한도는 흔들리지 않는다)
+    const typedAt = performance.now();
+    await waitUntil(() => skeletonPhase() === "waiting");
+    expect(performance.now() - typedAt).toBeGreaterThanOrEqual(1250);
     expect(skeletonPhase()).toBe("waiting");
     expect(fogged(results())).toBe(true);
   });
@@ -238,11 +248,10 @@ describe("종목 추가 — 끝 흐림은 결과가 있을 때만", () => {
   it("검색어를 바꿔 받는 동안 남긴 이전 결과에도 흐림을 건다", async () => {
     open();
     setInput(input(), "삼성");
-    await wait(350);
+    await sent(api.stock, "삼성");
     await answer(api.stock, stockPage([stock("005930", "삼성전자")]));
     setInput(input(), "삼성전");
-    await wait(350);
-    expect(latest(api.stock)?.keyword).toBe("삼성전");
+    await sent(api.stock, "삼성전");
     // 이전 결과가 서 있는 동안(보낸 뒤 1초 안)
     expect(titles()[0]).toBe("삼성전자");
     expect(skeleton()).toBeNull();
@@ -252,7 +261,7 @@ describe("종목 추가 — 끝 흐림은 결과가 있을 때만", () => {
   it("0건이면 흐림을 걷는다 — 안내와 그 아래 직접 추가 줄은 흐림 없이 같은 자리에서 스크롤만", async () => {
     open();
     setInput(input(), "zzz");
-    await wait(350);
+    await sent(api.stock, "zzz");
     await answer(api.stock, stockPage([]));
     expect(empty()).not.toBeNull();
     expect(titles()).toEqual(["holdings.addManual|zzz"]);
@@ -268,18 +277,19 @@ describe("종목 추가 — 끝 흐림은 결과가 있을 때만", () => {
   it("결과 → 0건 → 결과 — 상자를 바꿔 끼우지 않고 흐림만 걷었다 건다", async () => {
     open();
     setInput(input(), "삼성");
-    await wait(350);
+    await sent(api.stock, "삼성");
     await answer(api.stock, stockPage([stock("005930", "삼성전자")]));
     const box = results();
     expect(fogged(box)).toBe(true);
     setInput(input(), "zzz");
-    await wait(350);
+    await sent(api.stock, "zzz");
     await answer(api.stock, stockPage([]));
     expect(results()).toBe(box);
     expect(fogged(box)).toBe(false);
     setInput(input(), "삼성");
-    await wait(350);
-    await answer(api.stock, stockPage([stock("005930", "삼성전자")]));
+    // 앞에서 받은 검색어 — 300ms 뒤 캐시의 결과가 다시 선다(옛 350ms 고정 대기)
+    await waitUntil(() => titles()[0] === "삼성전자");
+    expect(titles()[0]).toBe("삼성전자");
     expect(results()).toBe(box);
     expect(fogged(box)).toBe(true);
   });
@@ -287,7 +297,7 @@ describe("종목 추가 — 끝 흐림은 결과가 있을 때만", () => {
   it("실패하면 흐림을 걷는다", async () => {
     open();
     setInput(input(), "삼성");
-    await wait(350);
+    await sent(api.stock, "삼성");
     await fail(api.stock);
     expect(
       document.body.querySelector("[data-slot=searchable-list-error]"),
@@ -317,14 +327,14 @@ describe("카드 상품 고르기 — 끝 흐림은 결과가 있을 때만", ()
     expect(fogged(results())).toBe(true);
 
     setInput(input(), "zzz");
-    await wait(350);
+    await sent(api.card, "zzz");
     await answer(api.card, cardPage([]));
     expect(empty()).not.toBeNull();
     expect(fogged(results())).toBe(false);
     expectSamePlace(results());
 
     setInput(input(), "현대");
-    await wait(350);
+    await sent(api.card, "현대");
     await fail(api.card);
     expect(
       document.body.querySelector("[data-slot=searchable-list-error]"),
