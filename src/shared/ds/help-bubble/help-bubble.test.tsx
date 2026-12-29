@@ -2,6 +2,7 @@
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 import {
   HelpBubble,
@@ -179,9 +180,10 @@ describe("HelpBubble", () => {
     expect(status().getAttribute("aria-live")).toBe("polite");
     expect(status().textContent).toBe("");
     open();
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 50));
-    });
+    // 알림 글은 열린 뒤 채운다 — 정해 둔 50ms 대신 채워질 때까지
+    await waitUntil(
+      () => status().textContent === `${LEAVE.title} ${LEAVE.description}`,
+    );
     expect(status().textContent).toBe(`${LEAVE.title} ${LEAVE.description}`);
     expect(document.activeElement).toBe(trigger());
     act(() => trigger().click());

@@ -2,6 +2,7 @@
 import { act, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 import {
   AlertDialog,
@@ -676,10 +677,11 @@ describe("닫힌 뒤 초점 — 창 · 시트가 닫히며 연 확인창(alert-d
       </main>
     );
   }
-  const settle = () =>
-    act(async () => {
-      await new Promise((r) => setTimeout(r, 60));
-    });
+  /** 닫힌 뒤 초점이 [target] 에 설 때까지 — 정해 둔 60ms 대신 */
+  const focusLands = async (target: () => Element | null) => {
+    await waitUntil(() => document.activeElement === target());
+  };
+  const headOf = () => document.querySelector("h2");
 
   async function openViaForm(focusOnPress: boolean) {
     render(<Manager />);
@@ -701,21 +703,21 @@ describe("닫힌 뒤 초점 — 창 · 시트가 닫히며 연 확인창(alert-d
   it("수정 창 [삭제] → 확인창 [취소] — 초점은 main 이 아니라 수정 창을 연 줄로", async () => {
     await openViaForm(true);
     act(() => byText("취소").click());
-    await settle();
+    await focusLands(() => byText("식비 줄"));
     expect(document.activeElement).toBe(byText("식비 줄"));
   });
 
   it("마우스 · 손가락으로 눌러 초점이 오지 않았어도(Safari) 같은 줄로", async () => {
     await openViaForm(false);
     act(() => byText("취소").click());
-    await settle();
+    await focusLands(() => byText("식비 줄"));
     expect(document.activeElement).toBe(byText("식비 줄"));
   });
 
   it("수정 창 [삭제] → 확인창 [삭제] — 줄이 닫힌 뒤 빠져도 초점은 body 가 아니라 목록 머리로", async () => {
     await openViaForm(true);
     act(() => byText("삭제").click());
-    await settle();
+    await focusLands(headOf);
     expect(document.body.textContent).not.toContain("식비 줄");
     expect(document.activeElement).toBe(document.querySelector("h2"));
   });
@@ -726,7 +728,7 @@ describe("닫힌 뒤 초점 — 창 · 시트가 닫히며 연 확인창(alert-d
     await tick();
     expect(content()).not.toBeNull();
     act(() => byText("취소").click());
-    await settle();
+    await focusLands(() => byText("식비 줄"));
     expect(document.activeElement).toBe(byText("식비 줄"));
   });
 
@@ -735,7 +737,7 @@ describe("닫힌 뒤 초점 — 창 · 시트가 닫히며 연 확인창(alert-d
     act(() => byText("식비 트레이 삭제").click());
     await tick();
     act(() => byText("삭제").click());
-    await settle();
+    await focusLands(headOf);
     expect(document.body.textContent).not.toContain("식비 줄");
     expect(document.activeElement).toBe(document.querySelector("h2"));
   });

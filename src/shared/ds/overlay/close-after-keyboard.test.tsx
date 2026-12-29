@@ -9,6 +9,7 @@ import * as React from "react";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 import {
   BottomSheet,
@@ -155,9 +156,11 @@ describe("키보드가 뜬 채 닫기 — 키보드를 먼저 내리고 닫는�
   it("보이는 영역이 돌아왔다는 알림이 오지 않아도 상한(400ms) 뒤에 닫는다", async () => {
     const onOpenChange = await openWithKeypad();
     click(closeButton());
+    // 부정 대기 — 상한 전에는 닫지 않는다(설 조건이 없어 상한보다 짧게 자고 본다)
     await wait(KEYBOARD_CLOSE_WAIT_MS - 150);
     expect(onOpenChange).not.toHaveBeenCalled();
-    await wait(200);
+    // 상한이 지나면 닫는다 — 정해 둔 200ms 대신 닫힐 때까지
+    await waitUntil(() => onOpenChange.mock.calls.length > 0);
     expect(onOpenChange).toHaveBeenCalledTimes(1);
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });

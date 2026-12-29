@@ -2,6 +2,7 @@
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 import {
   MenuSheet,
@@ -238,9 +239,8 @@ describe("줄을 누르면", () => {
     // 닫히는 동안에는 아직 실행하지 않는다 — 확인창이 시트와 겹치지 않게
     expect(onSelect).not.toHaveBeenCalled();
     await settle();
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 1100));
-    });
+    // jsdom 은 닫힘 모션이 없어 1초 안전 타이머가 부른다 — 정해 둔 1100ms 대신 불릴 때까지
+    await waitUntil(() => onSelect.mock.calls.length > 0);
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
@@ -276,6 +276,7 @@ describe("줄을 누르면", () => {
           clientY: 40,
         }),
       );
+      // 부정 대기 — "끌었으면 실행하지 않는다" 는 설 조건이 없어 안전 타이머(1초)를 넘겨 자고 본다
       await new Promise((r) => setTimeout(r, 1100));
     });
     expect(onSelect).not.toHaveBeenCalled();
@@ -293,9 +294,7 @@ describe("줄을 누르면", () => {
       await new Promise((r) => setTimeout(r, 0));
     });
     await settle();
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 1100));
-    });
+    await waitUntil(() => onSelect.mock.calls.length > 0);
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
