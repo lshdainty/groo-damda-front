@@ -1,10 +1,16 @@
-import { format, isSameDay, parseISO } from "date-fns";
+import {
+  endOfMonth,
+  format,
+  isSameDay,
+  parseISO,
+  startOfMonth,
+} from "date-fns";
 import { useCallback, useMemo, useState } from "react";
 
 import { useCalendar } from "@/widgets/calendar/model/calendar-context";
 import { useDeleteEvent } from "@/widgets/calendar/model/useCalendarEvents";
 import { refOf, type EventRef } from "@/widgets/calendar/lib/event-key";
-import { eventsOnDay } from "@/widgets/calendar/lib/helpers";
+import { eventsOnDay, getMonthGridRange } from "@/widgets/calendar/lib/helpers";
 
 import type { CalendarEvent } from "@/entities/calendar";
 import type { IEvent } from "@/widgets/calendar/model/interfaces";
@@ -153,24 +159,17 @@ export function useCalendarScreen(events: IEvent[]) {
       )
         return false;
 
-      if (view === "month" || view === "agenda") {
-        const monthStart = new Date(
-          selectedDate.getFullYear(),
-          selectedDate.getMonth(),
-          1,
-        );
-        const monthEnd = new Date(
-          selectedDate.getFullYear(),
-          selectedDate.getMonth() + 1,
-          0,
-          23,
-          59,
-          59,
-          999,
-        );
-        const isInSelectedMonth =
-          eventStartDate <= monthEnd && eventEndDate >= monthStart;
-        return isInSelectedMonth;
+      // 월 격자는 보이는 첫 칸 ~ 마지막 칸 — 앞뒤 달 칸의 일정 · 공휴일도 남긴다(받는 범위와 같다)
+      if (view === "month") {
+        const { start, end } = getMonthGridRange(selectedDate);
+        return eventStartDate <= end && eventEndDate >= start;
+      }
+
+      // 목록은 고른 달만
+      if (view === "agenda") {
+        const monthStart = startOfMonth(selectedDate);
+        const monthEnd = endOfMonth(selectedDate);
+        return eventStartDate <= monthEnd && eventEndDate >= monthStart;
       }
 
       if (view === "week") {
