@@ -8,6 +8,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -166,14 +167,13 @@ async function render(status: Record<string, unknown> | null = state.status) {
       </QueryClientProvider>,
     ),
   );
-  await tick(10);
+  // 상태를 다 받을 때까지(옛 10ms 고정 대기)
+  await until(() => qc.isFetching() === 0);
+  expect(qc.isFetching()).toBe(0);
 }
 
 /** 조건이 설 때까지 기다린다(상태 기준) — 정해 둔 시간에 기대지 않는다. 넘치면 그대로 두고 뒤의 expect 가 말한다 */
-async function until(cond: () => boolean, timeoutMs = 2000) {
-  const end = Date.now() + timeoutMs;
-  while (!cond() && Date.now() < end) await tick(5);
-}
+const until = (cond: () => boolean) => waitUntil(cond);
 
 const click = (el: Element) =>
   act(() => {
@@ -245,7 +245,7 @@ describe("상태별 화면", () => {
     await tick();
     expect(text()).toContain("consent.title");
     click(buttonNamed("consent.agreeAgain")!);
-    await tick(10);
+    await until(() => state.settings.length > 0);
     expect(state.settings).toEqual([{ consent: true }]);
   });
 
@@ -306,6 +306,7 @@ describe("상태별 화면", () => {
         (b) => b.textContent?.trim() === "cancel",
       )!,
     );
+    // 부정 대기 — "취소하면 지우지 않는다" 는 설 조건이 없어 잠깐 자고 본다
     await tick(10);
     expect(state.keyDeleted).toBe(0);
     expect(keyInput()).toBeTruthy();
@@ -369,13 +370,18 @@ describe("켜기 · 끄기", () => {
     expect(text()).toContain("consent.b2($0.30)");
     expect(text()).toContain("consent.b3");
     click(buttonNamed("consent.cancel")!);
+    // 부정 대기 — "취소하면 아무것도 안 나간다" 는 설 조건이 없어 잠깐 자고 본다
     await tick(10);
     expect(state.settings).toEqual([]);
 
     click(sw()!);
     await tick();
     click(buttonNamed("consent.agree")!);
-    await tick(10);
+    await until(
+      () =>
+        state.settings.length > 0 &&
+        sw()!.getAttribute("aria-checked") === "true",
+    );
     expect(state.settings).toEqual([{ enabled: true, consent: true }]);
     expect(sw()!.getAttribute("aria-checked")).toBe("true");
   });
@@ -387,10 +393,14 @@ describe("켜기 · 끄기", () => {
     });
     expect(text()).toContain("settings.offNote");
     click(sw()!);
-    await tick(10);
+    await until(
+      () =>
+        state.settings.length === 1 &&
+        sw()!.getAttribute("aria-checked") === "true",
+    );
     expect(state.settings).toEqual([{ enabled: true }]);
     click(sw()!);
-    await tick(10);
+    await until(() => state.settings.length === 2);
     expect(state.settings[1]).toEqual({ enabled: false });
   });
 
@@ -401,7 +411,7 @@ describe("켜기 · 끄기", () => {
     });
     state.settingsFail = { response: { data: { code: "ASSIST_004" } } };
     click(sw()!);
-    await tick(10);
+    await until(() => text().includes("consent.title"));
     expect(text()).toContain("consent.title");
   });
 });
@@ -452,7 +462,7 @@ describe("키 넣기", () => {
     state.keyFail = { response: { data: { code: "ASSIST_006" } } };
     type(keyInput()!, KEY);
     submit();
-    await tick(60);
+    await until(() => text().includes("error.ASSIST_006"));
     expect(state.keys).toEqual([KEY]);
     expect(text()).toContain("error.ASSIST_006");
     expect(keyInput()!.value).toBe("");
@@ -460,7 +470,7 @@ describe("키 넣기", () => {
     state.keyFail = { response: { data: { code: "ASSIST_007" } } };
     type(keyInput()!, KEY);
     submit();
-    await tick(60);
+    await until(() => text().includes("error.ASSIST_007"));
     expect(text()).toContain("error.ASSIST_007");
   });
 
@@ -477,6 +487,7 @@ describe("키 넣기", () => {
     await tick();
     expect(state.keys).toEqual([KEY]);
     expect(text()).toContain("key.checking");
+    // 부정 대기 — 답을 붙잡아 둔 동안 "시간이 지나도 그대로" 는 설 조건이 없어 잠깐 자고 본다
     await tick(60);
     // 답이 오기 전에는 시간이 지나도 계속 확인하는 중이다
     expect(text()).toContain("key.checking");
@@ -499,7 +510,7 @@ describe("키 넣기", () => {
     await openKey();
     type(keyInput()!, `  ${KEY}  `);
     submit();
-    await tick(60);
+    await until(() => state.toasts.some((t) => t.message === "key.added"));
     // 앞뒤 공백을 지워 보냈다
     expect(state.keys).toEqual([KEY]);
     expect(state.toasts.map((t) => t.message)).toContain("key.added");
@@ -530,7 +541,9 @@ describe("키 넣기", () => {
     await openKey();
     type(keyInput()!, KEY);
     click(buttonNamed("common.cancel") ?? buttonNamed("cancel")!);
-    await tick(10);
+    // 닫혀 칸이 내려간 뒤에 다시 연다 — 안 그러면 닫히는 중인 옛 칸을 볼 수 있다
+    await until(() => keyInput() == null);
+    expect(keyInput()).toBeNull();
     await openKey();
     expect(keyInput()!.value).toBe("");
     expect(state.keys).toEqual([]);
@@ -550,12 +563,16 @@ describe("하루 요금 상한", () => {
     type(limitInput()!, "1.");
     expect(save().disabled).toBe(false);
     click(save());
-    await tick(10);
+    await until(
+      () => state.settings.length === 1 && limitInput()!.value === "1.00",
+    );
     expect(state.settings).toEqual([{ dailyCostLimit: "1.00" }]);
     expect(limitInput()!.value).toBe("1.00");
     // 직접 정한 값이면 [기본으로]
     click(buttonNamed("limit.reset")!);
-    await tick(10);
+    await until(
+      () => state.settings.length === 2 && limitInput()!.value === "0.30",
+    );
     expect(state.settings[1]).toEqual({ resetDailyCostLimit: true });
     expect(limitInput()!.value).toBe("0.30");
   });
@@ -565,7 +582,9 @@ describe("하루 요금 상한", () => {
     state.settingsFail = { response: { data: { code: "ASSIST_008" } } };
     type(limitInput()!, "0.50");
     click(buttonNamed("limit.save")!);
-    await tick(10);
+    await until(() =>
+      state.toasts.some((t) => t.message === "error.ASSIST_008($0.01,$1.00)"),
+    );
     expect(state.toasts.map((t) => t.message)).toContain(
       "error.ASSIST_008($0.01,$1.00)",
     );

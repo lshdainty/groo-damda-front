@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -350,10 +351,12 @@ describe("수정 시트 머리 ⋮ (10-25 줄 끝 ⋮ 원칙)", () => {
     ] as const) {
       await open("교통");
       await click(items().find((i) => i.textContent === label) as HTMLElement);
-      await tick(1100);
+      // 메뉴 시트가 다 내려간 뒤에 부른다(jsdom 은 1초 안전 타이머) — 정해 둔 1100ms 대신 불릴 때까지
+      await waitUntil(() => fn.mock.calls.length > 0);
       expect(fn).toHaveBeenCalledWith(target);
     }
-  });
+    // 세 번 모두 1초 안전 타이머를 지나야 해 3초를 넘는다 — 바쁜 기계에서 기본 한도(5초)에 걸리지 않게 넉넉히
+  }, 15_000);
 
   it("바뀐 값이 있으면 동작 전에 '작성한 내용이 사라져요' 를 묻고, 나간 뒤에 동작한다(K1)", async () => {
     const onMoveTx = vi.fn();
@@ -364,7 +367,10 @@ describe("수정 시트 머리 ⋮ (10-25 줄 끝 ⋮ 원칙)", () => {
     await click(
       items().find((i) => i.textContent === "moveTx.entry") as HTMLElement,
     );
-    await tick(1100);
+    // 메뉴 시트가 내려간 뒤 동작 대신 확인창이 선다 — 선 그때 아직 부르지 않았다
+    await waitUntil(
+      () => document.querySelector("[role=alertdialog]") !== null,
+    );
     expect(onMoveTx).not.toHaveBeenCalled();
     const alert = document.querySelector("[role=alertdialog]")!;
     expect(alert).not.toBeNull();

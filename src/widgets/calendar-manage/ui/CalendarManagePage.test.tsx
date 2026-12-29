@@ -5,6 +5,7 @@ import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation, useNavigationType } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -245,11 +246,10 @@ describe("캘린더 관리 페이지", () => {
     ].find(
       (b) => b.textContent?.trim() === "shareSection.changeTo.READ",
     ) as HTMLElement;
-    // Menu Sheet 는 닫힌 뒤 onSelect 를 부른다 — 닫힘 애니메이션이 없는 jsdom 에서는 1초 뒤의 안전 타이머가 부른다
-    await act(async () => {
-      item.click();
-      await new Promise((r) => setTimeout(r, 1100));
-    });
+    // Menu Sheet 는 닫힌 뒤 onSelect 를 부른다 — 닫힘 애니메이션이 없는 jsdom 에서는 1초 뒤의 안전 타이머가 부른다.
+    // 정해 둔 1100ms 대신 그 요청이 나갈 때까지 본다
+    act(() => item.click());
+    await waitUntil(() => state.roleCalls.length > 0);
     expect(state.roleCalls).toEqual([
       { id: 2, memberId: 2, permission: "READ" },
     ]);
@@ -403,10 +403,13 @@ describe("캘린더 관리 페이지", () => {
         reader.getAttribute("aria-disabled") === "true",
     ).toBe(true);
     expect(editor.hasAttribute("disabled")).toBe(false);
-    await act(async () => {
-      editor.click();
-      await new Promise((r) => setTimeout(r, 1100));
-    });
+    // 고른 동작은 메뉴가 닫힌 뒤(jsdom 은 1초 안전 타이머) — 정해 둔 1100ms 대신 넘기기 확인창이 뜰 때까지 본다
+    act(() => editor.click());
+    await waitUntil(() =>
+      (document.body.textContent ?? "").includes(
+        "shareSection.transferMessage:멤버 2",
+      ),
+    );
     expect(document.body.textContent).toContain(
       "shareSection.transferMessage:멤버 2",
     );

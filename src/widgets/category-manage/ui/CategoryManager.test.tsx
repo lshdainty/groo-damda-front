@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -192,11 +193,10 @@ const stub = (name: string) =>
   document.querySelector<HTMLElement>(`[data-stub=${name}]`);
 const stubAct = (name: string) =>
   document.querySelector<HTMLElement>(`[data-stub=edit] [data-act=${name}]`)!;
-/** 줄을 눌러 수정 시트(스텁)를 연 뒤 머리 ⋮ 가 부르는 동작을 누른다 */
+/** 줄을 눌러 수정 시트(스텁)를 연 뒤 머리 ⋮ 가 부르는 동작을 누른다 — 다음 표면이 서기를 부르는 쪽이 기다린다 */
 const viaSheet = async (row: string, action: "add" | "move" | "delete") => {
   await click(btnText(row));
   await click(stubAct(action));
-  await tick(300);
 };
 
 describe("카테고리 목록(폰)", () => {
@@ -328,6 +328,7 @@ describe("줄 끝 ⋮ 는 없다 — 동작은 수정 시트 머리 ⋮ 에서(1
   it("하위 카테고리 추가는 수정 시트를 닫고 그 줄을 상위로 새 폼을 연다", async () => {
     render();
     await viaSheet("교통", "add");
+    await waitUntil(() => stub("edit")?.getAttribute("data-id") === "new");
     expect(stub("edit")?.getAttribute("data-id")).toBe("new");
     expect(stub("edit")?.getAttribute("data-parent")).toBe("2");
   });
@@ -335,18 +336,20 @@ describe("줄 끝 ⋮ 는 없다 — 동작은 수정 시트 머리 ⋮ 에서(1
   it("거래 옮기기는 수정 시트를 닫고 그 카테고리로 옮기기 시트를 연다", async () => {
     render();
     await viaSheet("교통", "move");
+    await waitUntil(() => stub("move") !== null);
     expect(stub("edit")).toBeNull();
     expect(stub("move")?.getAttribute("data-id")).toBe("2");
   });
 });
 
 describe("삭제 확인", () => {
+  const dlg = () => document.querySelector("[role=alertdialog]");
   const openDelete = async (name: string) => {
     await viaSheet(name, "delete");
-    await tick(300);
+    await waitUntil(() => dlg() !== null);
+    expect(dlg()).not.toBeNull();
     expect(stub("edit")).toBeNull();
   };
-  const dlg = () => document.querySelector("[role=alertdialog]");
 
   it("이번 달 예산이 없어도 거래는 남고 예산은 지워진다는 두 문장을 늘 말한다", async () => {
     render();
@@ -450,8 +453,9 @@ describe("삭제 실패", () => {
     state.deleteMutate = vi.fn().mockRejectedValue(new Error("x"));
     render();
     await viaSheet("교통", "delete");
-    await tick(300);
     const dlg = () => document.querySelector("[role=alertdialog]");
+    await waitUntil(() => dlg() !== null);
+    expect(dlg()).not.toBeNull();
     await click(
       Array.from(dlg()!.querySelectorAll<HTMLElement>("button")).find(
         (b) => b.textContent === "delete",

@@ -11,6 +11,7 @@ import type {
   AssetTradePreview,
 } from "@/entities/asset";
 import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 import { chooseSelect, fieldControl } from "./asset-form/test-helpers";
 
 declare global {
@@ -175,14 +176,14 @@ const labels = () =>
   [...document.body.querySelectorAll("label")].map((l) =>
     (l.textContent ?? "").trim(),
   );
-/** 미리보기는 손을 멈춘 뒤 한 번 간다(350ms) */
-const settle = () =>
-  act(async () => {
-    await new Promise((r) => setTimeout(r, 400));
-  });
 const lastPreviewArg = () =>
   st.previewArgs.filter(Boolean).slice(-1)[0] as
     AssetTradeFormValues | undefined;
+/** 미리보기는 손을 멈춘 뒤 한 번 간다(350ms) — 정해 둔 400ms 대신 마지막 입력을 실은 미리보기([sent])가 설 때까지 */
+const settle = async (sent: () => boolean) => {
+  await waitUntil(sent);
+  expect(sent()).toBe(true);
+};
 
 describe("매수 — 결제를 달러 예수금으로", () => {
   it("고르면 달러 칸 · 적용 환율(기본 = 줄의 환율)이 서고 원화 칸이 걷힌다", () => {
@@ -204,7 +205,7 @@ describe("매수 — 결제를 달러 예수금으로", () => {
     type(fieldControl("trade.amountFx"), "1234.567");
     expect(fieldControl("trade.amountFx")!.value).toBe("1,234.56");
     type(fieldControl("trade.feeFx"), "1.23");
-    await settle();
+    await settle(() => lastPreviewArg()?.fxFee === "1.23");
     click(button("trade.actionBuy"));
     expect(st.mutate).toHaveBeenCalledTimes(1);
     const body = st.mutate.mock.calls[0]![0] as AssetTradeFormValues;
@@ -227,7 +228,7 @@ describe("매수 — 결제를 달러 예수금으로", () => {
     chooseSelect("trade.settlement", "fxCash.lineUSD");
     type(fieldControl("trade.quantity"), "10");
     type(fieldControl("trade.amountFx"), "1234.56");
-    await settle();
+    await settle(() => text().includes("$50.00 → −$1,185.79"));
     expect(text()).toContain("$50.00 → −$1,185.79");
     expect(text()).toContain("1,710,483");
     expect(text()).toContain("trade.feeKrwInline:");
@@ -249,7 +250,7 @@ describe("매수 — 결제를 달러 예수금으로", () => {
     expect(st.mutate).not.toHaveBeenCalled();
     expect(text()).toContain("form.exchangeRateRequired");
     type(fieldControl("form.exchangeRate"), "1390");
-    await settle();
+    await settle(() => lastPreviewArg()?.fxRate === "1390");
     expect(text()).toContain("trade.fxLineCreated");
     click(button("trade.actionBuy"));
     expect((st.mutate.mock.calls[0]![0] as AssetTradeFormValues).fxRate).toBe(
@@ -425,7 +426,7 @@ describe("숨은 칸의 값 — 남기되 싣지 않는다", () => {
     chooseSelect("trade.settlement", "fxCash.lineUSD");
     type(fieldControl("trade.amountFx"), "82.76");
     type(fieldControl("trade.feeFx"), "0.2");
-    await settle();
+    await settle(() => lastPreviewArg()?.fxFee === "0.2");
     expect(lastPreviewArg()).toMatchObject({ fxAmount: "82.76" });
     expect("amount" in lastPreviewArg()!).toBe(false);
     expect("fee" in lastPreviewArg()!).toBe(false);
@@ -442,7 +443,7 @@ describe("숨은 칸의 값 — 남기되 싣지 않는다", () => {
     chooseSelect("trade.settlement", "trade.settlementCash");
     // 원화 칸이 적어 둔 값 그대로 돌아온다
     expect(fieldControl("trade.amount")!.value).toContain("120,000");
-    await settle();
+    await settle(() => lastPreviewArg()?.amount === 120_000);
     expect(lastPreviewArg()).toMatchObject({ amount: 120_000, fee: 300 });
     // 미리보기 본문 = 저장 본문(위 시험) — 저장은 한 번만 누른다
     const krwBody = lastPreviewArg()!;

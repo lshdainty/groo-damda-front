@@ -5,6 +5,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 import type { Asset } from "@/entities/asset";
 import {
   bodyText,
@@ -293,9 +294,11 @@ describe("종목 추가", () => {
       "[role=combobox][aria-autocomplete]",
     )!;
     setInput(search, "가나");
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 400));
-    });
+    // 정해 둔 400ms 대신 보낸 검색어가 질의에 닿을 때까지
+    await waitUntil(
+      () => state.stockCalls[state.stockCalls.length - 1] === "가나",
+    );
+    expect(state.stockCalls[state.stockCalls.length - 1]).toBe("가나");
     const found = option("가나다 전자")!;
     expect(found).toBeDefined();
     click(found);
@@ -362,10 +365,6 @@ describe("고르기 시트의 찾기 · 스위치 · 0건", () => {
     document.querySelector<HTMLInputElement>(
       "[role=combobox][aria-autocomplete]",
     )!;
-  const tick = (ms: number) =>
-    act(async () => {
-      await new Promise((r) => setTimeout(r, ms));
-    });
 
   it("카드 상품 서버 요청은 마지막 입력 뒤 300ms 에 한 번 — 글자마다 안 나간다", async () => {
     // 가짜 시계 — "100ms 에는 아직" 을 진짜 시계로 재면 바쁜 CI 에서 입력 뒤 그리기가 길어져 300ms 가 먼저 찰 수 있다
@@ -419,7 +418,10 @@ describe("고르기 시트의 찾기 · 스위치 · 0건", () => {
       ),
     );
     setInput(searchInput(), "없는종목");
-    await tick(400);
+    await waitUntil(
+      () => state.stockCalls[state.stockCalls.length - 1] === "없는종목",
+    );
+    expect(state.stockCalls[state.stockCalls.length - 1]).toBe("없는종목");
     const empty = document.querySelector("[data-slot=searchable-list-empty]");
     const manual = option("holdings.addManual");
     expect(empty).not.toBeNull();
@@ -442,7 +444,10 @@ describe("고르기 시트의 찾기 · 스위치 · 0건", () => {
       ),
     );
     setInput(searchInput(), "실패");
-    await tick(400);
+    await waitUntil(
+      () => state.stockCalls[state.stockCalls.length - 1] === "실패",
+    );
+    expect(state.stockCalls[state.stockCalls.length - 1]).toBe("실패");
     expect(
       document.querySelector("[data-slot=searchable-list-error]"),
     ).not.toBeNull();

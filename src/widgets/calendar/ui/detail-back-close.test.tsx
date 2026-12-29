@@ -6,9 +6,17 @@
 // `go` 의 `popstate` 를 세어 건너뛰므로(selfPops) 읽지 않는다.
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+} from "vitest";
 
 import { useBackClose as dsBackClose } from "@/shared/ds/overlay";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -56,14 +64,20 @@ function Screen() {
 }
 
 const run = async () => {
+  // 시트가 되감은 history.go(-1) 의 popstate 가 실제로 닿았는지 센다 — 닿기 전에 보면 "안 닫혔다" 가 빈 확인이 된다
+  let pops = 0;
+  const onPop = () => {
+    pops += 1;
+  };
+  window.addEventListener("popstate", onPop);
+  onTestFinished(() => window.removeEventListener("popstate", onPop));
   act(() => root.render(<Screen />));
   await act(async () => {
     container.querySelector("button")!.click();
   });
-  // history.go 의 popstate 는 비동기다
-  await act(async () => {
-    await new Promise((r) => setTimeout(r, 120));
-  });
+  // history.go 의 popstate 는 비동기다 — 닿을 때까지 기다린다(같은 디스패치에서 상세의 useBackClose 도 이미 그것을 받았다)
+  await waitUntil(() => pops > 0);
+  expect(pops).toBe(1);
 };
 
 describe("그날 시트 → 상세", () => {

@@ -9,7 +9,16 @@
 //   · 열린 표면(dialog) 수가 하나씩만 겹친다(폼 시트 + 고르기 시트)
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 import {
   click,
   field,
@@ -345,9 +354,7 @@ describe("시트 안 한 단계 (I-09 29)", () => {
     await act(async () => {
       window.history.back();
     });
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 100));
-    });
+    await waitUntil(() => asking() === true);
     expect(asking()).toBe(true);
     expect(closed).toBe(0);
   });
@@ -357,19 +364,24 @@ describe("시트 안 한 단계 (I-09 29)", () => {
     show(timed);
     click(row("form.description"));
     setValue(stepInput(), "쓰던 설명");
+    let pops = 0;
+    const onPop = () => {
+      pops += 1;
+    };
+    window.addEventListener("popstate", onPop);
+    onTestFinished(() => window.removeEventListener("popstate", onPop));
     for (let i = 0; i < 3; i++) {
       await act(async () => {
         window.history.back();
       });
-      await act(async () => {
-        await new Promise((r) => setTimeout(r, 100));
-      });
+      await waitUntil(() => asking() === true);
       expect(asking()).toBe(true);
       expect(closed).toBe(0);
+      // 확인창이 닫히며 제 칸을 되감는다(history.go 는 비동기) — 그 popstate 가 닿기 전에 다음 뒤로 가기를 하면 jsdom 이 되감기를 버린다
+      const popsBefore = pops;
       click(leaveBtn("계속 작성"));
-      await act(async () => {
-        await new Promise((r) => setTimeout(r, 100));
-      });
+      await waitUntil(() => !asking() && pops > popsBefore);
+      expect(pops).toBeGreaterThan(popsBefore);
       expect(asking()).toBeFalsy();
       expect(
         document.querySelector("[data-slot=bottom-sheet-back]"),
@@ -384,9 +396,10 @@ describe("시트 안 한 단계 (I-09 29)", () => {
     await act(async () => {
       window.history.back();
     });
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 100));
-    });
+    // 단계가 닫히기를 기다린다 — 묻는다면 같은 popstate 에서 물으니 닫힌 그때 묻지 않았으면 묻지 않은 것이다
+    await waitUntil(
+      () => document.querySelector("[data-slot=bottom-sheet-back]") === null,
+    );
     expect(asking()).toBeFalsy();
     expect(document.querySelector("[data-slot=bottom-sheet-back]")).toBeNull();
     expect(closed).toBe(0);
