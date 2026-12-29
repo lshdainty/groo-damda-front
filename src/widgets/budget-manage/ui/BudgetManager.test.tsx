@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 /** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
 const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
@@ -355,7 +356,9 @@ describe("예산 확인창 — ds Alert Dialog (I-28 3-6)", () => {
     expect(deleteAsync).toHaveBeenCalledTimes(1);
     expect(deleteAsync).toHaveBeenCalledWith(1);
     expect(dialog()).toBeNull();
-    // 지운 뒤 초점은 같은 자리의 글 버튼([수정] → [예산 설정])
+    // 지운 뒤 초점은 같은 자리의 글 버튼([수정] → [예산 설정]). 닫힌 뒤 초점 옮기기는 Radix FocusScope 가 언마운트 뒤
+    // setTimeout(0) 에서 한다 — act 가 그 타이머까지 돌려 준다는 보장이 없어(바쁜 CI 에서 body 로 남았다) 옮겨질 때까지 기다린다
+    await waitUntil(() => document.activeElement === totalEdit());
     expect(document.activeElement).toBe(totalEdit());
   });
 
