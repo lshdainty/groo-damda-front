@@ -34,7 +34,10 @@ export function BudgetMobile({ month }: { month?: BudgetMonth } = {}) {
           variant="ghost"
           ghostColor="neutralMuted"
           size="small"
-          className="-mr-x3_5"
+          // 끝 블리드 14 와 같은 만큼 최대 폭도 넓힌다 — 달 줄 오른쪽 자리는 글 폭으로 줄어드는 상자라 max-w-full 만이면 단추가 14 줄어
+          // "설" 로 잘린다(QA 12-25 W1 F3)
+          // var 를 calc 첫 항에 둔다 — Tailwind 4.2 는 var 가 첫 항이 아니면 변수 이름의 _ 를 빈칸으로 바꿔(x3_5 → "x3 5") 값이 버려진다
+          className="-mr-x3_5 max-w-[calc(var(--spacing-x3_5)+100%)]"
           onClick={goToSettings}
         >
           {t("settings")}

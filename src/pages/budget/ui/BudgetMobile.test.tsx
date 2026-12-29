@@ -258,6 +258,16 @@ describe("목록 짜임 · 페이스 값 글 · 한 줄 금액 쌓기(검수 12 
       container.querySelector("[data-slot=month-bar]")!.className,
     ).toContain("pt-x3");
   });
+
+  it('달 줄 [설정]은 끝 블리드(−14)만큼 최대 폭도 넓힌다 — max-w-full 만이면 단추가 14 줄어 "설" 로 잘렸다(QA 12-25 W1 F3)', () => {
+    render();
+    const btn = [
+      ...container.querySelectorAll("[data-slot=month-bar] button"),
+    ].find((b) => b.textContent === "settings")!;
+    expect(btn.className).toContain("-mr-x3_5");
+    expect(btn.className).toContain("max-w-[calc(var(--spacing-x3_5)+100%)]");
+    expect(btn.className).not.toMatch(/(^| )max-w-full( |$)/);
+  });
 });
 
 describe("예산 현황 — 여유 수는 알림 기준 이하인 카테고리 수(I-08 11 · 14)", () => {

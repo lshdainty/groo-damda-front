@@ -357,7 +357,10 @@ function DeviceRow({
           size="small"
           loading={busy}
           aria-label={t("devices.logoutLabel", { device: name })}
-          className="-mr-x3_5 -my-[7px]"
+          // 끝 블리드 14 와 같은 만큼 최대 폭도 넓힌다 — 뒤 붙이개는 글 폭으로 줄어드는 상자라, Button 의 max-w-full(100%)만 두면
+          // 블리드를 뺀 폭으로 풀려 단추가 14 줄고 라벨이 "로…" 가 된다(QA 12-25 W1 F2)
+          // var 를 calc 첫 항에 둔다 — Tailwind 4.2 는 var 가 첫 항이 아니면 변수 이름의 _ 를 빈칸으로 바꿔(x3_5 → "x3 5") 값이 버려진다
+          className="-my-[7px] -mr-x3_5 max-w-[calc(var(--spacing-x3_5)+100%)]"
           onClick={onRevoke}
         >
           {t("devices.logout")}

@@ -81,7 +81,8 @@ function Sortable({
       ghostColor="neutralSubtle"
       layout="iconOnly"
       size="medium"
-      className="-mr-x3 cursor-grab touch-none"
+      // 오른쪽으로 12 번지는 만큼 최대 폭도 넓힌다 — 줄 뒤 붙이개(글 폭 상자) 안에서 max-w-full 만이면 상자가 40 → 28 로 줄었다
+      className="-mr-x3 max-w-[calc(var(--spacing-x3)+100%)] cursor-grab touch-none"
       aria-label={t("dragReorderOf", { name })}
       {...attributes}
       {...listeners}
