@@ -148,7 +148,9 @@ export function HistoryView({
               ]}
             >
               <ListButtonItem
-                className="[&_[data-slot=list-content]]:px-0"
+                // 줄 여백을 걷어 글 왼끝을 [새 대화] · 보관 안내 · 스켈레톤과 맞춘다 — 줄(li)에 준다. ListButtonItem 의 className 은
+                // 줄 안 단추(list-body)에 붙어, list-content 를 찾는 이 규칙이 맞는 대상이 없었다(줄이 24 들어가고 받는 순간 24 밀림)
+                rootProps={{ className: "[&_[data-slot=list-content]]:px-0" }}
                 title={c.title}
                 detail={detailOf(c)}
                 onClick={() => onOpen(c.id)}
