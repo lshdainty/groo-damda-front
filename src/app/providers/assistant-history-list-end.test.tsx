@@ -251,6 +251,24 @@ describe.each([
     expect(end()?.dataset.status).toBe("end");
   });
 
+  it("줄 여백(list-content 좌우)은 줄(li)에서 걷는다 — 글 왼끝이 [새 대화] · 스켈레톤과 같다(QA 12-25 W2 F3)", async () => {
+    render(mobile);
+    await at(500);
+    const rows = [
+      ...container.querySelectorAll<HTMLElement>(
+        "[data-slot=assistant-history] [data-slot=list-item]",
+      ),
+    ];
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.className).toContain("[&_[data-slot=list-content]]:px-0");
+      // 줄 안 단추에 붙으면 맞는 대상이 없다(그 아래에 list-content 가 없다)
+      expect(
+        row.querySelector("[data-slot=list-body]")!.className,
+      ).not.toContain("list-content");
+    }
+  });
+
   it("한 쪽으로 끝나는 짧은 목록에는 끝 글을 두지 않는다", async () => {
     totalPages = 1;
     render(mobile);
