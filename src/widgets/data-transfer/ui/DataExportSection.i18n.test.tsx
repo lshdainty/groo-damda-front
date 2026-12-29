@@ -287,7 +287,7 @@ describe("en 미리보기 — 탭 이름 · 표 머리 · 셀 값에 한글이 �
     // 서버 enum 값 전부 — ExpenseType · AssetType · 결제수단 · CalendarEventType · TodoType · TodoStatus · TodoPriority
     const SERVER_VALUES: Record<string, string[]> = {
       boolean: ["true", "false"],
-      expenseType: ["INCOME", "EXPENSE"],
+      expenseType: ["INCOME", "EXPENSE", "TRANSFER"],
       assetType: [
         "BANK_ACCOUNT",
         "CREDIT_CARD",

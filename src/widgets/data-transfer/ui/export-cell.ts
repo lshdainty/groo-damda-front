@@ -11,9 +11,11 @@ export const EXPORT_CELL_KEYS: Record<
     true: ["common", "yes"],
     false: ["common", "no"],
   },
+  // 거래 내역에 이체 줄도 실린다(서버 유형 키 TRANSFER) — 거래 추가의 종류 이름과 같은 키
   expenseType: {
     INCOME: ["expense", "income"],
     EXPENSE: ["expense", "expense"],
+    TRANSFER: ["expense", "addTx.transfer"],
   },
   // 자산 화면의 종류 이름(entities/asset assetTypeLabel 과 같은 키)
   assetType: {
