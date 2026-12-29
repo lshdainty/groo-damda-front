@@ -147,8 +147,6 @@ export const CardBenefitPage = () => {
     ? (infQ.data?.pages[0]?.meta.totalElements ?? cards.length)
     : (pageQ.data?.meta.totalElements ?? cards.length);
   const isLoading = mobile ? infQ.isLoading : pageQ.isLoading;
-  // 조건 · 쪽을 바꾼 직후(앞 값이 비치는 placeholder)에는 앞 조건의 줄 · 개수 · 패널을 보이지 않는다 — 틀린 정보(이 화면에서만, 공용 질의는 그대로)
-  const waiting = isLoading || (!mobile && pageQ.isPlaceholderData);
   // 실패 자리 — 다시 받는 동안(누름 · 망 복귀)도 실패 그대로 + 버튼 로딩(shared/api/query-state.ts). 쪽 넘김 질의는 다시 받는 동안
   // 앞 조건의 값(placeholder)이 비칠 수 있다 — 그 값은 받은 값이 아니므로 실패 판정에서 뺀다
   const listQ: RetryableQuery = mobile
@@ -161,6 +159,11 @@ export const CardBenefitPage = () => {
         refetch: pageQ.refetch,
       };
   const failed = loadFailed(listQ);
+  // 조건 · 쪽을 바꾼 직후(앞 값이 비치는 placeholder)에는 앞 조건의 줄 · 개수 · 패널을 보이지 않는다 — 틀린 정보(이 화면에서만, 공용 질의는 그대로).
+  // 실패 뒤 다시 받는 동안은 받는 중이 아니다 — 값 없는 질의는 다시 받는 동안 isLoading 이 다시 켜져, 1280 이상에서 패널 스켈레톤이 서고
+  // 실패 카드가 두 칸 격자로 좁아졌다(QA 12-25 W2 F2). 실패 그대로 + 버튼 로딩이다
+  const waiting =
+    !failed && (isLoading || (!mobile && pageQ.isPlaceholderData));
   const totalPages = pageQ.data?.meta.totalPages ?? 1;
 
   // 주소의 쪽이 전체 쪽 수를 넘으면(저장한 주소 · 조건이 줄어든 뒤 뒤로 가기) 마지막 쪽으로 옮긴다 — 주소를 바꿔 쓴다(replace)
