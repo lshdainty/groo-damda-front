@@ -135,3 +135,17 @@ describe("매매 시트 보유 수량 — ko 는 그대로", () => {
     );
   });
 });
+
+describe("매매 시트 줄 목록 폭 — 값 오른끝 = 입력칸 오른끝(QA 12-25 W2 F1)", () => {
+  it("종목 · 거래 후 목록은 화면 여백만큼 양쪽으로 내고 폭도 그만큼 넓힌다 — 왼쪽으로만 옮기면 값이 48 안쪽에 선다", async () => {
+    await heldSummary("ko", "1");
+    const lists = [
+      ...document.body.querySelectorAll<HTMLElement>("[data-slot=list]"),
+    ].filter((l) => l.className.includes("-mx-global-gutter"));
+    expect(lists.length).toBeGreaterThanOrEqual(2);
+    for (const l of lists)
+      expect(l.className).toContain(
+        "w-[calc(100%+2*var(--spacing-global-gutter))]",
+      );
+  });
+});
