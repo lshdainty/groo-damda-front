@@ -4,11 +4,10 @@ import {
   differenceInDays,
   differenceInMinutes,
   eachDayOfInterval,
-  endOfMonth,
+  endOfDay,
   isSameDay,
   parseISO,
   startOfDay,
-  startOfMonth,
   subMonths,
   subWeeks,
 } from "date-fns";
@@ -209,18 +208,32 @@ export function getCalendarCells(selectedDate: Date): ICalendarCell[] {
   return [...prevMonthCells, ...currentMonthCells, ...nextMonthCells];
 }
 
+/**
+ * 월 격자에 보이는 첫 칸 ~ 마지막 칸(앞뒤 달 칸 포함) — 일정 · 공휴일을 받는 범위이자 줄 번호를 세는 범위다.
+ * 이웃 달 칸의 일정도 이번 달과 같게 읽힌다(DESIGN.md — 월 격자의 이웃 달은 숫자만 fg-disabled).
+ */
+export function getMonthGridRange(selectedDate: Date): {
+  start: Date;
+  end: Date;
+} {
+  const cells = getCalendarCells(selectedDate);
+  return {
+    start: startOfDay(cells[0]!.date),
+    end: endOfDay(cells[cells.length - 1]!.date),
+  };
+}
+
 export function calculateMonthEventPositions(
   multiDayEvents: IEvent[],
   singleDayEvents: IEvent[],
   selectedDate: Date,
 ) {
-  const monthStart = startOfMonth(selectedDate);
-  const monthEnd = endOfMonth(selectedDate);
+  const { start: gridStart, end: gridEnd } = getMonthGridRange(selectedDate);
 
   const eventPositions: { [key: string]: number } = {};
   const occupiedPositions: { [key: string]: boolean[] } = {};
 
-  eachDayOfInterval({ start: monthStart, end: monthEnd }).forEach((day) => {
+  eachDayOfInterval({ start: gridStart, end: gridEnd }).forEach((day) => {
     const dayKey = startOfDay(day).toISOString();
     occupiedPositions[dayKey] = [];
   });
@@ -250,10 +263,12 @@ export function calculateMonthEventPositions(
     const eventStart = parseISO(event.startDate);
     const eventEnd = parseISO(event.endDate);
     const eventKey = getEventUniqueKey(event);
+    // 격자 밖 일정은 줄을 받지 않는다(받은 범위와 격자가 어긋나는 순간에도 구간이 뒤집히지 않게)
+    if (eventEnd < gridStart || eventStart > gridEnd) return;
 
     const eventDays = eachDayOfInterval({
-      start: eventStart < monthStart ? monthStart : startOfDay(eventStart),
-      end: eventEnd > monthEnd ? monthEnd : startOfDay(eventEnd),
+      start: eventStart < gridStart ? gridStart : startOfDay(eventStart),
+      end: eventEnd > gridEnd ? startOfDay(gridEnd) : startOfDay(eventEnd),
     });
 
     // 칸 수에 위쪽 한도를 두지 않는다 — 몇 줄이 보이는지는 칸 높이가 정하고(칩 + "+N개"), 위치는 모든 일정이 받는다

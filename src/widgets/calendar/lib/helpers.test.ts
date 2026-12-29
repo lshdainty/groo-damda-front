@@ -1,8 +1,11 @@
 import { describe, it, expect } from "vitest";
 import {
+  calculateMonthEventPositions,
   convertCalendarEventToIEvent,
+  convertHolidayToIEvent,
   eventBadgeTone,
   eventColorKey,
+  getMonthGridRange,
   withOpenedOccurrence,
 } from "./helpers";
 import type {
@@ -132,5 +135,40 @@ describe("일정 색 고르기", () => {
       bg: "var(--color-chart-red-weak)",
       fg: "var(--color-chart-red-contrast)",
     });
+  });
+});
+
+describe("월 격자 범위 — 앞뒤 달 칸 포함(QA 12-25 F5)", () => {
+  it("2026년 12월 격자는 11/29(일) ~ 1/2(토)", () => {
+    const { start, end } = getMonthGridRange(new Date(2026, 11, 25));
+    expect(start).toEqual(new Date(2026, 10, 29));
+    expect(end).toEqual(new Date(2027, 0, 2, 23, 59, 59, 999));
+  });
+
+  it("이웃 달 칸의 공휴일도 줄 번호를 받는다 — 12월 격자의 1월 1일 신정", () => {
+    const newYear = convertHolidayToIEvent({
+      rowId: 1,
+      holidayDate: "2027-01-01",
+      holidayName: "신정",
+      holidayType: "PUBLIC",
+    } as never);
+    const positions = calculateMonthEventPositions(
+      [newYear],
+      [],
+      new Date(2026, 11, 25),
+    );
+    expect(Object.values(positions)).toEqual([0]);
+  });
+
+  it("격자 밖 일정은 줄을 받지 않는다", () => {
+    const far = convertHolidayToIEvent({
+      rowId: 2,
+      holidayDate: "2027-01-10",
+      holidayName: "먼 날",
+      holidayType: "PUBLIC",
+    } as never);
+    expect(
+      calculateMonthEventPositions([far], [], new Date(2026, 11, 25)),
+    ).toEqual({});
   });
 });

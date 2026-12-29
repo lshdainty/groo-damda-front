@@ -13,6 +13,7 @@ import { useCalendarHolidays } from "@/widgets/calendar/model/useCalendarHoliday
 import {
   convertCalendarEventToIEvent,
   convertHolidayToIEvent,
+  getMonthGridRange,
 } from "@/widgets/calendar/lib/helpers";
 import { loadFailed } from "@/shared/api";
 import { CalendarContainer } from "@/widgets/calendar/ui/CalendarContainer";
@@ -27,7 +28,10 @@ const CalendarContent = () => {
     let end: Date;
 
     switch (view) {
+      // 월 격자는 보이는 첫 칸 ~ 마지막 칸 — 앞뒤 달 칸의 일정 · 공휴일도 받는다
       case "month":
+        ({ start, end } = getMonthGridRange(selectedDate));
+        break;
       case "agenda":
         start = startOfMonth(selectedDate);
         end = endOfMonth(selectedDate);
