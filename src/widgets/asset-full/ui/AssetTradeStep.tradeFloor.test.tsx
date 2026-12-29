@@ -1,6 +1,7 @@
 // 자산을 만든 시각보다 이른 매매 막기(사용자 결정 2026-12-03, 서버 AST_046).
 //
 // 잠그는 것: ① 폼을 열면 하한만 묻는 첫 미리보기(거래일시 없음)를 부른다 ② 날짜 고르기는 하한 날보다 이른 날을 막는다(그날은 된다)
+// ②-b 내일 이후도 막는다(QA 12-25 결정 6 — 오늘까지만, 서버도 오늘 뒤 날짜를 거절)
 // ③ 하한 날을 고르면 이른 시각은 하한 시각으로 오른다 · 시각 칸도 "완료" 때 오른다 — 같은 시각은 그대로
 // ④ AST_046(미리보기 · 저장)은 화면이 쓴 글(하한 시각 "요일 · 시각" · 없으면 고정 문구)을 날짜 · 시각 짝 아래 한 줄 오류 글로 —
 //    서버 문구는 쓰지 않는다(디자인시스템 판정 2026-12-22). 맨 위 Callout · 미리보기 실패 띠가 아니다.
@@ -199,6 +200,14 @@ describe("매매 하한 — 날짜 · 시각 고르기", () => {
     expect(day("2026-12-01")?.getAttribute("aria-disabled")).toBe("true");
     expect(day("2026-12-02")?.getAttribute("aria-disabled")).toBeNull();
     expect(day("2026-12-03")?.getAttribute("aria-disabled")).toBeNull();
+  });
+
+  it("내일 이후는 막히고 오늘은 된다 — 매매 일시는 오늘까지만(QA 12-25 결정 6)", () => {
+    mount();
+    openDate();
+    expect(day("2026-12-03")?.getAttribute("aria-disabled")).toBeNull();
+    expect(day("2026-12-04")?.getAttribute("aria-disabled")).toBe("true");
+    expect(day("2026-12-31")?.getAttribute("aria-disabled")).toBe("true");
   });
 
   it("하한 날을 고르면 하한보다 이른 시각은 하한 시각으로 오른다", () => {

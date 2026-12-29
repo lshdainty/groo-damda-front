@@ -58,6 +58,7 @@ import type {
   TradeType,
 } from "@/entities/asset";
 import { MINUS, money, plusOf } from "@/shared/lib/groo/format";
+import { todayLocalKey } from "@/shared/lib/date";
 import {
   currencyUnit,
   formatAssetAmount,
@@ -744,6 +745,8 @@ export function AssetTradeStep({
                   value={dayPart}
                   // 자산을 만든 날보다 이른 날은 막는다(그날은 된다 — 시각은 하한으로 올린다)
                   min={floorDay ? parseDayKey(floorDay) : undefined}
+                  // 내일 이후는 막는다 — 매매는 일어난 일만 적는다(QA 12-25 결정 6 · 서버도 오늘 뒤 날짜를 거절). 오늘은 시각과 무관하게 된다
+                  max={parseDayKey(todayLocalKey())}
                   // 하한 날을 골랐는데 시각이 하한보다 이르면 하한 시각으로 올린다 — 같은 시각은 된다
                   onConfirm={(day) =>
                     changeTradeDate(
