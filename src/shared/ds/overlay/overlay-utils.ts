@@ -140,8 +140,11 @@ export function captureAnchor(
     }
   }
   const opener = el instanceof Element ? el : null;
-  const row = opener?.closest(ROW_SELECTOR) ?? null;
-  const host = opener?.closest(SURFACE_SELECTOR) ?? null;
+  // 띄운 메뉴(1280 이상 Menu) 안이면 줄 · 표면은 그 메뉴를 연 트리거 쪽에서 찾는다 — 메뉴는 body 에 따로 그려져 메뉴 줄에서
+  // 거슬러 오르면 창 · 줄이 없다. 창의 ⋮ → 삭제가 창을 닫으며 확인창을 열면 연 자리(메뉴 줄)도 창도 사라져 main 으로 빠졌다
+  const context = (opener && menuTrigger(opener)) ?? opener;
+  const row = context?.closest(ROW_SELECTOR) ?? null;
+  const host = context?.closest(SURFACE_SELECTOR) ?? null;
   const anchor: FocusAnchor = {
     opener,
     row,
@@ -151,6 +154,13 @@ export function captureAnchor(
   };
   if (surface) surfaceAnchors.set(surface, anchor);
   return anchor;
+}
+
+/** ds Menu(띄운 메뉴) 안의 요소면 그 메뉴를 연 트리거 — 메뉴는 aria-labelledby 로 트리거를 가리킨다. 아니면 null */
+function menuTrigger(el: Element): Element | null {
+  const menu = el.closest('[data-slot="menu-content"]');
+  const id = menu?.getAttribute("aria-labelledby");
+  return id ? el.ownerDocument.getElementById(id) : null;
 }
 
 function isLiveElement(el: Element | null): el is Element {
