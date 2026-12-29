@@ -948,6 +948,8 @@ budget,manager.emptyCategory,설정된 카테고리 예산이 없어요,No categ
 budget,manager.categoryFallback,카테고리 #{{id}},Category #{{id}}
 budget,manager.overLimitAmt,한도 초과 {{amount}},Over limit by {{amount}}
 budget,deleteMessage,삭제한 예산은 되돌릴 수 없어요.,This can't be undone.
+budget,deleteTotalTitle,{{month}}월 총 예산을 삭제할까요?,Delete the {{monthName}} total budget?
+budget,deleteTotalMessage,카테고리별 예산은 그대로 남아요. 삭제한 예산은 되돌릴 수 없어요.,Your category budgets stay as they are. This can't be undone.
 budget,copyTitle,지난달 예산을 복사할까요?,Copy last month's budget?
 budget,copyOverwriteMessage_one,이번 달 예산 {{count}}개가 지난달 예산으로 바뀌어요. 바꾼 뒤에는 되돌릴 수 없어요.,{{count}} budget this month will be replaced with last month's. This can't be undone.
 budget,copyOverwriteMessage_other,이번 달 예산 {{count}}개가 지난달 예산으로 바뀌어요. 바꾼 뒤에는 되돌릴 수 없어요.,{{count}} budgets this month will be replaced with last month's. This can't be undone.

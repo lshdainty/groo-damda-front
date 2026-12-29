@@ -329,6 +329,61 @@ describe("예산 확인창 — ds Alert Dialog (I-28 3-6)", () => {
     expect(dialog()).toBeNull();
   });
 
+  // 총 예산 [수정] → 폼 바닥 [삭제] → 확인창(카테고리 예산과 같은 길, QA 12-25 결정 1)
+  const totalEdit = () =>
+    Array.from(container.querySelectorAll("button")).find(
+      (x) => x.textContent === "edit",
+    );
+  const openTotalDelete = async () => {
+    // 키보드 사용자처럼 [수정] 에 초점을 둔 채 연다 — 누른 자리 기억(1초)에 기대지 않는다(부하가 크면 넘긴다)
+    totalEdit()!.focus();
+    await press(totalEdit());
+    await act(async () => formProps.last!.onDelete!());
+  };
+
+  it("총 예산 삭제 — 달을 짚는 제목 · 카테고리 예산은 남는다는 글 · criticalSolid, 확정하면 총 예산만 지운다", async () => {
+    deleteAsync.mockClear();
+    render(false);
+    await openTotalDelete();
+    const d = dialog();
+    const month = now.getMonth() + 1;
+    expect(shown(d!)).toContain("deleteTotalTitle");
+    expect(shown(d!)).toContain(`"month":${month}`);
+    expect(shown(d!)).toContain("deleteTotalMessage");
+    expect(action()?.className).toContain("bg-bg-critical-solid");
+    await press(action());
+    expect(deleteAsync).toHaveBeenCalledTimes(1);
+    expect(deleteAsync).toHaveBeenCalledWith(1);
+    expect(dialog()).toBeNull();
+    // 지운 뒤 초점은 같은 자리의 글 버튼([수정] → [예산 설정])
+    expect(document.activeElement).toBe(totalEdit());
+  });
+
+  it("총 예산 삭제 취소 — 아무것도 지우지 않는다", async () => {
+    deleteAsync.mockClear();
+    render(false);
+    await openTotalDelete();
+    await press(document.querySelector("[data-slot=alert-dialog-cancel]"));
+    expect(dialog()).toBeNull();
+    expect(deleteAsync).not.toHaveBeenCalled();
+  });
+
+  it("총 예산 삭제가 실패하면 확인창을 닫고 스낵바 — 다시 시도는 같은 총 예산을 지운다", async () => {
+    show.mockClear();
+    deleteAsync.mockClear();
+    deleteAsync.mockRejectedValueOnce(new Error("x"));
+    render(false);
+    await openTotalDelete();
+    await press(action());
+    expect(dialog()).toBeNull();
+    const opt = show.mock.calls[0]![0];
+    expect(opt.tone).toBe("critical");
+    expect(opt.message).toBe("deleteFailed");
+    await act(async () => opt.action.onClick());
+    expect(deleteAsync).toHaveBeenCalledTimes(2);
+    expect(deleteAsync).toHaveBeenLastCalledWith(1);
+  });
+
   it("지난달 복사 — 겹침 일부: 확인창 criticalSolid · N 은 겹친 개수 · 되돌리기 없음", async () => {
     updateAsync.mockClear();
     createAsync.mockClear();

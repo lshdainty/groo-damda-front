@@ -50,7 +50,10 @@ export interface BudgetFormDialogProps {
   existing: ExpenseBudget[];
   onClose: () => void;
   onSave: (draft: BudgetDraft) => void;
-  /** 카테고리 예산 수정의 [삭제] — 밀기는 지름길이라 삭제는 들어간 화면에도 있다(swipe-actions.md:76). 확인창은 부르는 쪽이 한 번 띄운다 */
+  /**
+   * 수정 폼의 [삭제] — 카테고리 예산과 총 예산이 같은 자리 · 같은 꼴이다(바닥 왼쪽). 처음 정하는 폼(예산 없음)에는 없다.
+   * 밀기는 지름길이라 삭제는 들어간 화면에도 있다(swipe-actions.md:76). 확인창은 부르는 쪽이 한 번 띄운다
+   */
   onDelete?: () => void;
   submitting?: boolean;
   /** 저장 요청이 실패했다 — 폼 맨 위 critical Callout(고정 글), 폼은 열린 채 · 쓴 값 그대로 */
@@ -297,7 +300,7 @@ export function BudgetFormDialog({
           </ChipGroup>
         </ResponsiveDialogBody>
         <ResponsiveDialogFooter>
-          {!isTotal && !isNew && onDelete && (
+          {!isNew && onDelete && (
             <Button
               variant="ghost"
               ghostColor="critical"
