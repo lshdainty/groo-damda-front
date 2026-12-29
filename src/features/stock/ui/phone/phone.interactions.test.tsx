@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 import type { WatchGroup } from "../../api/stockApi";
 
 declare global {
@@ -129,6 +130,12 @@ afterEach(async () => {
   document.body.removeAttribute("style");
   await new Promise((r) => setTimeout(r, 50));
 });
+/** 서버 검색은 마지막 입력 뒤 300ms 에 나간다 — 그 검색어가 질의(useStockSearch)에 닿을 때까지 본다(옛 350ms 고정 대기) */
+const searched = async (keyword: string) => {
+  const last = () => mocks.seen[mocks.seen.length - 1];
+  await waitUntil(() => last() === keyword);
+  expect(last()).toBe(keyword);
+};
 /** 받기가 끝난 질의 — 실패 자리가 아닐 때 넘기는 질의 */
 const idleQuery = {
   data: [],
@@ -260,15 +267,13 @@ describe("종목 찾기 입구", () => {
       entry.click();
     });
     expect(entry.getAttribute("aria-expanded")).toBe("true");
-    await act(async () => {
+    act(() => {
       document.dispatchEvent(
         new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
       );
-      // 초점은 표면이 내려간 다음 틱에 돌아온다(Radix FocusScope 의 setTimeout 0) — 느린 CI 에서도 흔들리지 않게 돌아올 때까지 기다린다
-      for (let i = 0; i < 50 && document.activeElement !== entry; i += 1) {
-        await new Promise((r) => setTimeout(r, 20));
-      }
     });
+    // 초점은 표면이 내려간 다음 틱에 돌아온다(Radix FocusScope 의 setTimeout 0) — 느린 CI 에서도 흔들리지 않게 돌아올 때까지 기다린다
+    await waitUntil(() => document.activeElement === entry);
     expect(document.querySelector("[data-slot=popover-content]")).toBeNull();
     expect(document.activeElement).toBe(entry);
     wide = false;
@@ -309,9 +314,7 @@ describe("종목 찾기 입구", () => {
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
     // 서버 검색은 마지막 입력 뒤 300ms 에 나간다 — 결과가 그려질 때까지 기다린다
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 350));
-    });
+    await searched("삼성");
     const key = async (k: string) =>
       act(async () => {
         input.dispatchEvent(
@@ -351,9 +354,7 @@ describe("종목 찾기 입구", () => {
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
     // 서버 검색은 마지막 입력 뒤 300ms 에 나간다
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 350));
-    });
+    await searched("삼");
     expect(document.querySelectorAll('[role="option"]').length).toBe(1);
     expect(
       document.querySelector('[role="option"] [data-slot*=radio]'),
@@ -410,9 +411,7 @@ describe("찾기 — 받는 동안 '결과 없음' 이 비치지 않는다(검�
     mocks.results = [];
     const input = await open();
     await type(input, "가");
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 350));
-    });
+    await searched("가");
     expect(
       document.querySelector("[data-slot=searchable-list-empty]"),
     ).not.toBeNull();
@@ -434,9 +433,7 @@ describe("찾기 — 받는 동안 '결과 없음' 이 비치지 않는다(검�
     ];
     const input = await open();
     await type(input, "삼");
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 350));
-    });
+    await searched("삼");
     expect(document.querySelectorAll('[role="option"]').length).toBe(1);
     // 결과에는 끝 흐림을 건다
     expect(resultsFog()).toBe("on");
@@ -461,19 +458,19 @@ describe("찾기 — 받는 동안 '결과 없음' 이 비치지 않는다(검�
     ];
     const input = await open();
     await type(input, "삼");
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 350));
-    });
+    await searched("삼");
     mocks.fetching = true;
+    const typedAt = performance.now();
     await type(input, "삼성");
     // 시계는 보낸 때(마지막 입력 뒤 300ms)부터 — searchable-list.md 158행. 보낸 것을 먼저 그린 뒤 1초를 잰다
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 350));
-    });
+    await searched("삼성");
     expect(mocks.seen[mocks.seen.length - 1]).toBe("삼성");
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 1100));
-    });
+    // 1초를 정해 두고 자지 않고 Skeleton 이 설 때까지 본다 — 대신 1초 전에 서지 않았는지는 걸린 시간의 아래 한도로 잡는다
+    // (입력 → 300ms 뒤 보냄 → 1초. 기계가 바빠 늦어지는 것은 시간을 늘릴 뿐이라 아래 한도는 흔들리지 않는다)
+    const skeleton = () =>
+      document.querySelector("[data-slot=searchable-list-skeleton]");
+    await waitUntil(() => skeleton() !== null);
+    expect(performance.now() - typedAt).toBeGreaterThanOrEqual(1250);
     expect(
       document.querySelector("[data-slot=searchable-list-skeleton]"),
     ).not.toBeNull();
@@ -485,9 +482,7 @@ describe("찾기 — 받는 동안 '결과 없음' 이 비치지 않는다(검�
     mocks.search = "error";
     const input = await open();
     await type(input, "가");
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 350));
-    });
+    await searched("가");
     expect(
       document.querySelector("[data-slot=searchable-list-error]"),
     ).not.toBeNull();
@@ -589,9 +584,7 @@ describe("종목 이름은 화면 언어를 따른다 — 찾기 결과 · 관�
       set.call(input, "a");
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 350));
-    });
+    await searched("a");
     return [...document.querySelectorAll('[role="option"]')].map(
       (o) => o.textContent,
     );

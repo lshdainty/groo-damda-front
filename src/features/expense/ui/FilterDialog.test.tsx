@@ -6,6 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Asset } from "@/entities/asset";
 import type { ExpenseCategory } from "@/entities/expense";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 import {
   DEFAULT_FILTER,
   activeConditionCount,
@@ -242,9 +243,10 @@ describe("기간 (20)", () => {
         ),
       ),
     );
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 50));
-    });
+    // 달력이 뜰 때까지 — 빠른 기간 줄이 보이면 그때 본다
+    await waitUntil(() =>
+      /최근 3개월|Last 3 months/.test(document.body.textContent ?? ""),
+    );
     const text = document.body.textContent ?? "";
     expect(text).toMatch(/이번 주|This week/);
     expect(text).toMatch(/이번 달|This month/);

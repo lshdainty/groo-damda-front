@@ -14,6 +14,7 @@ import {
 } from "@/features/auth/lib/signed-out-mark";
 import { startSsoLogin } from "@/features/auth/lib/sso-redirect";
 import { captureLocationHref } from "@/features/auth/lib/test-utils";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -85,13 +86,14 @@ const reloginQuery = async (count = 1) => {
   expect(url.startsWith("https://account.example/login?")).toBe(true);
   return new URLSearchParams(url.slice(url.indexOf("?") + 1));
 };
-const settle = () =>
-  act(async () => {
-    await new Promise((r) => setTimeout(r, 20));
-  });
 /** 실패 화면(Result Section)이 떠 있나 */
 const failureScreen = () =>
   container.querySelector("[data-slot=auth-callback-failed]");
+/** 교환이 거절돼 실패 화면에 머물 때까지 — 정해 둔 시간(옛 20ms)이 아니라 실패 화면이 서기를 본다 */
+const settle = async () => {
+  await waitUntil(() => failureScreen() !== null);
+  expect(failureScreen()).not.toBeNull();
+};
 const retryButton = () =>
   Array.from(container.querySelectorAll("button")).find(
     (b) => b.textContent === "callback.retry",

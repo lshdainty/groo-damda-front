@@ -111,6 +111,7 @@ describe("담다만 로그아웃한 뒤(out=1)", () => {
   });
 
   it("스스로 그루 계정으로 넘어가지 않는다 — 단추를 눌러야 간다", async () => {
+    // 부정 대기 — "넘어가지 않는다" 는 설 조건이 없어 잠깐 자고 본다
     await act(async () => {
       await new Promise((r) => setTimeout(r, 20));
     });

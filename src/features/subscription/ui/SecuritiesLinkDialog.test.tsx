@@ -9,6 +9,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WriteUnconfirmedError } from "@/shared/api";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -179,6 +180,16 @@ const wait = async (ms = 0) => {
   if (ms <= 50) return tick(ms);
   for (let left = ms; left > 0; left -= 50) await tick(50);
 };
+/** 정해 둔 시간(옛 20 · 50 · 1500ms)을 자지 않고 [cond] 가 설 때까지 — 서면 바로 넘어간다 */
+const until = async (cond: () => boolean) => {
+  await waitUntil(cond);
+  expect(cond()).toBe(true);
+};
+const toasted = (message: string) =>
+  state.toasts.some((t) => t.message === message);
+const alertText = () =>
+  document.body.querySelector("[role=alert]")?.textContent ?? "";
+const dialogGone = () => document.body.querySelector("[role=dialog]") === null;
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -268,7 +279,8 @@ async function open() {
   const trigger = document.getElementById("trigger")!;
   act(() => trigger.focus());
   click(trigger);
-  await wait(20);
+  // 열리고 목록(연결 · 토큰)을 다 받을 때까지
+  await until(() => title() !== null && qc.isFetching() === 0);
 }
 const toNamu = async () => {
   click(rowNamed("나무증권")!);
@@ -337,7 +349,7 @@ describe("다음 단계 — 증권사", () => {
       { ...NAMU, connected: true, verifiedAt: "2026-11-06T01:00:00Z" },
     ];
     click(buttonNamed("broker.connect")!);
-    await wait(20);
+    await until(() => toasted("broker.toastConnected(나무증권)"));
     expect(state.registered).toEqual([
       { broker: "NAMU", apiKey: "AK", apiSecret: "SK" },
     ]);
@@ -372,7 +384,7 @@ describe("다음 단계 — 증권사", () => {
     expect(document.body.textContent).toContain("broker.disconnectDesc");
     state.connections = [{ ...TOSS, connected: false, primary: false }, NAMU];
     click(lastButtonNamed("broker.disconnect")!);
-    await wait(20);
+    await until(() => toasted("broker.toastDisconnected") && back() === null);
     expect(state.disconnected).toEqual(["TOSS"]);
     expect(state.toasts.map((t) => t.message)).toContain(
       "broker.toastDisconnected",
@@ -390,7 +402,7 @@ describe("다음 단계 — 증권사", () => {
     const before = qc.getQueryState(["subscription", "broker-connections"]);
     void before;
     click(lastButtonNamed("broker.disconnect")!);
-    await wait(20);
+    await until(() => toasted("broker.disconnectUnconfirmed"));
     expect(state.toasts).toContainEqual({
       message: "broker.disconnectUnconfirmed",
       tone: "critical",
@@ -423,7 +435,7 @@ describe("다음 단계 — 증권사", () => {
         btn.dispatchEvent(new MouseEvent("click", { bubbles: true }));
         btn.dispatchEvent(new MouseEvent("click", { bubbles: true }));
       });
-      await wait(20);
+      await until(() => state.primaried.length > 0);
       expect(state.primaried).toEqual(["NAMU"]);
     });
 
@@ -433,7 +445,7 @@ describe("다음 단계 — 증권사", () => {
       await toNamu();
       state.fail = new WriteUnconfirmedError(0, "save");
       click(buttonNamed("broker.useAsPrimary")!);
-      await wait(20);
+      await until(() => toasted("query.unconfirmedToggle"));
       expect(state.toasts).toContainEqual({
         message: "query.unconfirmedToggle",
         tone: "critical",
@@ -470,7 +482,7 @@ describe("진행 중 · 실패 (진짜 요청)", () => {
     fillNamu();
     state.fail = { response: { status: 401 } };
     click(buttonNamed("broker.connect")!);
-    await wait(20);
+    await until(() => alertText().includes("broker.toastInvalid"));
     expect(document.body.querySelector("[role=alert]")?.textContent).toContain(
       "broker.toastInvalid",
     );
@@ -478,14 +490,14 @@ describe("진행 중 · 실패 (진짜 요청)", () => {
 
     state.fail = { response: { status: 500 } };
     click(buttonNamed("broker.connect")!);
-    await wait(20);
+    await until(() => alertText().includes("broker.connectFailed"));
     expect(document.body.querySelector("[role=alert]")?.textContent).toContain(
       "broker.connectFailed",
     );
 
     state.fail = new WriteUnconfirmedError(0, "save");
     click(buttonNamed("broker.connect")!);
-    await wait(20);
+    await until(() => alertText().includes("query.unconfirmedConnect"));
     expect(document.body.querySelector("[role=alert]")?.textContent).toContain(
       "query.unconfirmedConnect",
     );
@@ -497,13 +509,13 @@ describe("진행 중 · 실패 (진짜 요청)", () => {
     type(inputs()[0]!, "보고서");
     state.fail = new Error("boom");
     click(buttonNamed("apiToken.issue")!);
-    await wait(20);
+    await until(() => alertText().includes("apiToken.issueFailed"));
     expect(document.body.querySelector("[role=alert]")?.textContent).toContain(
       "apiToken.issueFailed",
     );
     state.fail = new WriteUnconfirmedError(0, "save");
     click(buttonNamed("apiToken.issue")!);
-    await wait(20);
+    await until(() => alertText().includes("apiToken.issueUnconfirmed"));
     expect(document.body.querySelector("[role=alert]")?.textContent).toContain(
       "apiToken.issueUnconfirmed",
     );
@@ -516,7 +528,7 @@ describe("닫기 · 다시 열기 · 초점 · 캐시", () => {
     await open();
     click(closeX()!);
     // 시트는 닫힘 모션(jsdom 은 대체 타이머)이 끝나야 닫힘이 알려진다
-    await wait(1500);
+    await until(() => dialogGone() && document.activeElement?.id === "trigger");
     expect(document.activeElement?.id).toBe("trigger");
     expect(document.body.querySelector("[role=dialog]")).toBeNull();
   });
@@ -525,7 +537,7 @@ describe("닫기 · 다시 열기 · 초점 · 캐시", () => {
     setWide(true);
     await open();
     click(closeX()!);
-    await wait(20);
+    await until(() => document.activeElement?.id === "trigger");
     expect(document.activeElement?.id).toBe("trigger");
   });
 
@@ -536,9 +548,9 @@ describe("닫기 · 다시 열기 · 초점 · 캐시", () => {
     // 쓴 값이 있어 ✕ 는 묻는다 — 나간다
     click(closeX()!);
     click(lastButtonNamed("나가기")!);
-    await wait(1500);
+    await until(dialogGone);
     click(document.getElementById("trigger")!);
-    await wait(20);
+    await until(() => title()?.textContent === "broker.title");
     expect(title()?.textContent).toBe("broker.title");
     await toNamu();
     expect(inputs().map((i) => i.value)).toEqual(["", ""]);
@@ -556,7 +568,7 @@ describe("닫기 · 다시 열기 · 초점 · 캐시", () => {
     await toNamu();
     fillNamu();
     click(buttonNamed("broker.connect")!);
-    await wait(20);
+    await until(() => toasted("broker.toastConnected(나무증권)"));
     // 열려 있는 동안에는 화면이 요청 상태를 들고 있다 — 닫아 내려가야 버려진다
     await toTokens().catch(() => {});
     click(back()!);
@@ -565,7 +577,7 @@ describe("닫기 · 다시 열기 · 초점 · 캐시", () => {
     await wait();
     type(inputs()[0]!, "보고서");
     click(buttonNamed("apiToken.issue")!);
-    await wait(20);
+    await until(() => document.body.innerHTML.includes(RAW));
     expect(document.body.innerHTML).toContain(RAW);
     // 복사하고 닫는다
     Object.assign(navigator, { clipboard: { writeText: async () => {} } });
@@ -575,7 +587,10 @@ describe("닫기 · 다시 열기 · 초점 · 캐시", () => {
         .dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
     click(closeX()!);
-    await wait(1500);
+    // 내려간 뒤 뮤테이션이 버려질 때까지(gc 는 타이머로 돈다)
+    await until(
+      () => dialogGone() && !["AK", "SK", RAW].some((v) => dump().includes(v)),
+    );
     expect(document.body.querySelector("[role=dialog]")).toBeNull();
 
     expect(dump()).not.toContain("AK");
@@ -588,20 +603,24 @@ describe("단계 초점 · 기기 뒤로 가기", () => {
   it("들어가면 새 단계 제목으로, ← 로 돌아오면 누른 줄로 초점이 간다", async () => {
     await open();
     click(rowNamed("나무증권")!);
-    await wait(20);
+    await until(() => title() !== null && document.activeElement === title());
     expect(document.activeElement).toBe(title());
     click(back()!);
-    await wait(20);
+    await until(
+      () => document.activeElement?.getAttribute("data-sec-row") === "NAMU",
+    );
     expect(document.activeElement?.getAttribute("data-sec-row")).toBe("NAMU");
   });
 
   it("기기 뒤로 가기(1280 미만)는 한 단계 뒤 — 첫 단계에서만 시트가 닫힌다", async () => {
     await open();
     await toNamu();
+    // 한 단계 들어가 있다 — 아래 기다림이 처음부터 참이 아니게
+    expect(title()?.textContent).not.toBe("broker.title");
     act(() => {
       window.history.back();
     });
-    await wait(50);
+    await until(() => title()?.textContent === "broker.title");
     expect(title()?.textContent).toBe("broker.title");
     expect(state.closed).toBe(0);
   });
@@ -639,7 +658,7 @@ describe("API 토큰 단계", () => {
     await toTokens();
     type(inputs()[0]!, "보고서");
     click(buttonNamed("apiToken.issue")!);
-    await wait(20);
+    await until(() => inputs().some((i) => i.readOnly && i.value === RAW));
   };
   const copyIt = async () => {
     Object.assign(navigator, { clipboard: { writeText: async () => {} } });
@@ -656,7 +675,7 @@ describe("API 토큰 단계", () => {
     expect(buttonNamed("apiToken.issue")!.disabled).toBe(true);
     type(inputs()[0]!, "  보고서  ");
     click(buttonNamed("apiToken.issue")!);
-    await wait(20);
+    await until(() => inputs().some((i) => i.readOnly && i.value === RAW));
     expect(state.issuedNames).toEqual(["보고서"]);
     expect(inputs().find((i) => i.readOnly)!.value).toBe(RAW);
     expect(document.body.querySelector("textarea")!.value).toContain(
@@ -702,7 +721,7 @@ describe("API 토큰 단계", () => {
     );
     expect(state.revoked).toEqual([]);
     click(lastButtonNamed("apiToken.revoke")!);
-    await wait(20);
+    await until(() => state.revoked.length > 0);
     expect(state.revoked).toEqual([3]);
   });
 
