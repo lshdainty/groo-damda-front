@@ -10,6 +10,14 @@ import type { ExpenseBudget, ExpenseCategory } from "@/entities/expense";
 import { loadFailed } from "@/shared/api";
 import { monthDailyAverage } from "@/shared/lib/groo/daily-average";
 
+/**
+ * 예산 사용률(0~100 단위, 반올림 전) — 총 예산 카드 · 페이스 · 최근 6개월 이행률이 모두 이 한 식으로 센다.
+ * 반올림은 표기(`formatPercent(…, "progress")`)에서 한 번만 한다. 이행률이 서버가 소수 첫째 자리로 미리 반올림한 값을
+ * 받아 또 반올림하던 때는 2,173,950 / 3,000,000(72.465%)이 카드 72% · 이행률 73% 로 갈렸다(QA 12-25 F9).
+ */
+export const budgetUsedPercent = (spent: number, limit: number): number =>
+  (spent / limit) * 100;
+
 const currentMonthKey = () => {
   const n = new Date();
   return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}`;
@@ -81,7 +89,7 @@ export function useBudgetModel(lifted?: BudgetMonth) {
   const totalLimit = overallBudget?.budgetAmount ?? categoryLimitSum;
   // 전체 지출은 언제나 이번 달 EXPENSE 총합 (미분류 포함)
   const totalSpent = totalExpense;
-  const pct = totalLimit > 0 ? (totalSpent / totalLimit) * 100 : 0;
+  const pct = totalLimit > 0 ? budgetUsedPercent(totalSpent, totalLimit) : 0;
 
   // 총 예산 대비 카테고리 할당 상태
   const overallLimit = overallBudget?.budgetAmount ?? 0;
