@@ -4,6 +4,7 @@ import { act, useEffect, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -41,7 +42,13 @@ const mount = (symbols: string[], wrap?: ReactNode) =>
     );
   });
 let qc: QueryClient;
-const settle = () =>
+/** 받기를 마치고 [cond] 가 설 때까지 — 정해 둔 시간(옛 20ms)을 자지 않는다 */
+const until = async (cond: () => boolean) => {
+  await waitUntil(() => qc.isFetching() === 0 && cond());
+  expect(cond()).toBe(true);
+};
+/** 부정 대기 — "아무것도 부르지 않는다 · 값이 그대로 남는다" 는 설 조건이 없어 잠깐 자고 본다 */
+const quiet = () =>
   act(async () => void (await new Promise((r) => setTimeout(r, 20))));
 
 beforeEach(() => {
@@ -72,7 +79,7 @@ describe("관심 시세", () => {
       },
     ]);
     await mount(["A"]);
-    await settle();
+    await until(() => getPrices.mock.calls.length > 0);
     expect(getPrices).toHaveBeenCalledTimes(1);
     expect(getPrices).toHaveBeenCalledWith(["A"], "NAMU");
     // 토스 탭도 같은 경로 · 같은 모양 — 전일 종가를 위해 일봉을 따로 부르지 않는다
@@ -81,7 +88,7 @@ describe("관심 시세", () => {
     qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     broker = "TOSS";
     await mount(["A"]);
-    await settle();
+    await until(() => holder.current?.priceOf("A").price === 110);
     expect(getPrices).toHaveBeenLastCalledWith(["A"], "TOSS");
     expect(holder.current!.priceOf("A")).toEqual({ price: 110, changePct: 10 });
     expect(getCandles).not.toHaveBeenCalled();
@@ -111,7 +118,7 @@ describe("관심 시세", () => {
       },
     ]);
     await mount(["A", "B", "C"]);
-    await settle();
+    await until(() => holder.current?.priceOf("A").price === 110);
     expect(holder.current!.priceOf("A")).toEqual({ price: 110, changePct: 10 });
     expect(holder.current!.priceOf("B").changePct).toBeNull();
     expect(holder.current!.priceOf("C").changePct).toBeNull();
@@ -124,7 +131,7 @@ describe("관심 시세", () => {
     getPrices.mockResolvedValue([]);
     const symbols = Array.from({ length: 51 }, (_, i) => `S${i}`);
     await mount(symbols);
-    await settle();
+    await until(() => getPrices.mock.calls.length >= 2);
     expect(getPrices).toHaveBeenCalledTimes(2);
     const sizes = getPrices.mock.calls
       .map((c) => (c[0] as string[]).length)
@@ -142,27 +149,27 @@ describe("관심 시세", () => {
       },
     ]);
     await mount(["A"]);
-    await settle();
+    await until(() => holder.current?.priceOf("A").price === 110);
     await mount([]);
-    await settle();
+    await quiet();
     expect(holder.current!.priceOf("A").price).toBe(110);
   });
   it("심볼이 없으면 아무것도 부르지 않는다", async () => {
     await mount([]);
-    await settle();
+    await quiet();
     expect(getPrices).not.toHaveBeenCalled();
   });
   it("모든 묶음이 실패하면 isError", async () => {
     getPrices.mockRejectedValue(new Error("x"));
     await mount(["A"]);
-    await settle();
+    await until(() => holder.current?.isError === true);
     expect(holder.current!.isError).toBe(true);
   });
 
   it("값 없이 처음 실패한 묶음이 있으면 load(Result Section), 받아 둔 값이 있는 채 실패면 stale(Callout) — 검수 2차 L4", async () => {
     getPrices.mockRejectedValue(new Error("down"));
     await mount(["A"]);
-    await settle();
+    await until(() => holder.current?.failed === "load");
     expect(holder.current!.failed).toBe("load");
     getPrices.mockReset();
     getPrices.mockResolvedValue([
@@ -171,13 +178,13 @@ describe("관심 시세", () => {
     await act(async () => {
       await qc.refetchQueries();
     });
-    await settle();
+    await until(() => holder.current?.failed === null);
     expect(holder.current!.failed).toBeNull();
     getPrices.mockRejectedValue(new Error("down"));
     await act(async () => {
       await qc.refetchQueries().catch(() => undefined);
     });
-    await settle();
+    await until(() => holder.current?.failed === "stale");
     expect(holder.current!.failed).toBe("stale");
   });
 });

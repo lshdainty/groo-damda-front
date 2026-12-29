@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Notification } from "@/entities/notification";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -158,6 +159,12 @@ const openMenu = async () => {
   }
   await tick();
 };
+/** 메뉴가 닫힌 뒤에 뜨는 확인창 — 닫힘 애니메이션 길이(옛 1100ms)를 자지 않고 뜰 때까지 본다 */
+const confirmDialog = () => document.querySelector("[role=alertdialog]");
+const waitConfirm = async () => {
+  await waitUntil(() => confirmDialog() !== null);
+  expect(confirmDialog()).not.toBeNull();
+};
 const surface = () =>
   document.querySelector<HTMLElement>(
     state.wide ? "[data-slot=menu-content]" : "[data-slot=menu-sheet-content]",
@@ -203,9 +210,10 @@ describe.each([
     await openMenu();
     expect(document.querySelector("[role=alertdialog]")).toBeNull();
     await click(row()!);
-    await tick(1100);
-    const dlg = document.querySelector("[role=alertdialog]")!;
-    expect(dlg).not.toBeNull();
+    await waitConfirm();
+    // 메뉴는 닫혔다(시트는 닫힌 채 DOM 에 남을 수 있다)
+    expect(surface()?.getAttribute("data-state") ?? "closed").toBe("closed");
+    const dlg = confirmDialog()!;
     expect(dlg.textContent).toContain("deleteTitle");
     expect(dlg.textContent).toContain("deleteDescription");
     // 옛 ConfirmDialog 의 danger 대신 AlertConfirm 의 tone — 지우기는 critical
@@ -217,7 +225,7 @@ describe.each([
     render();
     await openMenu();
     await click(row()!);
-    await tick(1100);
+    await waitConfirm();
     await click(document.querySelector("[data-testid=cancel]")!);
     expect(document.querySelector("[role=alertdialog]")).toBeNull();
     expect(state.mutate).not.toHaveBeenCalled();
@@ -227,7 +235,7 @@ describe.each([
     render();
     await openMenu();
     await click(row()!);
-    await tick(1100);
+    await waitConfirm();
     await click(document.querySelector("[data-testid=confirm]")!);
     expect(state.mutate).toHaveBeenCalledTimes(1);
     expect(state.mutate.mock.calls[0]![0]).toBe(7);
@@ -240,7 +248,7 @@ describe.each([
     render();
     await openMenu();
     await click(row()!);
-    await tick(1100);
+    await waitConfirm();
     await click(document.querySelector("[data-testid=confirm]")!);
     expect(document.querySelector("[role=alertdialog]")).toBeNull();
     expect(state.confirmFail).toHaveBeenCalledTimes(1);

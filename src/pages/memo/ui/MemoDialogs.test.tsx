@@ -4,6 +4,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Memo, MemoFormValues } from "@/entities/memo";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -130,15 +131,17 @@ const menuItems = () =>
       "[role=menuitem], [data-slot=menu-sheet-item]",
     ),
   );
-/** 메뉴 줄을 고른다 — 고른 동작은 표면이 닫힌 뒤 부른다(닫힘 애니메이션이 없는 jsdom 은 1초 안전 타이머) */
-const pick = async (label: string) => {
+/** 메뉴 줄을 고른다 — 고른 동작은 표면이 닫힌 뒤 부른다(닫힘 애니메이션이 없는 jsdom 은 1초 안전 타이머).
+ *  정해 둔 시간(옛 1100ms)을 자지 않고 그 동작이 낸 결과([done])가 설 때까지 본다 */
+const pick = async (label: string, done: () => boolean) => {
   const item = menuItems().find((e) => e.textContent?.includes(label));
   expect(item, `메뉴 줄 ${label}`).toBeTruthy();
-  await act(async () => {
-    item!.click();
-    await new Promise((r) => setTimeout(r, 1100));
-  });
+  act(() => item!.click());
+  await waitUntil(done);
+  expect(done(), `메뉴 줄 ${label} 을 고른 결과`).toBe(true);
 };
+/** 지우기를 고르면 확인창이 뜬다 */
+const confirmOpen = () => q("[role=alertdialog]") !== null;
 const click = (el: Element | null | undefined) => {
   expect(el, "누를 것이 있다").toBeTruthy();
   act(() => (el as HTMLElement).click());
@@ -379,7 +382,7 @@ describe("메모 상세 (I-15 14)", () => {
   it("⋮ 메뉴에서 [삭제] 를 고르면 확인창을 먼저 연다", async () => {
     detail(base);
     click(byName("여행 계획 더보기"));
-    await pick("삭제");
+    await pick("삭제", confirmOpen);
     expect(q("[role=alertdialog]")?.textContent).toContain(
       '"여행 계획" 메모를 삭제할까요?',
     );
@@ -398,7 +401,7 @@ describe("메모 상세 (I-15 14)", () => {
   it("지우지 못하면(false) 상세를 닫지 않는다", async () => {
     detail(base, () => Promise.resolve(false));
     click(byName("여행 계획 더보기"));
-    await pick("삭제");
+    await pick("삭제", confirmOpen);
     const confirm = Array.from(
       document.body.querySelectorAll<HTMLElement>("[role=alertdialog] button"),
     ).find((b) => b.textContent === "삭제")!;
@@ -409,7 +412,7 @@ describe("메모 상세 (I-15 14)", () => {
   it("확인 뒤 지우면 상세를 닫는다 · 지우지 못하면 닫지 않는다", async () => {
     detail(base, () => Promise.resolve(true));
     click(byName("여행 계획 더보기"));
-    await pick("삭제");
+    await pick("삭제", confirmOpen);
     const confirm = Array.from(
       document.body.querySelectorAll<HTMLElement>("[role=alertdialog] button"),
     ).find((b) => b.textContent === "삭제")!;

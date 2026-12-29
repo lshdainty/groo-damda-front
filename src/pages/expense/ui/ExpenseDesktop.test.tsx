@@ -6,6 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Expense } from "@/entities/expense";
 import { editAssetPath } from "@/entities/asset";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -865,8 +866,13 @@ describe("고르기 모드 · 일괄 작업 바 (I-07 33 ~ 36)", () => {
       document.querySelectorAll("[role=alertdialog] button"),
     ).find((b) => b.textContent === "삭제") as HTMLElement;
     await act(async () => confirm.click());
-    // 확인창이 닫히며 초점을 돌려받는 시간까지 기다린다
-    await act(async () => new Promise<void>((r) => setTimeout(r, 100)));
+    // 확인창이 닫히며 초점을 돌려받을 때까지 — 정해 둔 시간(옛 100ms)이 아니라 그 상태가 서기를 본다
+    await waitUntil(
+      () =>
+        document.querySelector("[role=alertdialog]") === null &&
+        bulk() === null &&
+        document.activeElement === done,
+    );
 
     expect(document.querySelector("[role=alertdialog]")).toBeNull();
     expect(bulk()).toBeNull();

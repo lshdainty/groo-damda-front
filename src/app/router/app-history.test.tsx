@@ -13,7 +13,8 @@ import {
   BottomSheetBody,
   BottomSheetContent,
 } from "@/shared/ds/bottom-sheet";
-import { useBackClose } from "@/shared/ds/overlay";
+import { useBackClose, whenBackSlotsSettled } from "@/shared/ds/overlay";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 import { createAppHistory } from "./app-history";
 
@@ -74,8 +75,29 @@ function setup() {
 
 const heading = () => document.querySelector("h1")?.textContent;
 const dialog = () => document.querySelector('[role="dialog"]');
-// jsdom 의 history.go 는 setTimeout 두 번 · popstate 는 또 한 번 뒤에 온다
-const settle = () => act(() => new Promise((r) => setTimeout(r, 30)));
+// jsdom 의 history.go 는 setTimeout 두 번 · popstate 는 또 한 번 뒤에 온다 — 정해 둔 시간(옛 30ms)을 자지 않고
+// 칸 되돌림이 끝났다는 신호(whenBackSlotsSettled — 미뤄 둔 이동까지 넘긴 뒤)를 기다린다. 바쁜 기계에서는 30ms 안에 끝나지 않는다
+const settle = async () => {
+  let done = false;
+  whenBackSlotsSettled(() => {
+    done = true;
+  });
+  await waitUntil(() => done);
+  expect(done).toBe(true);
+};
+/** 브라우저 뒤로 · 앞으로 — 그 이동의 popstate 가 온 뒤, 이어 걸린 칸 되돌림까지 끝날 때까지 */
+const traverse = async (go: () => void) => {
+  let popped = false;
+  const onPop = () => {
+    popped = true;
+  };
+  window.addEventListener("popstate", onPop);
+  act(go);
+  await waitUntil(() => popped);
+  window.removeEventListener("popstate", onPop);
+  expect(popped).toBe(true);
+  await settle();
+};
 
 describe("앱 히스토리 — 시트 [×] 뒤 곧바로 이동", () => {
   // 되돌림이 걸리는 두 때 — 닫은 정리와 같은 틱(되돌림 예약 전) · 다음 틱(history.go 가 걸린 뒤, 끝나기 전)
@@ -104,8 +126,7 @@ describe("앱 히스토리 — 시트 [×] 뒤 곧바로 이동", () => {
       expect(window.history.state?.grooOverlayBack).not.toBe(true);
 
       // Safari 뒤로 — 시트를 열기 전 화면(홈)으로
-      act(() => window.history.back());
-      await settle();
+      await traverse(() => window.history.back());
       expect(window.location.pathname).toBe("/desk");
       expect(heading()).toBe("home");
     },
@@ -134,8 +155,7 @@ describe("앱 히스토리 — 시트 [×] 뒤 곧바로 이동", () => {
     await settle();
     expect(window.history.state?.grooOverlayBack).not.toBe(true);
 
-    act(() => window.history.forward());
-    await settle();
+    await traverse(() => window.history.forward());
     expect(dialog()).toBeNull();
     expect(window.location.pathname).toBe("/desk");
     expect(heading()).toBe("home");
@@ -152,8 +172,7 @@ describe("앱 히스토리 — 시트 [×] 뒤 곧바로 이동", () => {
     await settle();
     expect(window.location.pathname).toBe("/desk/asset");
     expect(window.history.length).toBe(base + 1);
-    act(() => window.history.back());
-    await settle();
+    await traverse(() => window.history.back());
     expect(window.location.pathname).toBe("/desk");
   });
 
@@ -295,8 +314,7 @@ describe("앱 히스토리 — 키보드가 뜬 채 [×] 뒤 이동", () => {
       expect(window.history.state?.grooOverlayBack).not.toBe(true);
 
       // 뒤로 켜짐 — 시트를 열기 전 화면(홈)으로
-      act(() => window.history.back());
-      await settle();
+      await traverse(() => window.history.back());
       expect(window.location.pathname).toBe("/desk");
       expect(heading()).toBe("home");
     },
@@ -305,10 +323,13 @@ describe("앱 히스토리 — 키보드가 뜬 채 [×] 뒤 이동", () => {
   it("키보드가 내려가는 동안 온 뒤로 가기는 시트를 닫고(칸은 브라우저가 썼다) 화면은 그대로", async () => {
     const { base, keyboard } = setupKeypad();
     await keyboard(true);
-    act(() => window.history.back());
-    await settle();
+    await traverse(() => window.history.back());
     await keyboard(false);
     await settle();
+    // 시트는 키보드가 다 내려간 뒤에 닫힌다(close-after-keyboard) — 닫힐 때까지 본다
+    const sheetState = () => dialog()?.getAttribute("data-state");
+    await waitUntil(() => sheetState() === "closed");
+    expect(sheetState()).toBe("closed");
     expect(window.location.pathname).toBe("/desk");
     expect(heading()).toBe("home");
     expect(window.history.state?.grooOverlayBack).not.toBe(true);

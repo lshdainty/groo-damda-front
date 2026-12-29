@@ -156,6 +156,7 @@ describe("useAssistantChat", () => {
       question: "둘째",
       code: "model_busy",
     });
+    // 부정 대기 — "스스로 다시 묻지 않는다" 는 설 조건이 없어 잠깐 자고 본다
     await act(async () => {
       await new Promise((r) => setTimeout(r, 50));
     });

@@ -5,6 +5,7 @@ import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -71,10 +72,11 @@ const show = (node: React.ReactNode) =>
   act(async () => {
     root.render(<QueryClientProvider client={qc}>{node}</QueryClientProvider>);
   });
-const flush = () =>
-  act(async () => {
-    await new Promise((r) => setTimeout(r, 20));
-  });
+/** [key] 의 질의를 다 받고 그린 뒤까지 — 정해 둔 시간(옛 20ms)이 아니라 "받는 중 0 + 그 줄 수가 적힘" 을 본다 */
+const settled = async (key: string) => {
+  await waitUntil(() => qc.isFetching() === 0 && seen[key] !== undefined);
+  expect(seen[key]).toBeDefined();
+};
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -109,7 +111,7 @@ afterEach(() => {
 describe("받는 개수가 다른 질의는 캐시를 나눠 쓰지 않는다", () => {
   it("종목 추가(8건)에서 받은 결과가 같은 검색어의 종목 찾기(20건)에 그대로 보이지 않는다", async () => {
     await show(<Search limit={8} />);
-    await flush();
+    await settled("search:8");
     expect(seen["search:8"]).toBe(8);
     // 종목 찾기를 연다 — 같은 검색어, 20건
     await show(
@@ -118,7 +120,7 @@ describe("받는 개수가 다른 질의는 캐시를 나눠 쓰지 않는다", 
         <Search limit={20} />
       </>,
     );
-    await flush();
+    await settled("search:20");
     expect(api.searchStocks).toHaveBeenCalledTimes(2);
     expect(api.searchStocks.mock.calls[1]?.[1]).toEqual({ size: 20 });
     expect(seen["search:20"]).toBe(20);
@@ -128,14 +130,14 @@ describe("받는 개수가 다른 질의는 캐시를 나눠 쓰지 않는다", 
 
   it("체결 — 개수가 다르면 따로 받는다", async () => {
     await show(<Trades count={20} />);
-    await flush();
+    await settled("trades:20");
     await show(
       <>
         <Trades count={20} />
         <Trades count={50} />
       </>,
     );
-    await flush();
+    await settled("trades:50");
     expect(api.getTrades).toHaveBeenCalledTimes(2);
     expect(seen["trades:50"]).toBe(50);
     expect(seen["trades:20"]).toBe(20);
@@ -143,14 +145,14 @@ describe("받는 개수가 다른 질의는 캐시를 나눠 쓰지 않는다", 
 
   it("랭킹 — 개수가 다르면 따로 받는다", async () => {
     await show(<Rankings count={10} />);
-    await flush();
+    await settled("rankings:10");
     await show(
       <>
         <Rankings count={10} />
         <Rankings count={20} />
       </>,
     );
-    await flush();
+    await settled("rankings:20");
     expect(api.getRankings).toHaveBeenCalledTimes(2);
     expect(seen["rankings:20"]).toBe(20);
     expect(seen["rankings:10"]).toBe(10);

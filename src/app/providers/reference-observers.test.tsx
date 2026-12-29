@@ -9,6 +9,7 @@ import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 import { createAppQueryClient } from "@/app/providers/query-client";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 import { REFERENCE_META, isReferenceObserved } from "@/shared/api/reference";
 import {
   onRefreshFailure,
@@ -43,10 +44,11 @@ const Primary = ({ k }: { k: string }) => {
 const wrap = (qc: ReturnType<typeof mkClient>, ui: ReactNode) => (
   <QueryClientProvider client={qc}>{ui}</QueryClientProvider>
 );
-const flush = () =>
-  act(async () => {
-    await new Promise((r) => setTimeout(r, 20));
-  });
+/** 받던 질의가 모두 끝날 때까지 — 정해 둔 시간이 아니라 "받는 중 0" 을 본다 */
+const idle = async (qc: ReturnType<typeof mkClient>) => {
+  await waitUntil(() => qc.isFetching() === 0);
+  expect(qc.isFetching()).toBe(0);
+};
 const mount = (ui: ReactNode) => {
   const root = createRoot(document.createElement("div"));
   act(() => root.render(ui));
@@ -68,7 +70,8 @@ describe("참조 판정은 관찰자별", () => {
       notices += 1;
     });
     const { rerender, unmount } = mount(wrap(qc, <Ref k="a" />));
-    await flush();
+    await idle(qc);
+    expect(qc.getQueryState(["a"])?.status).toBe("success");
     rerender(
       wrap(
         qc,
@@ -78,13 +81,13 @@ describe("참조 판정은 관찰자별", () => {
         </>,
       ),
     );
-    await flush();
+    await idle(qc);
     mode = "fail";
-    await act(async () => {
+    act(() => {
       focusManager.setFocused(false);
       focusManager.setFocused(true);
-      await new Promise((r) => setTimeout(r, 30));
     });
+    await waitUntil(() => notices > 0 && qc.isFetching() === 0);
     off();
     unmount();
     expect(notices).toBe(1);
@@ -104,7 +107,8 @@ describe("참조 판정은 관찰자별", () => {
         refErrors += 1;
     });
     const { rerender, unmount } = mount(wrap(qc, <Primary k="b" />));
-    await flush();
+    await idle(qc);
+    expect(qc.getQueryState(["b"])?.status).toBe("error");
     rerender(
       wrap(
         qc,
@@ -114,7 +118,13 @@ describe("참조 판정은 관찰자별", () => {
         </>,
       ),
     );
-    await flush();
+    // 참조가 붙으면 다시 받고(실패 두 번째) — 그 실패도 참조 실패로 세지 않는다
+    await waitUntil(
+      () =>
+        (qc.getQueryState(["b"])?.errorUpdateCount ?? 0) >= 2 &&
+        qc.isFetching() === 0,
+    );
+    expect(qc.getQueryState(["b"])?.errorUpdateCount).toBe(2);
     unmount();
     expect(refErrors).toBe(0);
   });
