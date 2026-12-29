@@ -8,9 +8,7 @@ import {
   paidOthersCount,
 } from "./dutch-follow";
 
-const person = (
-  over: Partial<DutchPayParticipant>,
-): DutchPayParticipant => ({
+const person = (over: Partial<DutchPayParticipant>): DutchPayParticipant => ({
   rowId: 1,
   userRowId: null,
   participantName: "A",
