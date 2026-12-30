@@ -36,6 +36,7 @@ import { cn } from "@/shared/lib/cn";
 import { chartColorOf } from "@/shared/lib/groo/chart-palette";
 import { MINUS, formatPercent, plusOf } from "@/shared/lib/groo/format";
 import { won, useMasked } from "@/shared/lib/groo/money-text";
+import { HIDE_AMOUNTS_MASK } from "@/shared/lib/groo/hide-amounts-core";
 import {
   BandEmpty,
   BandFailure,
@@ -335,13 +336,23 @@ export function SavingsRateSection({
       </HeadlessBody>
     );
   }
-  // 수입이 없으면 비율 자리는 모두 "—"(DESIGN.md "퍼센트" — 숫자가 아니면), 문장은 낼 수 없다고 말한다
+  // 비율도 순저축과 같은 조건(net — 수입 · 지출 중 하나라도 가리면)으로 가린다(사용자 결정 12-30). 비율과 보이는 금액 하나면 가린
+  // 금액이 셈 한 번에 드러난다. 고리는 트랙만 · 가운데 가린 점, 막대는 나눔 없이 회색 하나, 줄 이름은 % 없이. 금액은 제 종류 그대로
+  const ratesHidden = maskNet.hidden;
+  // 수입이 없으면 비율 자리는 모두 "—"(DESIGN.md "퍼센트" — 숫자가 아니면), 문장은 낼 수 없다고 말한다 — 가린 동안은 "수입 없음" 도
+  // 드러내지 않게 가린 문장 하나로 말한다
   const pct = (v: number | null) =>
-    v == null ? NO_RATE : formatPercent(v, "progress");
+    ratesHidden
+      ? HIDE_AMOUNTS_MASK
+      : v == null
+        ? NO_RATE
+        : formatPercent(v, "progress");
   const insight =
-    m.saveRate == null
+    m.saveRate == null && !ratesHidden
       ? t("trend.savingsNoIncome")
       : t("trend.savingsInsight", { pct: pct(m.saveRate) });
+  const named = (label: string, v: number | null) =>
+    ratesHidden ? label : `${label} ${pct(v)}`;
   const rows = [
     {
       key: "in",
@@ -351,13 +362,13 @@ export function SavingsRateSection({
     },
     {
       key: "out",
-      name: `${m.statLabelOut} ${pct(m.spendRate)}`,
+      name: named(m.statLabelOut, m.spendRate),
       value: maskOut(won(Math.round(m.avgOut))),
       dot: "bg-fg-critical",
     },
     {
       key: "save",
-      name: `${m.statLabelSave} ${pct(m.saveRate)}`,
+      name: named(m.statLabelSave, m.saveRate),
       value: maskNet(won(Math.round(m.avgSave))),
       dot: "bg-fg-brand",
     },
@@ -390,17 +401,20 @@ export function SavingsRateSection({
                 stroke="var(--color-bg-neutral-weak)"
                 strokeWidth="10"
               />
-              <circle
-                cx="54"
-                cy="54"
-                r={RING_R}
-                fill="none"
-                stroke="var(--color-fg-brand)"
-                strokeWidth="10"
-                strokeLinecap="round"
-                strokeDasharray={`${(RING_C * (m.saveRate ?? 0)) / 100} ${RING_C}`}
-                transform="rotate(-90 54 54)"
-              />
+              {!ratesHidden && (
+                <circle
+                  data-slot="stats-savings-ring-fill"
+                  cx="54"
+                  cy="54"
+                  r={RING_R}
+                  fill="none"
+                  stroke="var(--color-fg-brand)"
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                  strokeDasharray={`${(RING_C * (m.saveRate ?? 0)) / 100} ${RING_C}`}
+                  transform="rotate(-90 54 54)"
+                />
+              )}
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
               <span className="text-t2-static font-medium text-fg-neutral-subtle">
@@ -432,16 +446,25 @@ export function SavingsRateSection({
           {/* 장식 막대 — 값은 아래 글이 말한다 */}
           <div
             aria-hidden
-            className="flex h-[8px] gap-x0_5 overflow-hidden rounded-full"
+            data-slot="stats-savings-bar"
+            className={cn(
+              "flex h-[8px] gap-x0_5 overflow-hidden rounded-full",
+              // 가리면 나눔 없이 회색 하나 — 고리 트랙과 같은 색
+              ratesHidden && "bg-bg-neutral-weak",
+            )}
           >
-            <div
-              className="rounded-full bg-fg-critical"
-              style={{ width: `${m.spendRate ?? 0}%` }}
-            />
-            <div
-              className="rounded-full bg-fg-brand"
-              style={{ width: `${m.saveRate ?? 0}%` }}
-            />
+            {!ratesHidden && (
+              <>
+                <div
+                  className="rounded-full bg-fg-critical"
+                  style={{ width: `${m.spendRate ?? 0}%` }}
+                />
+                <div
+                  className="rounded-full bg-fg-brand"
+                  style={{ width: `${m.saveRate ?? 0}%` }}
+                />
+              </>
+            )}
           </div>
           <ul className="m-0 mt-x3 flex list-none flex-col gap-x2 p-0">
             {rows.map((r) => (

@@ -388,3 +388,48 @@ describe("거래 종류 가리기 — 통계", () => {
     expect(text()).toContain("3,912,345,678");
   });
 });
+
+// 저축률 카드의 비율도 순저축과 같은 조건(net)으로 가린다(사용자 결정 12-30) — 고리는 트랙만 · 가운데 ••••, 막대는 나눔 없이 하나,
+// 줄 이름 · 문장에 % 가 남지 않는다. 금액은 제 종류를 따른다
+describe("거래 종류 가리기 — 저축률 카드의 비율", () => {
+  const card = () =>
+    container
+      .querySelector("[data-slot=stats-savings-ring]")!
+      .closest("[data-slot=stats-savings-ring]")!.parentElement!.parentElement!
+      .parentElement!;
+  const plain = (el: Element) =>
+    (el.textContent ?? "").replace(/[\u200b\u2060]/g, "");
+
+  it("가리지 않으면 비율이 보인다(고리 채움 · 막대 둘 · %)", () => {
+    render(false);
+    clickTab("tab.trend");
+    expect(
+      container.querySelector("[data-slot=stats-savings-ring-fill]"),
+    ).not.toBeNull();
+    expect(
+      container.querySelector("[data-slot=stats-savings-bar]")!.children,
+    ).toHaveLength(2);
+    expect(plain(card())).toMatch(/\d%/);
+  });
+
+  it.each([
+    ["kind.expense", false],
+    ["kind.income", false],
+    ["kind.expense", true],
+  ] as const)("%s 를 가리면 비율이 남지 않는다(mobile=%s)", (key, mobile) => {
+    act(() => setHiddenCardsLocal([key]));
+    render(mobile);
+    clickTab("tab.trend");
+    const value = container.querySelector(
+      "[data-slot=stats-savings-ring-value]",
+    )!;
+    expect(plain(value)).toBe("••••");
+    expect(
+      container.querySelector("[data-slot=stats-savings-ring-fill]"),
+    ).toBeNull();
+    expect(
+      container.querySelector("[data-slot=stats-savings-bar]")!.children,
+    ).toHaveLength(0);
+    expect(plain(card())).not.toContain("%");
+  });
+});
