@@ -235,6 +235,126 @@ describe("NightSkyHero — 긴 낱말은 그림을 내린다", () => {
   });
 });
 
+// › 자리 — ① 마지막 줄에 자리가 남으면 그 줄 끝 ② 아니면 마지막 낱말과 함께 다음 줄 ③ 그것도 안 되면 별빛 줄 끝.
+// ① · ② 는 끝 글자와 › 가 한 덩어리라 줄바꿈이 하고, 여기서는 ③ 으로 갈 때만 갈리는지 본다
+describe("NightSkyHero — › 자리", () => {
+  const LETTER = 38;
+  const CHEVRON = 20;
+  let room = 0;
+  let notify: (() => void)[] = [];
+  const saved = globalThis.ResizeObserver;
+  /** 글자 폭이 같은 글의 줄 수 — 띄어쓰기에서 넘기고, 넘치는 낱말은 글자에서 끊는다. 끝 글자와 tail 은 한 덩어리 */
+  const lines = (text: string, tail: number, width: number) => {
+    let n = 1;
+    let x = 0;
+    const words = text.split(" ");
+    words.forEach((word, w) => {
+      const end = w === words.length - 1 ? tail : 0;
+      const gap = x > 0 ? LETTER : 0;
+      if (x + gap + word.length * LETTER + end <= width) {
+        x += gap + word.length * LETTER;
+        return;
+      }
+      if (x > 0) n += 1;
+      x = 0;
+      [...word].forEach((_, i) => {
+        const need = LETTER + (i === word.length - 1 ? end : 0);
+        if (x > 0 && x + need > width) {
+          n += 1;
+          x = 0;
+        }
+        x += LETTER;
+      });
+    });
+    return n;
+  };
+  beforeEach(() => {
+    notify = [];
+    globalThis.ResizeObserver = class {
+      constructor(cb: () => void) {
+        notify.push(cb);
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as never;
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        if (this.hasAttribute("data-hero-chevron"))
+          return { width: CHEVRON } as DOMRect;
+        if (this.hasAttribute("data-hero-name")) {
+          const text = this.textContent ?? "";
+          const tail =
+            parseFloat(
+              (this.lastElementChild as HTMLElement | null)?.style
+                .paddingRight ?? "",
+            ) || 0;
+          const width = parseFloat((this as HTMLElement).style.width);
+          return {
+            width: text.length * LETTER + tail,
+            height: Number.isFinite(width) ? lines(text, tail, width) * 60 : 60,
+          } as DOMRect;
+        }
+        const row = this.querySelector(":scope > span > svg[width='88']");
+        return { width: row ? room : 0 } as DOMRect;
+      },
+    );
+  });
+  afterEach(() => {
+    globalThis.ResizeObserver = saved;
+    vi.restoreAllMocks();
+  });
+  const show = (name: string) =>
+    act(() =>
+      root.render(
+        <NightSkyHero
+          today={{ ...TODAY, constellation: { ...CON, name } }}
+          doneToday={0}
+        />,
+      ),
+    );
+  const at = (w: number) => {
+    room = w;
+    act(() => notify.forEach((cb) => cb()));
+    return container.querySelector("[data-hero-name] [data-hero-chevron]")
+      ? "이름"
+      : container.querySelector("[data-hero-chevron]")
+        ? "별빛"
+        : "없음";
+  };
+
+  it("이름만 들면 별빛 줄, 폭이 다시 넓어지면 이름 옆으로 돌아온다", () => {
+    show("안드로메다자리"); // 266, › 까지 286
+    expect(at(300)).toBe("이름");
+    expect(at(280)).toBe("별빛");
+    expect(at(286)).toBe("이름");
+  });
+
+  it("끊긴 이름은 마지막 조각 뒤에 자리가 있으면 그 줄 끝, 없으면 별빛 줄", () => {
+    show("안드로메다자리");
+    expect(at(260)).toBe("이름"); // 6 + 1 글자
+    expect(at(152)).toBe("이름"); // 4 + 3 글자, 38 남음
+    show("안드로메다자리별"); // 8 글자
+    expect(at(152)).toBe("별빛"); // 4 + 4 글자, 남은 자리 없음
+  });
+
+  it("마지막 낱말 + › 가 한 줄에 들면 띄어쓰기 이름은 그 낱말과 함께", () => {
+    show("남쪽 삼각형자리"); // 마지막 낱말 190, › 까지 210
+    expect(at(210)).toBe("이름");
+    expect(at(200)).toBe("별빛");
+    expect(at(180)).toBe("이름"); // 4 + 1 글자로 끊겨 자리가 남는다
+  });
+
+  it("별빛 줄에서도 › 는 마지막 글자와 한 덩어리이고, 재느라 넣은 글을 남기지 않는다", () => {
+    show("안드로메다자리");
+    expect(at(280)).toBe("별빛");
+    const glue = container.querySelector("[data-hero-chevron]")!.parentElement!;
+    expect(glue.className).toContain("whitespace-nowrap");
+    expect(glue.textContent).toBe("빛");
+    expect(container.querySelectorAll("[data-hero-name]")).toHaveLength(1);
+  });
+});
+
 describe("CollectionSection", () => {
   const entries: CollectionEntry[] = [
     { constellation: CON, collectCount: 0, lastCollectedDate: null },

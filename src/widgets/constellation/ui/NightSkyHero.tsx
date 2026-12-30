@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type PointerEvent } from "react";
+import { useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, Cloud, Sparkles } from "lucide-react";
 import { cn } from "@/shared/lib/cn";
@@ -11,6 +11,7 @@ import {
   type ConstellationToday,
 } from "@/features/constellation";
 import { ConstellationDetailDialog } from "./ConstellationDetailDialog";
+import { useChevronBelow } from "./use-chevron-below";
 import { joinMeta } from "@/shared/ds/i18n";
 
 /**
@@ -174,6 +175,24 @@ export function NightSkyHero({
   const ids = { desc: useId(), rows: useId() };
 
   const label = done ? t("hero.collectedBang", { name }) : name;
+  const starlight = t("hero.starlightCount", { lit, goal: today.goal });
+  // › 는 이름 끝 — 이름의 끝 글자만 › 와 함께 꺾이게 될 때만 별빛 줄 끝으로
+  const rowRef = useRef<HTMLSpanElement>(null);
+  const below = useChevronBelow(rowRef, label);
+  // 마지막 글자와 › 는 한 덩어리 — › 만 다음 줄에 남지 않게
+  const withChevron = (text: string) => (
+    <>
+      {text.slice(0, -1)}
+      <span className="whitespace-nowrap">
+        {text.slice(-1)}
+        <ChevronRight
+          aria-hidden
+          data-hero-chevron=""
+          className="ml-x0_5 inline size-x5 align-[-3px]"
+        />
+      </span>
+    </>
+  );
   const caption = done
     ? t("hero.captionDone")
     : doneToday > 0 || today.memoPoints > 0
@@ -238,25 +257,24 @@ export function NightSkyHero({
         {/* 글 왼쪽 · 썸네일 오른쪽 위(안 여백에서 −4, 글과 12). 글자를 줄이지 않고 낱말 중간에서 끊지 않는다 — 가장 긴 낱말이 글 칸에
             안 들면(글자 크게 · 긴 이름) 썸네일이 글 아래 줄 오른쪽 끝으로 내려가고 글이 카드 안 폭을 다 쓴다(card.md 머리와 같은 판정,
             디자인시스템 판정 2026-12-30 18번): 글 칸은 바탕 0 · 최소 폭 = 가장 긴 낱말(min-w-auto, 상한 max-w-full) · 늘어남 */}
-        <span className="relative flex flex-wrap items-start gap-x3">
+        <span
+          ref={rowRef}
+          className="relative flex flex-wrap items-start gap-x3"
+        >
           <span className="min-w-auto max-w-full grow basis-0">
             <span className="block text-t3 text-fg-neutral-inverted">
               {t("hero.todayTarget")}
             </span>
             <span className="mt-x0_5 flex flex-wrap items-baseline gap-x-x2">
-              <span className="min-w-0 break-keep text-t8 font-bold text-fg-neutral-inverted [overflow-wrap:break-word]">
-                {label.slice(0, -1)}
-                <span className="whitespace-nowrap">
-                  {label.slice(-1)}
-                  <ChevronRight
-                    aria-hidden
-                    className="ml-x0_5 inline size-x5 align-[-3px]"
-                  />
-                </span>
+              <span
+                data-hero-name=""
+                className="min-w-0 break-keep text-t8 font-bold text-fg-neutral-inverted [overflow-wrap:break-word]"
+              >
+                {below ? label : withChevron(label)}
               </span>
               {/* 한 줄에 들 때만 묶고, 안 들면 띄어쓰기에서 넘긴다 */}
               <span className="min-w-0 break-keep text-t4 font-bold tabular-nums text-fg-neutral-inverted [overflow-wrap:break-word]">
-                {t("hero.starlightCount", { lit, goal: today.goal })}
+                {below ? withChevron(starlight) : starlight}
               </span>
             </span>
           </span>
