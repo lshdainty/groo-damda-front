@@ -15,6 +15,10 @@ import {
   DAILY_AVERAGE_CASES,
   monthKeyOf,
 } from "@/shared/lib/groo/daily-average.test-utils";
+import {
+  HIDE_AMOUNTS_MASK,
+  setHiddenCardsLocal,
+} from "@/shared/lib/groo/hide-amounts-core";
 
 /** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
 const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
@@ -544,4 +548,50 @@ describe("홈 하루 평균 — 이번 달은 1일부터 오늘까지, 지난 �
       expect(seen[seen.length - 1]).toBe(c.expected);
     });
   }
+});
+
+// 예정된 결제는 지출 반복만이다 — 지출을 가리면 함께 가린다(사용자 결정 12-30, QA fix830 1440)
+describe("데스크톱 홈 예정된 결제 — 지출 거래 가리기", () => {
+  afterEach(() => act(() => setHiddenCardsLocal([])));
+  const next = new Date(Date.now() + 5 * 86_400_000);
+  const iso = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-${String(next.getDate()).padStart(2, "0")}`;
+  const payments = () =>
+    shown(
+      Array.from(container.querySelectorAll("[data-slot=card]")).find((c) =>
+        c.textContent?.includes("넷플릭스"),
+      )!,
+    );
+  beforeEach(() => {
+    state.recurring = q([
+      {
+        rowId: 7,
+        isActive: "Y",
+        expenseType: "EXPENSE",
+        description: "넷플릭스",
+        amount: 9900,
+        nextExecutionDate: iso,
+      },
+    ]);
+  });
+
+  it("아무것도 안 가리면 금액이 보인다", () => {
+    render();
+    expect(payments()).toContain("9,900");
+  });
+
+  it.each([["kind.expense"], ["home.upcoming"]])(
+    "%s 를 가리면 금액을 가린다",
+    (card) => {
+      act(() => setHiddenCardsLocal([card as "kind.expense"]));
+      render();
+      expect(payments()).not.toContain("9,900");
+      expect(payments()).toContain(HIDE_AMOUNTS_MASK);
+    },
+  );
+
+  it("수입 거래만 가리면 그대로", () => {
+    act(() => setHiddenCardsLocal(["kind.income"]));
+    render();
+    expect(payments()).toContain("9,900");
+  });
 });

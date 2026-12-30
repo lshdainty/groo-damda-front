@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DashboardSummary } from "@/features/dashboard";
 import {
+  BudgetBody,
   CategoryBody,
   EventRows,
   MonthNote,
@@ -214,5 +215,64 @@ describe("오늘 쓴 돈 합계 가리기", () => {
     act(() => setHiddenCardsLocal(["kind.income"]));
     act(() => root.render(<TodayTotal total={12_000} />));
     expect(container.textContent).not.toContain(HIDE_AMOUNTS_MASK);
+  });
+});
+
+// 지출을 가리면 홈 도넛(가운데 · 범례 · 표 · 툴팁) · 예산 금액도 함께 가린다 — 도넛 합계가 가린 "이번 달 지출" 과 같은 값이라
+// 그대로 드러났다(사용자 결정 12-30, QA fix830 1440). 조각 비율 · 퍼센트 · 막대는 그대로(디자인시스템 판정 대상)
+describe("지출 거래 가리기 — 홈 도넛 · 예산", () => {
+  afterEach(() => act(() => setHiddenCardsLocal([])));
+  const slices = [
+    { id: "a", name: "카페", amount: 22_240, color: "blue", fill: "var(--c0)" },
+    { id: "b", name: "식비", amount: 4_567, color: "red", fill: "var(--c1)" },
+  ] as unknown as ColoredSlice[];
+  const donut = () =>
+    act(() =>
+      root.render(
+        <CategoryBody size={180} center={false} month={12} slices={slices} />,
+      ),
+    );
+  const text = () =>
+    (container.textContent ?? "").replace(/[\u200b\u2060]/g, "");
+
+  it("지출을 가리면 합계 · 범례 · 표 금액을 가리고 퍼센트는 남긴다", () => {
+    act(() => setHiddenCardsLocal(["kind.expense"]));
+    donut();
+    expect(text()).not.toContain("26,807");
+    expect(text()).not.toContain("22,240");
+    expect(text()).not.toContain("4,567");
+    expect(
+      container.querySelector("[data-slot=donut-total-amount]")!.textContent,
+    ).toBe(HIDE_AMOUNTS_MASK);
+    expect(text()).toContain("83.0%");
+  });
+
+  it("수입만 가리면 도넛 금액은 그대로", () => {
+    act(() => setHiddenCardsLocal(["kind.income"]));
+    donut();
+    expect(text()).toContain("26,807");
+    expect(text()).toContain("22,240");
+  });
+
+  it("지출을 가리면 예산의 쓴 돈 · 예산 금액을 가린다", () => {
+    act(() => setHiddenCardsLocal(["kind.expense"]));
+    act(() =>
+      root.render(
+        <BudgetBody
+          items={[
+            {
+              rowId: 1,
+              categoryName: "식비",
+              isAll: false,
+              budgetAmount: 200_000,
+              spent: 4_567,
+            },
+          ]}
+        />,
+      ),
+    );
+    expect(
+      container.querySelector("[data-slot=progress-amount]")!.textContent,
+    ).toBe(`${HIDE_AMOUNTS_MASK} / ${HIDE_AMOUNTS_MASK}`);
   });
 });

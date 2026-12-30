@@ -655,7 +655,8 @@ function PaymentRows({
   }[];
 }) {
   const { t } = useTranslation("dashboard");
-  const m = useMasked("home.upcoming");
+  // 예정된 결제는 지출 반복만이다 — 지출을 가리면 함께 가린다(사용자 결정 12-30)
+  const m = useMasked("home.upcoming", "expense");
   return (
     <List>
       {payments.map((p) => (
