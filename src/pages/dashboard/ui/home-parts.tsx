@@ -494,7 +494,9 @@ export function CategoryBody({
   month: number;
 }) {
   const { t } = useTranslation("dashboard");
-  const m = useMasked("home.categoryDonut");
+  // 지출을 가리면 함께 가린다 — 가운데 합계가 가린 "이번 달 지출" 과 같은 값이라 도넛 · 범례 · 툴팁에서 그대로 드러났다(QA 12-30,
+  // 사용자 결정). 조각 비율 · 퍼센트는 그대로 둔다(디자인시스템 판정 대상)
+  const m = useMasked("home.categoryDonut", "expense");
   const [dsFits, setDsFits] = useState(true);
   const total = slices.reduce((a, s) => a + s.amount, 0);
   const totalText = m(won(total));
@@ -635,7 +637,8 @@ export type BudgetItem = {
 /** 예산 줄 = ds Progress limit(I-06 22) — 카테고리 타일 · 주의 구간 색 없음, 넘치면 끝까지 fg-critical + "N원 초과" */
 export function BudgetBody({ items }: { items: BudgetItem[] }) {
   const { t } = useTranslation("dashboard");
-  const m = useMasked("home.budget");
+  // 지출을 가리면 쓴 돈 · 예산 금액(· 초과 금액)도 함께 가린다(사용자 결정 12-30). 막대 · 퍼센트는 그대로(디자인시스템 판정 대상)
+  const m = useMasked("home.budget", "expense");
   return (
     <div className="flex flex-col gap-x5">
       {items.map((b) => (
