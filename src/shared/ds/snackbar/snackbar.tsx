@@ -64,8 +64,9 @@ import {
  *   나머지를 가려도 aria-live 자리는 남는다(aria-hidden 패키지가 aria-live 를 건너뛴다).
  *
  * 피할 자리 — SnackbarAvoidOverlap 으로 감싼 요소들 중 가장 위 요소의 윗변 + 8 에 띠가 선다(바닥 안전 영역보다
- *   높을 때). 감싼 요소가 붙고 · 떨어지고 · 크기가 바뀌고 · 창 크기가 바뀌고 · 새 띠가 뜰 때 다시 잰다(스크롤은 재지
- *   않는다 — 스크롤하는 본문 요소는 감싸지 않는다). 자리가 옮겨 갈 때는 200ms easing, 모션 줄이기면 바로.
+ *   높을 때). 감싼 요소가 붙고 · 떨어지고 · 크기가 바뀌고 · 창 크기가 바뀌고 · 새 띠가 뜨고 · 위에 뜬 대화상자가
+ *   닫혀 가려졌던 요소가 다시 드러날 때 다시 잰다(스크롤은 재지 않는다 — 스크롤하는 본문 요소는 감싸지 않는다). 자리가 옮겨
+ *   갈 때는 200ms easing, 모션 줄이기면 바로.
  *
  * 화면 키보드도 피할 자리다 — 띠는 키보드 바로 위 8 에 선다(2026-10-15 사용자 결정 Q-003-1). 폰 브라우저는 키보드가 올라와도
  *   레이아웃 화면을 줄이지 않아 position: fixed 의 아래가 키보드 뒤에 남는다 — 보이는 화면(visualViewport)의 아래 끝에서 레이아웃 화면
@@ -416,7 +417,26 @@ function createAvoidance(setOffset: (offset: number) => void) {
     observer?.disconnect();
     observer = null;
   };
-  return { measure, avoid, disconnect };
+  // 위에 뜬 대화상자가 닫히면 뒤 시트의 aria-hidden · inert 가 걷힌다 — 크기는 그대로라 ResizeObserver 가 모른다. 감싼 요소가
+  // 다시 드러난 때만 잰다(가려지는 때는 재지 않는다 — 떠 있던 띠가 움직이지 않게)
+  const watchReveal = () => {
+    if (typeof MutationObserver === "undefined") return;
+    const reveal = new MutationObserver((records) => {
+      const revealed = records.some(
+        ({ target }) =>
+          target instanceof Element &&
+          !target.matches('[aria-hidden="true"], [inert]') &&
+          [...avoided].some((el) => target.contains(el)),
+      );
+      if (revealed) measure();
+    });
+    reveal.observe(document.body, {
+      subtree: true,
+      attributeFilter: ["aria-hidden", "inert"],
+    });
+    return () => reveal.disconnect();
+  };
+  return { measure, avoid, watchReveal, disconnect };
 }
 
 function SnackbarProvider({ children }: { children?: React.ReactNode }) {
@@ -453,8 +473,11 @@ function SnackbarProvider({ children }: { children?: React.ReactNode }) {
 
   // 새 띠가 뜰 때도 다시 잰다 — 크기는 그대로 자리만 옮긴 바닥 요소가 있을 수 있다
   const shownId = state.entry?.open ? state.entry.id : null;
+  // 떠 있는 동안은 가려졌던 피할 자리가 다시 드러나는 것도 본다(시트 위 대화상자가 닫힘)
   React.useEffect(() => {
-    if (shownId !== null) avoidance.measure();
+    if (shownId === null) return;
+    avoidance.measure();
+    return avoidance.watchReveal();
   }, [shownId, avoidance]);
 
   const region = (
