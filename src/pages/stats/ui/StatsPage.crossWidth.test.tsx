@@ -340,15 +340,18 @@ describe("폭이 바뀌어도 고른 것이 남는다 (I-wrap-b1 ε 9)", () => {
   });
 });
 
-// 지출 거래 가리기 — 통계의 지출 금액도 가린다(사용자 결정 12-30, 홈 #855 와 같은 기준). 수입 금액은 화면 카드만 보고, 막대 · 비율은
-// 그대로다. 수입만 가리면 지출 금액은 그대로 보인다
-describe("지출 거래 가리기 — 통계", () => {
+// 거래 종류 가리기 — 통계의 금액도 금액마다 제 종류를 따른다(사용자 결정 12-30, 홈과 같은 한 규칙). 지출은 지출, 수입은 수입,
+// 순저축(수입 − 지출)은 둘 중 하나만 가려도(net). 막대 · 비율은 그대로다
+describe("거래 종류 가리기 — 통계", () => {
   const text = () =>
     (container.textContent ?? "").replace(/[\u200b\u2060]/g, "");
   const EXPENSES = ["1,234,567,890", "987,654,321", "3,912,345,678"];
+  // 저축률 카드 — 월 평균 수입 · 지출 · 순저축(두 달 같은 값)
+  const AVG_IN = "4,500,000,000";
+  const AVG_SAVE = "587,654,322";
 
   it.each([false, true])(
-    "지출을 가리면 카테고리 · 추이 · 비교의 지출 금액이 없다(mobile=%s)",
+    "지출을 가리면 카테고리 · 추이 · 비교의 지출 금액 · 순저축이 없다(mobile=%s)",
     (mobile) => {
       act(() => setHiddenCardsLocal(["kind.expense"]));
       render(mobile);
@@ -356,18 +359,32 @@ describe("지출 거래 가리기 — 통계", () => {
         expect(text()).not.toContain(n);
       clickTab("tab.trend");
       expect(text()).not.toContain("3,912,345,678");
-      // 수입은 화면 카드만 본다 — 지출만 가리면 보인다
-      expect(text()).toContain("4,500,000,000");
+      expect(text()).not.toContain(AVG_SAVE);
+      // 수입은 수입 거래 가리기만 따른다 — 지출만 가리면 보인다
+      expect(text()).toContain(AVG_IN);
       clickTab("tab.compare");
       expect(text()).not.toContain("3,912,345,678");
     },
   );
 
-  it("수입만 가리면 지출 금액은 그대로", () => {
+  it.each([false, true])(
+    "수입만 가리면 추이의 수입 · 순저축이 없고 지출 금액은 그대로(mobile=%s)",
+    (mobile) => {
+      act(() => setHiddenCardsLocal(["kind.income"]));
+      render(mobile);
+      expect(text()).toContain("1,234,567,890");
+      clickTab("tab.trend");
+      expect(text()).toContain("3,912,345,678");
+      expect(text()).not.toContain(AVG_IN);
+      expect(text()).not.toContain(AVG_SAVE);
+    },
+  );
+
+  it("수입만 가리면 고정 · 변동의 수입 쪽 금액이 없다", () => {
     act(() => setHiddenCardsLocal(["kind.income"]));
     render(false);
-    expect(text()).toContain("1,234,567,890");
-    clickTab("tab.trend");
+    clickTab("tab.fixed");
+    expect(text()).not.toContain(AVG_IN);
     expect(text()).toContain("3,912,345,678");
   });
 });
