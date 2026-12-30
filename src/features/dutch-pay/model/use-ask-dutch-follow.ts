@@ -1,5 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import type { DutchPay } from "@/entities/dutch-pay";
+import { latestExpenseWrite } from "@/entities/expense";
 import { dutchPayKeys } from "@/shared/config";
 import { useConfirmFail } from "@/shared/lib/confirm-fail";
 import { dutchPayApi } from "../api/dutchPayApi";
@@ -11,18 +13,25 @@ type Tx = { rowId: number; amount: number; expenseType: string };
  * 거래 저장이 성공한 뒤 부른다 — 금액이 바뀌었고 그 거래로 만든 더치페이의 총액이 새 금액과 다르면 확인창을 연다.
  *
  * 더치페이 목록은 저장 뒤 무효화된 것을 다시 받아 본다(고쳐 쓰기는 서버가 더치페이를 새 거래로 옮긴 뒤라야 보인다).
- * 목록을 못 받으면 조용히 끝내지 않는다 — 더치페이가 옛 금액으로 남으니 바꾸기 실패와 같은 스낵바 + [다시 시도]를 띄우고,
- * 다시 시도는 목록 받고 묻기부터 한다(QA 승인 9). 거래는 이미 저장됐다.
+ * 목록을 못 받으면 **저장 전에 받아 둔 목록**(거래 상세가 같은 목록을 받는다)으로 세 경우를 나눈다(디자인시스템 판정):
+ * - 받아 둔 목록에 바꿀 더치페이가 있다 → "더치페이를 바꾸지 못했어요." + [다시 시도]
+ * - 받아 둔 목록에 바꿀 것이 없다(더치페이 없음 · 모두 냄) → 아무것도 띄우지 않는다
+ * - 받아 둔 목록이 없다 → "더치페이를 불러오지 못했어요." + [다시 시도]
+ * 고쳐 쓰기는 거래 번호가 바뀌므로 받아 둔 목록에서는 고치기 전 번호([before].rowId)로 찾는다.
+ *
+ * [다시 시도]는 목록 받고 묻기부터, **거래의 지금 값으로** 한다 — 안내가 떠 있는 사이 같은 거래를 또 저장했으면 그 금액으로
+ * 묻고, 지웠으면 묻지 않는다(QA 승인 9 후속 — 옛 금액으로 물어 거래와 더치페이 총액이 어긋났다). 거래는 이미 저장됐다.
  */
 export function useAskDutchFollow() {
   const queryClient = useQueryClient();
   const confirmFail = useConfirmFail();
   const { t } = useTranslation("dutchPay");
-  return async (before: Pick<Tx, "amount">, after: Tx) => {
+  return async (before: Pick<Tx, "rowId" | "amount">, after: Tx) => {
     if (before.amount === after.amount) return;
-    const to = Math.abs(after.amount);
+    const held = queryClient.getQueryData<DutchPay[]>(dutchPayKeys.list());
     // 목록을 받아 물을 것을 고른다 — 못 받으면 던진다(다시 시도가 또 실패하면 같은 스낵바가 다시 뜬다)
-    const look = async () => {
+    const look = async (amount: number) => {
+      const to = Math.abs(amount);
       const list = await queryClient.fetchQuery({
         queryKey: dutchPayKeys.list(),
         queryFn: () => dutchPayApi.getDutchPays({ silent: true }),
@@ -36,10 +45,21 @@ export function useAskDutchFollow() {
         targets,
       });
     };
+    const retry = async () => {
+      const now = latestExpenseWrite(after.rowId);
+      if (now?.deleted) return;
+      await look(now?.amount ?? after.amount);
+    };
     try {
-      await look();
+      await look(after.amount);
     } catch (error) {
-      confirmFail({ error, message: t("follow.failed"), retry: look });
+      if (held === undefined) {
+        confirmFail({ error, message: t("follow.loadFailed"), retry });
+        return;
+      }
+      const to = Math.abs(after.amount);
+      if (dutchFollowTargets(held, before.rowId, to).length === 0) return;
+      confirmFail({ error, message: t("follow.failed"), retry });
     }
   };
 }

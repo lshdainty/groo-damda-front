@@ -52,3 +52,9 @@ export {
   type ClosedCycleSpan,
 } from "./lib/card-cycle";
 export { isRefundableDate } from "./lib/refund-window";
+export {
+  noteExpenseSaved,
+  noteExpensesDeleted,
+  latestExpenseWrite,
+} from "./model/latest-write";
+export type { ExpenseLatestWrite } from "./model/latest-write";
