@@ -169,7 +169,12 @@ const activeCells = (sel: "th" | "td", lng: "en" | "ko" = "en") =>
 
 // 보고 있는 탭의 첫 목록 줄(767 이하) — 보이는 글(잇기 · 끊을 자리 글자를 걷는다)
 const plain = (el: Element | null | undefined) =>
-  el ? (el.textContent ?? "").replace(/[\u200B\u2060]/g, "").trim() : null;
+  el
+    ? (el.textContent ?? "")
+        .replace(/[\u200B\u2060]/g, "")
+        .replace(/\u00a0/g, " ")
+        .trim()
+    : null;
 const activeRow = (lng: "en" | "ko" = "en") => {
   const row = previewTabs(lng)?.querySelector(
     ':scope > [role="tabpanel"][data-state="active"] [data-section="export-preview-row"]',
@@ -253,7 +258,16 @@ describe("en 미리보기 — 탭 이름 · 표 머리 · 셀 값에 한글이 �
     expect(activeCells("th")).toEqual([]);
     expect(activeRow()).toEqual({
       title: "2026-12-01 09:00",
-      tags: ["Expense", "Food", "Card", "Lunch", "Cafe", "Card", "No"],
+      tags: [
+        "Expense",
+        "Food",
+        "Card",
+        "Lunch",
+        "Cafe",
+        "Card",
+        // 열 이름이 없으면 뜻을 알 수 없는 값은 이름을 앞에 — 768 이상 표의 열 이름 그대로
+        "Refunded No",
+      ],
       suffix: "12000",
     });
     const previewText = previewTabs()?.textContent ?? "";
@@ -264,7 +278,12 @@ describe("en 미리보기 — 탭 이름 · 표 머리 · 셀 값에 한글이 �
     await showTab("Assets");
     expect(activeRow()).toEqual({
       title: "Everyday",
-      tags: ["Credit card", "KRW", "Yes", "No"],
+      tags: [
+        "Credit card",
+        "KRW",
+        "Include in total assets Yes ·",
+        "Amount hidden No",
+      ],
       suffix: "-5000",
     });
     expect(previewTabs()?.textContent ?? "").not.toMatch(HANGUL);
@@ -287,6 +306,94 @@ describe("en 미리보기 — 탭 이름 · 표 머리 · 셀 값에 한글이 �
       "카드",
       "아니오",
     ]);
+  });
+
+  it("숫자 · 날짜 칸도 열 이름을 앞에 붙이고, 제목(첫 칸)과 오른쪽 값에는 붙이지 않는다", async () => {
+    const BUDGET = {
+      type: "budget",
+      columns: [
+        col("year"),
+        col("month"),
+        col("category"),
+        col("budgetAmount"),
+      ],
+      rows: [["2026", "12", "식비", "600000"]],
+      totalCount: 1,
+    };
+    const TODO = {
+      type: "todo",
+      columns: [
+        col("title"),
+        col("status", "todoStatus"),
+        col("dueDate"),
+        col("completedAt"),
+      ],
+      rows: [["관리비 내기", "COMPLETED", "2026-12-25", "2026-12-24 21:15"]],
+      totalCount: 1,
+    };
+    state.preview = [BUDGET, TODO];
+    await openPreview(true, "ko");
+    expect(activeRow("ko")).toEqual({
+      title: "2026-12",
+      tags: ["식비"],
+      suffix: "600000",
+    });
+    await showTab("할 일", "ko");
+    expect(activeRow("ko")).toEqual({
+      title: "관리비 내기",
+      tags: ["완료", "마감일 2026-12-25 ·", "완료일 2026-12-24 21:15"],
+      suffix: null,
+    });
+  });
+
+  it("예산 줄 제목은 연-월(한 자리 달도 두 자리) — en 도 같고, 768 이상 표는 연도 · 월 두 열 그대로", async () => {
+    state.preview = [
+      {
+        type: "budget",
+        columns: [
+          col("year"),
+          col("month"),
+          col("category"),
+          col("budgetAmount"),
+        ],
+        rows: [["2026", "1", "Food", "600000"]],
+        totalCount: 1,
+      },
+    ];
+    await openPreview(true);
+    expect(activeRow()).toEqual({
+      title: "2026-01",
+      tags: ["Food"],
+      suffix: "600000",
+    });
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    await openPreview(false);
+    expect(activeCells("th")).toEqual([
+      "Year",
+      "Month",
+      "Category",
+      "Budget amount",
+    ]);
+    expect(activeCells("td")).toEqual(["2026", "1", "Food", "600000"]);
+  });
+
+  it("이름을 붙인 값만 한 덩어리 — 수수료 · 받는 금액도 묶고, 사용자 글 · 유형은 묶지 않는다", async () => {
+    state.preview = [
+      {
+        ...EXPENSE,
+        columns: [...EXPENSE.columns, col("fee"), col("receivedAmount")],
+        rows: [[...EXPENSE.rows[0]!, "500", "90"]],
+      },
+    ];
+    await openPreview(true, "ko");
+    const chunks = [
+      ...previewTabs("ko")!.querySelectorAll(
+        '[data-section="export-preview-row"] [data-chunk]',
+      ),
+    ].map((el) => plain(el));
+    // 뒤에 항목이 있으면 구분 "·" 이 덩어리 안 끝에 붙는다
+    expect(chunks).toEqual(["환불 아니오 ·", "수수료 500 ·", "받는 금액 90"]);
   });
 
   it("모든 열 키에 en · ko 이름이 있다(빠진 키는 키 글자 그대로 나와 들킨다)", () => {

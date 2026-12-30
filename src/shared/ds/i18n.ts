@@ -132,8 +132,13 @@ const trailingHeadNode = (className?: string): ReactNode =>
     META_SEPARATOR_HEAD,
   );
 
-// 원자 상자 표시 — 금액 낱말 · 구간 낱말 · 구간의 쉼표 든 쪽 숫자({@link withCommaBreaks})
-const BOX_MARKS = ["data-amount-word", "data-range-word", "data-range-side"];
+// 원자 상자 표시 — 금액 낱말 · 구간 낱말 · 구간의 쉼표 든 쪽 숫자({@link withCommaBreaks}) · 이름 붙은 값({@link asOneChunk})
+const BOX_MARKS = [
+  "data-amount-word",
+  "data-range-word",
+  "data-range-side",
+  "data-chunk",
+];
 const SKIP = Symbol("skip");
 const asList = (children: ReactNode): ReactNode[] =>
   Array.isArray(children) ? children : [children];
@@ -661,6 +666,21 @@ export const withCommaBreaks = (text: ReactNode): ReactNode => {
   if (words.length === 1) return asOneRun(breakAtCommas(text));
   return asOneRun(words.flatMap((w, i) => wordParts(w, i, false)));
 };
+
+/**
+ * 이름 붙은 값("총자산 포함 예" · "마감일 2026-12-25")을 한 덩어리로 묶는다 — 메타 줄은 항목 사이 구분 뒤에서만 바뀌고 이름과 값은 갈라지지
+ * 않는다. 덩어리 하나가 칸보다 길 때만(큰 글씨) 안의 띄어쓰기에서 바뀐다({@link FIT_BOX}). 뒤에 항목이 오면 구분 머리는 상자 안 끝에
+ * 붙는다({@link withTrailingMetaHead}).
+ */
+export const asOneChunk = (text: string): ReactNode =>
+  inBoxCell(
+    "chunk",
+    createElement(
+      "span",
+      { key: "b", "data-chunk": "", className: `${FIT_BOX} break-keep` },
+      withCommaBreaks(text),
+    ),
+  );
 
 /** 돈 — {@link dsMoney} 와 같은 글, 쉼표 뒤마다 끊을 자리({@link breakPoint})를 넣어 돌려준다. 글 값(aria-label · title · 비교)에는 {@link dsMoney}(글)를 쓴다 */
 export const dsMoneyText = (n: number): ReactNode =>
