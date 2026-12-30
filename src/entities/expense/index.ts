@@ -31,6 +31,8 @@ export {
   getSelectableCategories,
   aggregateByParent,
 } from "./lib/categoryUtils";
+export { groupCategoriesForPick } from "./lib/category-pick-groups";
+export type { CategoryPickGroup } from "./lib/category-pick-groups";
 
 export { ExpenseRow } from "./ui/expense-row";
 export {

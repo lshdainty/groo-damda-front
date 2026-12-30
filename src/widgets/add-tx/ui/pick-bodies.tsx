@@ -1,15 +1,14 @@
-import { Fragment, useId, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
-import { Icon } from "@/shared/ui/groo/primitives";
 import { LogoTile } from "@/shared/ds/logo-tile";
-import { List, ListButtonItem, ListHeader, ListTile } from "@/shared/ds/list";
+import { List, ListButtonItem } from "@/shared/ds/list";
 import { PickLoadGate } from "@/shared/ui/groo/pick-load";
 import type { TxForm } from "../model/use-tx-form";
 import type { PickName } from "./tx-parts";
 import type { Asset } from "@/entities/asset";
+import { CategoryPickList } from "@/features/expense/ui/CategoryPickList";
 
 // 받는 중 · 실패 꼴은 프리셋 · 반복 거래 고르기와 한 벌(shared/ui/groo/pick-load)
 
@@ -22,7 +21,7 @@ function PickEmpty({ children }: { children: ReactNode }) {
 }
 
 /**
- * 카테고리 고르기 (D 22) — 지금 종류 · 말단만. 하위가 있는 상위는 목록 제목이고 그 하위를 고른다.
+ * 카테고리 고르기 (D 22) — 본문은 반복 · 프리셋 · 나누기와 같은 `CategoryPickList`(최상위마다 제 묶음).
  * 누르면 바로 넣고 닫힌다. 고른 줄은 오른쪽 체크.
  */
 export function CategoryPickBody({
@@ -45,60 +44,20 @@ export function CategoryPickBody({
 
 function CategoryList({ f, close }: { f: TxForm; close: () => void }) {
   const { t } = useTranslation("expense");
-  const uid = useId();
-  const ofType = f.categories
-    .filter((c) => c.expenseType === f.type)
-    .sort((a, b) => a.sortOrder - b.sortOrder);
-  const tops = ofType.filter((c) => c.parentRowId == null);
-  if (tops.length === 0)
-    return <PickEmpty>{t("addTx.noCategoryOfType")}</PickEmpty>;
-  const rowFor = (c: (typeof ofType)[number]) => {
-    const palette = getPaletteByColor(c.color);
-    const on = f.categoryRowId === c.rowId;
-    return (
-      <ListButtonItem
-        key={c.rowId}
-        title={c.categoryName}
-        aria-current={on ? true : undefined}
-        prefix={
-          <ListTile style={{ background: palette.bg, color: palette.color }}>
-            <Icon name={c.icon ?? "tag"} size={20} />
-          </ListTile>
-        }
-        suffix={on ? <Check aria-hidden /> : undefined}
-        onClick={() => {
-          if (!on) {
-            f.setCategoryRowId(c.rowId);
-            f.clearPresetMark();
-          }
-          close();
-        }}
-      />
-    );
-  };
   return (
-    <div className="-mx-x6">
-      {tops.map((top) => {
-        const kids = ofType.filter((c) => c.parentRowId === top.rowId);
-        if (kids.length === 0)
-          return (
-            <List key={top.rowId} aria-label={top.categoryName}>
-              {rowFor(top)}
-            </List>
-          );
-        return (
-          <Fragment key={top.rowId}>
-            <ListHeader variant="mediumWeak" as="h3" id={`${uid}-${top.rowId}`}>
-              {top.categoryName}
-            </ListHeader>
-            {/* 이름은 바로 위 목록 제목 — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA) */}
-            <List aria-labelledby={`${uid}-${top.rowId}`}>
-              {kids.map(rowFor)}
-            </List>
-          </Fragment>
-        );
-      })}
-    </div>
+    <CategoryPickList
+      categories={f.categories}
+      kind={f.type}
+      selectedRowId={f.categoryRowId}
+      empty={<PickEmpty>{t("addTx.noCategoryOfType")}</PickEmpty>}
+      onPick={(rowId) => {
+        if (f.categoryRowId !== rowId) {
+          f.setCategoryRowId(rowId);
+          f.clearPresetMark();
+        }
+        close();
+      }}
+    />
   );
 }
 
