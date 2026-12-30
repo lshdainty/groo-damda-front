@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Copy, Pencil, Trash2 } from "lucide-react";
 import {
   useExpenseBudgets,
+  useLatestExpenseBudgets,
   useExpenseCategories,
   useRangeSummary,
   useCreateExpenseBudget,
@@ -91,6 +92,7 @@ export function BudgetManager({ mobile }: { mobile: boolean }) {
   // 복사 전용 — 실패는 아래 스낵바("…가져오지 못했어요 + 다시 시도")가 알린다. 서버 원문 전역 토스트는 끈다
   const copyCreateMut = useCreateExpenseBudget({ silent: true });
   const copyUpdateMut = useUpdateExpenseBudget({ silent: true });
+  const latestBudgets = useLatestExpenseBudgets();
   const snackbar = useSnackbar();
 
   const [editing, setEditing] = useState<ExpenseBudget | "new" | null>(null);
@@ -241,15 +243,18 @@ export function BudgetManager({ mobile }: { mobile: boolean }) {
   };
 
   type PrevBudget = ExpenseBudget;
+  type MadeBudget = Pick<ExpenseBudget, "rowId" | "budgetAmount">;
   // 지난달 항목을 이번 달로 옮긴다 — 겹치면 값을 덮고 아니면 새로 만든다. 일부만 실패하면 실패한 것만 "다시 시도" 로 다시 한다
-  // (이미 만든 것과 겹친다고 확인창을 다시 열지 않는다). created 는 지금까지 새로 만든 예산의 id — 되돌리기가 모두 지운다.
+  // (이미 만든 것과 겹친다고 확인창을 다시 열지 않는다). created 는 지금까지 새로 만든 예산 — 되돌리기가 모두 지운다.
   // undoable 은 겹침 없이 시작한 복사 — 덮어쓴 복사에는 되돌리기를 두지 않는다. 실패 알림이 먼저, 다 끝난 뒤 "가져왔어요"(한 번에 하나)
   const runCopy = async (
     entries: PrevBudget[],
-    created: number[],
+    created: MadeBudget[],
     undoable: boolean,
     existingByKey: Map<string, ExpenseBudget>,
     retried: boolean,
+    // 지금까지 하나라도 가져왔나 — 하나도 못 가져왔으면 "가져왔어요" 라고 하지 않는다
+    anyCopied: boolean,
   ) => {
     const before = new Set(Array.from(existingByKey.values(), (x) => x.rowId));
     const results = await Promise.allSettled(
@@ -267,36 +272,92 @@ export function BudgetManager({ mobile }: { mobile: boolean }) {
                 budgetMonth: month,
               })
               // 서버는 upsert 라 같은 키가 있으면 그 행의 rowId 를 돌려준다. 복사 직전 목록에 있던 행은 "이번에 만든 것" 이 아니므로 되돌리기 대상에서 뺀다
-              .then((made) => (before.has(made.rowId) ? null : made.rowId));
+              .then((made) =>
+                before.has(made.rowId)
+                  ? null
+                  : { rowId: made.rowId, budgetAmount: p.budgetAmount },
+              );
       }),
     );
     const failed = entries.filter((_, i) => results[i]?.status === "rejected");
-    const ids = [
+    const made = [
       ...created,
       ...results.flatMap((r) =>
         r.status === "fulfilled" && r.value != null ? [r.value] : [],
       ),
     ];
+    const copied = anyCopied || failed.length < entries.length;
     if (failed.length > 0) {
-      snackbar.show({
-        message: t("copyPartial", { count: failed.length }),
-        tone: "critical",
-        action: {
-          label: tCommon("retry"),
-          onClick: () =>
-            void runCopy(failed, ids, undoable, existingByKey, true),
-        },
-      });
+      copyFailed(failed, made, undoable, existingByKey, copied);
       return;
     }
+    if (!copied) return;
     if (undoable) {
       snackbar.show({
         message: t("copiedDone"),
-        action: { label: t("copyUndo"), onClick: () => void undoCopy(ids) },
+        action: { label: t("copyUndo"), onClick: () => void undoCopy(made) },
       });
     } else if (retried) {
       snackbar.show({ message: t("copiedDone") });
     }
+  };
+  const copyFailed = (
+    failed: PrevBudget[],
+    created: MadeBudget[],
+    undoable: boolean,
+    existingByKey: Map<string, ExpenseBudget>,
+    anyCopied: boolean,
+  ) =>
+    snackbar.show({
+      message: t("copyPartial", { count: failed.length }),
+      tone: "critical",
+      action: {
+        label: tCommon("retry"),
+        onClick: () =>
+          void retryCopy(failed, created, undoable, existingByKey, anyCopied),
+      },
+    });
+  // [다시 시도] 는 처음 누를 때 본 것에만 듣는다 — 그 뒤 새로 넣거나 바꾸거나 지운 예산은 건드리지 않게 지금 서버 값을 먼저 받아
+  // 그때와 같은 것만 다시 보낸다(서버는 upsert 라 묻지 않고 덮는다). 받지 못하면 보내지 않고 같은 띠를 다시 띄운다
+  const retryCopy = async (
+    failed: PrevBudget[],
+    created: MadeBudget[],
+    undoable: boolean,
+    existingByKey: Map<string, ExpenseBudget>,
+    anyCopied: boolean,
+  ) => {
+    let latest: ExpenseBudget[];
+    try {
+      latest = await latestBudgets({ year, month });
+    } catch {
+      copyFailed(failed, created, undoable, existingByKey, anyCopied);
+      return;
+    }
+    const latestOf = (p: PrevBudget) =>
+      latest.find(
+        (b) => (b.categoryRowId ?? null) === (p.categoryRowId ?? null),
+      );
+    // 이미 지난달 값이다 — 응답만 끊기고 저장됐다. 누가 넣었는지 가릴 수 없어 지우지 않으므로, 다 돌리지 못하는 되돌리기는 두지 않는다
+    const done = failed.filter(
+      (p) => latestOf(p)?.budgetAmount === p.budgetAmount,
+    );
+    const untouched = failed.filter((p) => {
+      const was = existingByKey.get(`${p.categoryRowId ?? "overall"}`);
+      const is = latestOf(p);
+      return (
+        !done.includes(p) &&
+        is?.rowId === was?.rowId &&
+        is?.budgetAmount === was?.budgetAmount
+      );
+    });
+    await runCopy(
+      untouched,
+      created,
+      undoable && done.length === 0,
+      existingByKey,
+      true,
+      anyCopied || done.length > 0,
+    );
   };
   const startCopy = async (undoable: boolean) => {
     const prevList = prevBudgetsQ.data ?? [];
@@ -304,28 +365,45 @@ export function BudgetManager({ mobile }: { mobile: boolean }) {
     const existingByKey = new Map<string, ExpenseBudget>();
     for (const b of budgetList)
       existingByKey.set(`${b.categoryRowId ?? "overall"}`, b);
-    await runCopy(prevList, [], undoable, existingByKey, false);
+    await runCopy(prevList, [], undoable, existingByKey, false, false);
   };
 
   // 겹치는 것이 없는 복사 — 잃는 것이 없어 묻지 않고 바로 하고, Snackbar 의 "되돌리기" 로 돌린다(alert-dialog.md 되돌릴 수 있는 일)
   const [copying, setCopying] = useState(false);
-  const undoCopy = async (ids: number[]) => {
+  const undoCopy = async (made: MadeBudget[]) => {
     const results = await Promise.allSettled(
-      ids.map((id) => deleteMut.mutateAsync(id)),
+      made.map((m) => deleteMut.mutateAsync(m.rowId)),
     );
     // 404 는 이미 지워진 것(다른 곳에서 지웠다) — 되돌리려던 결과와 같으므로 실패로 세지 않는다. 진짜 실패만 남긴다
-    const left = ids.filter((_, i) => {
+    const left = made.filter((_, i) => {
       const r = results[i];
       return r?.status === "rejected" && !isHttpStatus(r.reason, 404);
     });
     // 조용히 반만 지워지지 않게 — 남은 것만 다시 지운다
-    if (left.length > 0) {
-      snackbar.show({
-        message: t("copyUndoFailed", { count: left.length }),
-        tone: "critical",
-        action: { label: tCommon("retry"), onClick: () => void undoCopy(left) },
-      });
+    if (left.length > 0) undoFailed(left);
+  };
+  const undoFailed = (left: MadeBudget[]) =>
+    snackbar.show({
+      message: t("copyUndoFailed", { count: left.length }),
+      tone: "critical",
+      action: { label: tCommon("retry"), onClick: () => void retryUndo(left) },
+    });
+  // 가져오기의 [다시 시도] 와 같다 — 그 뒤 금액을 바꾼 예산은 지우지 않고, 지금 값을 받지 못하면 지우지 않는다
+  const retryUndo = async (left: MadeBudget[]) => {
+    let latest: ExpenseBudget[];
+    try {
+      latest = await latestBudgets({ year, month });
+    } catch {
+      undoFailed(left);
+      return;
     }
+    await undoCopy(
+      left.filter((m) =>
+        latest.some(
+          (b) => b.rowId === m.rowId && b.budgetAmount === m.budgetAmount,
+        ),
+      ),
+    );
   };
   const copyDirect = async () => {
     setCopying(true);

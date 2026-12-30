@@ -5,7 +5,7 @@ import {
   type ReferenceOpts,
 } from "@/shared/api";
 import { expenseKeys, invalidateFor } from "@/shared/config";
-import { expenseBudgetApi } from "../api/expenseBudgetApi";
+import { budgetWritesSettled, expenseBudgetApi } from "../api/expenseBudgetApi";
 import type { BudgetListParams, QuietOpts } from "../api/expenseBudgetApi";
 import type { ExpenseBudgetFormValues } from "@/entities/expense";
 
@@ -19,6 +19,17 @@ export const useExpenseBudgets = (
     enabled: params.year > 0 && params.month > 0,
     ...referenceMeta(opts),
   });
+};
+
+/** 도는 예산 저장이 끝난 뒤의 서버 값을 받는다 — 화면이 다른 달로 넘어갔어도 그 달을 본다 */
+export const useLatestExpenseBudgets = () => {
+  const queryClient = useQueryClient();
+  return async (params: BudgetListParams) => {
+    await budgetWritesSettled();
+    const budgets = await expenseBudgetApi.getBudgets(params, { silent: true });
+    queryClient.setQueryData(expenseKeys.budgets(params), budgets);
+    return budgets;
+  };
 };
 
 export const useCreateExpenseBudget = (opts?: QuietOpts) => {

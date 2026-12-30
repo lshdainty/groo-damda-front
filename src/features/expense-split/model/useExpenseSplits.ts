@@ -1,7 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { expenseSplitKeys, invalidateFor } from "@/shared/config";
-import { expenseSplitApi } from "../api/expenseSplitApi";
-import type { ExpenseSplitFormValue } from "@/entities/expense-split";
+import { expenseSplitApi, splitWritesSettled } from "../api/expenseSplitApi";
+import type {
+  ExpenseSplit,
+  ExpenseSplitFormValue,
+} from "@/entities/expense-split";
 
 export const useExpenseSplits = (expenseId: number | null | undefined) => {
   return useQuery({
@@ -56,3 +59,30 @@ export const useDeleteAllExpenseSplits = () => {
     onSuccess: () => invalidateFor(queryClient, "ledger"),
   });
 };
+
+const shapeOf = (splits: readonly ExpenseSplit[]) =>
+  JSON.stringify(
+    splits
+      .map((s) => [
+        s.rowId,
+        s.categoryRowId,
+        s.amount,
+        s.label ?? "",
+        s.sortOrder,
+      ])
+      .sort((a, b) => Number(a[0]) - Number(b[0])),
+  );
+
+/**
+ * 사용자가 본 나누기가 지금도 그대로인가 — 나중에 눌린 [다시 시도] 가 그 뒤 새로 저장한 나누기까지 풀지 않게 먼저 묻는다.
+ * 푸는 API 는 "지금 있는 것 전부" 라 번호로 가릴 수 없다. 도는 저장이 끝난 뒤의 서버 값으로 보고, 받지 못하면 던진다.
+ */
+export async function compareSplits(
+  expenseId: number,
+  shown: readonly ExpenseSplit[],
+): Promise<"same" | "changed" | "none"> {
+  await splitWritesSettled(expenseId);
+  const { splits } = await expenseSplitApi.getSplits(expenseId);
+  if (splits.length === 0) return "none";
+  return shapeOf(splits) === shapeOf(shown) ? "same" : "changed";
+}

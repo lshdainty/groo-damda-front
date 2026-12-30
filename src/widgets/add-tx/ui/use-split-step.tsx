@@ -35,6 +35,7 @@ import { AmountInput } from "@/shared/ui/groo/amount-input";
 import { ConfirmDialog } from "@/shared/ui/groo/dialogs";
 import { useExpenseCategories } from "@/features/expense";
 import {
+  compareSplits,
   useDeleteAllExpenseSplits,
   useExpenseSplits,
   useReplaceExpenseSplits,
@@ -286,6 +287,7 @@ export function useSplitStep(o: SplitStepOptions): TxEmbedParts {
   const doRemove = async () => {
     if (removingRef.current) return;
     removingRef.current = true;
+    const shown = splitsQ.data ?? [];
     try {
       await runRemove();
       setConfirmRemove(false);
@@ -296,12 +298,16 @@ export function useSplitStep(o: SplitStepOptions): TxEmbedParts {
         error,
         unconfirmedKind: "delete",
         message: t("splitStep.removeFailed"),
-        // 실패 띠가 떠 있는 사이 거래를 지웠으면 풀 나누기도 없다
+        // 실패 띠가 떠 있는 사이 거래를 지웠으면 풀 나누기도 없다. 그 사이 새로 저장한 나누기는 묻지 않고 풀지 않는다 —
+        // 푼 것이 아니니 onSaved(상세로 돌아가기)도 부르지 않는다
         retry: async () => {
-          if (expense && (await isExpenseGone(expense.rowId))) return;
-          await runRemove();
+          if (expense && !(await isExpenseGone(expense.rowId))) {
+            const now = await compareSplits(expense.rowId, shown);
+            if (now === "changed") return;
+            if (now === "same") await runRemove();
+          }
+          o.onSaved?.();
         },
-        onRetried: o.onSaved,
       });
     } finally {
       removingRef.current = false;

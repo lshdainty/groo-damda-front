@@ -32,6 +32,7 @@ export {
 } from "./model/useExpenseCategories";
 export {
   useExpenseBudgets,
+  useLatestExpenseBudgets,
   useCreateExpenseBudget,
   useUpdateExpenseBudget,
   useDeleteExpenseBudget,
