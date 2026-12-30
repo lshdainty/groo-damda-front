@@ -131,6 +131,10 @@ const btnExact = (text: string) =>
   [...container.querySelectorAll('[data-slot="data-action-bar"] button')].find(
     (b) => (b.textContent ?? "").trim() === text,
   )!;
+const maskBox = () =>
+  [...container.querySelectorAll('[role="checkbox"]')].find((c) =>
+    c.closest("div")?.textContent?.includes("section.maskSensitive"),
+  )!;
 const groups = () => [
   ...container.querySelectorAll<HTMLElement>('[data-slot="select-box-group"]'),
 ];
@@ -233,10 +237,6 @@ describe("민감 정보 가리기 · 버튼 (I-05 44 · 45)", () => {
   });
 
   // QA 12-30 3 — 가리기를 켜면 미리보기도 파일과 똑같이 가린다(서버가 같은 표 경로로 가린다)
-  const maskBox = () =>
-    [...container.querySelectorAll('[role="checkbox"]')].find((c) =>
-      c.closest("div")?.textContent?.includes("section.maskSensitive"),
-    )!;
 
   it("미리보기 요청에 가리기 값을 함께 보낸다", async () => {
     await render(false);
@@ -647,12 +647,340 @@ describe("미리보기 표는 카드 가장자리까지(table.md 머리 · 줄)"
     expect(box.className).toContain("-mx-x6");
     expect(box.className).toContain("w-auto");
   });
+});
 
-  it("768 미만(폰)은 지금 그대로", async () => {
-    state.preview = one;
+// 거래 내역 표 — 날짜 · 유형 · 카테고리 · 금액 · 결제수단 · 수수료 · 받는 금액(서버 열 순서)
+const expenseTable = (amount: string, fee = "500") => ({
+  type: "expense",
+  columns: [
+    { key: "date", kind: "text" },
+    { key: "type", kind: "expenseType" },
+    { key: "category", kind: "text" },
+    { key: "amount", kind: "text" },
+    { key: "paymentMethod", kind: "paymentMethod" },
+    { key: "fee", kind: "text" },
+    { key: "receivedAmount", kind: "text" },
+  ],
+  rows: [
+    ["2026-12-01", "EXPENSE", "식비", amount, "CARD", "", ""],
+    ["2026-12-02", "TRANSFER", "", amount, "", fee, "990000"],
+  ],
+  totalCount: 2,
+});
+
+describe("767 이하 미리보기는 표가 아니라 목록 줄(table.md 768 미만은 List 줄로 — 앱 내보내기 미리보기와 같은 줄)", () => {
+  const rows = () => [
+    ...container.querySelectorAll<HTMLElement>(
+      '[role="tabpanel"][data-state="active"] [data-section="export-preview-row"]',
+    ),
+  ];
+
+  it("표를 그리지 않고 줄마다 제목 = 첫 칸, 설명 = 나머지 칸(t3 Tag Group), 뒤 = 금액 칸 값 그대로", async () => {
+    state.preview = [expenseTable("12000")];
     await render(true);
     await click(btnExact("preview"));
-    const box = container.querySelector<HTMLElement>('[data-slot="table"]')!;
-    expect(box.className).not.toContain("-mx-x6");
+    expect(container.querySelector('[data-slot="table"]')).toBeNull();
+    expect(rows()).toHaveLength(2);
+    const [a, b] = rows();
+    expect(shown(a!.querySelector('[data-slot="list-title"]')!)).toBe(
+      "2026-12-01",
+    );
+    const detail = a!.querySelector<HTMLElement>('[data-slot="list-detail"]')!;
+    const tags = detail.querySelector<HTMLElement>('[data-slot="tag-group"]')!;
+    expect(tags.className).toContain("text-t3");
+    // 말줄임하지 않고 줄을 바꾼다 — 파일에 들어갈 값을 확인하는 자리
+    expect(tags.querySelector(".truncate")).toBeNull();
+    // 유형 · 결제수단은 화면 언어로, 빈 칸(수수료 · 받는 금액)은 빼고, 금액은 설명에 두지 않는다
+    expect(shown(detail)).toContain("expense");
+    expect(shown(detail)).toContain("식비");
+    expect(shown(detail)).toContain("form.paymentMethod.CARD");
+    expect(shown(detail)).not.toContain("12000");
+    // 금액은 파일 값 그대로(쉼표를 붙이지 않는다)
+    expect(shown(a!.querySelector('[data-slot="list-suffix"]')!)).toBe("12000");
+    // 이체 줄의 수수료 · 받는 금액은 열 머리가 없어 이체 화면과 같은 이름을 붙인다
+    const bDetail = shown(b!.querySelector('[data-slot="list-detail"]')!);
+    expect(bDetail).toContain('transferFeePrefix{"ns":"expense"} 500');
+    expect(bDetail).toContain("transferReceivedTag");
+    expect(bDetail).toContain("990000");
+  });
+
+  it("빈 표는 표 자리처럼 비어 있음 안내", async () => {
+    state.preview = [{ ...expenseTable("1"), rows: [], totalCount: 0 }];
+    await render(true);
+    await click(btnExact("preview"));
+    expect(rows()).toHaveLength(0);
+    expect(shown(container)).toContain("section.previewEmptyTitle");
+  });
+
+  describe("가리기를 바꿔 다시 받는 동안 — 목록 줄 스켈레톤, 줄 높이는 지운 순간의 높이", () => {
+    let release!: () => void;
+    const holdNext = () => {
+      state.previewGate = new Promise((r) => (release = r));
+    };
+    const skeletonRows = () => [
+      ...container.querySelectorAll<HTMLElement>(
+        '[role="tabpanel"][data-state="active"] [data-section="export-preview-skeleton-row"]',
+      ),
+    ];
+    let heights: Map<string, number>;
+    beforeEach(() => {
+      vi.useFakeTimers();
+      heights = new Map([
+        ["2026-12-01", 64],
+        ["2026-12-02", 82],
+      ]);
+      // 줄 높이 — 첫 칸 글로 줄을 알아본다(jsdom 은 배치를 하지 않는다)
+      vi.spyOn(
+        HTMLElement.prototype,
+        "getBoundingClientRect",
+      ).mockImplementation(function (this: HTMLElement) {
+        const title = (
+          this.querySelector?.('[data-slot="list-title"]')?.textContent ?? ""
+        ).replace(/[\u200B\u2060]/g, "");
+        const h = [...heights].find(([k]) => title.includes(k))?.[1] ?? 0;
+        return {
+          width: 0,
+          height: h,
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: h,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        } as DOMRect;
+      });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+      document.documentElement.style.fontSize = "";
+    });
+
+    it("지운 순간 줄 수 그대로, 줄마다 잰 높이로 — 0 ~ 1초는 보이지 않게, 1초부터 스켈레톤, 응답이 오면 새 값", async () => {
+      state.preview = [expenseTable("12000")];
+      await render(true);
+      await click(btnExact("preview"));
+      holdNext();
+      state.preview = [expenseTable("****", "****")];
+      await click(maskBox());
+      expect(document.body.textContent).not.toContain("12000");
+      expect(rows()).toHaveLength(0);
+      expect(container.querySelector('[data-slot="table"]')).toBeNull();
+      const sk = skeletonRows();
+      expect(sk).toHaveLength(2);
+      expect(sk.map((r) => r.style.height)).toEqual(["64px", "82px"]);
+      expect(sk[0]!.parentElement!.className).toContain("invisible");
+      // 뒤 금액 자리도 기다린다(금액 열이 있다)
+      expect(sk[0]!.querySelectorAll('[data-slot="skeleton"]').length).toBe(3);
+      await act(async () => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(skeletonRows()[0]!.parentElement!.className).not.toContain(
+        "invisible",
+      );
+      expect(skeletonRows().map((r) => r.style.height)).toEqual([
+        "64px",
+        "82px",
+      ]);
+      await act(async () => release());
+      expect(skeletonRows()).toHaveLength(0);
+      expect(
+        shown(rows()[0]!.querySelector('[data-slot="list-suffix"]')!),
+      ).toBe("****");
+    });
+
+    it("설명이 없던 줄은 스켈레톤에도 설명 자리가 없다", async () => {
+      const table = expenseTable("12000");
+      table.rows[1] = ["2026-12-02", "", "", "12000", "", "", ""];
+      state.preview = [table];
+      await render(true);
+      await click(btnExact("preview"));
+      expect(rows()[1]!.querySelector('[data-slot="list-detail"]')).toBeNull();
+      holdNext();
+      await click(maskBox());
+      // 제목 · 설명 · 금액 / 제목 · 금액
+      const parts = () =>
+        skeletonRows().map(
+          (r) => r.querySelectorAll('[data-slot="skeleton"]').length,
+        );
+      expect(parts()).toEqual([3, 2]);
+      document.documentElement.style.fontSize = "32px";
+      await act(async () => {
+        window.dispatchEvent(new Event("resize"));
+      });
+      expect(parts()).toEqual([3, 2]);
+      await act(async () => release());
+    });
+
+    it("기다리는 중에 가리기를 한 번 더 바꿔도 처음 잰 높이를 지킨다", async () => {
+      state.preview = [expenseTable("12000")];
+      await render(true);
+      await click(btnExact("preview"));
+      holdNext();
+      await click(maskBox());
+      await click(maskBox());
+      expect(skeletonRows().map((r) => r.style.height)).toEqual([
+        "64px",
+        "82px",
+      ]);
+      await act(async () => release());
+      expect(rows()).toHaveLength(2);
+    });
+
+    it("기다리는 중에 글자 크기가 바뀌면 잰 높이는 버린다", async () => {
+      state.preview = [expenseTable("12000")];
+      await render(true);
+      await click(btnExact("preview"));
+      holdNext();
+      await click(maskBox());
+      expect(skeletonRows()[0]!.style.height).toBe("64px");
+      document.documentElement.style.fontSize = "32px";
+      await act(async () => {
+        window.dispatchEvent(new Event("resize"));
+      });
+      expect(skeletonRows()).toHaveLength(2);
+      expect(skeletonRows().map((r) => r.style.height)).toEqual(["", ""]);
+      await act(async () => release());
+    });
+  });
+});
+
+describe("768 이상 표 — 숫자 열 · 기다리는 동안의 고정 틀", () => {
+  it("금액 같은 숫자 열은 머리까지 오른쪽, 값 글(쉼표 없는 파일 값)은 그대로", async () => {
+    state.preview = [expenseTable("12000")];
+    await render(false);
+    await click(btnExact("preview"));
+    const heads = [
+      ...container.querySelectorAll<HTMLElement>(
+        '[role="tabpanel"][data-state="active"] thead th',
+      ),
+    ];
+    const align = heads.map((h) => h.getAttribute("data-align"));
+    // 날짜 · 유형 · 카테고리 · 금액 · 결제수단 · 수수료 · 받는 금액
+    expect(align).toEqual([
+      "start",
+      "start",
+      "start",
+      "end",
+      "start",
+      "end",
+      "end",
+    ]);
+    const cells = [
+      ...container.querySelectorAll<HTMLElement>(
+        '[role="tabpanel"][data-state="active"] tbody tr:first-child td',
+      ),
+    ];
+    expect(cells[3]!.className).toContain("tabular-nums");
+    expect(cells[3]!.textContent).toBe("12000");
+    expect(cells[0]!.className).not.toContain("tabular-nums");
+  });
+
+  describe("가리기를 바꿔 기다리는 동안 열 폭 · 가로로 민 자리를 지킨다(skeleton.md 다른 내용을 받을 때)", () => {
+    let release!: () => void;
+    const holdNext = () => {
+      state.previewGate = new Promise((r) => (release = r));
+    };
+    const heads = () => [
+      ...container.querySelectorAll<HTMLElement>(
+        '[role="tabpanel"][data-state="active"] thead th',
+      ),
+    ];
+    const box = () =>
+      container.querySelector<HTMLElement>(
+        '[role="tabpanel"][data-state="active"] [data-slot="table"]',
+      )!;
+    // 열 폭 — 머리 글로 열을 알아본다. 가로 스크롤 자리 — 요소마다 기억한다(jsdom 은 배치를 하지 않는다)
+    const widths: Record<string, number> = {
+      "section.column.date": 120.5,
+      "section.column.type": 80,
+      "section.column.category": 96,
+      "section.column.amount": 110,
+      "section.column.paymentMethod": 130,
+      "section.column.fee": 90,
+      "section.column.receivedAmount": 140,
+    };
+    const scroll = new WeakMap<Element, number>();
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.spyOn(
+        HTMLElement.prototype,
+        "getBoundingClientRect",
+      ).mockImplementation(function (this: HTMLElement) {
+        const w =
+          this.tagName === "TH" ? (widths[this.textContent ?? ""] ?? 0) : 0;
+        return {
+          width: w,
+          height: 0,
+          top: 0,
+          left: 0,
+          right: w,
+          bottom: 0,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        } as DOMRect;
+      });
+      vi.spyOn(Element.prototype, "scrollLeft", "get").mockImplementation(
+        function (this: Element) {
+          return scroll.get(this) ?? 0;
+        },
+      );
+      vi.spyOn(Element.prototype, "scrollLeft", "set").mockImplementation(
+        function (this: Element, v: number) {
+          scroll.set(this, v);
+        },
+      );
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    it("기다리는 동안 표를 더 밀면 응답 뒤에도 그 자리다", async () => {
+      state.preview = [expenseTable("12000")];
+      await render(false);
+      await click(btnExact("preview"));
+      box().scrollLeft = 240;
+      holdNext();
+      await click(maskBox());
+      box().scrollLeft = 90;
+      box().dispatchEvent(new Event("scroll"));
+      await act(async () => release());
+      expect(box().scrollLeft).toBe(90);
+    });
+
+    it("켠 직후 · 1초 뒤 열 폭과 가로 자리가 그대로, 응답 뒤에는 내용에 맞춰 풀린다", async () => {
+      state.preview = [expenseTable("12000")];
+      await render(false);
+      await click(btnExact("preview"));
+      expect(heads().map((h) => h.style.width)).toEqual(Array(7).fill(""));
+      box().scrollLeft = 240;
+      holdNext();
+      state.preview = [expenseTable("****", "****")];
+      await click(maskBox());
+      const frozen = [
+        "120.5px",
+        "80px",
+        "96px",
+        "110px",
+        "130px",
+        "90px",
+        "140px",
+      ];
+      expect(heads().map((h) => h.style.width)).toEqual(frozen);
+      expect(heads().map((h) => h.style.minWidth)).toEqual(frozen);
+      expect(box().scrollLeft).toBe(240);
+      await act(async () => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(heads().map((h) => h.style.width)).toEqual(frozen);
+      expect(box().scrollLeft).toBe(240);
+      await act(async () => release());
+      expect(heads().map((h) => h.style.width)).toEqual(Array(7).fill(""));
+      expect(shown(container)).toContain("****");
+      expect(box().scrollLeft).toBe(240);
+    });
   });
 });

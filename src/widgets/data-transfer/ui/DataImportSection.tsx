@@ -10,7 +10,7 @@ import type {
   AttachmentEntry,
   AttachmentRejection,
 } from "@/shared/ds/attachment-input";
-import { Badge } from "@/shared/ds/badge";
+import { Badge, BadgeGroup } from "@/shared/ds/badge";
 import { Button } from "@/shared/ds/button";
 import { Callout } from "@/shared/ds/callout";
 import { Card } from "@/shared/ds/card";
@@ -26,6 +26,7 @@ import { useWideSurface } from "@/shared/ds/overlay";
 import { RadioSelectBox, RadioSelectBoxGroup } from "@/shared/ds/select-box";
 import { ResultSection } from "@/shared/ds/result-section";
 import { Select, SelectItem } from "@/shared/ds/select";
+import { TagGroup, TagGroupItem } from "@/shared/ds/tag-group";
 import {
   Table,
   TableBody,
@@ -53,7 +54,11 @@ import {
   type ImportSource,
 } from "@/features/import/api/importApi";
 import { ActionBar, DataSection } from "./DataTransferParts";
-import { PREVIEW_TABLE, previewTableBox } from "./preview-table";
+import {
+  PREVIEW_DETAIL_SIZE,
+  PREVIEW_TABLE,
+  PREVIEW_TABLE_BOX,
+} from "./preview-table";
 
 // ─── 소스 프리셋 / 매핑 필드 ───────────────────────────────────
 // 서버로 가는 값(v)은 서버 enum 이름이다 — 문구처럼 바꾸면 400(#461). 화면 이름은 nameKey 가 정한다.
@@ -496,73 +501,69 @@ export function DataImportSection({ mobile }: { mobile: boolean }) {
               count: analysis.duplicateCount,
               dup: fmt(analysis.duplicateCount),
             })}
+            // 767 이하는 표 대신 List 줄 — 줄이 자기 좌우 24 를 가지므로 페이지 여백 밖까지 편다
+            list={mobile}
           >
-            {() => (
-              <Table
-                className={previewTableBox(mobile)}
-                tableClassName={PREVIEW_TABLE}
-                caption={t("preview")}
-              >
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("import.field.date")}</TableHead>
-                    <TableHead>{t("import.field.type")}</TableHead>
-                    <TableHead>{t("import.field.category")}</TableHead>
-                    <TableHead>{t("import.field.asset")}</TableHead>
-                    <TableHead align="end">
-                      {t("import.field.amount")}
-                    </TableHead>
-                    <TableHead>{t("import.field.memo")}</TableHead>
-                    <TableHead>{t("import.statusCol")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {analysis.preview.map((r) => (
-                    <TableRow key={r.lineNo}>
-                      <TableCell>
-                        {/* 서버가 파싱해 정규화한 값(LocalDateTime) = "앱이 이렇게 읽었다"를 보이는 앱 데이터라 날짜 규칙
-                            (올해 "10월 1일" · 다른 해 "2025년 10월 1일") — DESIGN International Design 날짜. 못 읽는 값은 원문 그대로 */}
-                        {r.date ? formatDateSmart(r.date) : "—"}
-                      </TableCell>
-                      <TableCell>
-                        {r.type ? (
-                          <Badge
-                            tone={r.type === "INCOME" ? "brand" : "neutral"}
-                          >
-                            {r.type === "INCOME"
-                              ? t("import.income")
-                              : t("import.expense")}
-                          </Badge>
-                        ) : (
-                          "—"
-                        )}
-                      </TableCell>
-                      <TableCell>{r.category ?? "—"}</TableCell>
-                      <TableCell>{r.asset ?? "—"}</TableCell>
-                      <TableCell align="end">
-                        {r.amount != null ? r.amount.toLocaleString() : "—"}
-                      </TableCell>
-                      <TableCell>{r.memo ?? ""}</TableCell>
-                      <TableCell>
-                        {/* 흐리게 하지 않고 상태 배지로 가른다(table.md). 이체 줄(서버 error "transfer")은 오류가 아니라
-                            정해진 건너뜀이라 중립 "이체라 건너뜀" 하나만 — 중복이어도 "중복" 을 달지 않는다(디자인시스템 판정 2026-12-30 20번) */}
-                        {r.error === IMPORT_ROW_TRANSFER ? (
-                          <Badge tone="neutral">
-                            {t("import.transferSkipBadge")}
-                          </Badge>
-                        ) : r.error ? (
-                          <Badge tone="critical">
-                            {t("import.errorBadge")}
-                          </Badge>
-                        ) : r.duplicate ? (
-                          <Badge tone="neutral">{t("import.dupBadge")}</Badge>
-                        ) : null}
-                      </TableCell>
+            {() =>
+              mobile ? (
+                <ImportPreviewList t={t} rows={analysis.preview} />
+              ) : (
+                <Table
+                  className={PREVIEW_TABLE_BOX}
+                  tableClassName={PREVIEW_TABLE}
+                  caption={t("preview")}
+                >
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t("import.field.date")}</TableHead>
+                      <TableHead>{t("import.field.type")}</TableHead>
+                      <TableHead>{t("import.field.category")}</TableHead>
+                      <TableHead>{t("import.field.asset")}</TableHead>
+                      <TableHead align="end">
+                        {t("import.field.amount")}
+                      </TableHead>
+                      <TableHead>{t("import.field.memo")}</TableHead>
+                      <TableHead>{t("import.statusCol")}</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
+                  </TableHeader>
+                  <TableBody>
+                    {analysis.preview.map((r) => (
+                      <TableRow key={r.lineNo}>
+                        <TableCell>
+                          {/* 서버가 파싱해 정규화한 값(LocalDateTime) = "앱이 이렇게 읽었다"를 보이는 앱 데이터라 날짜 규칙
+                            (올해 "10월 1일" · 다른 해 "2025년 10월 1일") — DESIGN International Design 날짜. 못 읽는 값은 원문 그대로 */}
+                          {r.date ? formatDateSmart(r.date) : "—"}
+                        </TableCell>
+                        <TableCell>
+                          {r.type ? (
+                            <Badge
+                              tone={r.type === "INCOME" ? "brand" : "neutral"}
+                            >
+                              {r.type === "INCOME"
+                                ? t("import.income")
+                                : t("import.expense")}
+                            </Badge>
+                          ) : (
+                            "—"
+                          )}
+                        </TableCell>
+                        <TableCell>{r.category ?? "—"}</TableCell>
+                        <TableCell>{r.asset ?? "—"}</TableCell>
+                        <TableCell align="end">
+                          {r.amount != null ? r.amount.toLocaleString() : "—"}
+                        </TableCell>
+                        <TableCell>{r.memo ?? ""}</TableCell>
+                        <TableCell>
+                          {/* 흐리게 하지 않고 상태 배지로 가른다(table.md). 이체 줄(서버 error "transfer")은 오류가 아니라
+                            정해진 건너뜀이라 중립 "이체라 건너뜀" 하나만 — 중복이어도 "중복" 을 달지 않는다(디자인시스템 판정 2026-12-30 20번) */}
+                          <ImportRowBadge t={t} row={r} />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )
+            }
           </DataSection>
 
           <DataSection
@@ -742,5 +743,66 @@ function CategoryList({
         </p>
       )}
     </>
+  );
+}
+
+type ImportPreviewRow = ImportAnalyzeResult["preview"][number];
+
+/** 미리보기 줄의 상태 배지 — 흐리게 하지 않고 배지로 가른다(table.md). 없으면 null */
+function ImportRowBadge({ t, row }: { t: TFn; row: ImportPreviewRow }) {
+  // 이체 줄(서버 error "transfer")은 오류가 아니라 정해진 건너뜀이라 중립 "이체라 건너뜀" 하나만 — 중복이어도 "중복" 을 달지 않는다
+  // (디자인시스템 판정 2026-12-30 20번)
+  if (row.error === IMPORT_ROW_TRANSFER)
+    return <Badge tone="neutral">{t("import.transferSkipBadge")}</Badge>;
+  if (row.error) return <Badge tone="critical">{t("import.errorBadge")}</Badge>;
+  if (row.duplicate)
+    return <Badge tone="neutral">{t("import.dupBadge")}</Badge>;
+  return null;
+}
+
+/**
+ * 767 이하 미리보기 — 표 대신 List 줄(table.md "768 미만은 List 줄로"). 줄 구성은 앱 가져오기 미리보기와 같다: 제목 = 메모(없으면
+ * 카테고리), 상태 배지, 아래 설명 "날짜 · 종류 · 카테고리 · 계좌"(Tag Group t3 · 줄바꿈), 뒤 금액
+ */
+function ImportPreviewList({ t, rows }: { t: TFn; rows: ImportPreviewRow[] }) {
+  return (
+    <List>
+      {rows.map((r) => {
+        const titled = !!r.memo;
+        return (
+          <ListItem
+            key={r.lineNo}
+            data-section="import-preview-row"
+            title={titled ? r.memo : (r.category ?? "—")}
+            detail={
+              <span className="flex flex-col gap-x1">
+                {(r.error || r.duplicate) && (
+                  <BadgeGroup className="self-start">
+                    <ImportRowBadge t={t} row={r} />
+                  </BadgeGroup>
+                )}
+                <TagGroup size={PREVIEW_DETAIL_SIZE}>
+                  <TagGroupItem>
+                    {r.date ? formatDateSmart(r.date) : "—"}
+                  </TagGroupItem>
+                  {r.type && (
+                    <TagGroupItem>
+                      {r.type === "INCOME"
+                        ? t("import.income")
+                        : t("import.expense")}
+                    </TagGroupItem>
+                  )}
+                  {titled && r.category && (
+                    <TagGroupItem>{r.category}</TagGroupItem>
+                  )}
+                  {r.asset && <TagGroupItem>{r.asset}</TagGroupItem>}
+                </TagGroup>
+              </span>
+            }
+            suffix={r.amount != null ? r.amount.toLocaleString() : undefined}
+          />
+        );
+      })}
+    </List>
   );
 }

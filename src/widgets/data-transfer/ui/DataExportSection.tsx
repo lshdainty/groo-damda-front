@@ -37,9 +37,11 @@ import { downloadBlob } from "@/shared/lib/download";
 import { PeriodField } from "@/widgets/transaction-search/ui/PeriodField";
 import { DataImportSection } from "./DataImportSection";
 import { ActionBar, DataSection } from "./DataTransferParts";
-import { PREVIEW_TABLE, previewTableBox } from "./preview-table";
+import { PREVIEW_TABLE, PREVIEW_TABLE_BOX } from "./preview-table";
+import { ExportPreviewList } from "./ExportPreviewList";
+import { usePreviewFrame } from "./use-preview-frame";
 import { TYPE_SLUG, buildFilename, iso, resolveRange } from "./export-range";
-import { exportCellText } from "./export-cell";
+import { EXPORT_NUMBER_COLUMNS, exportCellText } from "./export-cell";
 import {
   downloadExport,
   ExportStalledError,
@@ -185,6 +187,14 @@ function ExportPane({ mobile }: { mobile: boolean }) {
   // 가리기를 바꿔 다시 받는 중 — 옛 값은 지웠고 줄 수만 남았다(skeleton.md "다른 내용을 받을 때")
   const [previewCleared, setPreviewCleared] = useState(false);
   const clearedPhase = useWaitPhase(previewCleared);
+  const activeTab =
+    preview?.find((tb) => tb.type === previewTab) ?? preview?.[0] ?? null;
+  // 지운 순간의 틀 — 표의 열 폭 · 가로로 민 자리, 목록 줄의 높이를 새 값이 올 때까지 지킨다
+  const { regionRef, frame, measure } = usePreviewFrame(
+    previewCleared,
+    preview,
+    activeTab?.type ?? null,
+  );
   // 마지막으로 보낸 미리보기 요청 번호 — 가리기를 빨리 바꿔 응답이 거꾸로 와도 마지막 것만 그린다
   const previewSeq = useRef(0);
 
@@ -253,6 +263,7 @@ function ExportPane({ mobile }: { mobile: boolean }) {
     setPreviewing(true);
     setPreviewFailed(false);
     if (clear && preview) {
+      if (activeTab) measure(activeTab.type);
       setPreview(preview.map((tb) => ({ ...tb, rows: tb.rows.map(() => []) })));
       setPreviewCleared(true);
     }
@@ -315,8 +326,6 @@ function ExportPane({ mobile }: { mobile: boolean }) {
     }
   };
 
-  const activeTab =
-    preview?.find((tb) => tb.type === previewTab) ?? preview?.[0] ?? null;
   const buttonSize = wide ? "medium" : "large";
 
   const maskCheckbox = (
@@ -519,7 +528,7 @@ function ExportPane({ mobile }: { mobile: boolean }) {
         </DataSection>
       )}
 
-      {/* 미리보기 결과 — 모든 폭에서 표(0 ~ 767 은 표와 함께 가로 스크롤) */}
+      {/* 미리보기 결과 — 768 이상은 표, 767 이하는 List 줄(table.md "768 미만은 List 줄로") */}
       {preview && activeTab && (
         <DataSection mobile={mobile} title={t("preview")}>
           {() => {
@@ -539,61 +548,105 @@ function ExportPane({ mobile }: { mobile: boolean }) {
                 </TabsList>
                 {preview.map((tbl) => (
                   <TabsContent key={tbl.type} value={tbl.type}>
-                    <Table
-                      className={previewTableBox(mobile)}
-                      tableClassName={PREVIEW_TABLE}
-                      caption={`${t("preview")} ${lowerFirst(t(typeLabelKey(tbl.type)))}`}
-                    >
-                      <TableHeader>
-                        <TableRow>
-                          {tbl.columns.map((c) => (
-                            <TableHead key={c.key}>
-                              {t(`section.column.${c.key}`)}
-                            </TableHead>
-                          ))}
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody
-                        className={
-                          previewCleared &&
-                          tbl.rows.length > 0 &&
-                          clearedPhase === "quiet"
-                            ? "invisible"
-                            : undefined
+                    {mobile ? (
+                      <ExportPreviewList
+                        t={t}
+                        table={tbl}
+                        cleared={previewCleared}
+                        quiet={clearedPhase === "quiet"}
+                        rowFrames={
+                          frame?.type === tbl.type ? frame.rows : undefined
                         }
+                      />
+                    ) : (
+                      <Table
+                        className={PREVIEW_TABLE_BOX}
+                        tableClassName={PREVIEW_TABLE}
+                        caption={`${t("preview")} ${lowerFirst(t(typeLabelKey(tbl.type)))}`}
                       >
-                        {tbl.rows.length === 0 ? (
-                          <TableStatusRow>
-                            <ResultSection
-                              size="medium"
-                              icon={<FileText />}
-                              title={t("section.previewEmptyTitle")}
-                              description={t("section.noData")}
+                        <TableHeader>
+                          <TableRow>
+                            {tbl.columns.map((c, ci) => {
+                              // 기다리는 동안 머리 줄은 고정 틀 — 지운 순간의 열 폭 그대로(skeleton.md "다른 내용을 받을 때")
+                              const w =
+                                frame?.type === tbl.type
+                                  ? frame.cols[ci]
+                                  : undefined;
+                              return (
+                                <TableHead
+                                  key={c.key}
+                                  align={
+                                    EXPORT_NUMBER_COLUMNS.has(c.key)
+                                      ? "end"
+                                      : "start"
+                                  }
+                                  style={
+                                    w ? { width: w, minWidth: w } : undefined
+                                  }
+                                >
+                                  {t(`section.column.${c.key}`)}
+                                </TableHead>
+                              );
+                            })}
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody
+                          className={
+                            previewCleared &&
+                            tbl.rows.length > 0 &&
+                            clearedPhase === "quiet"
+                              ? "invisible"
+                              : undefined
+                          }
+                        >
+                          {tbl.rows.length === 0 ? (
+                            <TableStatusRow>
+                              <ResultSection
+                                size="medium"
+                                icon={<FileText />}
+                                title={t("section.previewEmptyTitle")}
+                                description={t("section.noData")}
+                              />
+                            </TableStatusRow>
+                          ) : previewCleared ? (
+                            // 지금 줄 수 그대로 — 0 ~ 1초는 보이지 않게(높이는 지킨다), 1초부터 스켈레톤
+                            <TableSkeletonRows
+                              rows={tbl.rows.length}
+                              columns={tbl.columns.map((c) => ({
+                                align: EXPORT_NUMBER_COLUMNS.has(c.key)
+                                  ? "end"
+                                  : "start",
+                              }))}
                             />
-                          </TableStatusRow>
-                        ) : previewCleared ? (
-                          // 지금 줄 수 그대로 — 0 ~ 1초는 보이지 않게(높이는 지킨다), 1초부터 스켈레톤
-                          <TableSkeletonRows
-                            rows={tbl.rows.length}
-                            columns={tbl.columns.map(() => ({}))}
-                          />
-                        ) : (
-                          tbl.rows.map((row, ri) => (
-                            <TableRow key={ri}>
-                              {row.map((cell, ci) => (
-                                <TableCell key={ci}>
-                                  {exportCellText(
-                                    t,
-                                    tbl.columns[ci]?.kind ?? "text",
-                                    cell,
-                                  )}
-                                </TableCell>
-                              ))}
-                            </TableRow>
-                          ))
-                        )}
-                      </TableBody>
-                    </Table>
+                          ) : (
+                            tbl.rows.map((row, ri) => (
+                              <TableRow key={ri}>
+                                {row.map((cell, ci) => {
+                                  const col = tbl.columns[ci];
+                                  return (
+                                    <TableCell
+                                      key={ci}
+                                      align={
+                                        col &&
+                                        EXPORT_NUMBER_COLUMNS.has(col.key)
+                                          ? "end"
+                                          : "start"
+                                      }
+                                    >
+                                      {exportCellText(
+                                        t,
+                                        col?.kind ?? "text",
+                                        cell,
+                                      )}
+                                    </TableCell>
+                                  );
+                                })}
+                              </TableRow>
+                            ))
+                          )}
+                        </TableBody>
+                      </Table>
+                    )}
                   </TabsContent>
                 ))}
                 <p className="m-0 text-t4 text-fg-neutral-subtle">
@@ -619,6 +672,7 @@ function ExportPane({ mobile }: { mobile: boolean }) {
             // 영역은 aria-busy 와 화면의 상태 글("불러오는 중…")을 맡는다. 실패는 위 실패 상자(+ 다시 시도)다
             return (
               <LoadingRegion
+                ref={regionRef}
                 pending={previewCleared}
                 phase={clearedPhase}
                 fallback={previewBody}

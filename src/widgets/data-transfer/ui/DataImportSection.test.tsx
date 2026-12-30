@@ -550,11 +550,93 @@ describe("미리보기 표 (I-05 46 · 48)", () => {
     expect(box.className).not.toMatch(/(^|\s)w-full(\s|$)/);
   });
 
-  it("768 미만(폰)은 지금 그대로 — 표를 카드 밖으로 펴지 않는다", async () => {
-    state.analyze = { ...analysis, preview: rows };
-    await toMapping(undefined, true);
-    const box = container.querySelector<HTMLElement>('[data-slot="table"]')!;
-    expect(box.className).not.toContain("-mx-x6");
+  it("767 이하는 표가 아니라 목록 줄 — 앱 가져오기 미리보기와 같은 줄(제목 = 메모, 상태 배지, 설명 '날짜 · 종류 · 카테고리 · 계좌', 뒤 금액)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 19, 12, 0));
+    try {
+      const transfer = {
+        ...rows[0]!,
+        lineNo: 5,
+        type: null,
+        category: null,
+        memo: "적금 이체",
+        error: "transfer",
+        duplicate: true,
+      };
+      state.analyze = {
+        ...analysis,
+        preview: [
+          { ...rows[0]!, memo: "점심", amount: 1234567 },
+          rows[1]!,
+          rows[2]!,
+          transfer,
+        ],
+      };
+      await toMapping(undefined, true);
+      expect(container.querySelector('[data-slot="table"]')).toBeNull();
+      const items = [
+        ...container.querySelectorAll<HTMLElement>(
+          '[data-section="import-preview-row"]',
+        ),
+      ];
+      expect(items).toHaveLength(4);
+      const title = (el: HTMLElement) =>
+        el.querySelector('[data-slot="list-title"]')!.textContent;
+      const detail = (el: HTMLElement) =>
+        el.querySelector<HTMLElement>('[data-slot="list-detail"]')!;
+      const tags = (el: HTMLElement) =>
+        [
+          ...detail(el).querySelectorAll(
+            '[data-slot="tag-group"] [data-slot="tag-group-item"]',
+          ),
+        ].map((t) => t.textContent);
+      const badges = (el: HTMLElement) =>
+        [...el.querySelectorAll('[data-slot="badge"]')].map((b) => ({
+          text: b.textContent,
+          tone: b.className.includes("bg-bg-critical-weak")
+            ? "critical"
+            : "neutral",
+        }));
+      // 메모가 있으면 제목 = 메모, 설명에 카테고리
+      expect(title(items[0]!)).toBe("점심");
+      expect(tags(items[0]!)).toEqual([
+        "10월 1일",
+        "import.expense",
+        "식비",
+        "현금",
+      ]);
+      expect(
+        items[0]!
+          .querySelector('[data-slot="list-suffix"]')!
+          .textContent!.replace(/[\u200B\u2060]/g, ""),
+      ).toContain("1,234,567");
+      expect(badges(items[0]!)).toEqual([]);
+      // 설명 줄은 t3(13/18) Tag Group
+      expect(
+        detail(items[0]!).querySelector('[data-slot="tag-group"]')!.className,
+      ).toContain("text-t3");
+      expect(detail(items[0]!).querySelector(".truncate")).toBeNull();
+      // 메모가 없으면 제목 = 카테고리, 설명에 카테고리를 다시 두지 않는다 · 중복 배지
+      expect(title(items[1]!)).toBe("식비");
+      expect(tags(items[1]!)).toEqual(["10월 2일", "import.expense", "현금"]);
+      expect(badges(items[1]!)).toEqual([
+        { text: "import.dupBadge", tone: "neutral" },
+      ]);
+      // 읽지 못한 줄 — 제목 "—", 오류 배지, 금액 없음
+      expect(title(items[2]!)).toBe("—");
+      expect(badges(items[2]!)).toEqual([
+        { text: "import.errorBadge", tone: "critical" },
+      ]);
+      expect(items[2]!.querySelector('[data-slot="list-suffix"]')).toBeNull();
+      // 이체 줄 — "이체라 건너뜀" 하나(중복이어도), 종류 없음
+      expect(title(items[3]!)).toBe("적금 이체");
+      expect(badges(items[3]!)).toEqual([
+        { text: "import.transferSkipBadge", tone: "neutral" },
+      ]);
+      expect(tags(items[3]!)).toEqual(["10월 1일", "현금"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("날짜 칸은 날짜 규칙 — 서버가 정규화한 값(LocalDateTime)을 ISO 그대로 보이지 않는다", async () => {
