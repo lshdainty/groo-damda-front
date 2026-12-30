@@ -260,12 +260,12 @@ describe("en 미리보기 — 탭 이름 · 표 머리 · 셀 값에 한글이 �
     expect(previewText).toMatch(/Top\s1\srow/);
     expect(previewText).not.toMatch(HANGUL);
 
-    // 자산 표는 금액 열이 없다 — 뒤 값 없이 첫 칸이 제목
+    // 자산 표의 핵심 숫자는 잔액 — 줄 뒤 값
     await showTab("Assets");
     expect(activeRow()).toEqual({
       title: "Everyday",
-      tags: ["Credit card", "-5000", "KRW", "Yes", "No"],
-      suffix: null,
+      tags: ["Credit card", "KRW", "Yes", "No"],
+      suffix: "-5000",
     });
     expect(previewTabs()?.textContent ?? "").not.toMatch(HANGUL);
   });

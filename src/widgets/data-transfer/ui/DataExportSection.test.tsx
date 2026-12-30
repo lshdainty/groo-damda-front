@@ -704,6 +704,59 @@ describe("767 이하 미리보기는 표가 아니라 목록 줄(table.md 768 �
     expect(bDetail).toContain("990000");
   });
 
+  // 핵심 숫자 하나는 오른쪽 값(table.md "768 미만은 List 줄로") — 거래 금액 · 자산 잔액 · 예산 예산액
+  it.each([
+    {
+      type: "asset",
+      keys: ["assetName", "balance", "currency"],
+      row: ["생활 통장", "1523400", "KRW"],
+      suffix: "1523400",
+      detail: "KRW",
+    },
+    {
+      type: "budget",
+      keys: ["year", "month", "category", "budgetAmount"],
+      row: ["2026", "12", "식비", "450000"],
+      suffix: "450000",
+      detail: "식비",
+    },
+  ])(
+    "$type 표의 핵심 숫자도 설명이 아니라 줄 오른쪽 값",
+    async ({ type, keys, row, suffix, detail }) => {
+      state.preview = [
+        {
+          type,
+          columns: keys.map((key) => ({ key, kind: "text" })),
+          rows: [row],
+          totalCount: 1,
+        },
+      ];
+      await render(true);
+      await click(btnExact("preview"));
+      const el = rows()[0]!;
+      expect(shown(el.querySelector('[data-slot="list-suffix"]')!)).toBe(
+        suffix,
+      );
+      const text = shown(el.querySelector('[data-slot="list-detail"]')!);
+      expect(text).toContain(detail);
+      expect(text).not.toContain(suffix);
+    },
+  );
+
+  it("금액 열이 없는 표(할 일 · 메모)는 뒤 값이 없다", async () => {
+    state.preview = [
+      {
+        type: "memo",
+        columns: ["title", "content"].map((key) => ({ key, kind: "text" })),
+        rows: [["장보기", "우유 · 달걀"]],
+        totalCount: 1,
+      },
+    ];
+    await render(true);
+    await click(btnExact("preview"));
+    expect(rows()[0]!.querySelector('[data-slot="list-suffix"]')).toBeNull();
+  });
+
   it("빈 표는 표 자리처럼 비어 있음 안내", async () => {
     state.preview = [{ ...expenseTable("1"), rows: [], totalCount: 0 }];
     await render(true);

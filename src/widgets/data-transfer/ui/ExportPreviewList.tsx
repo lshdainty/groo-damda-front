@@ -1,5 +1,5 @@
 // 내보내기 미리보기의 767 이하 — 표 대신 List 줄(table.md "768 미만은 List 줄로"). 줄 구성은 앱 내보내기 미리보기와 같다:
-// 제목 = 첫 칸, 설명 = 나머지 칸(Tag Group t3 · 줄바꿈), 뒤 = 금액 칸(값 글 그대로).
+// 제목 = 첫 칸, 설명 = 나머지 칸(Tag Group t3 · 줄바꿈), 뒤 = 핵심 숫자 칸(값 글 그대로).
 import type { TFunction } from "i18next";
 import { FileText } from "lucide-react";
 
@@ -12,9 +12,16 @@ import { exportCellText } from "./export-cell";
 import { PREVIEW_DETAIL_SIZE } from "./preview-table";
 import { PREVIEW_ROW_SECTION, type PreviewRowFrame } from "./use-preview-frame";
 
-/** 금액 열 — 열 키가 amount 인 열(줄 뒤 값). 첫 열이면 제목이라 뒤에 두지 않는다(앱과 같다) */
-const amountColumn = (tbl: ExportPreviewTable) =>
-  tbl.columns.findIndex((c) => c.key === "amount");
+/** 표마다 핵심 숫자 하나 — 거래의 금액 · 자산의 잔액 · 예산의 예산액(이체의 수수료 · 받는 금액은 곁 숫자라 설명에 둔다) */
+const VALUE_COLUMNS: ReadonlySet<string> = new Set([
+  "amount",
+  "balance",
+  "budgetAmount",
+]);
+
+/** 줄 오른쪽 값이 되는 열(table.md "768 미만은 List 줄로"). 없으면 -1, 첫 열이면 제목이라 뒤에 두지 않는다 */
+const valueColumn = (tbl: ExportPreviewTable) =>
+  tbl.columns.findIndex((c) => VALUE_COLUMNS.has(c.key));
 
 /** 설명 항목 글 — 이체 줄의 수수료 · 받는 금액은 열 머리가 없는 줄이라 이체 화면과 같은 이름을 붙인다(앱과 같다) */
 function tagText(t: TFunction, key: string, kind: string, value: string) {
@@ -41,7 +48,7 @@ export function ExportPreviewList({
   /** 지운 순간 잰 줄 — 높이가 없으면(재지 못했거나 폭 · 글자 크기가 바뀌었다) 스켈레톤 줄 제 높이, 설명이 없던 줄은 설명 자리도 없다 */
   rowFrames?: PreviewRowFrame[];
 }) {
-  const amountAt = amountColumn(table);
+  const valueAt = valueColumn(table);
   if (table.rows.length === 0)
     return (
       <ResultSection
@@ -54,7 +61,7 @@ export function ExportPreviewList({
   return (
     <div className="-mx-global-gutter">
       {cleared ? (
-        // 지금 줄 수 그대로 — 줄 껍데기는 미리보기 줄과 같은 자리: 제목(t5) · 아래 설명(t3) · 금액 열이 있으면 뒤 값(t5)
+        // 지금 줄 수 그대로 — 줄 껍데기는 미리보기 줄과 같은 자리: 제목(t5) · 아래 설명(t3) · 핵심 숫자 열이 있으면 뒤 값(t5)
         <div aria-hidden className={quiet ? "invisible" : undefined}>
           {table.rows.map((_, i) => {
             const frame = rowFrames?.[i];
@@ -71,7 +78,7 @@ export function ExportPreviewList({
                     <Skeleton text="t3" className="w-2/3" />
                   )}
                 </div>
-                {amountAt > 0 && (
+                {valueAt > 0 && (
                   <Skeleton text="t5" className="w-x14 shrink-0" />
                 )}
               </div>
@@ -83,14 +90,14 @@ export function ExportPreviewList({
           {table.rows.map((row, ri) => {
             const tags = row.flatMap((cell, ci) => {
               const col = table.columns[ci];
-              if (ci === 0 || ci === amountAt || !cell || !col) return [];
+              if (ci === 0 || ci === valueAt || !cell || !col) return [];
               return [
                 <TagGroupItem key={ci}>
                   {tagText(t, col.key, col.kind, cell)}
                 </TagGroupItem>,
               ];
             });
-            const amount = amountAt > 0 ? row[amountAt] : undefined;
+            const value = valueAt > 0 ? row[valueAt] : undefined;
             return (
               <ListItem
                 key={ri}
@@ -109,7 +116,7 @@ export function ExportPreviewList({
                     <TagGroup size={PREVIEW_DETAIL_SIZE}>{tags}</TagGroup>
                   ) : undefined
                 }
-                suffix={amount || undefined}
+                suffix={value || undefined}
               />
             );
           })}
