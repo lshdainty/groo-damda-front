@@ -1415,6 +1415,8 @@ export,section.column.description,설명,Description
 export,section.column.merchant,거래처,Merchant
 export,section.column.paymentMethod,결제수단,Payment method
 export,section.column.refunded,환불,Refunded
+export,section.column.fee,수수료,Fee
+export,section.column.receivedAmount,받는 금액,Amount received
 export,section.column.assetName,자산명,Asset name
 export,section.column.balance,잔액,Balance
 export,section.column.currency,통화,Currency

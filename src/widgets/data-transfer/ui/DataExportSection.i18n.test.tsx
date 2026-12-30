@@ -253,6 +253,9 @@ describe("en 미리보기 — 탭 이름 · 표 머리 · 셀 값에 한글이 �
       ...new Set([
         ...EXPENSE.columns.map((c) => c.key),
         ...ASSET.columns.map((c) => c.key),
+        // 거래 내역 끝 두 열 — 이체 줄의 수수료 · 받는 금액(외화)
+        "fee",
+        "receivedAmount",
         "year",
         "month",
         "budgetAmount",
