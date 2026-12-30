@@ -53,9 +53,7 @@ import {
   type ImportSource,
 } from "@/features/import/api/importApi";
 import { ActionBar, DataSection } from "./DataTransferParts";
-
-// 미리보기 표는 칸이 글 폭만큼 서고 표 상자가 가로로 스크롤한다(0 ~ 767 도 표 — table.md) — 줄을 바꿔 칸을 찌그러뜨리지 않는다
-const PREVIEW_TABLE = "[&_td]:whitespace-nowrap [&_th]:whitespace-nowrap";
+import { PREVIEW_TABLE, previewTableBox } from "./preview-table";
 
 // ─── 소스 프리셋 / 매핑 필드 ───────────────────────────────────
 // 서버로 가는 값(v)은 서버 enum 이름이다 — 문구처럼 바꾸면 400(#461). 화면 이름은 nameKey 가 정한다.
@@ -500,7 +498,11 @@ export function DataImportSection({ mobile }: { mobile: boolean }) {
             })}
           >
             {() => (
-              <Table tableClassName={PREVIEW_TABLE} caption={t("preview")}>
+              <Table
+                className={previewTableBox(mobile)}
+                tableClassName={PREVIEW_TABLE}
+                caption={t("preview")}
+              >
                 <TableHeader>
                   <TableRow>
                     <TableHead>{t("import.field.date")}</TableHead>

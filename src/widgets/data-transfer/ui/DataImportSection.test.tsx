@@ -115,12 +115,12 @@ const invalidatedKeys = () =>
     .mock.calls.map((c) => JSON.stringify(c[0]?.queryKey));
 
 /** 파일 선택 → 분석까지. 매핑 단계에 선다. */
-async function toMapping(file?: File) {
+async function toMapping(file?: File, mobile = false) {
   await act(async () => {
     root.render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={["/desk/settings"]}>
-          <DataImportSection mobile={false} />
+          <DataImportSection mobile={mobile} />
           <Where />
         </MemoryRouter>
       </QueryClientProvider>,
@@ -539,6 +539,22 @@ describe("미리보기 표 (I-05 46 · 48)", () => {
     expect(badges(trs[3]!.lastElementChild as HTMLElement)).toEqual([
       { text: "import.errorBadge", tone: "critical" },
     ]);
+  });
+
+  it("768 이상은 표가 카드 가장자리까지 붙는다 — 카드 여백 24 를 되돌려 첫 칸 앞 24 가 카드 제목과 한 줄(table.md 머리 · 줄)", async () => {
+    state.analyze = { ...analysis, preview: rows };
+    await toMapping();
+    const box = container.querySelector<HTMLElement>('[data-slot="table"]')!;
+    expect(box.className).toContain("-mx-x6");
+    expect(box.className).toContain("w-auto");
+    expect(box.className).not.toMatch(/(^|\s)w-full(\s|$)/);
+  });
+
+  it("768 미만(폰)은 지금 그대로 — 표를 카드 밖으로 펴지 않는다", async () => {
+    state.analyze = { ...analysis, preview: rows };
+    await toMapping(undefined, true);
+    const box = container.querySelector<HTMLElement>('[data-slot="table"]')!;
+    expect(box.className).not.toContain("-mx-x6");
   });
 
   it("날짜 칸은 날짜 규칙 — 서버가 정규화한 값(LocalDateTime)을 ISO 그대로 보이지 않는다", async () => {
