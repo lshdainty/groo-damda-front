@@ -489,6 +489,27 @@ export function AssetCompositionCard({
         .map((d) => ({ ...d, amount: Math.abs(sumKrw(included(d.list))) }))
         .filter((d) => d.amount > 0);
 
+  // 빚 목록 — 도넛 조각이 아니라 범례 아래 따로(chart.md "자산과 빚을 한 도넛에 넣지 않습니다"). 자산 조각이 없어도(빚만 있는
+  // 사용자 — 마이너스 통장만 · 카드 · 대출만) 보인다: 도넛 자리는 기존 빈 상태 그대로, 빚은 사라지지 않는다(QA 12-25 결정 3 이어 고침)
+  const debtList = debts.length > 0 && (
+    <div data-slot="asset-donut-debts" className="mt-x4">
+      <h3 className="m-0 text-t4 font-bold text-fg-neutral">{t("debt")}</h3>
+      <ul className="m-0 list-none p-0">
+        {debts.map((d) => (
+          <li
+            key={d.key}
+            className="flex min-h-[44px] items-center justify-between gap-x2 text-t4"
+          >
+            <span className="min-w-0 text-fg-neutral">{d.name}</span>
+            <b className="shrink-0 text-end tabular-nums text-fg-neutral">
+              {withCommaBreaks(m(MINUS + won(d.amount)))}
+            </b>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+
   const showCenter = decisionFits && total > 0;
   const showRow = !showCenter || !dsFits;
   const legendId = "asset-composition-legend";
@@ -516,6 +537,7 @@ export function AssetCompositionCard({
       {slices.length === 0 ? (
         <CardContent className="gap-0">
           <BandEmpty>{active ? t("noItems") : t("noAssetData")}</BandEmpty>
+          {debtList}
         </CardContent>
       ) : (
         <CardContent className="gap-0">
@@ -587,28 +609,7 @@ export function AssetCompositionCard({
                     : undefined,
                 }))}
               />
-              {debts.length > 0 && (
-                <div data-slot="asset-donut-debts" className="mt-x4">
-                  <h3 className="m-0 text-t4 font-bold text-fg-neutral">
-                    {t("debt")}
-                  </h3>
-                  <ul className="m-0 list-none p-0">
-                    {debts.map((d) => (
-                      <li
-                        key={d.key}
-                        className="flex min-h-[44px] items-center justify-between gap-x2 text-t4"
-                      >
-                        <span className="min-w-0 text-fg-neutral">
-                          {d.name}
-                        </span>
-                        <b className="shrink-0 text-end tabular-nums text-fg-neutral">
-                          {withCommaBreaks(m(MINUS + won(d.amount)))}
-                        </b>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+              {debtList}
             </div>
           </div>
           <ChartDataTable
