@@ -77,6 +77,8 @@ const TodoPageInner = ({
   const constellationTodayQ = useConstellationToday({ reference: true });
   // 모바일 원장 캘린더 마크(수집★/구름)용 — 이번 달 커버 확보(45일)
   const skyQ = useConstellationSky(45, { reference: true });
+  // 별자리 질의(오늘 먼저) — 값 없이 실패하면 펼친 밤하늘 자리의 실패 상자와 목록 [다시 시도] 가 함께 다시 받는다
+  const constellationQs = [constellationTodayQ, skyQ] as const;
   // 오늘 완료 건수 — 완료 이벤트(completedAt) 기준 (히어로 캡션용)
   // completedAt 은 서버가 주는 `[UTC]` 라 로컬 날짜로 바꿔서 비교한다. 문자열을 자르면
   // UTC 날짜라, KST 새벽 0~9시에 끝낸 할일이 전날로 빠진다(today 는 로컬 날짜다).
@@ -209,6 +211,7 @@ const TodoPageInner = ({
           todos={todos}
           tags={tagNames}
           constellationToday={constellationTodayQ.data}
+          constellationQueries={constellationQs}
           sky={skyQ.data ?? []}
           doneToday={doneToday}
           loading={loading}
@@ -246,6 +249,7 @@ const TodoPageInner = ({
       onAdd={() => setEditing({ _new: true })}
       sky={skyQ.data ?? []}
       constellationToday={constellationTodayQ.data}
+      constellationQueries={constellationQs}
       doneToday={doneToday}
       openNightSky={openNightSky}
       openReport={openReport}

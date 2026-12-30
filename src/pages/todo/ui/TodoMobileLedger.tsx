@@ -1,4 +1,5 @@
-import { loadFailure, type RetryableQuery } from "@/shared/api";
+import { loadFailed, loadFailure, type RetryableQuery } from "@/shared/api";
+import { BandFailure } from "@/shared/ui/groo/band-parts";
 import { cn } from "@/shared/lib/cn";
 import { MonthTitle } from "@/shared/ui/groo/month-title";
 import { useMemo, useState } from "react";
@@ -98,6 +99,7 @@ export function TodoMobileLedger({
   todos,
   tags,
   constellationToday,
+  constellationQueries,
   sky,
   doneToday,
   loading = false,
@@ -114,6 +116,8 @@ export function TodoMobileLedger({
   todos: Todo[];
   tags: string[];
   constellationToday: ConstellationToday | undefined;
+  /** 별자리 질의(오늘 · 밤하늘, 오늘 먼저) — 펼친 밤하늘 자리의 실패 상자와 목록 [다시 시도] 가 다시 받는다 */
+  constellationQueries: readonly RetryableQuery[];
   sky: SkyDay[];
   doneToday: number;
   /** 상단 바 높이(px) — 머리가 붙는 자리 · 스크롤 보정 */
@@ -136,6 +140,7 @@ export function TodoMobileLedger({
 }) {
   const { t, i18n } = useTranslation("todo");
   const { t: tc } = useTranslation("common");
+  const { t: tk } = useTranslation("constellation");
   const dsT = useDsText();
   const today = useMemo(() => todayISO(), []);
 
@@ -240,7 +245,11 @@ export function TodoMobileLedger({
   // 마지막 줄을 가리지 않게 하는 여백이다(결과일 때는 두지 않는다 — 가운데가 위로 밀린다)
   const result = failed || (!loading && monthTodos.length === 0);
 
-  const listFailure = loadFailure(query);
+  // 별자리도 값 없이 실패해 있으면 목록 [다시 시도] 가 함께 다시 받는다 — 별빛 한 줄 · 달력 표시가 그 값을 쓴다(앱 #814 와 같다)
+  const listFailure = loadFailure([
+    query,
+    ...constellationQueries.filter(loadFailed),
+  ]);
   let body;
   if (failed) {
     body = (
@@ -415,6 +424,16 @@ export function TodoMobileLedger({
             {t("tdm.nightSky")}
           </LedgerSumBtn>
         </LedgerHead>
+        {/* 밤하늘을 받지 못했다 — 펼친 자리에 실패 상자 하나(result-section.md "불러오기 실패"). 비워 두면 [밤하늘] 을 눌러도
+            아무 일이 없는 것처럼 보였다(QA 12-25, 앱 #814 와 같다). [다시 시도] 는 오늘 · 밤하늘을 다시 받는다 — 도감은 히어로가 받는다 */}
+        {skyOpen && loadFailed(constellationQueries[0]!) && (
+          <LedgerDrop>
+            <BandFailure
+              title={tk("fail.today")}
+              query={constellationQueries}
+            />
+          </LedgerDrop>
+        )}
         {skyOpen && constellationToday && (
           <LedgerDrop>
             <NightSkyHero today={constellationToday} doneToday={doneToday} />
