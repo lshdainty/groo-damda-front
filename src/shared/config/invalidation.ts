@@ -201,6 +201,7 @@ export type ChangeKind = keyof typeof INVALIDATION_MAP;
 export function invalidateFor(
   queryClient: QueryClient,
   change: ChangeKind,
+  options?: { except?: (queryKey: QueryKey) => boolean },
 ): void;
 /**
  * `{ wait: true }` 면 다시 받기가 끝날 때까지 기다리는 약속을 돌려준다 — 뮤테이션 `onSuccess` 에서 돌려주면 `mutate(…, { onSuccess })` 의
@@ -210,15 +211,23 @@ export function invalidateFor(
 export function invalidateFor(
   queryClient: QueryClient,
   change: ChangeKind,
-  options: { wait: true },
+  options: { wait: true; except?: (queryKey: QueryKey) => boolean },
 ): Promise<unknown>;
+/**
+ * `except` 에 맞는 질의는 늙히지 않는다 — 지운 것에 딸린 질의(지운 자산의 상세 · 잔액 추이)는 다시 받으면 404 라 호출처가 따로 버린다.
+ */
 export function invalidateFor(
   queryClient: QueryClient,
   change: ChangeKind,
-  options?: { wait?: boolean },
+  options?: { wait?: boolean; except?: (queryKey: QueryKey) => boolean },
 ): Promise<unknown> | void {
+  const except = options?.except;
   const pending = INVALIDATION_MAP[change].map((queryKey) =>
-    queryClient.invalidateQueries({ queryKey }),
+    queryClient.invalidateQueries(
+      except
+        ? { queryKey, predicate: (q) => !except(q.queryKey) }
+        : { queryKey },
+    ),
   );
   if (options?.wait) return Promise.all(pending);
 }
