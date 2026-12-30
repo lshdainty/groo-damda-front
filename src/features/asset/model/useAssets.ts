@@ -1,4 +1,10 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useQuery,
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+  type QueryKey,
+} from "@tanstack/react-query";
 import {
   referenceMeta,
   referenceSilent,
@@ -106,6 +112,48 @@ export const useUpdateAsset = (opts?: { silent?: boolean }) => {
   });
 };
 
+/**
+ * 자산 하나에 딸린 질의인가 — 그 자산의 상세 · 잔액 추이 · 청구 · 매매 · 카드 실적 · 반복, 그 자산으로 거른 거래 찾기 · 기간 합계.
+ * 맨 앞 묶음 → 그 안의 종류 → 자산 번호 자리.
+ */
+const ASSET_SCOPED: Record<string, readonly string[]> = {
+  assets: ["detail", "balance-trend", "billing", "trades"],
+  cards: ["performance"],
+  "recurring-transactions": ["by-asset"],
+};
+export function isAssetScopedQuery(key: QueryKey, id: number): boolean {
+  const [group, kind, arg] = key;
+  if (typeof group !== "string" || typeof kind !== "string") return false;
+  if (ASSET_SCOPED[group]?.includes(kind)) return arg === id;
+  if (group !== "expenses") return false;
+  if (kind === "search")
+    return (arg as { assetId?: unknown } | undefined)?.assetId === id;
+  return kind === "range-summary" && key[4] === id;
+}
+
+/**
+ * 맞는 질의를 버린다 — 보는 화면이 없으면 바로, 있으면(떠나기 전 상세) 그 화면이 떠나 보는 이가 없어질 때. 보는 중에 버리면 그 화면이
+ * 다시 그려지며 같은 키로 새 질의를 만들어 곧바로 다시 받는다(지운 자산을 받아 404).
+ */
+function dropWhenUnwatched(
+  queryClient: QueryClient,
+  match: (key: QueryKey) => boolean,
+) {
+  const cache = queryClient.getQueryCache();
+  const drop = () =>
+    queryClient.removeQueries({
+      predicate: (q) => match(q.queryKey) && q.getObserversCount() === 0,
+    });
+  drop();
+  if (!cache.findAll({ predicate: (q) => match(q.queryKey) }).length) return;
+  const stop = cache.subscribe((event) => {
+    if (event.type !== "observerRemoved" || !match(event.query.queryKey))
+      return;
+    drop();
+    if (!cache.findAll({ predicate: (q) => match(q.queryKey) }).length) stop();
+  });
+}
+
 export const useDeleteAsset = () => {
   const queryClient = useQueryClient();
 
@@ -113,7 +161,14 @@ export const useDeleteAsset = () => {
     // silent — 실패는 호출처가 확인창 뒤 스낵바(useConfirmFail)로 말한다
     mutationFn: (id: number) => assetApi.deleteAsset(id, { silent: true }),
     // 자산만 사라지는 게 아니다 — 그 자산의 거래도 함께 사라지고, 그 자산을 쓰던 반복은 멈춘다.
-    onSuccess: () => invalidateFor(queryClient, "asset-delete"),
+    // 지운 자산에 딸린 질의는 무효화가 아니라 버린다 — 무효화하면 아직 떠나지 않은 상세 화면이 지운 자산을 다시 받아 404 가 났다
+    // (잔액 추이 · 반복 · 거래 찾기, QA 12-30). 남은 질의만 다시 받는다
+    onSuccess: (_, id) => {
+      const scoped = (key: QueryKey) => isAssetScopedQuery(key, id);
+      void queryClient.cancelQueries({ predicate: (q) => scoped(q.queryKey) });
+      invalidateFor(queryClient, "asset-delete", { except: scoped });
+      dropWhenUnwatched(queryClient, scoped);
+    },
   });
 };
 

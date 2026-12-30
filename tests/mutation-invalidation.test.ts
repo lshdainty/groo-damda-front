@@ -30,6 +30,9 @@ const mocks = vi.hoisted(() => {
         invalidated.push([...filters.queryKey]);
       },
       cancelQueries: () => Promise.resolve(),
+      // 자산 삭제가 지운 자산의 질의를 버린다(removeQueries · 캐시 구독) — 무효화 표와는 따로다
+      removeQueries: () => undefined,
+      getQueryCache: () => ({ findAll: () => [], subscribe: () => () => {} }),
       getQueriesData: () => [],
       setQueriesData: () => undefined,
       setQueryData: () => undefined,
