@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-query";
 import { AxiosError, type InternalAxiosRequestConfig } from "axios";
 
+import { Dialog, DialogBody, DialogContent } from "@/shared/ds/dialog";
 import { ResultSection } from "./result-section";
 
 declare global {
@@ -478,6 +479,92 @@ describe("[다시 시도] 가 성공해 단추가 사라진 뒤 초점", () => {
     render(page(false));
     act(() => vi.runAllTimers());
     expect(document.activeElement?.textContent).toBe("캘린더");
+  });
+
+  // 실패일 때는 제목이 없고 성공하면 내용과 함께 제목이 나타나는 구역(거래 상세의 나눈 내역) — 사라지기 전에 찾으면 바로 앞 다른
+  // 구역의 제목을 집는다. 구역이 제 제목의 id 를 일러두면 바뀐 뒤에 찾는다
+  describe("구역이 제 제목을 일러둔다(titleId)", () => {
+    const detail = (failed: boolean, count: number, titleId: string | null) => (
+      <>
+        <main tabIndex={-1} />
+        <div role="dialog" aria-label="거래 상세" tabIndex={-1}>
+          <h3>더 하기</h3>
+          <ul />
+          {!failed && count > 0 && (
+            <h3 id="split-title">내역 분할 {count}개</h3>
+          )}
+          {failed && (
+            <ResultSection
+              kind="failure"
+              size="medium"
+              title="나눈 내역을 불러오지 못했어요"
+              titleId={titleId}
+              primaryAction={{ label: "다시 시도", onClick: () => {} }}
+            />
+          )}
+        </div>
+      </>
+    );
+    const after = (count: number, titleId: string | null) => {
+      render(detail(true, count, titleId));
+      act(() => retry().focus());
+      render(detail(false, count, titleId));
+      act(() => vi.runAllTimers());
+      return document.activeElement;
+    };
+
+    it("새로 나타난 제 제목으로", () => {
+      expect(after(2, "split-title")?.id).toBe("split-title");
+    });
+    it("내용이 비어 제목이 생기지 않으면 앞 구역의 제목이 아니라 표면", () => {
+      expect(after(0, "split-title")?.getAttribute("role")).toBe("dialog");
+    });
+    it("제목이 없는 구역(null)이면 앞 구역의 제목이 아니라 표면", () => {
+      expect(after(2, null)?.getAttribute("role")).toBe("dialog");
+    });
+    it("titleId 를 DOM 에 흘리지 않는다", () => {
+      render(detail(true, 2, "split-title"));
+      expect(container.querySelector("[titleid]")).toBeNull();
+    });
+  });
+
+  // 진짜 대화상자(Radix)는 초점 있던 단추가 지워지면 곧바로 표면에 초점을 둔다(FocusScope) — 그것은 사용자가 옮긴 게 아니라
+  // 제목으로 이어 가야 한다
+  it("ds 대화상자 안에서도 표면에 머물지 않고 그 구역의 제목으로", async () => {
+    vi.useRealTimers();
+    globalThis.ResizeObserver ??= class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+    const dialog = (failed: boolean) => (
+      <Dialog open onOpenChange={() => {}}>
+        <DialogContent title="연결한 증권사">
+          <DialogBody>
+            <h3>계좌</h3>
+            {failed ? (
+              <ResultSection
+                kind="failure"
+                size="medium"
+                title="계좌를 불러오지 못했어요"
+                primaryAction={{ label: "다시 시도", onClick: () => {} }}
+              />
+            ) : (
+              <p>생활 통장</p>
+            )}
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
+    );
+    render(dialog(true));
+    const button = Array.from(document.querySelectorAll("button")).find(
+      (b) => b.textContent === "다시 시도",
+    )!;
+    act(() => button.focus());
+    expect(document.activeElement).toBe(button);
+    render(dialog(false));
+    await act(() => new Promise((r) => setTimeout(r, 20)));
+    expect(document.activeElement?.textContent).toBe("계좌");
   });
 
   // 팝오버(role=dialog)는 body 로 portal 된다 — 머리를 찾으며 표면 밖으로 거슬러 올라 뒤 창의 제목(거래 추가 "2 / 2단계 …")을

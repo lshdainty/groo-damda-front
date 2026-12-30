@@ -222,6 +222,7 @@ export function TransferDetailDialog({
                   name: t("txDetail.accountName"),
                 })}
                 query={assetsQ}
+                titleId={null}
               />
             )}
 

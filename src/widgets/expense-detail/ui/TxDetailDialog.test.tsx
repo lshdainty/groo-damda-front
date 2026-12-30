@@ -52,6 +52,8 @@ const api = vi.hoisted(() => ({
   dutchPays: [] as unknown[],
   /** 같은 가맹점 이번 달 조회 결과(이 거래 포함) */
   history: [] as Expense[],
+  historyError: false,
+  recurringsError: false,
   notified: [] as { result: unknown; context: unknown }[],
   navigated: [] as string[],
   snacks: [] as {
@@ -164,7 +166,14 @@ vi.mock("@/widgets/add-tx", () => ({
 }));
 vi.mock("@/features/expense", () => ({
   useExpenseCategories: () => ({ data: api.categories, isLoading: false }),
-  useSearchExpenses: () => ({ data: api.history, isLoading: false }),
+  useSearchExpenses: () => ({
+    data: api.historyError ? undefined : api.history,
+    isLoading: false,
+    isError: api.historyError,
+    isFetching: false,
+    isFetchedAfterMount: true,
+    refetch: () => Promise.resolve(),
+  }),
   useDeleteExpense: () => ({
     mutate: ((vars, opts) => {
       api.deleteCalls.push(vars as { id: number; silent?: boolean });
@@ -207,7 +216,14 @@ vi.mock("@/features/expense-split", () => ({
   }),
 }));
 vi.mock("@/features/recurring-transaction", () => ({
-  useRecurringTransactions: () => ({ data: api.recurrings, isLoading: false }),
+  useRecurringTransactions: () => ({
+    data: api.recurringsError ? undefined : api.recurrings,
+    isLoading: false,
+    isError: api.recurringsError,
+    isFetching: false,
+    isFetchedAfterMount: true,
+    refetch: () => Promise.resolve(),
+  }),
 }));
 vi.mock("@/features/dutch-pay", () => ({
   useDutchPays: () => ({ data: api.dutchPays, isLoading: false }),
@@ -566,19 +582,19 @@ describe('B 10 — "더 하기" 동작 줄은 개수와 무관하게 한 목록�
   });
 });
 
-describe("B 11 — 나눈 내역 묶음은 접지 않고 처음부터 다 보인다", () => {
-  const split = (id: number, amount: number) => ({
-    rowId: id,
-    expenseRowId: 77,
-    categoryRowId: 21,
-    categoryName: "간식",
-    amount,
-    label: null,
-    sortOrder: id,
-    createAt: "",
-    modifyAt: "",
-  });
+const split = (id: number, amount: number) => ({
+  rowId: id,
+  expenseRowId: 77,
+  categoryRowId: 21,
+  categoryName: "간식",
+  amount,
+  label: null,
+  sortOrder: id,
+  createAt: "",
+  modifyAt: "",
+});
 
+describe("B 11 — 나눈 내역 묶음은 접지 않고 처음부터 다 보인다", () => {
   it("묶음 머리 · 막대 · 줄이 있고 접기 단추가 없다", () => {
     api.splits = [split(1, 1000), split(2, 2000)];
     render();
@@ -633,6 +649,60 @@ describe("B 11 — 나눈 내역 묶음은 접지 않고 처음부터 다 보인
     expect(rs).toBeDefined();
     expect(rs!.querySelector("button")?.getAttribute("aria-busy")).toBe("true");
     expect(document.querySelector("[data-slot=skeleton]")).toBeNull();
+  });
+});
+
+// result-section.md "다시 시도에 성공해 결과가 내용으로 바뀜" — 그 영역의 제목으로, 제목이 없으면 시트 · 대화상자의 표면
+describe.each([
+  ["시트(1280 미만)", false],
+  ["대화상자(1280 이상)", true],
+])("[다시 시도] 가 성공한 뒤 초점 — %s", (_name, wide) => {
+  beforeEach(() => setupDetailDom(wide));
+  afterEach(() => {
+    api.splitsError = false;
+    api.historyError = false;
+    api.recurringsError = false;
+  });
+  /** 실패를 그리고 [다시 시도] 에 초점 → 성공으로 바꿔 다시 그린 뒤 초점이 간 곳 */
+  const retryButton = () =>
+    document.querySelector<HTMLButtonElement>("[data-result-section] button");
+  const retried = async (succeed: () => void) => {
+    render();
+    act(() => retryButton()!.focus());
+    expect(document.activeElement).toBe(retryButton());
+    succeed();
+    render();
+    expect(retryButton()).toBeNull();
+    await act(() => new Promise((res) => setTimeout(res, 20)));
+    return document.activeElement as HTMLElement;
+  };
+
+  it("나눈 내역 — 새로 나타난 '내역 분할 n개' 제목", async () => {
+    api.splits = [split(1, 1000), split(2, 2000)];
+    api.splitsError = true;
+    const el = await retried(() => (api.splitsError = false));
+    expect(el.tagName).toBe("H3");
+    expect(shown(el)).toBe("txDetail.splitHeader");
+  });
+
+  it("나눈 내역이 0개라 제목이 없으면 '더 하기' 가 아니라 표면", async () => {
+    api.splitsError = true;
+    const el = await retried(() => (api.splitsError = false));
+    expect(el.getAttribute("role")).toBe("dialog");
+  });
+
+  it("거래처 기록 — '이 가맹점 이번 달' 제목", async () => {
+    api.history = [baseExpense, other(1)];
+    api.historyError = true;
+    const el = await retried(() => (api.historyError = false));
+    expect(shown(el)).toBe("txDetail.merchantTitle");
+  });
+
+  it("관련 정보는 제목이 없다 — 앞 구역의 제목이 아니라 표면", async () => {
+    api.splits = [split(1, 1000), split(2, 2000)];
+    api.recurringsError = true;
+    const el = await retried(() => (api.recurringsError = false));
+    expect(el.getAttribute("role")).toBe("dialog");
   });
 });
 

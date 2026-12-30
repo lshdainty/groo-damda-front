@@ -224,15 +224,18 @@ export function KvRow({ label, value }: { label: string; value: ReactNode }) {
 }
 
 export function ListTitleBar({
+  id,
   children,
   right,
 }: {
+  /** 제목의 id — 구역이 실패였다가 받으면 [다시 시도] 의 초점이 여기로 온다 */
+  id?: string;
   children: ReactNode;
   right?: ReactNode;
 }) {
   return (
     <ListHeader as="div" variant="boldSolid" className="mt-x2">
-      <h3>{children}</h3>
+      <h3 id={id}>{children}</h3>
       {right != null && <span className="tabular-nums">{right}</span>}
     </ListHeader>
   );
@@ -299,12 +302,14 @@ function splitTone(categories: ExpenseCategory[], id: number) {
 
 /** "내역 분할 n개" 묶음 — 접지 않는다. 막대 + 줄(누르지 않는다) (I-21 B 11) */
 export function SplitSection({
+  titleId,
   expense,
   splits,
   categories,
   kind,
   sign,
 }: {
+  titleId: string;
   expense: Expense;
   splits: ExpenseSplit[];
   categories: ExpenseCategory[];
@@ -316,6 +321,7 @@ export function SplitSection({
   return (
     <>
       <ListTitleBar
+        id={titleId}
         right={
           <span className="text-t4 font-bold">
             {t("txDetail.splitSum")}{" "}
@@ -411,8 +417,11 @@ export function SplitSection({
  * 스스로 만든다 — 실패 그대로 + 버튼 로딩 → 결과(shared/api/query-state.ts)
  */
 export function SplitFailure({
+  titleId,
   query,
 }: {
+  /** 받으면 나타날 묶음 제목({@link SplitSection})의 id */
+  titleId: string;
   /** 나눈 내역 질의 */
   query: RetryableQuery;
 }) {
@@ -423,6 +432,7 @@ export function SplitFailure({
     <ResultSection
       size="medium"
       kind="failure"
+      titleId={titleId}
       title={t("txDetail.splitLoadFailed")}
       description={tc("loadFailedDesc")}
       primaryAction={{
@@ -459,6 +469,7 @@ export function SplitSkeleton() {
 
 /** "이 가맹점 이번 달" 묶음 — 줄을 누르지 않는다. 다른 거래가 5건을 넘으면 끝에 보조 글 (I-21 B 12) */
 export function HistorySection({
+  titleId,
   merchantMonthCount,
   merchantMonthTotal,
   sign,
@@ -466,6 +477,7 @@ export function HistorySection({
   groups,
   overflow,
 }: {
+  titleId: string;
   merchantMonthCount: number;
   merchantMonthTotal: number;
   sign: string;
@@ -477,6 +489,7 @@ export function HistorySection({
   return (
     <>
       <ListTitleBar
+        id={titleId}
         right={
           <span className="text-t4 font-bold">
             {t("txDetail.countCases", { count: merchantMonthCount })}

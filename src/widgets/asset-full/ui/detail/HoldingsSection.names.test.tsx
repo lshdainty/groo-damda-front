@@ -14,6 +14,7 @@ const st = vi.hoisted(() => ({
   lang: "ko",
   holdings: [] as unknown[],
   trades: [] as unknown[],
+  tradesError: false,
 }));
 
 vi.mock("react-i18next", () => ({
@@ -25,7 +26,14 @@ vi.mock("react-i18next", () => ({
 }));
 vi.mock("@/features/asset", () => ({
   holdingsOf: () => st.holdings,
-  useAssetTrades: () => ({ data: st.trades, isLoading: false, isError: false }),
+  useAssetTrades: () => ({
+    data: st.tradesError ? undefined : st.trades,
+    isLoading: false,
+    isError: st.tradesError,
+    isFetching: false,
+    isFetchedAfterMount: true,
+    refetch: () => Promise.resolve(),
+  }),
   useDeleteTrade: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 vi.mock("@/features/subscription/model/useSubscription", () => ({
@@ -107,6 +115,7 @@ beforeEach(() => {
   st.lang = "ko";
   st.holdings = [linked, manual];
   st.trades = [];
+  st.tradesError = false;
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -234,5 +243,36 @@ describe("코드 · 별칭(결정 D) — 보유 줄 · 거래 기록", () => {
     st.trades = [trade(1, "AAPL", { nameKr: "애플" })];
     act(() => root.render(<TradeHistory asset={asset} />));
     expect(rowDetails()[0]).not.toContain("2026-12-01");
+  });
+});
+
+// 실패일 때는 구역 제목이 없고 받으면 제목이 나타난다 — [다시 시도] 가 성공하면 앞 구역(보유 종목)이 아니라 그 제목으로
+describe("거래 기록 [다시 시도] 가 성공한 뒤 초점", () => {
+  const page = () =>
+    act(() =>
+      root.render(
+        <main tabIndex={-1}>
+          <h2>보유 종목</h2>
+          <TradeHistory asset={asset} />
+        </main>,
+      ),
+    );
+  const retried = async () => {
+    st.tradesError = true;
+    page();
+    act(() => container.querySelector("button")!.focus());
+    st.tradesError = false;
+    page();
+    await act(() => new Promise((r) => setTimeout(r, 20)));
+    return document.activeElement;
+  };
+
+  it("새로 나타난 거래 기록 제목으로", async () => {
+    st.trades = [trade(1, "005930", { nameKr: "숲빛전자" })];
+    expect((await retried())?.id).toBe("asset-trades-9");
+  });
+
+  it("거래가 없어 제목이 생기지 않으면 main", async () => {
+    expect((await retried())?.tagName).toBe("MAIN");
   });
 });

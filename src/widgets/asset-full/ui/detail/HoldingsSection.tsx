@@ -206,19 +206,20 @@ export function TradeHistory({ asset }: { asset: Asset }) {
   // 줄을 누르면 거래 기록 상세(조회), 거기 바닥 왼쪽 [거래 취소] 가 확인창을 연다 — 한 번에 표면 하나
   const [openId, setOpenId] = useState<number | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
+  const titleId = `asset-trades-${asset.rowId}`;
   if (loadFailed(tradesQ))
     return (
       <section data-slot="asset-detail-trades">
         <BandFailure
           title={tc("query.failedNamed", { name: t("trade.recordName") })}
           query={tradesQ}
+          titleId={titleId}
         />
       </section>
     );
   if (!trades || trades.length === 0) return null;
   const target = trades.find((tr) => tr.rowId === confirmDelete) ?? null;
   const opened = trades.find((tr) => tr.rowId === openId) ?? null;
-  const titleId = `asset-trades-${asset.rowId}`;
   return (
     <section data-slot="asset-detail-trades" aria-labelledby={titleId}>
       <ListTitle id={titleId}>

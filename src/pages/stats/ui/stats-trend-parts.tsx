@@ -311,7 +311,11 @@ export function SavingsRateSection({
     if (place === "band") return null;
     return (
       <HeadlessBody place={place}>
-        <BandFailure title={t("loadFailed.trend")} query={m.rangeQ} />
+        <BandFailure
+          title={t("loadFailed.trend")}
+          query={m.rangeQ}
+          titleId={null}
+        />
       </HeadlessBody>
     );
   }

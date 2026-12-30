@@ -755,6 +755,7 @@ export function HighlightsSection({
         <BandFailure
           title={t("loadFailed.highlights")}
           query={[m.rangeQ, m.merchantQ]}
+          titleId={null}
         />
       </HeadlessBody>
     );

@@ -1,6 +1,6 @@
 import { useSaveFailureText } from "@/shared/lib/save-failure-text";
 import { loadFailed } from "@/shared/api";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Trans, useTranslation } from "react-i18next";
 import { Repeat, Scissors, Undo2, Users } from "lucide-react";
@@ -98,6 +98,10 @@ export function TxDetailDialog({
   const navigate = useNavigate();
   const snackbar = useSnackbar();
   const notifyResult = useLedgerResultToast();
+  // 실패일 때는 제목이 없는 두 묶음 — [다시 시도] 가 성공하면 초점이 새로 나타난 제목으로 간다
+  const uid = useId();
+  const splitTitleId = `${uid}-split`;
+  const historyTitleId = `${uid}-history`;
   const [step, setStep] = useState<Step>("detail");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmCancelRefund, setConfirmCancelRefund] = useState(false);
@@ -697,6 +701,7 @@ export function TxDetailDialog({
 
             {splitCount > 0 && !loadFailed(splitsQ) && (
               <SplitSection
+                titleId={splitTitleId}
                 expense={expense}
                 splits={splits}
                 categories={categories}
@@ -706,7 +711,7 @@ export function TxDetailDialog({
             )}
             {/* 실패가 먼저다 — 실패에서 다시 받는 동안(isLoading 도 켜진다)도 실패 그대로 + 버튼 로딩 */}
             {loadFailed(splitsQ) ? (
-              <SplitFailure query={splitsQ} />
+              <SplitFailure titleId={splitTitleId} query={splitsQ} />
             ) : (
               splitsQ.isLoading && <SplitSkeleton />
             )}
@@ -717,6 +722,7 @@ export function TxDetailDialog({
                   name: t("txDetail.historyName"),
                 })}
                 query={historyQ}
+                titleId={historyTitleId}
               />
             )}
             {relatedFailed && (
@@ -725,10 +731,12 @@ export function TxDetailDialog({
                   name: t("txDetail.relatedName"),
                 })}
                 query={relatedQs}
+                titleId={null}
               />
             )}
             {merchantKey && history.length > 0 && (
               <HistorySection
+                titleId={historyTitleId}
                 merchantMonthCount={merchantMonthCount}
                 merchantMonthTotal={merchantMonthTotal}
                 sign={sign}

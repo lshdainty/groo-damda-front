@@ -74,6 +74,11 @@ type ResultSectionCommon = Omit<
   secondaryAction?: ResultSectionAction;
   /** 제목 태그 — 기본 h2. 화면 전체 결과면 그 화면의 제목 단계로 */
   as?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
+  /**
+   * [다시 시도] 가 성공해 내용으로 바뀐 뒤 초점이 갈 이 구역의 제목 id — 실패일 때는 제목이 없고 내용과 함께 제목이 나타나는
+   * 구역에 준다. 제목이 없는 구역이면 null(시트 · 대화상자의 표면 · main 으로). 주지 않으면 앞에 있는 제목을 찾는다
+   */
+  titleId?: string | null;
   /** failure 가 연결 없음이면 설명을 연결 글로 바꾼다 — 기본 켜짐. 질의 실패가 아닌 자리(화면 오류)는 false */
   offlineDescription?: boolean;
 };
@@ -124,24 +129,31 @@ function ActionButton({
   variant,
   size,
   className,
+  titleId,
 }: {
   action: ResultSectionAction;
   variant: "neutralWeak" | "ghost";
   size: "medium" | "small";
   className?: string;
+  /** 사라진 뒤 초점이 갈 구역 제목 — {@link ResultSectionCommon.titleId} */
+  titleId?: string | null;
 }) {
   // 둘째 버튼 = 글 버튼(D2) — ghost small, 글자색 fg-neutral-muted
   const ghostColor = variant === "ghost" ? "neutralMuted" : undefined;
   // 누른 단추가 결과 자리째 사라지면([다시 시도] 성공 — 내용으로 바뀜) 초점을 그 구역의 머리, 없으면 main 으로(디자인시스템 판정
   // 12-30 15번 — 스펙 문장은 미정). 지워지는 중(레이아웃 정리 — 아직 붙어 있다)에 초점이 단추에 있었을 때만. 링크는 화면을 떠나므로 두지 않는다
   const buttonRef = React.useRef<HTMLButtonElement>(null);
+  const titleIdRef = React.useRef(titleId);
+  React.useLayoutEffect(() => {
+    titleIdRef.current = titleId;
+  });
   React.useLayoutEffect(() => {
     const el = buttonRef.current;
     return () => {
       // data-slot 이 아니라 덮이지 않는 표식으로 찾는다 — 부르는 쪽이 data-slot 을 넘기면(일정 실패 · 검색 실패) 구역을 못 찾아
       // 초점이 body 로 빠졌다(QA fix30 #860)
       const section = el?.closest("[data-result-section]");
-      if (el && section) keepFocusWhenGone(el, section);
+      if (el && section) keepFocusWhenGone(el, section, titleIdRef.current);
     };
   }, []);
   if (action.href != null) {
@@ -188,6 +200,7 @@ const ResultSection = React.forwardRef<HTMLDivElement, ResultSectionProps>(
       primaryAction,
       secondaryAction,
       as: Heading = "h2",
+      titleId,
       offlineDescription = true,
       className,
       ...props
@@ -273,6 +286,7 @@ const ResultSection = React.forwardRef<HTMLDivElement, ResultSectionProps>(
           >
             {primaryAction && (
               <ActionButton
+                titleId={titleId}
                 action={primaryAction}
                 variant="neutralWeak"
                 size="medium"
@@ -280,6 +294,7 @@ const ResultSection = React.forwardRef<HTMLDivElement, ResultSectionProps>(
             )}
             {secondaryAction && (
               <ActionButton
+                titleId={titleId}
                 action={secondaryAction}
                 variant="ghost"
                 size="small"
