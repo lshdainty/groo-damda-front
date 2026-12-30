@@ -19,6 +19,8 @@ const state = vi.hoisted(() => ({
   download: null as null | (() => Promise<Blob>),
   preview: [] as unknown[],
   previewFail: false,
+  previewBodies: [] as { mask?: boolean }[],
+  previewGate: null as null | Promise<void>,
   toastError: [] as { msg: string; opts: { action?: { label: string } } }[],
   toastSuccess: [] as string[],
 }));
@@ -34,10 +36,12 @@ vi.mock("@/features/export/api/exportApi", () => {
             { type: "expense", count: 123456 },
             { type: "asset", count: 3 },
           ]),
-    fetchExportPreview: () =>
-      state.previewFail
-        ? Promise.reject(new Error("서버 원문"))
-        : Promise.resolve(state.preview),
+    fetchExportPreview: async (body: { mask?: boolean }) => {
+      state.previewBodies.push(body);
+      if (state.previewGate) await state.previewGate;
+      if (state.previewFail) throw new Error("서버 원문");
+      return state.preview;
+    },
     downloadExport: () => state.download!(),
   };
 });
@@ -78,6 +82,8 @@ beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   state.countsFail = false;
   state.previewFail = false;
+  state.previewBodies = [];
+  state.previewGate = null;
   state.toastError = [];
   state.toastSuccess = [];
   window.matchMedia = (() => ({
@@ -221,6 +227,65 @@ describe("민감 정보 가리기 · 버튼 (I-05 44 · 45)", () => {
         c.closest("div")?.textContent?.includes("section.maskSensitive"),
       ),
     ).toBe(true);
+  });
+
+  // QA 12-30 3 — 가리기를 켜면 미리보기도 파일과 똑같이 가린다(서버가 같은 표 경로로 가린다)
+  const maskBox = () =>
+    [...container.querySelectorAll('[role="checkbox"]')].find((c) =>
+      c.closest("div")?.textContent?.includes("section.maskSensitive"),
+    )!;
+
+  it("미리보기 요청에 가리기 값을 함께 보낸다", async () => {
+    await render(false);
+    await click(btnExact("preview"));
+    await click(maskBox());
+    await click(btnExact("preview"));
+    expect(state.previewBodies.map((b) => b.mask)).toEqual([false, true, true]);
+  });
+
+  it("미리보기가 떠 있을 때 가리기를 켜고 끄면 미리보기를 다시 받는다", async () => {
+    state.preview = [
+      {
+        type: "expense",
+        columns: [{ key: "amount", kind: "text" }],
+        rows: [["12000"]],
+        totalCount: 1,
+      },
+    ];
+    await render(false);
+    // 미리보기를 안 띄웠으면 가리기만 바꾸고 요청하지 않는다
+    await click(maskBox());
+    expect(state.previewBodies).toHaveLength(0);
+    await click(btnExact("preview"));
+    await click(maskBox());
+    await click(maskBox());
+    expect(state.previewBodies.map((b) => b.mask)).toEqual([true, false, true]);
+  });
+
+  it("가리기를 빨리 두 번 바꾸면 늦게 온 앞 응답이 뒤 응답을 덮지 않는다", async () => {
+    const tbl = (v: string) => [
+      {
+        type: "expense",
+        columns: [{ key: "amount", kind: "text" }],
+        rows: [[v]],
+        totalCount: 1,
+      },
+    ];
+    state.preview = tbl("12000");
+    await render(false);
+    await click(btnExact("preview"));
+    // 앞 요청(켬)은 붙잡아 두고, 뒤 요청(끔)이 먼저 끝난다
+    let release!: () => void;
+    state.previewGate = new Promise((r) => (release = r));
+    state.preview = tbl("****");
+    await click(maskBox());
+    state.previewGate = null;
+    state.preview = tbl("12000");
+    await click(maskBox());
+    state.preview = tbl("****");
+    await act(async () => release());
+    expect(shown(container)).toContain("12000");
+    expect(shown(container)).not.toContain("****");
   });
 
   it("[내보내기] 는 neutralSolid, [미리보기] 는 neutralWeak", async () => {

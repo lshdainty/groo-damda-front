@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatDateRange } from "@/shared/lib/date";
 import {
@@ -183,6 +183,8 @@ function ExportPane({ mobile }: { mobile: boolean }) {
   const [preview, setPreview] = useState<ExportPreviewTable[] | null>(null);
   const [previewFailed, setPreviewFailed] = useState(false);
   const [previewTab, setPreviewTab] = useState<string | null>(null);
+  // 마지막으로 보낸 미리보기 요청 번호 — 가리기를 빨리 바꿔 응답이 거꾸로 와도 마지막 것만 그린다
+  const previewSeq = useRef(0);
 
   const range = useMemo(
     () => resolveRange(period, customFrom, customTo),
@@ -241,21 +243,40 @@ function ExportPane({ mobile }: { mobile: boolean }) {
     0,
   );
 
-  const handlePreview = async () => {
+  // 가리기는 파일과 같은 값으로 보낸다 — 서버가 파일과 같은 표 경로로 가린다(QA 12-30 3)
+  const loadPreview = async (maskValue: boolean) => {
     if (!selected.length || customInvalid) return;
+    const seq = ++previewSeq.current;
     setPreviewing(true);
     setPreviewFailed(false);
     try {
-      const tables = await fetchExportPreview(queryBody(selected));
+      const tables = await fetchExportPreview({
+        ...queryBody(selected),
+        mask: maskValue,
+      });
+      if (seq !== previewSeq.current) return;
       setPreview(tables);
-      setPreviewTab(tables[0]?.type ?? null);
+      // 가리기만 바꿔 다시 받을 때는 보던 탭을 지킨다
+      setPreviewTab((cur) =>
+        cur && tables.some((tb) => tb.type === cur)
+          ? cur
+          : (tables[0]?.type ?? null),
+      );
     } catch {
+      if (seq !== previewSeq.current) return;
       // 요청은 silent — 서버 글 대신 미리보기 자리의 고정 글 + [다시 시도]
       setPreview(null);
       setPreviewFailed(true);
     } finally {
-      setPreviewing(false);
+      if (seq === previewSeq.current) setPreviewing(false);
     }
+  };
+  const handlePreview = () => loadPreview(mask);
+
+  // 미리보기가 떠 있으면(실패 자리 포함) 가리기를 바꾸는 즉시 다시 받는다 — 보이는 값이 파일과 어긋나지 않게
+  const changeMask = (next: boolean) => {
+    setMask(next);
+    if (preview || previewFailed) void loadPreview(next);
   };
 
   const handleExport = async () => {
@@ -291,7 +312,7 @@ function ExportPane({ mobile }: { mobile: boolean }) {
   const maskCheckbox = (
     <Checkbox
       checked={mask}
-      onCheckedChange={(c) => setMask(c === true)}
+      onCheckedChange={(c) => changeMask(c === true)}
       label={t("section.maskSensitive")}
     />
   );
