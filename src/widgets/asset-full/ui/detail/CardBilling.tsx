@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useTranslation, Trans } from "react-i18next";
 import { Check, ChevronDown, Undo2, Zap } from "lucide-react";
 import { Badge } from "@/shared/ds/badge";
@@ -41,6 +42,7 @@ export function CardBilling({
   const { t } = useTranslation("asset");
   const m = useAssetMask("asset.detail", asset.isAmountHidden === "Y");
   const { st } = c;
+  const nameId = useId();
 
   // 실패가 먼저다 — 실패 자리에서 다시 받는 동안(isLoading)도 실패 그대로 + 버튼 로딩
   if (c.billingFailed) {
@@ -48,7 +50,8 @@ export function CardBilling({
       <BandFailure
         title={t("assetDetail.billingLoadError")}
         query={c.billingQ}
-        titleId={null}
+        // 회차가 없으면 맨 위의 "이번 달 결제 예정" 글이 이름이다. 회차가 있으면 맨 위는 날짜를 고르는 단추라 이름이 없다(main)
+        titleId={nameId}
       />
     );
   }
@@ -148,7 +151,10 @@ export function CardBilling({
       aria-label={t("assetDetail.paymentDue")}
     >
       {noCycle ? (
-        <p className="m-0 px-global-gutter pt-x3 text-t3 font-medium text-fg-neutral-subtle">
+        <p
+          id={nameId}
+          className="m-0 px-global-gutter pt-x3 text-t3 font-medium text-fg-neutral-subtle"
+        >
           {t("assetDetail.valueCard")}
         </p>
       ) : (

@@ -222,6 +222,9 @@ const HERO_SKELETON =
 const HERO_LINE =
   "border-[color-mix(in_srgb,var(--color-static-white)_14%,transparent)]";
 
+/** 순자산 카드의 이름 글 — 실패에서 [다시 시도] 가 성공하면 초점이 여기로 온다(그 구역의 제목, result-section.md Behavior) */
+const NET_WORTH_NAME_ID = "home-net-worth-name";
+
 /**
  * 순자산 = ds Card hero(I-06 11 ~ 15). 폰은 모서리 0 띠(.screen-bands 가 hero 를 흰 띠로 칠하지 않는다),
  * 데스크톱은 카드(모서리 16 · 여백 24).
@@ -236,7 +239,11 @@ export function HeroCard({ data, band }: { data: HeroData; band?: boolean }) {
   return (
     <Card variant="hero" className={cn(band && "rounded-none")}>
       <div className="flex items-center justify-between gap-x2">
-        <CardHeroLabel className="flex min-w-0 items-center gap-x1_5">
+        <CardHeroLabel
+          id={NET_WORTH_NAME_ID}
+          // 채움 위 초점 링은 흰색 — 옆의 눈 단추(Toggle inverted)와 같다. 기본 링은 파랑이라 묻힌다
+          className="flex min-w-0 items-center gap-x1_5 focus-visible:outline-static-white"
+        >
           <Wallet aria-hidden size={16} />
           {data.label}
         </CardHeroLabel>
@@ -366,12 +373,12 @@ export function NetWorthFailure({
     <>
       <HomeHead band={band} title={t("asset.netAsset")} />
       <div className={band ? "pb-x6" : undefined}>
-        {/* 성공하면 머리째 순자산 카드(hero)로 바뀐다 — 그 카드의 "순자산" 은 금액의 라벨이지 제목이 아니다(card.yaml heroLabel) */}
+        {/* 성공하면 머리째 순자산 카드(hero)로 바뀐다 — 제목 태그는 없지만 맨 위의 "순자산" 글이 그 구역의 이름이다 */}
         <SectionFailure
           band={band}
           title={title}
           query={query}
-          titleId={null}
+          titleId={NET_WORTH_NAME_ID}
         />
       </div>
     </>

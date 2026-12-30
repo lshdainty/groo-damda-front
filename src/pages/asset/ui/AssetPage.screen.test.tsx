@@ -229,6 +229,21 @@ describe("순자산 요약(55)", () => {
     expect(eye!.hasAttribute("aria-pressed")).toBe(false);
   });
 
+  it("다시 받은 뒤 초점은 맨 위의 이름 글 '총 순자산' 으로 — 화면 제목도 금액도 아니다", async () => {
+    const ok = state.summary;
+    state.summary = q(undefined, { isError: true });
+    render();
+    const retry = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("다시 시도"),
+    )!;
+    act(() => retry.focus());
+    expect(document.activeElement).toBe(retry);
+    state.summary = ok;
+    render();
+    await act(() => new Promise((r) => setTimeout(r, 20)));
+    expect(document.activeElement?.textContent).toBe("totalNetWorth");
+  });
+
   it("불러오는 중 금액 자리는 '—' 가 아니라 Skeleton 이다", () => {
     state.summary = q(undefined, { isLoading: true });
     render();

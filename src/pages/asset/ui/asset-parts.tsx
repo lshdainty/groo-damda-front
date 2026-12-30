@@ -142,7 +142,7 @@ export function NetWorthChart({ height = 180 }: { height?: number }) {
       <BandFailure
         title={t("loadFailed.trend")}
         query={trendQ}
-        // 순자산 요약 구역 안의 차트 — 구역도 차트도 제목이 없다
+        // 순자산 요약 구역 안의 차트 — 차트에는 보이는 이름이 없다(이름은 보조 기술에만)
         titleId={null}
       />
     );
@@ -245,6 +245,7 @@ export function SummarySection({
   const hidden = useHideAmounts("asset.netWorth");
   const openHide = useOpenHideAmountsSettings("asset");
   const band = place === "band";
+  const nameId = useId();
 
   if (g.summaryFailed) {
     return (
@@ -258,7 +259,8 @@ export function SummarySection({
           }
           query={g.summaryQs}
           band={false}
-          titleId={null}
+          // 제목 태그는 없지만 맨 위의 "총 순자산" 글이 이 구역의 이름이다
+          titleId={nameId}
         />
       </Body>
     );
@@ -307,7 +309,10 @@ export function SummarySection({
     <>
       <Body place={place} className={band ? "pb-0 pt-x6" : undefined}>
         <div className="flex items-center gap-x1">
-          <span className="text-t3 font-medium text-fg-neutral-subtle">
+          <span
+            id={nameId}
+            className="text-t3 font-medium text-fg-neutral-subtle"
+          >
             {t("totalNetWorth")}
           </span>
           <Button

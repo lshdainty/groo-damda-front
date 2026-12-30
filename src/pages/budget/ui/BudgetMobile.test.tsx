@@ -523,3 +523,22 @@ describe("예산 이행률 — 예산 없는 달이 섞여도 막대 위 값 글
     vi.restoreAllMocks();
   });
 });
+
+// 제목 태그가 없어도 맨 위의 "n월 총 예산" 글이 그 구역의 이름이다 — 금액이 아니라 이 글로 간다
+describe("예산을 다시 받은 뒤 초점", () => {
+  it("맨 위의 총 예산 이름 글로", async () => {
+    const ok = state.budgets;
+    state.budgets = q(undefined, { isError: true });
+    render();
+    const retry = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("다시 시도"),
+    )!;
+    act(() => retry.focus());
+    expect(document.activeElement).toBe(retry);
+    state.budgets = ok;
+    render();
+    await act(() => new Promise((r) => setTimeout(r, 20)));
+    expect(document.activeElement?.tagName).toBe("P");
+    expect(document.activeElement?.textContent).toContain("monthlyCap");
+  });
+});

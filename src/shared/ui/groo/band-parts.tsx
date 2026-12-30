@@ -125,8 +125,19 @@ export function BandEmpty({ children }: { children: ReactNode }) {
 }
 
 /** 눈썹 글 — t3 13/18 · 700 · fg-brand("{n}월 총 예산") */
-export function Eyebrow({ children }: { children: ReactNode }) {
-  return <p className="m-0 text-t3 font-bold text-fg-brand">{children}</p>;
+export function Eyebrow({
+  id,
+  children,
+}: {
+  /** 구역의 이름일 때 — [다시 시도] 뒤 초점이 이 글로 온다(ResultSection.titleId) */
+  id?: string;
+  children: ReactNode;
+}) {
+  return (
+    <p id={id} className="m-0 text-t3 font-bold text-fg-brand">
+      {children}
+    </p>
+  );
 }
 
 /** 문장으로 된 보조 글 — t3 · fg-neutral-muted */
