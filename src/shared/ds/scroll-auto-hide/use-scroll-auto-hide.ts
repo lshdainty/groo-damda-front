@@ -117,6 +117,10 @@ export function useScrollAutoHide(
     let translateY = 0;
     let previousScrollTop = getScrollTop();
     let isSettling = false;
+    // 스크롤이 끝나 멈춰 있다 — 그때 내용의 높이. 멈춘 뒤 내용이 커지거나 줄면 브라우저가 스크롤을 옮기는데(scroll anchoring), 사람의
+    // 스크롤이 아니라 세지 않는다. scrollend 도 다시 오지 않아 스냅을 끊으면 반쯤 숨은 채 남는다
+    let isAtRest = false;
+    let restContentHeight = 0;
     let isTouching = false;
     // 영역 안을 누르고 있다 — mousedown 부터 mouseup 까지. 브라우저는 그 사이에 초점을 옮긴다(손가락도 뗀 뒤 mousedown 이 온다)
     let isPressing = false;
@@ -263,6 +267,8 @@ export function useScrollAutoHide(
     const settle = () => {
       clearSettleTimer();
       syncTracking();
+      isAtRest = true;
+      restContentHeight = scrollContainer.scrollHeight;
       if (height === 0) return;
 
       if (mediaQuery.matches) {
@@ -322,6 +328,7 @@ export function useScrollAutoHide(
 
     // 영역의 높이 · 스크롤 상자 안 제자리를 잰다 — sticky · transform 을 잠시 걷고
     const measure = () => {
+      const wasSettling = isSettling;
       syncTracking();
       cancelSettling();
 
@@ -375,14 +382,30 @@ export function useScrollAutoHide(
 
       const nextTranslate = height === 0 ? 0 : -(1 - visibleRatio) * height;
       applyTranslate(clamp(nextTranslate, computeMinTranslate(scrollTop)));
+
+      if (isAtRest) {
+        previousScrollTop = scrollTop;
+        restContentHeight = scrollContainer.scrollHeight;
+      }
+      if (wasSettling) settle();
     };
 
     // 스크롤하는 동안 — 거리를 1:1 로 따라간다
     const handleScroll = () => {
+      const scrollTop = getScrollTop();
+      if (isAtRest) {
+        if (scrollContainer.scrollHeight !== restContentHeight) {
+          measure();
+          return;
+        }
+        // 다시 잴 때 이미 옮겨진 자리로 맞췄다
+        if (scrollTop === previousScrollTop) return;
+        isAtRest = false;
+      }
+
       clearSettleTimer();
       cancelSettling();
 
-      const scrollTop = getScrollTop();
       const scrollDelta = scrollTop - previousScrollTop;
       previousScrollTop = scrollTop;
 
@@ -458,12 +481,14 @@ export function useScrollAutoHide(
 
     // 쓰는 쪽의 위치 보정 — 사람의 스크롤이 아니므로 숨김 정도는 그대로, 기준 위치만 옮긴다
     const handleSync = () => {
+      const wasSettling = isSettling;
       clearSettleTimer();
       cancelSettling();
       syncTracking();
       stopTracking();
       previousScrollTop = getScrollTop();
       applyTranslate(clamp(translateY, computeMinTranslate(previousScrollTop)));
+      if (wasSettling) settle();
     };
 
     // 키보드 스크롤 — 끝나면 움직임 없이 바로 스냅한다(칸 안의 글자 입력은 빼고)
