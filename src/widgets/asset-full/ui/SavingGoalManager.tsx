@@ -138,6 +138,7 @@ function GoalRow({
             value={goal.currentAmount}
             max={goal.targetAmount}
             formatValue={(n) => mask(won(n))}
+            amountsHidden={mask.hidden}
           />
         </>
       }

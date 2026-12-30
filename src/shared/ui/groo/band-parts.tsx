@@ -331,6 +331,7 @@ export function MeterBar({
   max,
   meaning = "limit",
   formatValue,
+  amountsHidden,
   valueText,
   className,
 }: {
@@ -339,6 +340,8 @@ export function MeterBar({
   max: number;
   meaning?: ProgressMeaning;
   formatValue: (n: number) => string;
+  /** 금액을 가렸다(formatValue 가 가린 글을 낸다) — 막대의 접근성 값도 금액 대신 비율로 */
+  amountsHidden?: boolean;
   /** 값 글을 직접 준다(예: "88% 사용 · 이번 달 77% 지남") — 없으면 "88%" · "{금액} 초과" · "달성" */
   valueText?: string;
   className?: string;
@@ -359,6 +362,7 @@ export function MeterBar({
       value={value}
       max={max}
       meaning={meaning}
+      amountsHidden={amountsHidden}
       aria-label={dsT("progress.label", {
         label,
         max: formatValue(max),

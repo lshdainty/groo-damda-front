@@ -218,3 +218,51 @@ describe("ProgressBar", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 });
+
+// 금액을 가렸으면 막대의 접근성 값에도 금액이 없다 — 금액 대신 비율(0 ~ 100). 보이는 막대는 그대로(QA 12-30)
+describe("금액을 가렸을 때", () => {
+  const mask = () => "••••";
+  it("aria-valuenow · aria-valuemax 는 금액 대신 비율 — 채움 폭 · 값 글은 그대로", () => {
+    render(
+      <Progress
+        label="식비 예산"
+        value={36707}
+        max={200000}
+        formatValue={mask}
+        amountsHidden
+      />,
+    );
+    const bar = part("progress-track");
+    expect(bar.getAttribute("aria-valuemin")).toBe("0");
+    expect(bar.getAttribute("aria-valuemax")).toBe("100");
+    expect(bar.getAttribute("aria-valuenow")).toBe("18");
+    expect(bar.getAttribute("aria-valuetext")).toBe("18%");
+    expect(bar.outerHTML).not.toContain("36707");
+    expect(bar.outerHTML).not.toContain("200000");
+    expect(part("progress-fill").style.width).toBe(
+      `${(36707 / 200000) * 100}%`,
+    );
+  });
+
+  it("한도를 넘으면 100 에서 멈춘다", () => {
+    render(
+      <ProgressBar
+        value={250000}
+        max={200000}
+        amountsHidden
+        aria-label="식비 예산 •••• 중 ••••"
+        aria-valuetext="•••• 초과"
+      />,
+    );
+    const bar = part("progress-track");
+    expect(bar.getAttribute("aria-valuenow")).toBe("100");
+    expect(bar.getAttribute("aria-valuemax")).toBe("100");
+  });
+
+  it("가리지 않으면 지금처럼 금액", () => {
+    render(<Progress label="식비 예산" value={36707} max={200000} />);
+    const bar = part("progress-track");
+    expect(bar.getAttribute("aria-valuemax")).toBe("200000");
+    expect(bar.getAttribute("aria-valuenow")).toBe("36707");
+  });
+});
