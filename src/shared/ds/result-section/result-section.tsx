@@ -138,7 +138,9 @@ function ActionButton({
   React.useLayoutEffect(() => {
     const el = buttonRef.current;
     return () => {
-      const section = el?.closest('[data-slot="result-section"]');
+      // data-slot 이 아니라 덮이지 않는 표식으로 찾는다 — 부르는 쪽이 data-slot 을 넘기면(일정 실패 · 검색 실패) 구역을 못 찾아
+      // 초점이 body 로 빠졌다(QA fix30 #860)
+      const section = el?.closest("[data-result-section]");
       if (el && section) keepFocusWhenGone(el, section);
     };
   }, []);
@@ -237,6 +239,8 @@ const ResultSection = React.forwardRef<HTMLDivElement, ResultSectionProps>(
           className,
         )}
         {...props}
+        // 단추가 제 구역을 찾는 표식 — 넘겨받은 속성 뒤에 둬 덮이지 않는다(data-slot 은 부르는 쪽 이름으로 바뀔 수 있다)
+        data-result-section=""
       >
         {shownIcon != null && (
           <span

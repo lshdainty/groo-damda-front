@@ -451,4 +451,90 @@ describe("[다시 시도] 가 성공해 단추가 사라진 뒤 초점", () => {
     act(() => vi.runAllTimers());
     expect(document.activeElement?.getAttribute("role")).toBe("dialog");
   });
+
+  // 부르는 쪽이 data-slot 을 넘겨도(일정 실패 "calendar-load-failed" · 검색 실패 "searchable-list-error") 같은 길로 간다 — 단추가
+  // 구역을 data-slot 으로 찾으면 덮인 표식 때문에 구역을 못 찾아 초점이 body 로 빠졌다(QA fix30 #860 실패 2)
+  it("부르는 쪽이 data-slot 을 넘겨도 그 구역의 머리로", () => {
+    const page = (failed: boolean) => (
+      <main tabIndex={-1}>
+        <h1>캘린더</h1>
+        <div>
+          {failed ? (
+            <ResultSection
+              data-slot="calendar-load-failed"
+              kind="failure"
+              size="medium"
+              title="일정을 불러오지 못했어요"
+              primaryAction={{ label: "다시 시도", onClick: () => {} }}
+            />
+          ) : (
+            <p>11월 29일</p>
+          )}
+        </div>
+      </main>
+    );
+    render(page(true));
+    act(() => retry().focus());
+    render(page(false));
+    act(() => vi.runAllTimers());
+    expect(document.activeElement?.textContent).toBe("캘린더");
+  });
+
+  // 팝오버(role=dialog)는 body 로 portal 된다 — 머리를 찾으며 표면 밖으로 거슬러 올라 뒤 창의 제목(거래 추가 "2 / 2단계 …")을
+  // 집으면 안 된다. 표면 안의 머리, 없으면 그 표면(QA fix30 #860 실패 1 — 1280 카테고리 고르기 팝오버)
+  describe("팝오버 안", () => {
+    const layered = (failed: boolean, popoverTitle: boolean) => (
+      <>
+        <main tabIndex={-1} />
+        <div role="dialog" aria-label="거래 추가">
+          <h2>2 / 2단계 지출 1,000원</h2>
+          <button type="button">카테고리</button>
+        </div>
+        <div data-radix-popper-content-wrapper="">
+          <div role="dialog" aria-label="카테고리 고르기" tabIndex={-1}>
+            {popoverTitle && (
+              <div data-slot="popover-header">
+                <h2>카테고리</h2>
+              </div>
+            )}
+            <div data-slot="popover-body">
+              {failed ? (
+                <ResultSection
+                  kind="failure"
+                  size="medium"
+                  title="카테고리를 불러오지 못했어요"
+                  primaryAction={{ label: "다시 시도", onClick: () => {} }}
+                />
+              ) : (
+                <p>식비</p>
+              )}
+            </div>
+          </div>
+        </div>
+      </>
+    );
+
+    it("머리가 없으면 뒤 창의 제목이 아니라 팝오버 표면", () => {
+      render(layered(true, false));
+      act(() => retry().focus());
+      render(layered(false, false));
+      act(() => vi.runAllTimers());
+      expect(document.activeElement?.getAttribute("aria-label")).toBe(
+        "카테고리 고르기",
+      );
+    });
+
+    it("팝오버 머리가 있으면 그 제목", () => {
+      render(layered(true, true));
+      act(() => retry().focus());
+      render(layered(false, true));
+      act(() => vi.runAllTimers());
+      expect(document.activeElement?.textContent).toBe("카테고리");
+      expect(
+        document.activeElement
+          ?.closest("[role=dialog]")
+          ?.getAttribute("aria-label"),
+      ).toBe("카테고리 고르기");
+    });
+  });
 });
