@@ -14,6 +14,7 @@ import {
 } from "@/shared/lib/input-modality.test-utils";
 
 import { Button } from "@/shared/ds/button";
+import { Popover, PopoverTrigger } from "@/shared/ds/popover";
 import { Switch } from "@/shared/ds/switch";
 
 import * as variants from "./list-variants";
@@ -2323,5 +2324,65 @@ describe("List — 줄 단추 내리기(groo-design #329)", () => {
     const detail = slot("list-detail");
     expect(detail.dataset.ruler).toBe("₩12,000 to send");
     expect(classes(detail).join(" ")).toContain("before:hidden");
+  });
+});
+
+// 팝오버 · 메뉴처럼 asChild 트리거로 여는 줄 — 트리거가 넘기는 data-slot(popover-trigger)이 줄 본문 표식(list-body)을 덮으면
+// 좁은 줄 격자에서 본문이 제 칸(col 3)을 잃어 앞 아이콘이 이름 오른쪽으로 밀리고(1280 · 큰 글자), 줄 안쪽 키보드 포커스 링
+// ([data-slot=list-body]:focus-visible)도 빠진다. 표식은 넘겨받은 속성보다 뒤에 둔다
+describe("asChild 트리거 안의 줄 — 본문 표식(list-body)이 남는다", () => {
+  it("PopoverTrigger asChild 로 감싼 ListButtonItem — 단추는 data-slot=list-body · data-list-action, 트리거 속성(aria-haspopup)은 그대로", () => {
+    render(
+      <List>
+        <Popover>
+          <PopoverTrigger asChild>
+            <ListButtonItem title="카테고리" prefix={<span>아이콘</span>} />
+          </PopoverTrigger>
+        </Popover>
+      </List>,
+    );
+    const button = container.querySelector("button")!;
+    expect(button.getAttribute("data-slot")).toBe("list-body");
+    expect(button.hasAttribute("data-list-action")).toBe(true);
+    expect(button.getAttribute("aria-haspopup")).toBe("dialog");
+  });
+
+  it("트리거 안에서도 키보드 초점이면 줄 링을 그린다", () => {
+    trackInputModality();
+    render(
+      <List>
+        <Popover>
+          <PopoverTrigger asChild>
+            <ListButtonItem title="카테고리" />
+          </PopoverTrigger>
+        </Popover>
+      </List>,
+    );
+    const content = slot("list-content")!;
+    act(() => container.querySelector("button")!.focus());
+    pressKey();
+    expect(ringTargets(content)).toEqual([content]);
+  });
+
+  it("넘겨받은 data-slot 이 있어도 ListLinkItem · ListParentItem 본문은 list-body", () => {
+    render(
+      <List>
+        <ListLinkItem href="/a" title="링크" data-slot="popover-trigger" />
+        <ListParentItem
+          title="부모"
+          expandLabel="부모 하위"
+          {...{ "data-slot": "popover-trigger" }}
+        >
+          <ListButtonItem title="하위" />
+        </ListParentItem>
+      </List>,
+    );
+    expect(container.querySelector("a")!.getAttribute("data-slot")).toBe(
+      "list-body",
+    );
+    const parentBody = container.querySelector(
+      "[data-slot=list-parent-item] > * button:not([data-slot=list-expand-button])",
+    )!;
+    expect(parentBody.getAttribute("data-slot")).toBe("list-body");
   });
 });
