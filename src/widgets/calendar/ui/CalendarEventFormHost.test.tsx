@@ -116,6 +116,9 @@ const show = (quick: boolean, event?: CalendarEvent) =>
 
 const quickTitle = () =>
   document.querySelector<HTMLInputElement>("[data-slot=quick-add-title]");
+/** 빠른 추가 날짜 칸의 값 */
+const dateField = () =>
+  document.querySelector("[data-slot=input-button-value]")!.textContent;
 const surface = () =>
   document
     .querySelector(
@@ -186,10 +189,46 @@ describe("빠른 추가 → 자세히", () => {
           />,
         ),
       );
-      expect(
-        document.querySelector("[data-slot=input-button]")!.textContent,
-      ).toContain("2026년 12월 30일 (수)~2027년 1월 2일 (토)");
+      expect(dateField()).toBe("2026년 12월 30일~2027년 1월 2일");
     }
+  });
+
+  it("날짜 칸 — 하루는 요일까지, 기간은 요일 없이. 읽는 이름에 기간 전체가 든다", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    vi.setSystemTime(new Date(2026, 9, 1));
+    setupFormDom(true);
+    show(true);
+    expect(dateField()).toBe("10월 22일 (목)");
+    act(() =>
+      root.render(
+        <CalendarEventFormHost
+          key="range"
+          selectedDate={new Date(2026, 9, 22)}
+          selectedEndDate={new Date(2026, 9, 24)}
+          quick
+          onClose={() => {}}
+        />,
+      ),
+    );
+    expect(dateField()).toBe("10월 22일~10월 24일");
+    const name = document
+      .querySelector("[data-slot=input-button] button")!
+      .getAttribute("aria-labelledby")!
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent)
+      .join(" ");
+    expect(name).toBe("form.startDay 10월 22일~10월 24일");
+  });
+
+  it("[종일] 스위치는 날짜 칸의 세로 가운데에 선다 — 스위치의 기본 자리(위)를 덮는다", () => {
+    setupFormDom(true);
+    show(true);
+    const label = document.querySelector("[role=switch]")!.closest("label")!;
+    expect(label.classList.contains("self-center")).toBe(true);
+    expect(label.classList.contains("self-start")).toBe(false);
   });
 
   it("제목이 비면 보내지 않고 오류를 보인다", () => {
