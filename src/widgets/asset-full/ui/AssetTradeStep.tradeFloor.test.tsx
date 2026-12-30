@@ -256,6 +256,48 @@ describe("지금 뒤 막기 — 매매 일시는 지금까지만(QA 12-30 1번)"
     expect(timeText()).toBe("오후 7:30");
   });
 
+  it.each([
+    ["시트(1280 미만)", false],
+    ["팝오버(1280 이상)", true],
+  ])(
+    "지금으로 바뀐 채 닫히면 초점이 누른 시각 칸으로 돌아가고 이름은 바뀐 값이다 — %s",
+    async (_, wide) => {
+      const original = window.matchMedia;
+      window.matchMedia = ((query: string) => ({
+        ...original(query),
+        matches: wide && query.includes("min-width"),
+      })) as typeof window.matchMedia;
+      try {
+        mount();
+        act(() => timeButton().focus());
+        openTime();
+        await wheel("hour", "ArrowDown", "9"); // 21:30 — 지금 뒤
+        expect(document.activeElement).not.toBe(timeButton());
+        done();
+        // jsdom 은 CSS 애니메이션을 돌리지 않는다 — 닫히는 표면의 끝을 직접 알려야 걷히고 초점이 돌아온다
+        await act(async () => {
+          for (const el of document.querySelectorAll<HTMLElement>(
+            "[data-state=closed]",
+          )) {
+            const e = new Event("animationend", { bubbles: true });
+            Object.assign(e, {
+              animationName: getComputedStyle(el).animationName,
+            });
+            el.dispatchEvent(e);
+          }
+          await new Promise((r) => setTimeout(r, 0));
+        });
+        await waitUntil(() => document.activeElement === timeButton());
+        expect(document.activeElement).toBe(timeButton());
+        expect(timeButton().getAttribute("aria-label")).toBe(
+          "trade.timeFieldName, 오후 8:30",
+        );
+      } finally {
+        window.matchMedia = original;
+      }
+    },
+  );
+
   it("지난날에 지금보다 늦은 시각을 둔 채 오늘을 고르면 지금으로 내린다", async () => {
     mount();
     pickDay("2026-12-02");
@@ -388,6 +430,54 @@ describe("AST_046 — 날짜 칸 오류 글", () => {
     expect(document.querySelector('[role="alert"]')?.textContent).toBe(
       "trade.saveInsufficientQty",
     );
+  });
+});
+
+// 기기 시계가 5분 넘게 빠르면 폼의 "지금" 을 서버가 나중 시각으로 거절한다(AST_047) — 046 과 같은 자리(디자인시스템 판정 2026-12-30)
+describe("AST_047 — 지금보다 늦은 매매도 날짜 칸 오류 글", () => {
+  const FUTURE_MSG = "아직 오지 않은 날짜의 매매는 적을 수 없어요";
+  const ast047 = {
+    response: { data: { code: "AST_047", message: FUTURE_MSG } },
+  };
+
+  it("미리보기가 AST_047 이면 화면이 쓴 글을 짝 아래에 — 서버 문구 · 미리보기 실패 띠가 아니다", async () => {
+    st.previewError = ast047;
+    mount();
+    const inputs = [
+      ...document.body.querySelectorAll<HTMLInputElement>(
+        "[data-slot=text-input-value]",
+      ),
+    ];
+    setInput(inputs[0]!, "3");
+    setInput(inputs[1]!, "30000");
+    await waitUntil(() => dateError() != null);
+    expect(dateError()).toBe("trade.futureError");
+    expect(document.body.textContent).not.toContain(FUTURE_MSG);
+    expect(document.body.textContent).not.toContain("query.failedNamed");
+  });
+
+  it("저장이 AST_047 이면 짝 아래에만 — 맨 위 Callout 은 없고 두 칸이 오류 테 · 설명으로 읽는다", () => {
+    st.saveError = ast047;
+    mount();
+    expect(dateError()).toBe("trade.futureError");
+    expect(document.querySelector('[role="alert"]')).toBeNull();
+    expect(document.body.textContent).not.toContain("trade.saveFailed");
+    expect(document.body.textContent).not.toContain(FUTURE_MSG);
+    const err = document.body.querySelector("[data-slot=trade-date-error]")!;
+    for (const b of [dateButton(), timeButton()]) {
+      expect(b.getAttribute("aria-invalid")).toBe("true");
+      expect(b.getAttribute("aria-describedby")).toContain(
+        err.firstElementChild!.id,
+      );
+      expect((b as HTMLButtonElement).disabled).toBe(false);
+    }
+  });
+
+  it("거래일시를 바꾸면 저장 때 받은 AST_047 을 걷는다", () => {
+    st.saveError = ast047;
+    mount();
+    pickDay("2026-12-03");
+    expect(st.reset).toHaveBeenCalled();
   });
 });
 

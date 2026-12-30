@@ -5,6 +5,7 @@ import { i18n } from "@/shared/i18n/config";
 import {
   capToTradeNow,
   liftToTradeFloor,
+  tradeDateErrorText,
   tradeFloorErrorText,
   tradeFloorKey,
 } from "./trade-floor";
@@ -109,6 +110,31 @@ describe("tradeFloorErrorText — AST_046 날짜 칸 오류 글은 화면이 직
     ).toBeNull();
     expect(tradeFloorErrorText(new Error("net"), null, tKo, now)).toBeNull();
     expect(tradeFloorErrorText(null, null, tKo, now)).toBeNull();
+  });
+});
+
+describe("tradeDateErrorText — 거래 일시 짝 아래 글(AST_046 · AST_047)", () => {
+  const tKo = i18n.getFixedT("ko", "asset") as unknown as TFunction;
+  const tEn = i18n.getFixedT("en", "asset") as unknown as TFunction;
+  const error = (code: string) => ({
+    response: { data: { code, message: "서버 글" } },
+  });
+  it("AST_047 — 하한과 상관없이 기기의 날짜와 시각을 보라고 한다", () => {
+    for (const floor of [null, "2026-12-22T14:00"]) {
+      expect(tradeDateErrorText(error("AST_047"), floor, tKo)).toBe(
+        "지금보다 늦은 매매는 적을 수 없어요. 기기의 날짜와 시각을 확인해주세요.",
+      );
+      expect(tradeDateErrorText(error("AST_047"), floor, tEn)).toBe(
+        "You can't record a trade in the future. Check your device's date and time.",
+      );
+    }
+  });
+  it("AST_046 은 하한 글 그대로 · 다른 오류는 없음(null)", () => {
+    expect(tradeDateErrorText(error("AST_046"), null, tKo)).toBe(
+      tradeFloorErrorText(error("AST_046"), null, tKo),
+    );
+    expect(tradeDateErrorText(error("ASSET_012"), null, tKo)).toBeNull();
+    expect(tradeDateErrorText(null, null, tKo)).toBeNull();
   });
 });
 

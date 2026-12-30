@@ -13,6 +13,9 @@ import { formatDateDowTime } from "@/shared/lib/date";
 /** 자산을 만든 시각보다 이른 매매 — 코드로만 가른다. 서버 문구(`message`)는 화면에 쓰지 않는다(시각이 "2026-12-22 14:00" 꼴이다) */
 export const TRADE_BEFORE_ASSET_CREATED = "AST_046";
 
+/** 서버의 지금보다 5분 넘게 늦은 매매 — 폼은 지금 뒤를 고르지 못하게 하므로 기기 시계가 빠를 때만 온다 */
+export const TRADE_IN_FUTURE = "AST_047";
+
 /** `earliestTradeAt`("2026-12-03T19:13:00") → 폼의 거래일시와 같은 꼴 "2026-12-03T19:13". 없거나 꼴이 다르면 null(제한 없음) */
 export function tradeFloorKey(earliest?: string | null): string | null {
   if (!earliest) return null;
@@ -43,11 +46,15 @@ export function capToTradeNow(
   return tradeDate > nowKey ? nowKey : tradeDate;
 }
 
-/** 오류가 AST_046(자산을 만든 시각보다 이른 매매)인가 */
-export function isTradeBeforeCreated(error: unknown): boolean {
+function errorCode(error: unknown): unknown {
   const data = (error as { response?: { data?: unknown } } | null | undefined)
     ?.response?.data as { code?: unknown } | undefined;
-  return data?.code === TRADE_BEFORE_ASSET_CREATED;
+  return data?.code;
+}
+
+/** 오류가 AST_046(자산을 만든 시각보다 이른 매매)인가 */
+export function isTradeBeforeCreated(error: unknown): boolean {
+  return errorCode(error) === TRADE_BEFORE_ASSET_CREATED;
 }
 
 /**
@@ -68,4 +75,19 @@ export function tradeFloorErrorText(
   return t("trade.floorError", {
     when: formatDateDowTime(parseISO(floorKey), now),
   });
+}
+
+/**
+ * 거래 일시 짝 아래에 설 오류 글 — 하한보다 이른 매매(AST_046)와 지금보다 늦은 매매(AST_047). 둘 다 아니면 null.
+ * AST_047 도 화면이 직접 쓴다(디자인시스템 판정 2026-12-30) — 지금 뒤는 고를 수 없으니 기기의 날짜와 시각을 보라고 한다.
+ */
+export function tradeDateErrorText(
+  error: unknown,
+  floorKey: string | null,
+  t: TFunction,
+  now: Date = new Date(),
+): string | null {
+  return errorCode(error) === TRADE_IN_FUTURE
+    ? t("trade.futureError")
+    : tradeFloorErrorText(error, floorKey, t, now);
 }
