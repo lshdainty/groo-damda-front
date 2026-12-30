@@ -752,6 +752,21 @@ describe("차트 상자 — 접근성 · 키보드", () => {
     expect(q("[data-slot=chart]")).not.toBeNull();
     expect(qa(".recharts-bar").length).toBeGreaterThan(0);
   });
+
+  // 손가락 누름은 브라우저가 가까운 "누를 수 있는 것"으로 당긴다 — 막대가 누름을 받으면 칸이 좁을 때 옆 날의 높은 막대로 당겨져
+  // 그 날이 짚힌다(jsdom 은 당기지 않아 규칙이 걸려 있는지만 본다)
+  it("막대는 누름을 받지 않는다 — 짚는 자리는 막대가 아니라 그 날의 칸 전체다", async () => {
+    await render(
+      <Chart label="막대" height={200}>
+        <BarChart data={trendData}>
+          <Bar dataKey="income" />
+        </BarChart>
+      </Chart>,
+    );
+    expect(q("[data-slot=chart]")!.classList).toContain(
+      "[&_.recharts-bar]:pointer-events-none",
+    );
+  });
 });
 
 // 화면 끝 — 선 · 막대의 오른쪽 끝 자리에서 recharts 는 툴팁을 왼쪽으로 뒤집되 그리는 자리(축 오른쪽)의 왼쪽 끝에서 멈춘다. 375 · 글자 200%

@@ -381,6 +381,8 @@ export const CHART_ROOT = [
   "[&_.recharts-cartesian-axis-tick-value]:tabular-nums",
   // 가리킨 점의 테두리는 카드 면 색(라이브러리 기본 흰색을 덮는다)
   "[&_.recharts-active-dot_.recharts-dot]:stroke-bg-layer-default",
+  // 막대는 누름을 받지 않는다 — 짚는 자리는 그 날의 칸 전체다. 받으면 브라우저가 손가락 누름을 가까운 막대로 당겨 옆 날이 짚힌다
+  "[&_.recharts-bar]:pointer-events-none",
   "[&_.recharts-surface]:outline-none [&_.recharts-wrapper]:outline-none [&_.recharts-sector]:outline-none",
 ].join(" ");
 
