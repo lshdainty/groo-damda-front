@@ -494,6 +494,7 @@ export function CategoryManager({
                         error,
                         unconfirmedKind: "delete",
                         message: t("deleteFailed"),
+                        rows: [["expense-category", target.rowId]],
                         retry: remove,
                       });
                     },

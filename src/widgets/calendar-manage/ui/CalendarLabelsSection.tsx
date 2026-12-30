@@ -186,6 +186,7 @@ export function CalendarLabelsSection({ mobile }: { mobile: boolean }) {
             confirmFail({
               error,
               message: t("labelsSection.deleteFailed"),
+              rows: [["calendar-label", confirmDelete.rowId]],
               retry: () => deleteMut.mutateAsync(confirmDelete.rowId),
             })
           }

@@ -304,6 +304,10 @@ export function CardOverlays({ asset, c }: { asset: Asset; c: CardDetail }) {
                   error,
                   unconfirmedKind: "pay",
                   message: t("assetDetail.cancelPaymentFailed"),
+                  rows: [
+                    ["card-billing", id],
+                    ["asset", asset.rowId],
+                  ],
                   retry: () => c.cancelPayment.mutateAsync(id),
                 });
               },

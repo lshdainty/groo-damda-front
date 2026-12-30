@@ -360,6 +360,10 @@ function TradeCancelConfirm({
               error,
               unconfirmedKind: "action",
               message: t("trade.cancelFailed"),
+              rows: [
+                ["asset-trade", target.rowId],
+                ["asset", target.assetRowId],
+              ],
               retry: () => deleteMut.mutateAsync(target.rowId),
               onRetried: done,
             });

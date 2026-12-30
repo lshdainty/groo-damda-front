@@ -28,6 +28,7 @@ import {
 } from "@/shared/ui/groo/band-parts";
 import { SavingGoalAddDialog } from "./SavingGoalAddDialog";
 import { formatYearMonthDot, parseLocalDate } from "@/shared/lib/date";
+import { isRowGone } from "@/shared/lib/deleted-rows";
 
 const formatDeadline = (deadline: string | null): string | null => {
   const d = parseLocalDate(deadline);
@@ -237,7 +238,8 @@ export function SavingGoalManager({ mobile }: { mobile: boolean }) {
       tone: "critical",
       action: {
         label: tCommon("retry"),
-        onClick: () => {
+        onClick: async () => {
+          if (await isRowGone(["saving-goal", goal.rowId])) return;
           deleteMut.mutateAsync(goal.rowId).catch(() => deleteFailed(goal));
         },
       },

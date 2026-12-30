@@ -235,6 +235,7 @@ export function SavingGoalAddDialog({
                 confirmFail({
                   error,
                   message: t("savingGoal.firstContributeFailed"),
+                  rows: [["saving-goal", created.rowId]],
                   retry: pay,
                 }),
               );

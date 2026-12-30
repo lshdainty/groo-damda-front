@@ -24,7 +24,7 @@ import { RecurringAddDialog } from "@/features/recurring-transaction/ui/Recurrin
 import { useTxForm, useTxSheetParts } from "@/widgets/add-tx";
 import { StepDoneButton } from "@/shared/ui/groo/step-parts";
 import type { Asset, AssetTransfer } from "@/entities/asset";
-import { isTransferDeletable, isTransferGone } from "@/entities/asset";
+import { isTransferDeletable } from "@/entities/asset";
 
 import { dateTimeLabel } from "@/widgets/expense-detail/lib/detail-format";
 import { BandFailure } from "@/shared/ui/groo/band-parts";
@@ -37,6 +37,7 @@ import {
   StatusSlot,
   TxDetailSkeleton,
 } from "./tx-detail-parts";
+import { isRowGone } from "@/shared/lib/deleted-rows";
 
 /** 계좌 한 줄 — 앞 Logo Tile 40(그 자산의 기관) · 이름 · 설명 "보내는 계좌" / "받는 계좌". 누르지 않는다 */
 function AccountRow({
@@ -134,7 +135,7 @@ export function TransferDetailDialog({
 
   // 실패 띠가 떠 있는 사이 이 이체를 지웠으면 [다시 시도] 는 요청하지 않는다
   const retryDelete = async () => {
-    if (!(await isTransferGone(transfer.rowId))) runDelete();
+    if (!(await isRowGone(["asset-transfer", transfer.rowId]))) runDelete();
   };
 
   const runDelete = () => {

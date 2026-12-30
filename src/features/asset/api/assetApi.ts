@@ -16,7 +16,7 @@ import type {
   AssetTradeFormValues,
   AssetTradePreview,
 } from "@/entities/asset";
-import { whileDeletingTransfer } from "@/entities/asset";
+import { whileDeletingRow } from "@/shared/lib/deleted-rows";
 
 export interface TransferListParams {
   startDate?: string;
@@ -81,13 +81,17 @@ export const assetApi = {
    * 지운다 — 이 자산을 쓰는 켜 둔 반복도 함께 일시정지한다(`stopRecurrings`). 확인창이 그 반복을 먼저 보인다.
    * 서버는 이 값 없이 그런 반복이 있는 자산을 지우지 않는다(409).
    */
-  deleteAsset: async (id: number, opts?: SilentOpts): Promise<void> => {
-    const resp: ApiResponse<void> = await apiClient.delete(`/v1/asset/${id}`, {
-      params: { stopRecurrings: true },
-      ...silentConfig(opts),
-    });
-    return resp.data;
-  },
+  deleteAsset: (id: number, opts?: SilentOpts): Promise<void> =>
+    whileDeletingRow(["asset", id], async () => {
+      const resp: ApiResponse<void> = await apiClient.delete(
+        `/v1/asset/${id}`,
+        {
+          params: { stopRecurrings: true },
+          ...silentConfig(opts),
+        },
+      );
+      return resp.data;
+    }),
 
   getAssetSummary: async (
     year?: number,
@@ -179,13 +183,14 @@ export const assetApi = {
   },
 
   /** 카드 결제 취소 — 결제로 만든 이체를 무르면 잔액·청구가 그 연쇄로 되돌아간다. */
-  cancelCardPayment: async (billingRowId: number): Promise<void> => {
-    const resp: ApiResponse<void> = await apiClient.delete(
-      `/v1/card-billing/${billingRowId}`,
-      silentConfig({ silent: true }),
-    );
-    return resp.data;
-  },
+  cancelCardPayment: (billingRowId: number): Promise<void> =>
+    whileDeletingRow(["card-billing", billingRowId], async () => {
+      const resp: ApiResponse<void> = await apiClient.delete(
+        `/v1/card-billing/${billingRowId}`,
+        silentConfig({ silent: true }),
+      );
+      return resp.data;
+    }),
 
   reorderAssets: async (items: ReorderItem[]): Promise<void> => {
     const resp: ApiResponse<void> = await apiClient.patch(
@@ -234,7 +239,7 @@ export const assetApi = {
   },
 
   deleteTransfer: (id: number, options?: { silent?: boolean }): Promise<void> =>
-    whileDeletingTransfer(id, async () => {
+    whileDeletingRow(["asset-transfer", id], async () => {
       await apiClient.delete(
         `/v1/asset-transfer/${id}`,
         options?.silent ? ({ silent: true } as QuietRequestConfig) : undefined,
@@ -280,11 +285,12 @@ export const assetApi = {
     return resp.data;
   },
 
-  deleteTrade: async (id: number): Promise<void> => {
-    const resp: ApiResponse<void> = await apiClient.delete(
-      `/v1/asset-trade/${id}`,
-      silentConfig({ silent: true }),
-    );
-    return resp.data;
-  },
+  deleteTrade: (id: number): Promise<void> =>
+    whileDeletingRow(["asset-trade", id], async () => {
+      const resp: ApiResponse<void> = await apiClient.delete(
+        `/v1/asset-trade/${id}`,
+        silentConfig({ silent: true }),
+      );
+      return resp.data;
+    }),
 };

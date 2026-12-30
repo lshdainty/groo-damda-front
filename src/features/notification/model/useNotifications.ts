@@ -44,6 +44,7 @@ export const useMarkRead = () => {
       confirmFail({
         error,
         message: t("markReadFailed"),
+        rows: [["notification", id]],
         retry: () => run(id),
       }),
   });

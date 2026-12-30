@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useSnackbar, type SnackbarApi } from "@/shared/ds/snackbar";
 import type { WriteKind } from "@/shared/api/base";
 import { useUnconfirmedSnackText } from "./write-unconfirmed-text";
+import { isAnyRowGone, type RowRef } from "./deleted-rows";
 
 /**
  * 확인창 뒤 요청이 실패했을 때의 표시 — 디자인 확정(alert-dialog.md): **확인창 닫기 + critical Snackbar(6초) +
@@ -17,7 +18,8 @@ import { useUnconfirmedSnackText } from "./write-unconfirmed-text";
  * ```tsx
  * const confirmFail = useConfirmFail();
  * const deleteFailed = (b: Item) =>
- *   confirmFail({ message: t("deleteFailed"), retry: () => deleteMut.mutateAsync(b.rowId) });
+ *   confirmFail({ message: t("deleteFailed"), rows: [["memo", b.rowId]],
+ *     retry: () => deleteMut.mutateAsync(b.rowId) });
  * <AlertConfirm
  *   onConfirm={() => deleteMut.mutateAsync(b.rowId)}
  *   onError={() => deleteFailed(b)}
@@ -30,6 +32,11 @@ export interface ConfirmFailOptions {
   message: string;
   /** 다시 시도로 하는 요청 — 묻지 않고 바로 한다. 실패하면 던진다(같은 띠가 다시 뜬다) */
   retry: () => Promise<unknown>;
+  /**
+   * 요청이 향하는 줄 — 띠가 떠 있는 사이 하나라도 지웠으면 [다시 시도] 는 아무것도 하지 않는다(없는 줄이라 실패할 뿐이다).
+   * 줄을 지우거나 고치는 요청이면 꼭 넘긴다
+   */
+  rows?: readonly RowRef[];
   /** [다시 시도] 글자 — 훅이 `common.retry` 로 채운다 */
   retryLabel: string;
   /** 다시 시도가 성공했을 때(목록 정리 · 시트 닫기 …) */
@@ -51,8 +58,15 @@ export function showConfirmFail(
   snackbar: SnackbarApi,
   options: ConfirmFailOptions,
 ): void {
-  const { message, retry, retryLabel, onRetried, error, unconfirmedKind } =
-    options;
+  const {
+    message,
+    retry,
+    retryLabel,
+    onRetried,
+    error,
+    unconfirmedKind,
+    rows,
+  } = options;
   const unconfirmed = options.unconfirmedText?.(error, unconfirmedKind);
   if (unconfirmed) {
     snackbar.show({ message: unconfirmed, tone: "critical" });
@@ -64,10 +78,13 @@ export function showConfirmFail(
     action: {
       label: retryLabel,
       onClick: () => {
-        retry().then(
-          () => onRetried?.(),
-          (e: unknown) => showConfirmFail(snackbar, { ...options, error: e }),
-        );
+        const again = () =>
+          void retry().then(
+            () => onRetried?.(),
+            (e: unknown) => showConfirmFail(snackbar, { ...options, error: e }),
+          );
+        if (rows) void isAnyRowGone(rows).then((gone) => gone || again());
+        else again();
       },
     },
   });

@@ -1,6 +1,7 @@
 import { apiClient, type QuietRequestConfig } from "@/shared/api";
 import type { ApiResponse } from "@/shared/types";
 import type { Memo, MemoFormValues } from "@/entities/memo";
+import { whileDeletingRow } from "@/shared/lib/deleted-rows";
 
 export interface MemoListParams {
   search?: string;
@@ -76,14 +77,12 @@ export const memoApi = {
     return mapMemo(resp.data);
   },
 
-  deleteMemo: async (
-    id: number,
-    options?: MemoRequestOptions,
-  ): Promise<void> => {
-    const resp: ApiResponse<void> = await apiClient.delete(
-      `/v1/memo/${id}`,
-      quiet(options),
-    );
-    return resp.data;
-  },
+  deleteMemo: (id: number, options?: MemoRequestOptions): Promise<void> =>
+    whileDeletingRow(["memo", id], async () => {
+      const resp: ApiResponse<void> = await apiClient.delete(
+        `/v1/memo/${id}`,
+        quiet(options),
+      );
+      return resp.data;
+    }),
 };

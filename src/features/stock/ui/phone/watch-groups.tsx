@@ -368,6 +368,7 @@ export function WatchGroupDeleteConfirm({
         confirmFail({
           error,
           message: t("watch.groupDeleteFail"),
+          rows: [["watch-group", group.rowId]],
           retry: () => deleteMut.mutateAsync(group.rowId),
         })
       }

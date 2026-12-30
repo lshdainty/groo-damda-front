@@ -71,6 +71,7 @@ export function NotificationMoreMenu({
             confirmFail({
               error,
               message: t("deleteFailed"),
+              rows: [["notification", notification.rowId]],
               retry: () => del.mutateAsync(notification.rowId),
             })
           }

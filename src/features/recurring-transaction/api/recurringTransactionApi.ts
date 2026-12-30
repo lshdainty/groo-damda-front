@@ -4,6 +4,7 @@ import type {
   RecurringTransaction,
   RecurringTransactionFormValues,
 } from "@/entities/recurring-transaction";
+import { whileDeletingRow } from "@/shared/lib/deleted-rows";
 
 /** `silent` — 실패를 호출처가 자기 글로 알린다(서버 원문 전역 토스트를 끈다) */
 type ApiOptions = { silent?: boolean };
@@ -67,13 +68,14 @@ export const recurringTransactionApi = {
     return resp.data;
   },
 
-  deleteRecurring: async (id: number, options?: ApiOptions): Promise<void> => {
-    const resp: ApiResponse<void> = await apiClient.delete(
-      `/v1/recurring-transaction/${id}`,
-      quiet(options),
-    );
-    return resp.data;
-  },
+  deleteRecurring: (id: number, options?: ApiOptions): Promise<void> =>
+    whileDeletingRow(["recurring-transaction", id], async () => {
+      const resp: ApiResponse<void> = await apiClient.delete(
+        `/v1/recurring-transaction/${id}`,
+        quiet(options),
+      );
+      return resp.data;
+    }),
 
   toggleActive: async (
     id: number,

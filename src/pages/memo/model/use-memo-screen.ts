@@ -13,6 +13,7 @@ import { useSnackbar } from "@/shared/ds/snackbar";
 import { useToggleFail, useUnconfirmedSnack } from "@/shared/lib/confirm-fail";
 import type { Memo, MemoFormValues } from "@/entities/memo";
 import { filterMemos, memoTagChips } from "./memo-list";
+import { isRowGone } from "@/shared/lib/deleted-rows";
 
 /** 열린 편집 — 있는 메모(편집) · `{ _new: true }`(새 메모) · null(닫힘) */
 export type MemoEditing = Memo | { _new: true } | null;
@@ -111,7 +112,12 @@ export function useMemoScreen() {
       snackbar.show({
         message: t("deleteFailed"),
         tone: "critical",
-        action: { label: tc("retry"), onClick: () => void remove(memo) },
+        action: {
+          label: tc("retry"),
+          onClick: async () => {
+            if (!(await isRowGone(["memo", memo.rowId]))) void remove(memo);
+          },
+        },
       });
       return false;
     }

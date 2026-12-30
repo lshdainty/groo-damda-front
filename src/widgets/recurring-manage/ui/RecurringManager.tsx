@@ -140,6 +140,7 @@ export function RecurringManager({
           error,
           unconfirmedKind: "toggle",
           message: t(wasActive ? "pauseFailed" : "resumeFailed"),
+          rows: [["recurring-transaction", it.rowId]],
           retry: async () => {
             const r = await recurringsQ.refetch();
             const cur = r.data?.find((x) => x.rowId === it.rowId);
@@ -156,6 +157,7 @@ export function RecurringManager({
     confirmFail({
       error,
       message: t("deleteFailed"),
+      rows: [["recurring-transaction", it.rowId]],
       retry: () => deleteMut.mutateAsync(it.rowId),
       onRetried: () =>
         snackbar.show({

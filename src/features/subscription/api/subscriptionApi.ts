@@ -7,6 +7,7 @@ import {
   type QuietRequestConfig,
 } from "@/shared/api";
 import type { ApiResponse } from "@/shared/types";
+import { whileDeletingRow } from "@/shared/lib/deleted-rows";
 
 export interface MyFeatures {
   /** 활성 기능권한 코드 (예: ["SECURITIES"]) */
@@ -194,11 +195,12 @@ export const subscriptionApi = {
     return resp.data;
   },
 
-  revokeApiToken: async (rowId: number): Promise<void> => {
-    // 토큰 폐기는 다시 해도 같은 결과
-    await apiClient.delete(`/v1/users/me/api-tokens/${rowId}`, {
-      ...QUIET,
-      ...SAFE_TO_RETRY,
-    });
-  },
+  revokeApiToken: (rowId: number): Promise<void> =>
+    whileDeletingRow(["api-token", rowId], async () => {
+      // 토큰 폐기는 다시 해도 같은 결과
+      await apiClient.delete(`/v1/users/me/api-tokens/${rowId}`, {
+        ...QUIET,
+        ...SAFE_TO_RETRY,
+      });
+    }),
 };

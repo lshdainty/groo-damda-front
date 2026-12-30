@@ -7,6 +7,7 @@
  */
 import { apiClient, silentConfig, type SilentOpts } from "@/shared/api";
 import type { ApiResponse } from "@/shared/types";
+import { whileDeletingRow } from "@/shared/lib/deleted-rows";
 
 // ---- 종목 마스터 (서버 stock_master, KIS daily 동기화) ----------------------
 
@@ -225,15 +226,13 @@ export const stockApi = {
     return resp.data;
   },
 
-  deleteWatchGroup: async (
-    groupId: number,
-    opts?: SilentOpts,
-  ): Promise<void> => {
-    await apiClient.delete(
-      `/v1/stock-watch/groups/${groupId}`,
-      silentConfig(opts),
-    );
-  },
+  deleteWatchGroup: (groupId: number, opts?: SilentOpts): Promise<void> =>
+    whileDeletingRow(["watch-group", groupId], async () => {
+      await apiClient.delete(
+        `/v1/stock-watch/groups/${groupId}`,
+        silentConfig(opts),
+      );
+    }),
 
   addWatchItem: async (
     groupId: number,

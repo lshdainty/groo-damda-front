@@ -57,3 +57,11 @@ export async function isExpenseGone(rowId: number): Promise<boolean> {
   await expenseWritesSettled(rowId);
   return latest.get(rowId)?.kind === "deleted";
 }
+
+/** 아직 지우지 않은 것만 — 여러 건을 다시 시도할 때 이미 지운 거래가 섞이면 서버가 전부 거절한다 */
+export async function remainingExpenses(
+  rowIds: readonly number[],
+): Promise<number[]> {
+  const gone = await Promise.all(rowIds.map(isExpenseGone));
+  return rowIds.filter((_, i) => !gone[i]);
+}

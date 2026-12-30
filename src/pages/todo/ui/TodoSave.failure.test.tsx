@@ -110,6 +110,7 @@ describe("할 일 삭제 실패", () => {
     await act(async () =>
       root.render(
         <TodoDeleteConfirm
+          rowId={1}
           name="세금 신고"
           onConfirm={onConfirm}
           onClose={() => {}}

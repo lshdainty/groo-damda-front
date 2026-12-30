@@ -27,6 +27,7 @@ import { PresetListRow } from "@/features/expense/ui/preset-row";
 import type { ExpenseTemplate } from "@/entities/expense-template";
 import { PresetDetailDialog } from "./PresetDetailDialog";
 import { PresetEditDialog } from "./PresetEditDialog";
+import { isRowGone } from "@/shared/lib/deleted-rows";
 
 type SortKey = "used" | "recent" | "name";
 
@@ -110,7 +111,8 @@ export function PresetManager({
       tone: "critical",
       action: {
         label: tc("retry"),
-        onClick: () => {
+        onClick: async () => {
+          if (await isRowGone(["expense-template", p.rowId])) return;
           deleteMut
             .mutateAsync(p.rowId)
             .then(() => setDetail((d) => (d?.rowId === p.rowId ? null : d)))

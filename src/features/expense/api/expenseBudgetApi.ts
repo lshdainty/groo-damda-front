@@ -6,6 +6,7 @@ import type {
   ExpenseBudgetFormValues,
   BudgetComplianceMonth,
 } from "@/entities/expense";
+import { whileDeletingRow } from "@/shared/lib/deleted-rows";
 
 export interface BudgetListParams {
   year: number;
@@ -66,15 +67,17 @@ export const expenseBudgetApi = {
     }),
 
   deleteBudget: (id: number): Promise<void> =>
-    writes.run([0], async () => {
-      // silent — 호출처(BudgetManager)가 실패를 자기 스낵바("…하지 못했어요 + 다시 시도")로 알린다. 서버 원문 전역 토스트를 겹치지 않는다
-      const config: QuietRequestConfig = { silent: true };
-      const resp: ApiResponse<void> = await apiClient.delete(
-        `/v1/expense/budget/${id}`,
-        config,
-      );
-      return resp.data;
-    }),
+    writes.run([0], () =>
+      whileDeletingRow(["expense-budget", id], async () => {
+        // silent — 호출처(BudgetManager)가 실패를 자기 스낵바("…하지 못했어요 + 다시 시도")로 알린다. 서버 원문 전역 토스트를 겹치지 않는다
+        const config: QuietRequestConfig = { silent: true };
+        const resp: ApiResponse<void> = await apiClient.delete(
+          `/v1/expense/budget/${id}`,
+          config,
+        );
+        return resp.data;
+      }),
+    ),
 
   getCompliance: async (months = 6): Promise<BudgetComplianceMonth[]> => {
     const resp: ApiResponse<{ months: BudgetComplianceMonth[] }> =

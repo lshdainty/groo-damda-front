@@ -262,6 +262,7 @@ export function useSecuritiesLinkFlow(
     return run().then(done, (error: unknown) =>
       confirmFail({
         error,
+        rows: [["api-token", token.rowId]],
         message: t("apiToken.revokeFailed"),
         retry: run,
         onRetried: done,

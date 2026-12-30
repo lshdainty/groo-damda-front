@@ -28,6 +28,7 @@ import {
   incomeSum,
   type ClosedCycleSpan,
   isExpenseDeletable,
+  remainingExpenses,
 } from "@/entities/expense";
 import { editAssetPath } from "@/entities/asset";
 import {
@@ -267,6 +268,14 @@ export function ExpenseDesktop({
     clearPicked();
     focusAction();
   };
+  // 띠가 떠 있는 사이 지운 거래는 빼고 다시 한다 — 하나라도 없으면 서버가 전부 거절한다. 남은 것이 없으면 요청하지 않는다
+  const retryLeft = async (
+    ids: number[],
+    run: (left: number[]) => Promise<void>,
+  ) => {
+    const left = await remainingExpenses(ids);
+    if (left.length > 0) await run(left);
+  };
   const markFixed = async (ids: number[] = chosenIds) => {
     try {
       const res = await bulkFixed.mutateAsync({
@@ -284,7 +293,10 @@ export function ExpenseDesktop({
       snackbar.show({
         message: t("bulk.fixedFailed"),
         tone: "critical",
-        action: { label: tc("retry"), onClick: () => void markFixed(ids) },
+        action: {
+          label: tc("retry"),
+          onClick: () => retryLeft(ids, markFixed),
+        },
       });
     }
   };
@@ -335,7 +347,10 @@ export function ExpenseDesktop({
       snackbar.show({
         message: t("bulk.deleteFailed"),
         tone: "critical",
-        action: { label: tc("retry"), onClick: () => void runDelete(ids) },
+        action: {
+          label: tc("retry"),
+          onClick: () => retryLeft(ids, runDelete),
+        },
       });
       return;
     }

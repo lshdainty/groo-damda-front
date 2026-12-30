@@ -9,6 +9,7 @@ import type {
   ExpenseCategory,
   ExpenseCategoryFormValues,
 } from "@/entities/expense";
+import { whileDeletingRow } from "@/shared/lib/deleted-rows";
 
 export const expenseCategoryApi = {
   createCategory: async (
@@ -45,13 +46,14 @@ export const expenseCategoryApi = {
     return resp.data;
   },
 
-  deleteCategory: async (id: number, opts?: SilentOpts): Promise<void> => {
-    const resp: ApiResponse<void> = await apiClient.delete(
-      `/v1/expense/category/${id}`,
-      silentConfig(opts),
-    );
-    return resp.data;
-  },
+  deleteCategory: (id: number, opts?: SilentOpts): Promise<void> =>
+    whileDeletingRow(["expense-category", id], async () => {
+      const resp: ApiResponse<void> = await apiClient.delete(
+        `/v1/expense/category/${id}`,
+        silentConfig(opts),
+      );
+      return resp.data;
+    }),
 
   /**
    * 카테고리에 달린 거래를 다른 카테고리로 일괄 이동.

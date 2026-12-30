@@ -36,6 +36,7 @@ import { ConfirmDialog } from "@/shared/ui/groo/dialogs";
 import { FormFooter } from "@/shared/ui/groo/form-footer";
 import { ManagerHead } from "@/shared/ui/groo/manager-layout";
 import { META_SEPARATOR } from "@/shared/ds/i18n";
+import { isRowGone } from "@/shared/lib/deleted-rows";
 
 /**
  * 태그 설정 본문 — 메모 태그 · 할 일 태그가 한 부품을 쓴다(I-15 20 ~ 24 · I-10 33 ~ 37 · 열린 질문 Q4 B).
@@ -142,7 +143,13 @@ export function TagSettings<T extends TagLike>({
       snackbar.show({
         message: t("tags.deleteFailed"),
         tone: "critical",
-        action: { label: tc("retry"), onClick: () => void doDelete(tag) },
+        action: {
+          label: tc("retry"),
+          onClick: async () => {
+            if (!(await isRowGone([`${ns}-tag`, tag.rowId])))
+              void doDelete(tag);
+          },
+        },
       });
     }
   };

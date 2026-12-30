@@ -2,6 +2,7 @@ import type { QuietRequestConfig } from "@/shared/api";
 import { apiClient } from "@/shared/api";
 import type { ApiResponse } from "@/shared/types";
 import type { DutchPay, DutchPayFormValues } from "@/entities/dutch-pay";
+import { whileDeletingRow } from "@/shared/lib/deleted-rows";
 
 /** `silent` 는 호출처가 고른다 — 실패를 화면 안 고정 글(스낵바 · Callout · Result Section)로 알리는 곳만 true */
 type Opts = { silent?: boolean };
@@ -47,13 +48,14 @@ export const dutchPayApi = {
     return resp.data;
   },
 
-  deleteDutchPay: async (id: number, opts?: Opts): Promise<void> => {
-    const resp: ApiResponse<void> = await apiClient.delete(
-      `/v1/dutch-pay/${id}`,
-      quiet(opts),
-    );
-    return resp.data;
-  },
+  deleteDutchPay: (id: number, opts?: Opts): Promise<void> =>
+    whileDeletingRow(["dutch-pay", id], async () => {
+      const resp: ApiResponse<void> = await apiClient.delete(
+        `/v1/dutch-pay/${id}`,
+        quiet(opts),
+      );
+      return resp.data;
+    }),
 
   markParticipantPaid: async (
     dutchPayId: number,

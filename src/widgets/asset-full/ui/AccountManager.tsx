@@ -416,6 +416,7 @@ export function AccountManager({
             confirmFail({
               error,
               message: t("deleteConfirm.failed"),
+              rows: [["asset", confirmDelete.rowId]],
               retry: () => deleteAsset.mutateAsync(confirmDelete.rowId),
             })
           }

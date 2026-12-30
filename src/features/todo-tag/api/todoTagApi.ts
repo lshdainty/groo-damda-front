@@ -1,6 +1,7 @@
 import { apiClient, type QuietRequestConfig } from "@/shared/api";
 import type { ApiResponse } from "@/shared/types";
 import type { TodoTag, TodoTagFormValues } from "@/entities/todo-tag";
+import { whileDeletingRow } from "@/shared/lib/deleted-rows";
 
 /** `silent` 는 호출처가 고른다 — 실패를 자기 자리(폼 Callout · 스낵바)에서 고정 글로 알리는 화면만 true */
 export type TodoTagRequestOptions = { silent?: boolean };
@@ -44,14 +45,12 @@ export const todoTagApi = {
     return resp.data;
   },
 
-  deleteTag: async (
-    id: number,
-    options?: TodoTagRequestOptions,
-  ): Promise<void> => {
-    const resp: ApiResponse<void> = await apiClient.delete(
-      `/v1/todo-tag/${id}`,
-      quiet(options),
-    );
-    return resp.data;
-  },
+  deleteTag: (id: number, options?: TodoTagRequestOptions): Promise<void> =>
+    whileDeletingRow(["todo-tag", id], async () => {
+      const resp: ApiResponse<void> = await apiClient.delete(
+        `/v1/todo-tag/${id}`,
+        quiet(options),
+      );
+      return resp.data;
+    }),
 };
