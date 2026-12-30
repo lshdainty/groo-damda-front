@@ -484,3 +484,31 @@ describe("미리보기 바닥 글의 셈(재검수 B2)", () => {
     expect(asset.getAttribute("class")).toContain("lucide-file-text");
   });
 });
+
+describe("미리보기 표는 카드 가장자리까지(table.md 머리 · 줄)", () => {
+  const one = [
+    {
+      type: "expense",
+      columns: [{ key: "amount", kind: "text" }],
+      rows: [["12000"]],
+      totalCount: 1,
+    },
+  ];
+
+  it("768 이상은 카드 여백 24 를 되돌려 표 상자가 카드 안 끝에서 끝까지 선다", async () => {
+    state.preview = one;
+    await render(false);
+    await click(btnExact("preview"));
+    const box = container.querySelector<HTMLElement>('[data-slot="table"]')!;
+    expect(box.className).toContain("-mx-x6");
+    expect(box.className).toContain("w-auto");
+  });
+
+  it("768 미만(폰)은 지금 그대로", async () => {
+    state.preview = one;
+    await render(true);
+    await click(btnExact("preview"));
+    const box = container.querySelector<HTMLElement>('[data-slot="table"]')!;
+    expect(box.className).not.toContain("-mx-x6");
+  });
+});
