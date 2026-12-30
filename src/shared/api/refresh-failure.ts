@@ -1,4 +1,9 @@
-import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
+import {
+  hashKey,
+  type Query,
+  type QueryClient,
+  type QueryKey,
+} from "@tanstack/react-query";
 import { LOADING_TIMING } from "@/shared/ds/skeleton";
 import { isHttpStatus } from "./base";
 
@@ -23,6 +28,7 @@ import { isHttpStatus } from "./base";
  *   - 목록 끝(InfiniteListEnd)이 있는 무한 목록(`meta: LIST_END_META`)의 다음 쪽 실패(fetchNextPage) — 목록 끝이 말한다
  *     (snackbar.md ①, 디자인시스템 판정). 이 글은 같은 내용을 다시 받을 때의 글이다 — 같은 목록을 다시 받다(refetch) 실패하면
  *     그대로 알린다. 다음 쪽 실패는 연속 실패로도 세지 않는다. 목록 끝이 없는 무한 목록(대화 목록 [더 보기])은 뺄 자리가 없어 그대로다
+ *   - 자기 띠로 말하는 자리가 맡은 실패(`holdRefreshFailure`) — 같은 실패를 두 자리에서 말하지 않는다(snackbar.md 102 · 132행)
  *   - 401 — 응답 인터셉터가 로그인으로 보낸다. 403 · 404 는 빼지 않는다 — 다른 기기에서 지운 경우가 많아 보는 내용이 낡았다
  *   - 저절로 받는 조회(돌아오기 · 60초 · 폴링)의 연달은 실패 — 같은 조회(queryKey)는 첫 실패만 알리고, 한 번 성공하면 다시 센다
  *     (웹 · 앱 공용 규칙, 2026-11-06). 홈 요약처럼 되풀이해 받는 조회가 망이 끊긴 동안 1분마다 같은 스낵바를 띄우지 않는다.
@@ -114,8 +120,38 @@ export const refreshByUser = (
   ).then(() => undefined);
 };
 
+// 자기 띠로 말하는 자리가 맡아 둔 조회(queryHash) — 그동안의 실패는 넘기지 않고 마지막 것만 들고 있는다
+type Hold = { failed?: () => void };
+const holds = new Map<string, Hold>();
+
+/**
+ * 이 조회가 실패하면 부른 자리가 자기 띠로 말한다 — 돌려준 함수를 부를 때까지 그 조회(키가 같은 것)의 실패를 공용 스낵바에
+ * 넘기지 않는다. 다른 조회의 실패는 그대로 알린다.
+ *
+ * 끝낼 때 `said` 로 답한다: true 면 그 자리가 말했다(또는 다시 받아 성공했다) — 버린다. false 면 말하지 못했다(그 자리가 먼저
+ * 사라졌다) — 아직 실패한 채면 이제 규칙대로 알린다.
+ */
+export const holdRefreshFailure = (
+  queryKey: QueryKey,
+): ((said: boolean) => void) => {
+  const hash = hashKey(queryKey);
+  const hold: Hold = {};
+  holds.set(hash, hold);
+  return (said) => {
+    // 그 사이 같은 조회를 새로 맡은 자리가 있으면 그쪽 몫이다
+    if (holds.get(hash) !== hold) return;
+    holds.delete(hash);
+    if (!said) hold.failed?.();
+  };
+};
+
 /** QueryCache onError 에 건다 */
 export const notifyRefreshFailure = (error: unknown, query: QueryLike) => {
+  const hold = holds.get(query.queryHash);
+  if (hold) {
+    hold.failed = () => notifyRefreshFailure(error, query);
+    return;
+  }
   const userRefresh = takeByUser(query.queryHash);
   // 값이 없거나(처음 불러오기 실패) 지금 그리지 않는(켜 둔 관찰자 0) 실패는 연속 실패로 세지 않는다 — 알릴 대상이 아니었으니
   // 다음에 값이 있는 채 실패하면 그게 첫 번째다(검수 2차 L1)
@@ -138,6 +174,8 @@ export const clearRefreshFailure = (
   _data: unknown,
   query: Pick<Query, "queryHash">,
 ) => {
+  const hold = holds.get(query.queryHash);
+  if (hold) hold.failed = undefined;
   failing.delete(query.queryHash);
   byUser.delete(query.queryHash);
 };

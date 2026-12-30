@@ -228,7 +228,7 @@ vi.mock("@/features/expense-split", () => ({
 const prefs = vi.hoisted(() => ({ defaultCurrency: "KRW" }));
 // 저장 뒤 "더치페이도 바꿀까요?" 는 이 시험의 범위 밖 — features/dutch-pay 의 시험이 따로 본다
 vi.mock("@/features/dutch-pay", () => ({
-  useAskDutchFollow: () => async () => {},
+  useAskDutchFollow: () => ({ ask: async () => {}, written: () => {} }),
 }));
 vi.mock("@/features/user", () => ({
   useDefaultCurrencyState: () => ({
@@ -860,7 +860,7 @@ describe("수정 — 2단계로 바로", () => {
     await press("done");
     await press("save");
     expect(sent.update).toMatchObject({ amount: 45000, categoryRowId: 11 });
-    expect(sent.opts.update).toEqual({ silent: true });
+    expect(sent.opts.update).toMatchObject({ silent: true });
   });
 
   it("같은 제목의 다른 거래를 열면 그 거래의 값으로 새로 채워진다", async () => {
