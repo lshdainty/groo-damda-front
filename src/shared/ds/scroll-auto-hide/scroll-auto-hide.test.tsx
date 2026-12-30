@@ -311,6 +311,48 @@ describe("ScrollAutoHide — 모션 줄이기 · 초점", () => {
     expect(area.style.transition).toBe("");
   });
 
+  // 누름으로 온 초점은 드러내지 않는다 — 누르는 사이 머리가 움직이면 click 이 다른 것에 떨어진다(QA fix30 #884). 브라우저 차례:
+  // mousedown → 초점 → mouseup → click(손가락도 뗀 뒤 같은 차례로 온다)
+  it("눌러서 온 초점에는 머리가 움직이지 않고, 뗀 뒤 키보드로 온 초점은 다 드러낸다", () => {
+    const { area, scrollTo, translate } = mount(
+      <>
+        <button type="button">관측 리포트</button>
+        <button type="button">밤하늘</button>
+      </>,
+      false,
+      420,
+    );
+    const [report, sky] = Array.from(area.querySelectorAll("button"));
+    const mouse = (el: Element, type: string) =>
+      act(() => {
+        el.dispatchEvent(new MouseEvent(type, { bubbles: true }));
+      });
+    scrollTo(300);
+    mouse(report!, "mousedown");
+    act(() => report!.focus());
+    expect(translate()).toBe(-300);
+    mouse(report!, "mouseup");
+    expect(translate()).toBe(-300);
+    act(() => sky!.focus());
+    expect(translate()).toBe(0);
+  });
+
+  it("누른 채 창 밖에서 떼 mouseup 이 안 와도, 키를 누르면 키보드 초점으로 본다", () => {
+    const { area, scrollTo, translate } = mount(
+      <button type="button">소비 요약</button>,
+    );
+    scrollTo(50);
+    const button = area.querySelector("button")!;
+    act(() => {
+      button.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+      document.body.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Tab", bubbles: true }),
+      );
+      button.focus();
+    });
+    expect(translate()).toBe(0);
+  });
+
   it("영역이 풀리면(unmount) 걸어 둔 transform 을 걷는다", () => {
     const { area, scrollTo } = mount();
     scrollTo(60);
