@@ -542,7 +542,12 @@ export function SavingsBarsSection({
       </>
     );
   }
-  const data = m.trendChartData;
+  // 막대마다 제 색(0 이상 파랑 · 음수 빨강) — 값 행에 fill 로 실어 툴팁 네모도 짚은 막대 색을 따른다(ChartTooltipContent 는
+  // 계열 색이 없으면 그 값의 fill 을 쓴다, 디자인시스템 판정 2026-12-30 17번)
+  const data = m.trendChartData.map((d) => ({
+    ...d,
+    fill: chartVar(d.savings < 0 ? "red" : "blue"),
+  }));
   if (data.length === 0) {
     return (
       <>
@@ -592,7 +597,7 @@ export function SavingsBarsSection({
               )}
             >
               {data.map((d, i) => (
-                <Cell key={i} fill={chartVar(d.savings < 0 ? "red" : "blue")} />
+                <Cell key={i} fill={d.fill} />
               ))}
             </Bar>
           </BarChart>

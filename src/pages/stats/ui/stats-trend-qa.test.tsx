@@ -316,3 +316,53 @@ describe("ⓓ 가로축은 오늘에서 끝", () => {
     expect(container.querySelectorAll("table tbody tr")).toHaveLength(17);
   });
 });
+
+// 일별 순저축 툴팁 네모 = 짚은 막대의 색(디자인시스템 판정 2026-12-30 17번) — 막대는 0 이상 chart-blue · 음수 chart-red(Cell 마다).
+// 툴팁 네모가 계열 색(막대 전체 fill)을 찾다 없어 비어 있었다
+describe("일별 순저축 — 툴팁 네모는 짚은 막대 색", () => {
+  const hoverBar = async (index: number, count: number) => {
+    const wrapper = container.querySelector<HTMLElement>(".recharts-wrapper")!;
+    const box = {
+      left: 0,
+      top: 0,
+      width: 400,
+      height: 200,
+      right: 400,
+      bottom: 200,
+      x: 0,
+      y: 0,
+      toJSON() {},
+    } as DOMRect;
+    wrapper.getBoundingClientRect = () => box;
+    // 칸 가운데 자리
+    const x = ((index + 0.5) / count) * 400;
+    await act(async () => {
+      wrapper.dispatchEvent(
+        new MouseEvent("mousemove", {
+          bubbles: true,
+          clientX: x,
+          clientY: 100,
+        }),
+      );
+      await new Promise((r) => setTimeout(r, 50));
+    });
+  };
+  const swatch = () =>
+    container.querySelector<HTMLElement>("[data-slot=chart-tooltip-swatch]");
+
+  it.each([
+    ["음수인 날은 빨강", -20_000, "red"],
+    ["0 이상인 날은 파랑", 30_000, "blue"],
+  ] as const)("%s", async (_name, savings, color) => {
+    const data = [
+      day(1, savings > 0 ? savings : 0, savings < 0 ? -savings : 0),
+    ];
+    await render(
+      <SavingsBarsSection m={model({ trendChartData: data })} place="card" />,
+    );
+    layoutCharts();
+    await hoverBar(0, 1);
+    expect(swatch(), "툴팁이 떠야 한다").not.toBeNull();
+    expect(swatch()!.style.background).toBe(`var(--color-chart-${color})`);
+  });
+});
