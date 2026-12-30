@@ -221,3 +221,59 @@ describe("그날 패널 상세 단계 (I-09b 15 · 2-A)", () => {
     expect(fns.onBack).toHaveBeenCalledTimes(1);
   });
 });
+
+// 상세에서 지운 일정 — 목록으로 돌아올 때 연 줄이 없거나 곧 빠지면(지운 뒤 목록을 다시 받음) 그날 제목(h2)으로.
+// 예전에는 줄이 빠진 뒤 둘레를 못 찾아 main 으로 빠졌다(QA 12-30 1280 4/4)
+describe("상세에서 지운 뒤 목록으로 돌아오면 초점", () => {
+  const show = (events: IEvent[], detail: IEvent | null) =>
+    act(() =>
+      root.render(
+        <main tabIndex={-1}>
+          <DayPanel
+            date={new Date(2026, 9, 22)}
+            events={events}
+            loading={false}
+            detail={detail}
+            canEdit
+            onAdd={() => {}}
+            onTapEvent={() => {}}
+            onBack={() => {}}
+          />
+        </main>,
+      ),
+    );
+  const flush = async () => {
+    await act(async () => {
+      await Promise.resolve();
+    });
+  };
+  const gone = event(2, { title: "분기 회고" });
+  const keep = event(3, { title: "점심" });
+
+  it("연 줄이 이미 없으면 그날 제목으로", () => {
+    show([gone, keep], gone);
+    show([keep], null);
+    expect(document.activeElement?.tagName).toBe("H2");
+    expect(document.activeElement?.textContent).toContain("10월 22일");
+  });
+
+  it("연 줄에 돌아왔다가 곧 빠지면 그날 제목으로", async () => {
+    show([gone, keep], gone);
+    show([gone, keep], null);
+    expect(
+      document.activeElement?.closest("[data-event-key]")?.textContent,
+    ).toContain("분기 회고");
+    show([keep], null);
+    await flush();
+    expect(document.activeElement?.tagName).toBe("H2");
+  });
+
+  it("줄이 남아 있으면 그 줄 그대로(뒤로 · Esc)", async () => {
+    show([gone, keep], gone);
+    show([gone, keep], null);
+    await flush();
+    expect(
+      document.activeElement?.closest("[data-event-key]")?.textContent,
+    ).toContain("분기 회고");
+  });
+});
