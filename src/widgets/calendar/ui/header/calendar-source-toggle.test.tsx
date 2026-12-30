@@ -102,7 +102,12 @@ const listQuery = (
 
 const render = (
   calendars: UserCalendar[],
-  { mobile = false, failed = false, loading = false } = {},
+  {
+    mobile = false,
+    failed = false,
+    loading = false,
+    builtins = BUILTIN_SOURCES,
+  } = {},
 ) => {
   mocks.mobile = mobile;
   const value = {
@@ -119,7 +124,7 @@ const render = (
     events: [],
     setLocalEvents: () => {},
     // 기본값 그대로 — 공휴일만 켜져 있다(가계부·할 일은 꺼져 있고 목록에도 안 나온다).
-    builtinSources: BUILTIN_SOURCES,
+    builtinSources: builtins,
     toggleBuiltinSource: () => {},
     isBuiltinSourceEnabled: () => false,
     userCalendars: failed || loading ? [] : calendars,
@@ -332,5 +337,69 @@ describe("캘린더 목록 받는 중", () => {
     render([WORK, PRIVATE], { mobile: true });
     expect(container.querySelector("[data-slot=skeleton]")).toBeNull();
     expect(container.textContent).toContain("3개");
+  });
+});
+
+// 점이 없으면 점 자리(빈 묶음)도 그리지 않는다 — 빈 묶음이 남으면 칩 안 사이 6 이 글 앞에 더해져 왼쪽 여백이 14 가 아니라 20 이
+// 된다. 앱은 leading: null(디자인시스템 판정 2026-12-30 #865 이어 고침 1)
+describe("점이 없는 칩 — 글 앞 여백", () => {
+  const emptyDotBox = (chip: HTMLElement) =>
+    Array.from(
+      chip.querySelectorAll<HTMLElement>('span[aria-hidden="true"]'),
+    ).filter(
+      (s) =>
+        s.className.includes("flex items-center") && s.children.length === 0,
+    );
+  const chipEl = () =>
+    container.querySelector<HTMLElement>("[aria-haspopup=dialog]")!;
+
+  it.each([
+    ["1280 미만", true],
+    ["1280 이상", false],
+  ])("%s 목록 실패 — 빈 점 묶음이 없다", (_, mobile) => {
+    render([WORK, PRIVATE], { mobile, failed: true });
+    expect(emptyDotBox(chipEl())).toHaveLength(0);
+  });
+
+  it("다 끈 '0개' — 빈 점 묶음이 없다", () => {
+    render(
+      [
+        { ...WORK, isDefault: false, isVisible: false },
+        { ...PRIVATE, isDefault: false, isVisible: false },
+      ],
+      {
+        mobile: true,
+        builtins: BUILTIN_SOURCES.map((b) => ({ ...b, enabled: false })),
+      },
+    );
+    expect(chipEl().textContent).toContain("0개");
+    expect(emptyDotBox(chipEl())).toHaveLength(0);
+  });
+
+  it("점이 있으면 점 묶음은 그대로", () => {
+    render([WORK, PRIVATE], { mobile: true });
+    const dots = chipEl().querySelectorAll(".size-\\[8px\\].rounded-full");
+    expect(dots.length).toBeGreaterThan(0);
+  });
+});
+
+// 1280 이상의 받는 중 스켈레톤은 회색 바닥 위라 면(bg-neutral-weak)이 바닥과 같은 색으로 사라진다(skeleton.md 84줄) — 칩과 같은
+// 테두리(안쪽 1px stroke-neutral-weak, 알약)를 단다. 375 는 흰 면 위라 그대로(판정 #865 이어 고침 2)
+describe("받는 중 스켈레톤 테두리", () => {
+  const STROKE = "shadow-[inset_0_0_0_1px_var(--color-stroke-neutral-weak)]";
+  const sk = () =>
+    container
+      .querySelector<HTMLElement>("[data-slot=skeleton]")!
+      .className.split(/\s+/);
+
+  it("1280 이상 — 칩과 같은 안쪽 1px 테두리", () => {
+    render([WORK, PRIVATE], { mobile: false, loading: true });
+    expect(sk()).toContain(STROKE);
+    expect(sk()).toContain("rounded-full");
+  });
+
+  it("1280 미만 — 테두리 없음(흰 면)", () => {
+    render([WORK, PRIVATE], { mobile: true, loading: true });
+    expect(sk()).not.toContain(STROKE);
   });
 });
