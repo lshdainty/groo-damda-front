@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -6,37 +6,45 @@ import { List, ListButtonItem, ListHeader, ListTile } from "@/shared/ds/list";
 import { isIconName } from "@/shared/lib";
 import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
 import { Icon } from "@/shared/ui/groo/primitives";
-import type { ExpenseCategory, ExpenseType } from "@/entities/expense";
+import {
+  groupCategoriesForPick,
+  type ExpenseCategory,
+} from "@/entities/expense";
 
 /**
- * 카테고리 고르기 본문(I-20 C 19 — 시트 · 팝오버 안) — 지금 종류의 카테고리를 지금 차례로.
- * 하위가 없는 최상위는 고르는 줄(타일 40 + 이름), 하위가 있는 최상위는 그 이름의 목록 제목(고를 수 없다 —
- * 서버 `EXPENSE_CATEGORY_NOT_LEAF`) 아래 하위 줄들이다. 누르면 바로 넣고 닫는다. 고른 줄은 오른쪽 체크 + aria-current.
+ * 카테고리 고르기 본문 — 거래 추가 · 수정, 반복, 프리셋, 거래 나누기가 모두 이 하나를 쓴다(시트 · 팝오버 안).
+ * 최상위 카테고리마다 제 묶음이다(`groupCategoriesForPick`): 제목(List Header mediumWeak h3) = 그 이름,
+ * 아래 고르는 줄 = 하위가 있으면 하위(상위는 고를 수 없다 — 서버 `EXPENSE_CATEGORY_NOT_LEAF`), 없으면 같은 이름의 줄 하나.
+ * 묶음 차례는 사용자가 정한 순서 그대로, 둘째 묶음부터 제목 위 16, 묶음 사이 선 없음.
+ * 목록의 이름은 바로 위 제목(aria-labelledby) — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA).
+ * 누르면 `onPick`(넣고 닫기는 부르는 쪽). 고른 줄은 오른쪽 체크 + aria-current.
  */
 export function CategoryPickList({
   categories,
   kind,
   selectedRowId,
   onPick,
+  empty,
 }: {
   categories: ExpenseCategory[];
-  kind: ExpenseType;
+  /** 지금 종류(INCOME · EXPENSE) */
+  kind: string;
   selectedRowId: number | null;
   onPick: (rowId: number) => void;
+  /** 이 종류의 카테고리가 없을 때 — 주지 않으면 기본 안내 */
+  empty?: ReactNode;
 }) {
   const { t } = useTranslation("expense");
   const uid = useId();
-  const inKind = categories
-    .filter((c) => c.expenseType === kind)
-    .sort((a, b) => a.sortOrder - b.sortOrder);
-  const tops = inKind.filter((c) => c.parentRowId == null);
-  const childrenOf = (id: number) => inKind.filter((c) => c.parentRowId === id);
+  const groups = groupCategoriesForPick(categories, kind);
 
-  if (tops.length === 0) {
+  if (groups.length === 0) {
     return (
-      <p className="m-0 py-x3 text-center text-t4 text-fg-neutral-subtle">
-        {t("preset.noCategoryOfKind")}
-      </p>
+      empty ?? (
+        <p className="m-0 py-x3 text-center text-t4 text-fg-neutral-subtle">
+          {t("preset.noCategoryOfKind")}
+        </p>
+      )
     );
   }
 
@@ -59,35 +67,24 @@ export function CategoryPickList({
     );
   };
 
-  // 하위 없는 최상위가 이어지면 한 목록으로 묶는다
-  const blocks: React.ReactNode[] = [];
-  let run: ExpenseCategory[] = [];
-  const flush = () => {
-    if (run.length === 0) return;
-    blocks.push(
-      <List key={`run-${run[0]!.rowId}`} aria-label={t("category")}>
-        {run.map(row)}
-      </List>,
-    );
-    run = [];
-  };
-  for (const top of tops) {
-    const kids = childrenOf(top.rowId);
-    if (kids.length === 0) {
-      run.push(top);
-      continue;
-    }
-    flush();
-    blocks.push(
-      <div key={top.rowId}>
-        <ListHeader as="h3" id={`${uid}-${top.rowId}`}>
-          {top.categoryName}
-        </ListHeader>
-        {/* 이름은 바로 위 목록 제목 — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA) */}
-        <List aria-labelledby={`${uid}-${top.rowId}`}>{kids.map(row)}</List>
-      </div>,
-    );
-  }
-  flush();
-  return <div className="-mx-x6">{blocks}</div>;
+  return (
+    <div className="-mx-x6">
+      {groups.map(({ parent, rows }, i) => {
+        const headId = `${uid}-${parent.rowId}`;
+        return (
+          <div key={parent.rowId}>
+            <ListHeader
+              variant="mediumWeak"
+              as="h3"
+              id={headId}
+              className={i > 0 ? "mt-x4" : undefined}
+            >
+              {parent.categoryName}
+            </ListHeader>
+            <List aria-labelledby={headId}>{rows.map(row)}</List>
+          </div>
+        );
+      })}
+    </div>
+  );
 }
