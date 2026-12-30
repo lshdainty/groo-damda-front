@@ -28,7 +28,10 @@ import {
   useMoveCategoryTransactions,
   useSplitCategoryIntoChild,
 } from "@/features/expense";
-import type { ExpenseCategory } from "@/entities/expense";
+import {
+  groupCategoriesForPick,
+  type ExpenseCategory,
+} from "@/entities/expense";
 
 /** 새 하위 이름 상한 — 카테고리 이름 칸과 같은 12자(I-20 B 11) */
 const CHILD_NAME_MAX = 12;
@@ -84,19 +87,14 @@ export function CategoryMoveTxDialog({
 
   // 옮길 수 있는 곳 = 같은 유형이고, 자기 자신이 아니고, 자식이 없는(말단) 카테고리.
   // 서버도 같은 규칙으로 거부하므로 여기서 미리 걸러 고를 수 없게 한다.
-  const options = useMemo(() => {
-    const parentIds = new Set(
-      categories
-        .filter((c) => c.parentRowId != null)
-        .map((c) => c.parentRowId as number),
-    );
-    return categories.filter(
-      (c) =>
-        c.rowId !== source.rowId &&
-        c.expenseType === source.expenseType &&
-        !parentIds.has(c.rowId),
-    );
-  }, [categories, source]);
+  // 차례는 카테고리 관리 그대로(상위 차례, 그 안에 하위 차례) — 순서 번호는 형제끼리 매겨 서버가 준 순서로는 하위들이 섞인다.
+  const options = useMemo(
+    () =>
+      groupCategoriesForPick(categories, source.expenseType)
+        .flatMap((g) => g.rows)
+        .filter((c) => c.rowId !== source.rowId),
+    [categories, source],
+  );
 
   const parentNameOf = (c: ExpenseCategory) =>
     c.parentRowId != null
