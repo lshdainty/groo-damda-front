@@ -236,7 +236,7 @@ export function TransferDetailDialog({
               </StatusSlot>
             )}
 
-            <List data-slot="transfer-detail-accounts">
+            <List data-section="transfer-detail-accounts">
               <AccountRow
                 name={transfer.fromAssetName}
                 asset={fromAsset}
@@ -249,7 +249,7 @@ export function TransferDetailDialog({
               />
             </List>
 
-            <List data-slot="tx-detail-kv" className="pt-x1">
+            <List data-section="tx-detail-kv" className="pt-x1">
               {/* 통화가 다른 두 계좌 사이 — 받는 쪽이 그 통화로 받은 금액(서버 toAmount) */}
               {transfer.toAmount != null && (
                 <KvRow

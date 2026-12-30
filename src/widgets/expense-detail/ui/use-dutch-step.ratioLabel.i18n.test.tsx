@@ -109,7 +109,7 @@ async function mount(lang: "ko" | "en") {
 const ratioFields = () =>
   [
     ...host.querySelectorAll<HTMLInputElement>(
-      '[data-slot="dutch-shares"] input[inputmode="decimal"]',
+      '[data-section="dutch-shares"] input[inputmode="decimal"]',
     ),
   ] as HTMLInputElement[];
 /** 칸의 aria-describedby 가 가리키는 글 — 단위 붙이개(…suffix)가 있으면 그 글 */

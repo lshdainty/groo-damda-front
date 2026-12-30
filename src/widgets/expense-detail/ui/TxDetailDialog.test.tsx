@@ -377,7 +377,8 @@ const title = () =>
 const dialogs = () => document.querySelectorAll("[role=dialog]");
 const kv = () =>
   stripInvisibleBreaks(
-    document.body.querySelector("[data-slot=tx-detail-kv]")?.textContent ?? "",
+    document.body.querySelector("[data-section=tx-detail-kv]")?.textContent ??
+      "",
   );
 const footerButtons = () => [
   ...sheet().querySelectorAll("[data-slot=bottom-sheet-footer] button"),
@@ -440,7 +441,7 @@ describe("B 8 · 9 — 머리와 값 줄", () => {
   it("값 줄 값은 줄 끝 오른쪽 맞춤 — text-end", () => {
     render({ ...baseExpense, description: "점심" });
     const value = document.querySelector(
-      "[data-slot=tx-detail-kv] [data-slot=list-suffix] span",
+      "[data-section=tx-detail-kv] [data-slot=list-suffix] span",
     )!;
     expect(value.className).toContain("text-end");
   });
@@ -448,7 +449,7 @@ describe("B 8 · 9 — 머리와 값 줄", () => {
 
 describe('B 10 — "더 하기" 동작 줄은 개수와 무관하게 한 목록이다', () => {
   const keys = () =>
-    [...document.querySelectorAll("[data-slot=tx-detail-more] button")].map(
+    [...document.querySelectorAll("[data-section=tx-detail-more] button")].map(
       (b) => b.getAttribute("data-testid"),
     );
 
@@ -581,7 +582,7 @@ describe("B 11 — 나눈 내역 묶음은 접지 않고 처음부터 다 보인
   it("묶음 머리 · 막대 · 줄이 있고 접기 단추가 없다", () => {
     api.splits = [split(1, 1000), split(2, 2000)];
     render();
-    const sec = document.querySelector("[data-slot=tx-detail-splits]")!;
+    const sec = document.querySelector("[data-section=tx-detail-splits]")!;
     expect(sec.querySelectorAll("li")).toHaveLength(2);
     expect(sec.querySelectorAll("button")).toHaveLength(0);
     expect(
@@ -594,7 +595,7 @@ describe("B 11 — 나눈 내역 묶음은 접지 않고 처음부터 다 보인
   it("나눔 줄 비율은 금액에서 계산한 몫이라 점유율 규칙(소수 첫째 자리)이다", () => {
     api.splits = [split(1, 1000), split(2, 2000)];
     render();
-    const sec = document.querySelector("[data-slot=tx-detail-splits]")!;
+    const sec = document.querySelector("[data-section=tx-detail-splits]")!;
     expect(shown(sec)).toContain("33.3%");
     expect(shown(sec)).toContain("66.7%");
   });
@@ -603,7 +604,7 @@ describe("B 11 — 나눈 내역 묶음은 접지 않고 처음부터 다 보인
     await appI18n.changeLanguage("en");
     api.splits = [split(1, 1000), split(2, 2000)];
     render();
-    const sec = document.querySelector("[data-slot=tx-detail-splits]")!;
+    const sec = document.querySelector("[data-section=tx-detail-splits]")!;
     expect(shown(sec)).toContain("₩1,000");
     expect(shown(sec)).toContain("₩2,000");
     expect(shown(document.body)).toMatch(/txDetail\.splitSum ₩[\d,]+/);
@@ -611,7 +612,9 @@ describe("B 11 — 나눈 내역 묶음은 접지 않고 처음부터 다 보인
 
   it("나눈 것이 없으면 묶음이 없다", () => {
     render();
-    expect(document.querySelector("[data-slot=tx-detail-splits]")).toBeNull();
+    expect(
+      document.querySelector("[data-section=tx-detail-splits]"),
+    ).toBeNull();
   });
 
   it("나눈 내역을 못 불러오면 묶음 자리 실패 안내 + 다시 시도 — 서버 글은 없다", () => {

@@ -256,7 +256,7 @@ export function MoreSection({ rows }: { rows: MoreRow[] }) {
   return (
     <>
       <ListTitleBar>{t("txDetail.moreTitle")}</ListTitleBar>
-      <List data-slot="tx-detail-more">
+      <List data-section="tx-detail-more">
         {rows.map((r) => (
           <ListButtonItem
             key={r.key}
@@ -350,7 +350,7 @@ export function SplitSection({
           ) : null;
         })}
       </div>
-      <List data-slot="tx-detail-splits">
+      <List data-section="tx-detail-splits">
         {splits.map((s) => {
           const { cat, parent } = splitTone(categories, s.categoryRowId);
           const pal = getPaletteByColor(cat?.color);

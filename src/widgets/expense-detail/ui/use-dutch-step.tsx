@@ -355,7 +355,7 @@ export function useDutchStep(o: DutchStepOptions): TxEmbedParts {
             </Callout>
           </div>
         )}
-        <List data-slot="dutch-source">
+        <List data-section="dutch-source">
           <ListItem
             prefix={
               <ListTile
@@ -497,7 +497,7 @@ export function useDutchStep(o: DutchStepOptions): TxEmbedParts {
                 {t("fromTx.sharesTotal", { amount: fmt(total) })}
               </span>
             </ListHeader>
-            <List data-slot="dutch-shares">
+            <List data-section="dutch-shares">
               {people.map((p, i) => {
                 const isMe = p.uid === "me";
                 const amt = shares.amounts[i] ?? 0;
@@ -598,7 +598,7 @@ export function useDutchStep(o: DutchStepOptions): TxEmbedParts {
           </>
         )}
 
-        <List data-slot="dutch-memo">
+        <List data-section="dutch-memo">
           <ListButtonItem
             data-testid="dutch-memo-row"
             prefix={

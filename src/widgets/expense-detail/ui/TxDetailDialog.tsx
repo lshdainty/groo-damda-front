@@ -649,7 +649,7 @@ export function TxDetailDialog({
             )}
 
             {/* 값 줄 — 키-값. 값이 없는 줄은 그리지 않는다. 금액 · 날짜 줄은 머리에 있다 */}
-            <List data-slot="tx-detail-kv">
+            <List data-section="tx-detail-kv">
               <KvRow
                 label={t("category")}
                 value={

@@ -14,6 +14,7 @@ import {
 } from "@/shared/lib/input-modality.test-utils";
 
 import { Button } from "@/shared/ds/button";
+import { listHeadOf } from "@/shared/ds/overlay";
 import { Popover, PopoverTrigger } from "@/shared/ds/popover";
 import { Switch } from "@/shared/ds/switch";
 
@@ -2384,5 +2385,61 @@ describe("asChild 트리거 안의 줄 — 본문 표식(list-body)이 남는다
       "[data-slot=list-parent-item] > * button:not([data-slot=list-expand-button])",
     )!;
     expect(parentBody.getAttribute("data-slot")).toBe("list-body");
+  });
+});
+
+// 목록 뿌리 표식(data-slot="list")은 부르는 쪽이 data-slot 을 넘겨도 남는다 — 자기 목록 머리 찾기(overlay-utils findHead 의
+// closest('[data-slot="list"]'))와 큰 글자 줄 맞춤(groo.css `[data-slot="list"][data-row-tall]`)이 이 표식을 본다. 부르는 쪽의 이름은
+// data-section 으로 단다(#871 보고 — 거래 상세 · 나누기 · 더치 목록 10곳이 덮고 있었다)
+describe("목록 뿌리 표식(list)이 남는다", () => {
+  it.each([
+    [
+      "List",
+      () => (
+        <List data-slot="tx-detail-kv" aria-label="거래 정보">
+          <ListItem title="날짜" />
+        </List>
+      ),
+    ],
+    [
+      "ListRadioGroup",
+      () => (
+        <ListRadioGroup data-slot="pick" aria-label="고르기" defaultValue="a">
+          <ListRadioItem value="a" title="가" />
+        </ListRadioGroup>
+      ),
+    ],
+    [
+      "ListCheckGroup",
+      () => (
+        <ListCheckGroup data-slot="pick" aria-label="여럿 고르기">
+          <ListCheckItem title="가" />
+        </ListCheckGroup>
+      ),
+    ],
+  ])("%s — 넘긴 data-slot 에 덮이지 않는다", async (_, node) => {
+    await render(node());
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.getAttribute("data-slot")).toBe("list");
+    expect(root.matches('[data-slot="list"]')).toBe(true);
+  });
+
+  it("이름을 단 목록에서도 줄의 목록 머리는 그 목록의 머리", async () => {
+    await render(
+      <section>
+        <h2>거래 상세</h2>
+        <List data-section="tx-detail-kv" aria-labelledby="kv-head">
+          <ListHeader id="kv-head">거래 정보</ListHeader>
+          <ListButtonItem title="날짜" onClick={() => {}} />
+        </List>
+      </section>,
+    );
+    const row = container.querySelector("button")!;
+    expect(listHeadOf(row)?.textContent).toBe("거래 정보");
+    expect(
+      container.querySelector(
+        '[data-slot="list"][data-section="tx-detail-kv"]',
+      ),
+    ).not.toBeNull();
   });
 });
