@@ -166,6 +166,7 @@ export function TotalSection({
                 value={m.totalSpent}
                 max={m.totalLimit}
                 formatValue={(n) => mask(won(n))}
+                amountsHidden={mask.hidden}
               />
               <BarCaption
                 left={t("usedPct", {
@@ -331,6 +332,7 @@ export function PaceSection({
             value={m.totalSpent}
             max={Math.max(m.totalLimit, 0)}
             formatValue={(n) => mask(won(n))}
+            amountsHidden={mask.hidden}
             valueText={t("paceValue", {
               used: formatPercent(m.pct, "progress"),
               elapsed: formatPercent(elapsed, "progress"),
@@ -578,6 +580,7 @@ export function CategorySection({
                   value={spent}
                   max={limit}
                   formatValue={(n) => mask(won(n))}
+                  amountsHidden={mask.hidden}
                 />
               }
             />

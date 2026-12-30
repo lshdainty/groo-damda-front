@@ -641,6 +641,7 @@ function TotalArea({
             value={totalSpent}
             max={monthlyLimit}
             formatValue={(n) => mask(won(n))}
+            amountsHidden={mask.hidden}
           />
         </>
       ) : (
@@ -811,6 +812,7 @@ function CategoryArea({
                   value={spent}
                   max={limitAmt}
                   formatValue={(n) => mask(won(n))}
+                  amountsHidden={mask.hidden}
                 />
               }
             />

@@ -31,6 +31,8 @@ import { dsMoney, dsText, useDsText } from "@/shared/ds/i18n";
  * 접근성 — 막대는 role="meter" · 이름 "{이름} {목표} 중 {현재}"("식비 예산 400,000원 중 350,000원") · aria-valuemin 0 ·
  *   aria-valuemax 목표 · aria-valuenow(목표를 넘으면 목표) · aria-valuetext(오른쪽 글과 같은 말 — "88%" · "20,000원 초과" · "달성").
  *   보이는 이름 · 오른쪽 글 · 금액 줄은 보조 기술에 숨긴다(같은 말을 두 번 읽지 않게). 막대는 누르지 않는다.
+ *   금액을 가렸으면(amountsHidden) 값은 금액 대신 비율이다 — aria-valuemax 100 · aria-valuenow 채운 비율(반올림 정수).
+ *   이름 · 값 글은 부르는 쪽이 가린 글로 준다(QA 12-30 — 가려도 aria-valuenow · aria-valuemax 에 진짜 금액이 남았다).
  */
 
 export type ProgressMeaning = "limit" | "goal";
@@ -88,6 +90,8 @@ export interface ProgressBarProps extends Omit<
   max: number;
   /** limit(기본 — 넘으면 위험 색) · goal(닿아도 색은 그대로) */
   meaning?: ProgressMeaning;
+  /** 금액을 가렸다 — 접근성 값(aria-valuenow · aria-valuemax)을 금액 대신 비율(0 ~ 100)로. 보이는 막대는 그대로 */
+  amountsHidden?: boolean;
 }
 
 // 막대만 — role="meter". 이름(aria-label · aria-labelledby)과 값 글(aria-valuetext)은 부르는 쪽이 준다
@@ -97,6 +101,7 @@ const ProgressBar = React.forwardRef<HTMLDivElement, ProgressBarProps>(
       value,
       max,
       meaning = "limit",
+      amountsHidden = false,
       className,
       "aria-label": ariaLabel,
       "aria-labelledby": ariaLabelledBy,
@@ -135,8 +140,10 @@ const ProgressBar = React.forwardRef<HTMLDivElement, ProgressBarProps>(
         aria-labelledby={ariaLabelledBy}
         aria-valuetext={ariaValueText}
         aria-valuemin={0}
-        aria-valuemax={max}
-        aria-valuenow={Math.min(current, max)}
+        aria-valuemax={amountsHidden ? 100 : max}
+        aria-valuenow={
+          amountsHidden ? Math.round(fill * 100) : Math.min(current, max)
+        }
         data-slot="progress-track"
         data-meaning={meaning}
         data-state={state}
@@ -169,6 +176,8 @@ export interface ProgressProps extends Omit<
   meaning?: ProgressMeaning;
   /** 값의 글 — 기본 "350,000원" */
   formatValue?: (value: number) => string;
+  /** 금액을 가렸다(formatValue 가 가린 글을 낸다) — 막대의 접근성 값도 금액 대신 비율로 */
+  amountsHidden?: boolean;
 }
 
 // 오른쪽 글 — 비율은 fg-neutral-subtle, 넘침은 fg-critical 700, 달성은 fg-neutral 700
@@ -184,6 +193,7 @@ const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
       max,
       meaning = "limit",
       formatValue = formatWon,
+      amountsHidden,
       className,
       ...props
     },
@@ -233,6 +243,7 @@ const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
           value={value}
           max={max}
           meaning={meaning}
+          amountsHidden={amountsHidden}
           aria-label={dsT("progress.label", {
             label,
             max: formatValue(max),

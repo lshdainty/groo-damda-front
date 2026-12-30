@@ -256,6 +256,7 @@ export function AssetRow({
             value={usage.used}
             max={usage.limit}
             formatValue={(n) => m(won(n))}
+            amountsHidden={m.hidden}
           />
           <BarCaption
             left={m(`${won(usage.used)} / ${won(usage.limit)}`)}

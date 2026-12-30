@@ -370,6 +370,32 @@ describe("금액 가리기 — 카드별(I-08 8 · 12)", () => {
     expect(shown(section("total"))).toContain("12,345,678,901");
     expect(shown(section("list"))).not.toContain("700,000");
   });
+
+  // 막대의 접근성 값에도 금액이 남지 않는다 — 가린 막대는 금액 대신 비율(QA 12-30)
+  it("가린 구역의 막대는 aria-valuenow · aria-valuemax 가 비율, 가리지 않은 구역은 금액", () => {
+    const meterAttrs = (el: Element) =>
+      Array.from(el.querySelectorAll("[role=meter]")).map((m) => [
+        m.getAttribute("aria-valuenow"),
+        m.getAttribute("aria-valuemax"),
+      ]);
+    render();
+    act(() =>
+      setHiddenCardsLocal([
+        "budget.header",
+        "budget.pace",
+        "budget.categories",
+      ]),
+    );
+    const masked = [
+      ...meterAttrs(section("month")),
+      ...meterAttrs(section("categories")),
+    ];
+    expect(masked.length).toBeGreaterThanOrEqual(3);
+    for (const [, max] of masked) expect(max).toBe("100");
+    expect(masked.flat().join(" ")).not.toMatch(/700000|800000|100000000/);
+    act(() => setHiddenCardsLocal([]));
+    expect(meterAttrs(section("categories"))[0]).toEqual(["700000", "800000"]);
+  });
 });
 
 /**

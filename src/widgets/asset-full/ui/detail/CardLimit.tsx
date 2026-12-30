@@ -37,6 +37,7 @@ export function CardLimit({ asset, c }: { asset: Asset; c: CardDetail }) {
               value={used}
               max={limit}
               formatValue={(n) => m(`${money(n)}`)}
+              amountsHidden={m.hidden}
             />
             <BarCaption
               left={m(

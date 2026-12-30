@@ -650,6 +650,7 @@ export function BudgetBody({ items }: { items: BudgetItem[] }) {
           value={b.spent}
           max={b.budgetAmount}
           formatValue={(v) => m(won(v))}
+          amountsHidden={m.hidden}
         />
       ))}
     </div>

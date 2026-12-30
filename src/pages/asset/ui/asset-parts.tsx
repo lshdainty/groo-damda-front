@@ -997,6 +997,7 @@ export function SavingGoalItem({ goal }: { goal: SavingGoal }) {
           max={goal.targetAmount}
           meaning="goal"
           formatValue={(n) => m(won(n))}
+          amountsHidden={m.hidden}
         />
       }
     />

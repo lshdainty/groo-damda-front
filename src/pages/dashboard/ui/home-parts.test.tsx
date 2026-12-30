@@ -275,4 +275,57 @@ describe("지출 거래 가리기 — 홈 도넛 · 예산", () => {
       container.querySelector("[data-slot=progress-amount]")!.textContent,
     ).toBe(`${HIDE_AMOUNTS_MASK} / ${HIDE_AMOUNTS_MASK}`);
   });
+
+  // 막대의 접근성 값에도 금액이 남지 않는다 — 금액 대신 비율(QA 12-30: aria-valuenow="36707" aria-valuemax="200000" 가 남았다)
+  const budget = () =>
+    act(() =>
+      root.render(
+        <BudgetBody
+          items={[
+            {
+              rowId: 0,
+              categoryName: "",
+              isAll: true,
+              budgetAmount: 200_000,
+              spent: 36_707,
+            },
+            {
+              rowId: 1,
+              categoryName: "식비",
+              isAll: false,
+              budgetAmount: 50_000,
+              spent: 4_567,
+            },
+          ]}
+        />,
+      ),
+    );
+  const meters = () =>
+    Array.from(container.querySelectorAll<HTMLElement>("[role=meter]"));
+
+  it("지출을 가리면 예산 막대의 접근성 값은 금액 대신 비율 — 총 예산 · 카테고리 모두", () => {
+    act(() => setHiddenCardsLocal(["kind.expense"]));
+    budget();
+    const [all, food] = meters() as [HTMLElement, HTMLElement];
+    expect(all.getAttribute("aria-valuemax")).toBe("100");
+    expect(all.getAttribute("aria-valuenow")).toBe("18");
+    expect(food.getAttribute("aria-valuemax")).toBe("100");
+    expect(food.getAttribute("aria-valuenow")).toBe("9");
+    for (const m of meters()) {
+      const attrs = Array.from(m.attributes)
+        .map((a) => a.value)
+        .join(" ")
+        .replace(/[\u200b\u2060,]/g, "");
+      for (const n of ["36707", "200000", "4567", "50000"])
+        expect(attrs).not.toContain(n);
+    }
+  });
+
+  it("수입만 가리면 예산 막대의 접근성 값은 지금처럼 금액", () => {
+    act(() => setHiddenCardsLocal(["kind.income"]));
+    budget();
+    const [all] = meters() as [HTMLElement];
+    expect(all.getAttribute("aria-valuemax")).toBe("200000");
+    expect(all.getAttribute("aria-valuenow")).toBe("36707");
+  });
 });
