@@ -19,7 +19,7 @@ import { lowerFirst, useDsText } from "@/shared/ds/i18n";
 import { ListCheckGroup, ListCheckItem, ListDivider } from "@/shared/ds/list";
 import { useWideSurface } from "@/shared/ds/overlay";
 import { RadioSelectBox, RadioSelectBoxGroup } from "@/shared/ds/select-box";
-import { Skeleton } from "@/shared/ds/skeleton";
+import { LoadingRegion, Skeleton, useWaitPhase } from "@/shared/ds/skeleton";
 import {
   Table,
   TableBody,
@@ -27,6 +27,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableSkeletonRows,
   TableStatusRow,
 } from "@/shared/ds/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ds/tabs";
@@ -181,6 +182,9 @@ function ExportPane({ mobile }: { mobile: boolean }) {
   const [preview, setPreview] = useState<ExportPreviewTable[] | null>(null);
   const [previewFailed, setPreviewFailed] = useState(false);
   const [previewTab, setPreviewTab] = useState<string | null>(null);
+  // 가리기를 바꿔 다시 받는 중 — 옛 값은 지웠고 줄 수만 남았다(skeleton.md "다른 내용을 받을 때")
+  const [previewCleared, setPreviewCleared] = useState(false);
+  const clearedPhase = useWaitPhase(previewCleared);
   // 마지막으로 보낸 미리보기 요청 번호 — 가리기를 빨리 바꿔 응답이 거꾸로 와도 마지막 것만 그린다
   const previewSeq = useRef(0);
 
@@ -242,11 +246,16 @@ function ExportPane({ mobile }: { mobile: boolean }) {
   );
 
   // 가리기는 파일과 같은 값으로 보낸다 — 서버가 파일과 같은 표 경로로 가린다(QA 12-30 3)
-  const loadPreview = async (maskValue: boolean) => {
+  // clear — 다른 내용을 받는다: 그 순간 모든 표(숨은 탭 포함)의 칸 값을 지우고 줄 수만 남긴다. 표 자리는 새 값이 올 때까지 기다린다
+  const loadPreview = async (maskValue: boolean, clear = false) => {
     if (!selected.length || customInvalid) return;
     const seq = ++previewSeq.current;
     setPreviewing(true);
     setPreviewFailed(false);
+    if (clear && preview) {
+      setPreview(preview.map((tb) => ({ ...tb, rows: tb.rows.map(() => []) })));
+      setPreviewCleared(true);
+    }
     try {
       const tables = await fetchExportPreview({
         ...queryBody(selected),
@@ -254,6 +263,7 @@ function ExportPane({ mobile }: { mobile: boolean }) {
       });
       if (seq !== previewSeq.current) return;
       setPreview(tables);
+      setPreviewCleared(false);
       // 가리기만 바꿔 다시 받을 때는 보던 탭을 지킨다
       setPreviewTab((cur) =>
         cur && tables.some((tb) => tb.type === cur)
@@ -264,6 +274,7 @@ function ExportPane({ mobile }: { mobile: boolean }) {
       if (seq !== previewSeq.current) return;
       // 요청은 silent — 서버 글 대신 미리보기 자리의 고정 글 + [다시 시도]
       setPreview(null);
+      setPreviewCleared(false);
       setPreviewFailed(true);
     } finally {
       if (seq === previewSeq.current) setPreviewing(false);
@@ -271,10 +282,11 @@ function ExportPane({ mobile }: { mobile: boolean }) {
   };
   const handlePreview = () => loadPreview(mask);
 
-  // 미리보기가 떠 있으면(실패 자리 포함) 가리기를 바꾸는 즉시 다시 받는다 — 보이는 값이 파일과 어긋나지 않게
+  // 미리보기가 떠 있거나 받는 중이면(실패 자리 포함) 가리기를 바꾸는 즉시 다시 받는다 — 보이는 값이 파일과 어긋나지 않게.
+  // 켤 때 · 끌 때 같다 — 떠 있던 값은 그 순간 지우고 새 값을 기다린다(디자인시스템 판정: 옛 값을 남기지 않는다)
   const changeMask = (next: boolean) => {
     setMask(next);
-    if (preview || previewFailed) void loadPreview(next);
+    if (preview || previewFailed || previewing) void loadPreview(next, true);
   };
 
   const handleExport = async () => {
@@ -510,84 +522,112 @@ function ExportPane({ mobile }: { mobile: boolean }) {
       {/* 미리보기 결과 — 모든 폭에서 표(0 ~ 767 은 표와 함께 가로 스크롤) */}
       {preview && activeTab && (
         <DataSection mobile={mobile} title={t("preview")}>
-          {() => (
-            <Tabs
-              value={activeTab.type}
-              onValueChange={setPreviewTab}
-              className="flex flex-col gap-x3"
-            >
-              <TabsList layout="hug" aria-label={t("section.previewTabs")}>
+          {() => {
+            const previewBody = (
+              <Tabs
+                value={activeTab.type}
+                onValueChange={setPreviewTab}
+                className="flex flex-col gap-x3"
+              >
+                <TabsList layout="hug" aria-label={t("section.previewTabs")}>
+                  {preview.map((tbl) => (
+                    <TabsTrigger key={tbl.type} value={tbl.type}>
+                      {t(typeLabelKey(tbl.type))}{" "}
+                      {tbl.totalCount.toLocaleString()}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
                 {preview.map((tbl) => (
-                  <TabsTrigger key={tbl.type} value={tbl.type}>
-                    {t(typeLabelKey(tbl.type))}{" "}
-                    {tbl.totalCount.toLocaleString()}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-              {preview.map((tbl) => (
-                <TabsContent key={tbl.type} value={tbl.type}>
-                  <Table
-                    className={previewTableBox(mobile)}
-                    tableClassName={PREVIEW_TABLE}
-                    caption={`${t("preview")} ${lowerFirst(t(typeLabelKey(tbl.type)))}`}
-                  >
-                    <TableHeader>
-                      <TableRow>
-                        {tbl.columns.map((c) => (
-                          <TableHead key={c.key}>
-                            {t(`section.column.${c.key}`)}
-                          </TableHead>
-                        ))}
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {tbl.rows.length === 0 ? (
-                        <TableStatusRow>
-                          <ResultSection
-                            size="medium"
-                            icon={<FileText />}
-                            title={t("section.previewEmptyTitle")}
-                            description={t("section.noData")}
+                  <TabsContent key={tbl.type} value={tbl.type}>
+                    <Table
+                      className={previewTableBox(mobile)}
+                      tableClassName={PREVIEW_TABLE}
+                      caption={`${t("preview")} ${lowerFirst(t(typeLabelKey(tbl.type)))}`}
+                    >
+                      <TableHeader>
+                        <TableRow>
+                          {tbl.columns.map((c) => (
+                            <TableHead key={c.key}>
+                              {t(`section.column.${c.key}`)}
+                            </TableHead>
+                          ))}
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody
+                        className={
+                          previewCleared &&
+                          tbl.rows.length > 0 &&
+                          clearedPhase === "quiet"
+                            ? "invisible"
+                            : undefined
+                        }
+                      >
+                        {tbl.rows.length === 0 ? (
+                          <TableStatusRow>
+                            <ResultSection
+                              size="medium"
+                              icon={<FileText />}
+                              title={t("section.previewEmptyTitle")}
+                              description={t("section.noData")}
+                            />
+                          </TableStatusRow>
+                        ) : previewCleared ? (
+                          // 지금 줄 수 그대로 — 0 ~ 1초는 보이지 않게(높이는 지킨다), 1초부터 스켈레톤
+                          <TableSkeletonRows
+                            rows={tbl.rows.length}
+                            columns={tbl.columns.map(() => ({}))}
                           />
-                        </TableStatusRow>
-                      ) : (
-                        tbl.rows.map((row, ri) => (
-                          <TableRow key={ri}>
-                            {row.map((cell, ci) => (
-                              <TableCell key={ci}>
-                                {exportCellText(
-                                  t,
-                                  tbl.columns[ci]?.kind ?? "text",
-                                  cell,
-                                )}
-                              </TableCell>
-                            ))}
-                          </TableRow>
-                        ))
-                      )}
-                    </TableBody>
-                  </Table>
-                </TabsContent>
-              ))}
-              <p className="m-0 text-t4 text-fg-neutral-subtle">
-                {t("section.previewFooter", {
-                  rows: activeTab.rows.length.toLocaleString(),
-                  // 고른 종류 수 — 서버가 빈 종류의 표를 빼도 바뀌지 않는다(앱과 같은 셈). 합계는 고른 종류 건수 합(빈 종류 0)
-                  types: selected.length.toLocaleString(),
-                  total: totalSelectedCount.toLocaleString(),
-                  // 영어는 수가 둘이라 칸마다 따로 단 · 복수("Top 1 row" · "1 selected type") — 복수형은 count(숫자)로 고른다
-                  rowsText: t("section.previewRows", {
-                    count: activeTab.rows.length,
-                    countText: activeTab.rows.length.toLocaleString(),
-                  }),
-                  typesText: t("section.previewTypes", {
-                    count: selected.length,
-                    countText: selected.length.toLocaleString(),
-                  }),
-                })}
-              </p>
-            </Tabs>
-          )}
+                        ) : (
+                          tbl.rows.map((row, ri) => (
+                            <TableRow key={ri}>
+                              {row.map((cell, ci) => (
+                                <TableCell key={ci}>
+                                  {exportCellText(
+                                    t,
+                                    tbl.columns[ci]?.kind ?? "text",
+                                    cell,
+                                  )}
+                                </TableCell>
+                              ))}
+                            </TableRow>
+                          ))
+                        )}
+                      </TableBody>
+                    </Table>
+                  </TabsContent>
+                ))}
+                <p className="m-0 text-t4 text-fg-neutral-subtle">
+                  {t("section.previewFooter", {
+                    rows: activeTab.rows.length.toLocaleString(),
+                    // 고른 종류 수 — 서버가 빈 종류의 표를 빼도 바뀌지 않는다(앱과 같은 셈). 합계는 고른 종류 건수 합(빈 종류 0)
+                    types: selected.length.toLocaleString(),
+                    total: totalSelectedCount.toLocaleString(),
+                    // 영어는 수가 둘이라 칸마다 따로 단 · 복수("Top 1 row" · "1 selected type") — 복수형은 count(숫자)로 고른다
+                    rowsText: t("section.previewRows", {
+                      count: activeTab.rows.length,
+                      countText: activeTab.rows.length.toLocaleString(),
+                    }),
+                    typesText: t("section.previewTypes", {
+                      count: selected.length,
+                      countText: selected.length.toLocaleString(),
+                    }),
+                  })}
+                </p>
+              </Tabs>
+            );
+            // 기다리는 동안도 제목 · 탭 · 머리 줄 · 표 아래 글은 그대로 보인다 — 영역의 0 ~ 1초 숨김을 풀고 본문만 숨긴다.
+            // 영역은 aria-busy 와 화면의 상태 글("불러오는 중…")을 맡는다. 실패는 위 실패 상자(+ 다시 시도)다
+            return (
+              <LoadingRegion
+                pending={previewCleared}
+                phase={clearedPhase}
+                fallback={previewBody}
+                className="[&>*]:visible"
+              >
+                {previewBody}
+              </LoadingRegion>
+            );
+          }}
         </DataSection>
       )}
       {/* 폰 바닥 바는 pane 의 마지막 자식 — 미리보기가 떠도 화면 바닥을 떠나지 않는다 */}
