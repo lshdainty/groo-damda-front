@@ -73,6 +73,7 @@ import {
   withJoiners,
 } from "@/shared/ds/i18n";
 import {
+  capToTradeNow,
   liftToTradeFloor,
   tradeFloorErrorText,
   tradeFloorKey,
@@ -319,10 +320,12 @@ export function AssetTradeStep({
   const previewFloorError = tradeFloorErrorText(previewQ.error, floorKey, t);
   const saveFloorError = tradeFloorErrorText(createMut.error, floorKey, t);
   const floorError = previewFloorError ?? saveFloorError;
+  // 고른 거래일시를 넣는다 — 하한(자산을 만든 시각)보다 이르면 하한으로 올리고, 지금보다 늦으면 지금으로 내린다
+  // (QA 12-30 1번 — 매매 일시는 지금까지만). 하한은 자산을 만든 시각이라 지금보다 늦을 수 없어 둘이 부딪히지 않는다.
   // 거래일시를 바꾸면 저장 때 받은 AST_046 은 낡은 글이다 — 걷어 내고 미리보기가 새 값으로 다시 판단한다
   const changeTradeDate = (next: string) => {
     if (saveFloorError) createMut.reset();
-    setTradeDate(next);
+    setTradeDate(capToTradeNow(liftToTradeFloor(next, floorKey)));
   };
   const cashDelta = preview?.cashDelta ?? null;
   const cashAfter = preview?.cashAfter ?? null;
@@ -447,9 +450,17 @@ export function AssetTradeStep({
     savingRef.current = true;
     createMut.reset();
     setRefFailed(false);
+    // 저장 직전에 지금을 넘으면 지금으로 바꿔 보낸다(QA 12-30 1번) — 고를 때 이미 지금으로 내리므로 기기 시계가 뒤로 갔을 때만
+    // 생긴다. 칸도 같은 값으로 바꿔, 보이는 거래일시와 저장되는 값이 같다
+    const capped = capToTradeNow(tradeDate);
+    const body =
+      capped === tradeDate
+        ? payload
+        : { ...payload, tradeDate: `${capped}:00` };
+    if (capped !== tradeDate) setTradeDate(capped);
     const send = () => {
-      // 미리보기에 보낸 것과 같은 몸통을 보낸다 — 보여 준 값과 저장될 값이 다를 수 없다.
-      createMut.mutate(payload, {
+      // 미리보기에 보낸 것과 같은 몸통을 보낸다(지금으로 내린 거래일시만 다르다) — 보여 준 값과 저장될 값이 다를 수 없다.
+      createMut.mutate(body, {
         onSuccess: () => {
           onDone();
         },
@@ -745,14 +756,11 @@ export function AssetTradeStep({
                   value={dayPart}
                   // 자산을 만든 날보다 이른 날은 막는다(그날은 된다 — 시각은 하한으로 올린다)
                   min={floorDay ? parseDayKey(floorDay) : undefined}
-                  // 내일 이후는 막는다 — 매매는 일어난 일만 적는다(QA 12-25 결정 6 · 서버도 오늘 뒤 날짜를 거절). 오늘은 시각과 무관하게 된다
+                  // 내일 이후는 막는다 — 매매는 일어난 일만 적는다(QA 12-25 결정 6 · 12-30 1번, 서버도 지금 뒤를 거절)
                   max={parseDayKey(todayLocalKey())}
-                  // 하한 날을 골랐는데 시각이 하한보다 이르면 하한 시각으로 올린다 — 같은 시각은 된다
-                  onConfirm={(day) =>
-                    changeTradeDate(
-                      liftToTradeFloor(`${day}T${timePart}`, floorKey),
-                    )
-                  }
+                  // 하한 날을 골랐는데 시각이 하한보다 이르면 하한 시각으로 올린다 — 같은 시각은 된다.
+                  // 오늘을 골랐는데 시각이 지금보다 늦으면 지금으로 내린다
+                  onConfirm={(day) => changeTradeDate(`${day}T${timePart}`)}
                   trigger={({ open, onClick }) => (
                     <InputButton
                       {...pairFieldName(
@@ -773,12 +781,9 @@ export function AssetTradeStep({
                 <TimePickSurface
                   title={t("trade.time")}
                   value={timePart}
-                  // 하한 날에 하한보다 이른 시각을 고르면 하한 시각으로 올린다
-                  onConfirm={(hhmm) =>
-                    changeTradeDate(
-                      liftToTradeFloor(`${dayPart}T${hhmm}`, floorKey),
-                    )
-                  }
+                  // 하한 날에 하한보다 이른 시각을 고르면 하한 시각으로 올리고, 오늘 지금보다 늦은 시각을 고르면 지금으로 내린다
+                  // (휠에는 상 · 하한이 없다 — "완료" 때 맞춘다)
+                  onConfirm={(hhmm) => changeTradeDate(`${dayPart}T${hhmm}`)}
                   trigger={({ open, onClick }) => (
                     <InputButton
                       {...pairFieldName(
