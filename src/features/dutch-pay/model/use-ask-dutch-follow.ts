@@ -27,11 +27,18 @@ type Tx = { rowId: number; amount: number; expenseType: string };
  *
  * 띠를 띄울 때는 그 목록 실패를 공용 "새로 고치지 못했어요." 에 넘기지 않는다 — 같은 실패를 두 번 말하지 않는다(디자인시스템 판정).
  * 저장 훅이 목록을 먼저 다시 받으므로 `written` 을 저장 직후 · 다시 받기 전에 불러 맡아 두고, `ask` 가 끝나면 놓는다.
+ *
+ * 그 다시 받기가 이미 실패했으면 그 실패로 말하고 또 받지 않는다 — 저장 뒤 목록을 처음 요청한 때부터 안내까지 합쳐
+ * 10초다(skeleton.md "요청 제한 10초"). 또 받으면 요청 제한이 처음부터 다시 세어 응답이 없을 때 20초에 떴다.
+ * 저장 전에 시작한 요청의 실패는 쓰지 않는다. [다시 시도]는 늘 새로 받는다(10초를 새로 센다).
  */
 export function useAskDutchFollow() {
   const queryClient = useQueryClient();
   const confirmFail = useConfirmFail();
   const { t } = useTranslation("dutchPay");
+  // 저장한 순간의 목록 실패 횟수 — 이보다 늘었으면 저장 뒤의 다시 받기가 실패한 것이다. 저장 전에 시작한 요청이 아직 가고
+  // 있었으면 어느 쪽 실패인지 가를 수 없어 null
+  const failsAtSaveRef = useRef<number | null>(null);
   // written 이 맡아 둔 것 — ask 가 넘겨받는다. 다시 받는 사이 폼이 닫혀 ask 가 불리지 않으면 공용 알림에 돌려준다
   const holdRef = useRef<ReturnType<typeof holdRefreshFailure> | null>(null);
   useEffect(
@@ -45,7 +52,10 @@ export function useAskDutchFollow() {
   /** 거래가 저장된 바로 뒤(목록을 다시 받기 전) — 목록이 실패하면 이 띠를 띄울 거래면 그 실패를 맡는다 */
   const written = (before: Pick<Tx, "rowId" | "amount">, after: Tx) => {
     if (before.amount === after.amount) return;
-    const held = queryClient.getQueryData<DutchPay[]>(dutchPayKeys.list());
+    const state = queryClient.getQueryState<DutchPay[]>(dutchPayKeys.list());
+    failsAtSaveRef.current =
+      state?.fetchStatus === "fetching" ? null : (state?.errorUpdateCount ?? 0);
+    const held = state?.data;
     if (!held) return;
     const to = Math.abs(after.amount);
     if (dutchFollowTargets(held, before.rowId, to).length === 0) return;
@@ -55,6 +65,7 @@ export function useAskDutchFollow() {
   const lookAndAsk = async (
     before: Pick<Tx, "rowId" | "amount">,
     after: Tx,
+    failsAtSave: number | null,
   ) => {
     if (before.amount === after.amount) return;
     const held = queryClient.getQueryData<DutchPay[]>(dutchPayKeys.list());
@@ -82,6 +93,14 @@ export function useAskDutchFollow() {
       await look(now?.amount ?? after.amount).finally(() => done(true));
     };
     try {
+      const state = queryClient.getQueryState(dutchPayKeys.list());
+      if (
+        failsAtSave !== null &&
+        state?.status === "error" &&
+        state.fetchStatus === "idle" &&
+        state.errorUpdateCount > failsAtSave
+      )
+        throw state.error;
       await look(after.amount);
     } catch (error) {
       if (held === undefined) {
@@ -97,7 +116,11 @@ export function useAskDutchFollow() {
   const ask = (before: Pick<Tx, "rowId" | "amount">, after: Tx) => {
     const release = holdRef.current;
     holdRef.current = null;
-    return lookAndAsk(before, after).finally(() => release?.(true));
+    const failsAtSave = failsAtSaveRef.current;
+    failsAtSaveRef.current = null;
+    return lookAndAsk(before, after, failsAtSave).finally(() =>
+      release?.(true),
+    );
   };
   return { ask, written };
 }
