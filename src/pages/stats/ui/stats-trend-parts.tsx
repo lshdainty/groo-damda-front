@@ -108,7 +108,9 @@ export function TrendSection({
 }) {
   const { t } = useTranslation("stats");
   const { t: te } = useTranslation("expense");
-  const mask = useMasked("stats.trend");
+  // 수입은 화면 카드만, 지출은 지출 거래 가리기도 따른다(사용자 결정 12-30 — 예산 · 통계도 홈과 같이). 막대 · 선 · 퍼센트는 그대로
+  const maskIn = useMasked("stats.trend");
+  const maskOut = useMasked("stats.trend", "expense");
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const head = (
     <BandHead
@@ -153,16 +155,20 @@ export function TrendSection({
   // 세로 눈금 — 1 · 2 · 5 간격 nice 눈금을 그대로 그린다(chart.md "축 · 격자"). 이중 축은 두 축의 칸 수를 맞춰 왼쪽 축에 건 격자에
   // 오른쪽 눈금도 선다(앱 p_chart_cartesian 과 같은 셈). 수입이 모두 0 이면 왼쪽은 0 ~ 1만 — 예전 0 ~ 1 은 "0 · 0 · 1 · 1 · 1" 이었다
   // 눈금 사이가 눈금 글 줄 높이보다 좁으면 칸 수를 줄인다(chart.md "세로 눈금이 겹치면 수를 줄입니다")
-  const axisText = (v: number, ticks: readonly number[]) =>
-    mask(formatAxisWon(v, ticks));
+  // 눈금 글도 그 축의 종류로 가린다 — 이중 축은 왼쪽 수입 · 오른쪽 지출. 눈금 셈은 글과 상관없어 두 번 세어 한쪽씩 쓴다
+  const axisIn = (v: number, ticks: readonly number[]) =>
+    maskIn(formatAxisWon(v, ticks));
+  const axisOut = (v: number, ticks: readonly number[]) =>
+    maskOut(formatAxisWon(v, ticks));
+  const axisText = hidden.has("expense") ? axisIn : axisOut;
   const room = chartValueIntervals(height);
+  const incomes = data.map((d) => d.income);
+  const expenses = data.map((d) => d.expense);
   const dualAxes = dual
-    ? niceDualValueAxes(
-        data.map((d) => d.income),
-        data.map((d) => d.expense),
-        axisText,
-        room,
-      )
+    ? {
+        left: niceDualValueAxes(incomes, expenses, axisIn, room).left,
+        right: niceDualValueAxes(incomes, expenses, axisOut, room).right,
+      }
     : null;
   const incomeScale =
     dualAxes?.left ??
@@ -177,8 +183,8 @@ export function TrendSection({
   const legendId = `stats-trend-legend-${place}`;
   const name = t("chart.trendName", {
     period: m.periodLbl,
-    income: mask(won(sumIn)),
-    expense: mask(won(sumOut)),
+    income: maskIn(won(sumIn)),
+    expense: maskOut(won(sumOut)),
   });
   return (
     <>
@@ -191,13 +197,13 @@ export function TrendSection({
               key: "income",
               label: te("income"),
               color: "blue",
-              total: mask(won(sumIn)),
+              total: maskIn(won(sumIn)),
             },
             {
               key: "expense",
               label: te("expense"),
               color: "red",
-              total: mask(won(sumOut)),
+              total: maskOut(won(sumOut)),
             },
           ]}
           hidden={hidden}
@@ -233,7 +239,9 @@ export function TrendSection({
             <ChartTooltip
               content={
                 <ChartTooltipContent
-                  valueFormatter={(v) => mask(won(Number(v)))}
+                  valueFormatter={(v, key) =>
+                    (key === "expense" ? maskOut : maskIn)(won(Number(v)))
+                  }
                 />
               }
             />
@@ -264,8 +272,8 @@ export function TrendSection({
           ]}
           rows={data.map((d) => [
             d.month,
-            mask(won(d.income)),
-            mask(won(d.expense)),
+            maskIn(won(d.income)),
+            maskOut(won(d.expense)),
           ])}
         />
       </Body>
@@ -293,7 +301,9 @@ export function SavingsRateSection({
   place: Placement;
 }) {
   const { t } = useTranslation("stats");
-  const mask = useMasked("stats.trend");
+  // 지출 · 저축(= 수입 − 지출, 수입이 보이면 지출이 드러난다)은 지출 거래 가리기도 따른다. 수입은 화면 카드만. 비율은 그대로
+  const maskIn = useMasked("stats.trend");
+  const maskOut = useMasked("stats.trend", "expense");
   if (loadFailed(m.rangeQ)) {
     // 폰은 질의 하나 = 상자 하나 — 같은 질의를 먹는 뒤 띠는 상자를 또 그리지 않는다(앞 띠가 말한다). 데스크톱은 카드마다 그대로
     if (place === "band") return null;
@@ -335,19 +345,19 @@ export function SavingsRateSection({
     {
       key: "in",
       name: m.statLabelIn,
-      value: mask(won(Math.round(m.avgIn))),
+      value: maskIn(won(Math.round(m.avgIn))),
       dot: "bg-fg-neutral-subtle",
     },
     {
       key: "out",
       name: `${m.statLabelOut} ${pct(m.spendRate)}`,
-      value: mask(won(Math.round(m.avgOut))),
+      value: maskOut(won(Math.round(m.avgOut))),
       dot: "bg-fg-critical",
     },
     {
       key: "save",
       name: `${m.statLabelSave} ${pct(m.saveRate)}`,
-      value: mask(won(Math.round(m.avgSave))),
+      value: maskOut(won(Math.round(m.avgSave))),
       dot: "bg-fg-brand",
     },
   ];
@@ -475,7 +485,8 @@ export function SavingsBarsSection({
   place: Placement;
 }) {
   const { t } = useTranslation("stats");
-  const mask = useMasked("stats.trend");
+  // 순저축(= 수입 − 지출)은 지출 거래 가리기도 따른다 — 수입이 보이면 지출이 드러난다. 막대 길이는 그대로
+  const mask = useMasked("stats.trend", "expense");
   const title = m.useDailyTrend
     ? t("trend.dailySavings")
     : t("trend.monthlySavings");
@@ -584,7 +595,8 @@ export function CatTrendSection({
   place: Placement;
 }) {
   const { t } = useTranslation("stats");
-  const mask = useMasked("stats.trend");
+  // 주요 카테고리 월별 추이는 지출 카테고리다 — 지출 거래 가리기도 따른다
+  const mask = useMasked("stats.trend", "expense");
   const head = (
     <BandHead
       title={t("trend.catTrendTitle")}

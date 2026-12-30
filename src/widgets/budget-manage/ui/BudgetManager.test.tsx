@@ -213,6 +213,18 @@ describe("예산 설정 폰 — 흰 면 하나(I-08 18 · 21)", () => {
     expect(shown(container)).not.toContain("1,234,567");
     expect(shown(container)).toContain("••••");
   });
+
+  // 지출 거래 가리기도 예산 금액을 가린다(사용자 결정 12-30 — 홈 예산과 같이). 수입만 가리면 그대로
+  it("지출 거래를 가리면 금액이 ••••, 막대 값은 비율 · 수입만 가리면 그대로", () => {
+    render();
+    act(() => setHiddenCardsLocal(["kind.expense"]));
+    expect(shown(container)).not.toContain("1,234,567");
+    expect(shown(container)).toContain("••••");
+    for (const m of Array.from(container.querySelectorAll("[role=meter]")))
+      expect(m.getAttribute("aria-valuemax")).toBe("100");
+    act(() => setHiddenCardsLocal(["kind.income"]));
+    expect(shown(container)).toContain("1,234,567");
+  });
 });
 
 describe("예산 설정 — 불러오는 중 · 실패(I-08 23)", () => {

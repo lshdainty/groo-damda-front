@@ -99,7 +99,7 @@ export function TotalSection({
   place: Placement;
 }) {
   const { t } = useTranslation("budget");
-  const mask = useMasked("budget.header");
+  const mask = useMasked("budget.header", "expense");
   if (m.coreFailed) {
     return (
       <Body place={place}>
@@ -263,7 +263,7 @@ export function PaceSection({
   place: Placement;
 }) {
   const { t } = useTranslation("budget");
-  const mask = useMasked("budget.pace");
+  const mask = useMasked("budget.pace", "expense");
   const head = (
     <BandHead
       title={t("spendingPace")}
@@ -437,7 +437,7 @@ export function CategorySection({
   onSettings: () => void;
 }) {
   const { t } = useTranslation("budget");
-  const mask = useMasked("budget.categories");
+  const mask = useMasked("budget.categories", "expense");
   // 목록 이름은 바로 위 구역 머리 — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
   const headId = useId();
   const head = (
@@ -626,7 +626,7 @@ function ComplianceTip({
   card: HideCardKey;
 }) {
   const { t } = useTranslation("budget");
-  const mask = useMasked(card);
+  const mask = useMasked(card, "expense");
   const d = payload?.[0]?.payload;
   if (!active || !d || d.percent == null) return null;
   return (
@@ -666,7 +666,7 @@ export function ComplianceSection({
   place: Placement;
 }) {
   const { t } = useTranslation("budget");
-  const mask = useMasked("budget.compliance");
+  const mask = useMasked("budget.compliance", "expense");
   // 막대 위 값 글은 글자 크기 설정을 따르지 않는다(#260). 웹폰트가 도착하면(눈금 글꼴 판) 겹침 셈 · 바탕 폭을 다시 잰다
   const fontVersion = useTickFontVersion();
   const head = (

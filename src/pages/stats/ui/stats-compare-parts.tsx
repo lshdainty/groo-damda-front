@@ -68,7 +68,7 @@ export function CompareSummarySection({
   place: Placement;
 }) {
   const { t } = useTranslation("stats");
-  const mask = useMasked("stats.compare");
+  const mask = useMasked("stats.compare", "expense");
   if (compareFailed(m)) {
     return (
       <HeadlessBody place={place}>
@@ -159,7 +159,7 @@ export function CompareMetricsSection({
   place: Placement;
 }) {
   const { t } = useTranslation("stats");
-  const mask = useMasked("stats.compare");
+  const mask = useMasked("stats.compare", "expense");
   const failed =
     compareFailed(m) ||
     loadFailed(m.monthExpensesQ) ||
@@ -238,7 +238,7 @@ export function CompareCategorySection({
   place: Placement;
 }) {
   const { t } = useTranslation("stats");
-  const mask = useMasked("stats.compare");
+  const mask = useMasked("stats.compare", "expense");
   // 목록 이름은 바로 위 구역 머리 — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
   const headId = useId();
   const head = (
@@ -412,7 +412,7 @@ export function CompareWeekdaySection({
   place: Placement;
 }) {
   const { t } = useTranslation("stats");
-  const mask = useMasked("stats.compare");
+  const mask = useMasked("stats.compare", "expense");
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const head = (
     <BandHead title={t("compare.weekdayTitle")} band={place === "band"} />

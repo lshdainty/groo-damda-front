@@ -360,6 +360,21 @@ describe("불러오는 중 · 실패 · 예산 없음(I-08 15 · 17)", () => {
 });
 
 describe("금액 가리기 — 카드별(I-08 8 · 12)", () => {
+  // 지출 거래 가리기도 예산 화면의 금액을 가린다(사용자 결정 12-30 — 홈 예산과 같이). 막대 · 퍼센트는 그대로, 막대 값은 비율
+  it("지출 거래를 가리면 총 예산 · 목록 금액이 •••• · 수입만 가리면 그대로", () => {
+    render();
+    act(() => setHiddenCardsLocal(["kind.expense"]));
+    expect(shown(section("total"))).not.toContain("12,345,678,901");
+    expect(shown(section("list"))).not.toContain("700,000");
+    expect(shown(section("total"))).toContain("••••");
+    const meters = Array.from(container.querySelectorAll("[role=meter]"));
+    expect(meters.length).toBeGreaterThan(0);
+    for (const m of meters) expect(m.getAttribute("aria-valuemax")).toBe("100");
+    act(() => setHiddenCardsLocal(["kind.income"]));
+    expect(shown(section("total"))).toContain("12,345,678,901");
+    expect(shown(section("list"))).toContain("700,000");
+  });
+
   it("budget.header 만 가리면 총 예산 구역만 ••••, 목록 줄은 보인다", () => {
     render();
     act(() => setHiddenCardsLocal(["budget.header"]));
