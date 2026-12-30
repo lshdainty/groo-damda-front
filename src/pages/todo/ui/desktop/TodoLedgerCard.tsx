@@ -20,6 +20,8 @@ import {
   LedgerTotal,
 } from "@/shared/ui/groo/ledger";
 import type { ConstellationToday } from "@/features/constellation";
+import { loadFailed, type RetryableQuery } from "@/shared/api";
+import { BandFailure } from "@/shared/ui/groo/band-parts";
 import { NightSkyHero } from "@/widgets/constellation";
 import type { TodayState } from "@/pages/todo/model/todo-ledger";
 import type { useTodoCellMarks } from "../todo-cell-marks";
@@ -41,6 +43,7 @@ export function TodoLedgerCard({
   failed,
   todayState,
   constellationToday,
+  constellationQueries,
   doneToday,
   lit,
   goal,
@@ -59,6 +62,8 @@ export function TodoLedgerCard({
   failed: boolean;
   todayState: TodayState;
   constellationToday: ConstellationToday | undefined;
+  /** 별자리 질의(오늘 · 밤하늘, 오늘 먼저) — 받지 못했으면 펼친 밤하늘 자리에 실패 상자 + [다시 시도] */
+  constellationQueries: readonly RetryableQuery[];
   doneToday: number;
   lit: number;
   goal: number;
@@ -69,6 +74,7 @@ export function TodoLedgerCard({
   onPickDay: (ds: string) => void;
 }) {
   const { t } = useTranslation("todo");
+  const { t: tk } = useTranslation("constellation");
   const [expanded, setExpanded] = useState(false);
   const [skyOpen, setSkyOpen] = useState(false);
   const weeks = monthGrid(month);
@@ -121,6 +127,12 @@ export function TodoLedgerCard({
           {t("tdm.nightSky")}
         </LedgerSumBtn>
       </LedgerHead>
+      {/* 밤하늘을 받지 못했다 — 펼친 자리에 실패 상자 하나. 비워 두면 [밤하늘] 을 눌러도 아무 일이 없는 것처럼 보였다(앱 #814 와 같다) */}
+      {skyOpen && loadFailed(constellationQueries[0]!) && (
+        <LedgerDrop>
+          <BandFailure title={tk("fail.today")} query={constellationQueries} />
+        </LedgerDrop>
+      )}
       {skyOpen && constellationToday && (
         <LedgerDrop>
           <NightSkyHero today={constellationToday} doneToday={doneToday} />

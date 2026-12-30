@@ -32,7 +32,7 @@ function koCopy(): Record<string, string> {
     }
     cells.push(cur);
     const [ns, key, ko] = cells;
-    if ((ns === "todo" || ns === "common") && key)
+    if ((ns === "todo" || ns === "common" || ns === "constellation") && key)
       out[`${ns}:${key}`] = ko ?? "";
   }
   return out;
@@ -189,6 +189,7 @@ const render = (p: Props = {}) =>
         openNightSky={() => {}}
         openReport={() => {}}
         query={todosQ()}
+        constellationQueries={[todosQ({ data: SKY_TODAY }), todosQ()]}
         {...p}
       />,
     ),
@@ -569,5 +570,50 @@ describe("비어 있음 · 실패 (I-10 18)", () => {
     render({ loading: true, todos: [] });
     expect(container.querySelector("[aria-busy=true]")).toBeTruthy();
     expect(byName("이전 달")).toBeTruthy();
+  });
+});
+
+// 별자리(오늘)를 받지 못했다 — [밤하늘] 을 누르면 펼친 자리에 실패 상자 + [다시 시도](오늘 · 밤하늘). 예전에는 빈 자리라 눌러도
+// 아무 일이 없었다(QA 12-25, 앱 #814 와 같은 규칙). 목록 [다시 시도] 도 값 없이 실패한 별자리를 함께 다시 받는다
+describe("별자리를 받지 못했을 때", () => {
+  const failQ = (calls: string[], name: string) =>
+    todosQ({
+      data: undefined,
+      isError: true,
+      refetch: async () => {
+        calls.push(name);
+      },
+    });
+  const retryIn = (scope: ParentNode) =>
+    Array.from(scope.querySelectorAll<HTMLButtonElement>("button")).find(
+      (b) => b.textContent === "다시 시도",
+    );
+
+  it("[밤하늘] 을 누르면 펼친 자리에 실패 상자 — [다시 시도] 가 실패한 별자리를 다시 받는다", () => {
+    const refetched: string[] = [];
+    render({
+      constellationToday: undefined,
+      constellationQueries: [
+        failQ(refetched, "today"),
+        failQ(refetched, "sky"),
+      ],
+    });
+    expect(container.textContent).not.toContain("밤하늘을 불러오지 못했어요");
+    act(() => byName("밤하늘")!.click());
+    expect(container.textContent).toContain("밤하늘을 불러오지 못했어요");
+    act(() => retryIn(container)!.click());
+    expect(refetched).toEqual(["today", "sky"]);
+  });
+
+  it("목록 [다시 시도] 는 값 없이 실패한 별자리도 함께 다시 받는다", () => {
+    const refetched: string[] = [];
+    render({
+      constellationToday: undefined,
+      failed: true,
+      query: failQ(refetched, "todos"),
+      constellationQueries: [failQ(refetched, "today"), todosQ()],
+    });
+    act(() => retryIn(container)!.click());
+    expect(refetched).toEqual(["todos", "today"]);
   });
 });

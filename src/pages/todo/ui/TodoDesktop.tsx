@@ -1,4 +1,4 @@
-import type { RetryableQuery } from "@/shared/api";
+import { loadFailed, type RetryableQuery } from "@/shared/api";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
@@ -84,6 +84,7 @@ export function TodoDesktop({
   onAdd,
   sky,
   constellationToday,
+  constellationQueries,
   doneToday,
   openNightSky,
   openReport,
@@ -107,6 +108,8 @@ export function TodoDesktop({
   /** 밤하늘 진입 줄(범위 밖 — 들어가는 길만) */
   sky: SkyDay[];
   constellationToday: ConstellationToday | undefined;
+  /** 별자리 질의(오늘 · 밤하늘, 오늘 먼저) — 펼친 밤하늘 자리의 실패 상자와 목록 [다시 시도] 가 다시 받는다 */
+  constellationQueries: readonly RetryableQuery[];
   doneToday: number;
   openNightSky: () => void;
   openReport: () => void;
@@ -197,7 +200,8 @@ export function TodoDesktop({
       today={today}
       loading={loading}
       failed={failed}
-      query={query}
+      // 별자리도 값 없이 실패해 있으면 목록 [다시 시도] 가 함께 다시 받는다 — 칸 표시 · 별빛 줄이 그 값을 쓴다(앱 #814 와 같다)
+      query={[query, ...constellationQueries.filter(loadFailed)]}
       filtered={filtered}
       monthNum={monthNum}
       relOf={relOf}
@@ -252,6 +256,7 @@ export function TodoDesktop({
             failed={failed}
             todayState={todayState}
             constellationToday={constellationToday}
+            constellationQueries={constellationQueries}
             doneToday={doneToday}
             lit={lit}
             goal={goal}

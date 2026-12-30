@@ -42,8 +42,8 @@ export function TodoListCard({
   today: string;
   loading: boolean;
   failed: boolean;
-  /** 할 일 질의 — [다시 시도] 와 다시 받는 동안 버튼 로딩을 스스로 만든다 */
-  query: RetryableQuery;
+  /** 할 일 질의(+ 값 없이 실패한 별자리 질의) — [다시 시도] 와 다시 받는 동안 버튼 로딩을 스스로 만든다 */
+  query: RetryableQuery | readonly RetryableQuery[];
   filtered: boolean;
   monthNum: number;
   relOf: (d: string) => string | null;

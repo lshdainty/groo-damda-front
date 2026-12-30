@@ -33,7 +33,7 @@ function koCopy(): Record<string, string> {
     }
     cells.push(cur);
     const [ns, key, ko] = cells;
-    if ((ns === "todo" || ns === "common") && key)
+    if ((ns === "todo" || ns === "common" || ns === "constellation") && key)
       out[`${ns}:${key}`] = ko ?? "";
   }
   return out;
@@ -180,6 +180,22 @@ afterEach(() => {
 });
 
 type Props = Partial<Parameters<typeof TodoDesktop>[0]>;
+const okQ = (data: unknown) => ({
+  data,
+  isError: false,
+  isFetching: false,
+  isFetchedAfterMount: true,
+  refetch: async () => {},
+});
+const failQ = (calls: string[], name: string) => ({
+  data: undefined,
+  isError: true,
+  isFetching: false,
+  isFetchedAfterMount: true,
+  refetch: async () => {
+    calls.push(name);
+  },
+});
 const render = (p: Props = {}) =>
   act(() =>
     root.render(
@@ -205,6 +221,7 @@ const render = (p: Props = {}) =>
         onAdd={() => (calls.add += 1)}
         sky={[]}
         constellationToday={SKY_TODAY}
+        constellationQueries={[okQ(SKY_TODAY), okQ([])]}
         doneToday={1}
         openNightSky={() => {}}
         openReport={() => {}}
@@ -797,5 +814,43 @@ describe("남은 할 일 카드 (I-10 32)", () => {
       "forest-strip",
       "todo-remain-card",
     ]);
+  });
+});
+
+// 태블릿 원장 카드도 폰과 같다 — 별자리(오늘)를 받지 못했으면 [밤하늘] 을 펼친 자리에 실패 상자 + [다시 시도](앱 #814 와 같은 규칙).
+// 목록 카드의 [다시 시도] 도 값 없이 실패한 별자리를 함께 다시 받는다(1280 이상의 별빛 띠도 그 값으로 돌아온다)
+describe("별자리를 받지 못했을 때", () => {
+  const retry = () => buttons().find((b) => b.textContent === "다시 시도");
+
+  it("태블릿 — [밤하늘] 을 누르면 펼친 자리에 실패 상자, [다시 시도] 가 실패한 별자리를 다시 받는다", () => {
+    st.wide = false;
+    const refetched: string[] = [];
+    render({
+      failed: false,
+      query: okQ(list),
+      constellationToday: undefined,
+      constellationQueries: [failQ(refetched, "today"), okQ([])],
+    });
+    expect(container.textContent).not.toContain("밤하늘을 불러오지 못했어요");
+    click(byName("밤하늘"));
+    expect(container.textContent).toContain("밤하늘을 불러오지 못했어요");
+    click(retry());
+    expect(refetched).toEqual(["today"]);
+  });
+
+  it("목록 카드 [다시 시도] 는 값 없이 실패한 별자리도 함께 다시 받는다", () => {
+    st.wide = true;
+    const refetched: string[] = [];
+    render({
+      failed: true,
+      query: failQ(refetched, "todos"),
+      constellationToday: undefined,
+      constellationQueries: [
+        failQ(refetched, "today"),
+        failQ(refetched, "sky"),
+      ],
+    });
+    click(retry());
+    expect(refetched).toEqual(["todos", "today", "sky"]);
   });
 });
