@@ -68,6 +68,9 @@ let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(async () => {
+  // 올해면 연도를 줄이고 다른 해면 붙이므로 시계를 2026년에 둔다 — 실제 해가 바뀌어도 같은 글이다(Date 만 — 타이머는 실제로 돈다)
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 9, 21, 12, 0));
   await appI18n.changeLanguage("ko");
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   setupFormDom(false);
@@ -107,6 +110,7 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(async () => {
+  vi.useRealTimers();
   act(() => root.unmount());
   container.remove();
   document.body.removeAttribute("style");

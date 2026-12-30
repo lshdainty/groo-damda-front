@@ -70,6 +70,9 @@ let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(async () => {
+  // 올해면 연도를 줄이고 다른 해면 붙이므로 시계를 2026년에 둔다 — 실제 해가 바뀌어도 같은 글이다(Date 만 — 타이머는 실제로 돈다)
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 9, 21, 12, 0));
   await appI18n.changeLanguage("ko");
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   setupFormDom(false);
@@ -112,6 +115,7 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(async () => {
+  vi.useRealTimers();
   act(() => root.unmount());
   container.remove();
   document.body.removeAttribute("style");
@@ -189,6 +193,12 @@ describe("폰 그날 시트 — 목록 → 상세 (5)", () => {
     expect(sheet().querySelector("[data-slot=list-divider]")).toBeNull();
     expect(sheet().querySelector("[data-slot=list-suffix] svg")).toBeNull();
     expect(rows()).toHaveLength(1);
+  });
+
+  it("다른 해의 날이면 제목에 연도를 붙인다", () => {
+    vi.setSystemTime(new Date(2027, 0, 1, 12, 0));
+    phone([event(1)]);
+    expect(title()).toBe("2026년 10월 22일 (목)");
   });
 
   it("일정 줄을 누르면 같은 시트가 상세로 바뀐다 — 열린 대화상자 수 1, 머리 ← + 일정 상세", () => {

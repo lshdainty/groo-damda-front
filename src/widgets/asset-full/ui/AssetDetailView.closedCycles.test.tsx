@@ -229,6 +229,9 @@ function render(asset: Asset = card, onEdit?: (a: Asset) => void) {
 }
 
 beforeEach(() => {
+  // 올해면 연도를 줄이고 다른 해면 붙이므로 시계를 2026년에 둔다 — 실제 해가 바뀌어도 같은 글이다(Date 만 — 타이머는 실제로 돈다)
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 8, 20, 12, 0));
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   billing.data = {
     cardAssetRowId: 9,
@@ -251,6 +254,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   act(() => root.unmount());
   container.remove();
 });
@@ -290,6 +294,16 @@ describe("이용 기간 — ds 날짜 구간(DESIGN.md 2859)", () => {
     expect(range.querySelector("[data-readable-text]")!.textContent).toMatch(
       /9월 1일~9월 30일$/,
     );
+  });
+
+  it("다른 해의 이용 기간은 두 끝 모두 연도를 붙인다", () => {
+    vi.setSystemTime(new Date(2027, 0, 1, 12, 0));
+    render();
+    expect(
+      document.body.querySelector(
+        "[data-slot=date-range-text] [data-readable-text]",
+      )!.textContent,
+    ).toMatch(/2026년 9월 1일~2026년 9월 30일$/);
   });
 });
 
