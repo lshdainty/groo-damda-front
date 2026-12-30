@@ -72,7 +72,11 @@ export function CompareSummarySection({
   if (compareFailed(m)) {
     return (
       <HeadlessBody place={place}>
-        <BandFailure title={t("loadFailed.compare")} query={compareQs(m)} />
+        <BandFailure
+          title={t("loadFailed.compare")}
+          query={compareQs(m)}
+          titleId={null}
+        />
       </HeadlessBody>
     );
   }
@@ -172,6 +176,7 @@ export function CompareMetricsSection({
         <BandFailure
           title={t("loadFailed.compare")}
           query={[...compareQs(m), m.monthExpensesQ, m.prevMonthExpensesQ]}
+          titleId={null}
         />
       </HeadlessBody>
     );

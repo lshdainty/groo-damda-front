@@ -37,6 +37,7 @@ export function CardPerfBadge({
       <BandFailure
         title={tc("query.failedNamed", { name: t("assetDetail.perfName") })}
         query={perfQ}
+        titleId={null}
       />
     );
   if (isLoading) {

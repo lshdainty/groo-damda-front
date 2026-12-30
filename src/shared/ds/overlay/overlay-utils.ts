@@ -414,17 +414,26 @@ export function focusKeepingPlace(el: HTMLElement): boolean {
  * 초점이 있는 단추가 곧 사라진다(결과 자리의 [다시 시도] 가 성공해 결과 자리째 내용으로 바뀜) — 사라진 뒤 그 구역의 머리(제목),
  * 없으면 main 에 둔다. 비워 두면 초점이 body 로 빠진다(alert-dialog.md:175 가 막으려는 일과 같다). 초점이 아직 그 단추에
  * 있을 때만 옮기고, 그사이 다른 곳으로 갔으면(사용자 · 화면이 옮김) 건드리지 않는다. `section` 은 단추를 품은 구역 — 그 앞의
- * 제목을 찾는다. 사라지기 전(지워지는 중 · 아직 붙어 있을 때) 부른다
+ * 제목을 찾는다. 사라지기 전(지워지는 중 · 아직 붙어 있을 때) 부른다.
+ *
+ * `titleId` 는 구역이 일러둔 제 제목이다 — 실패일 때는 제목이 없고 성공하면 내용과 함께 제목이 나타나는 구역은 사라지기 전에 앞에서
+ * 찾으면 다른 구역의 제목을 집는다. id 를 주면 바뀐 뒤에 그 제목을 찾고(내용이 비어 제목이 없으면 다음 자리), null 이면 제목이 없는
+ * 구역이라 바로 다음 자리(표면 · main)로 간다. 주지 않으면 앞에 있는 제목이다.
  */
-export function keepFocusWhenGone(el: HTMLElement, section: Element): void {
+export function keepFocusWhenGone(
+  el: HTMLElement,
+  section: Element,
+  titleId?: string | null,
+): void {
   if (el.ownerDocument.activeElement !== el) return;
-  const head = findHead(section);
+  const head = titleId === undefined ? findHead(section) : null;
   // 시트 · 대화상자 안이면 마지막 자리는 그 표면이다 — 뒤 화면(main)은 가려져 있다(alert-dialog.md "닫힌 뒤" 의 표면과 같다)
   const surface = section.closest(SURFACE_SELECTOR);
   setTimeout(() => {
     const active = document.activeElement;
-    if (active && active !== document.body && isLiveElement(active)) return;
-    if (focusPlace(head)) return;
+    // 모달 표면(Radix FocusScope)은 초점 있던 단추가 지워지면 곧바로 표면에 초점을 둔다 — 사용자가 옮긴 게 아니라 이어서 제목으로 간다
+    if (isLiveElement(active) && active !== surface) return;
+    if (focusPlace(titleId ? document.getElementById(titleId) : head)) return;
     focusPlace(surface ?? document.querySelector("main,[role=main]"));
   }, 0);
 }

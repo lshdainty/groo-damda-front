@@ -78,6 +78,7 @@ export function BandFailure({
   className,
   size = "medium",
   as = "h3",
+  titleId,
 }: {
   title: string;
   /** 이 자리가 맡는 질의 — [다시 시도] 가 실패한 것을 다시 부르고, 다시 받는 동안 버튼에 로딩 */
@@ -90,6 +91,8 @@ export function BandFailure({
   className?: string;
   /** 화면 전체를 차지하는 실패(폰 목록)는 large, 카드 · 구역 안은 medium(result-section.md) */
   size?: "large" | "medium";
+  /** [다시 시도] 가 성공한 뒤 초점이 갈 이 구역의 제목 id · 제목이 없으면 null(ResultSection.titleId) */
+  titleId?: string | null;
 }) {
   const dsT = useDsText();
   const { t } = useTranslation("common");
@@ -99,6 +102,7 @@ export function BandFailure({
       kind="failure"
       size={size}
       as={as}
+      titleId={titleId}
       title={title}
       description={description ?? t("loadFailedDesc")}
       primaryAction={{
