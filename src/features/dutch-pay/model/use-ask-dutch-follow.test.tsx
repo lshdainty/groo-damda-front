@@ -1,4 +1,5 @@
-// 거래 저장 뒤 묻기 — 금액이 그대로면 묻지 않고, 바뀌었으면 총액이 다른 더치페이만 담아 연다
+// 거래 저장 뒤 묻기 — 금액이 그대로면 묻지 않고, 바뀌었으면 총액이 다른 더치페이만 담아 연다.
+// 목록을 못 받으면 실패 스낵바 + [다시 시도] — 다시 시도는 목록 받고 묻기부터(QA 승인 9)
 import { act, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -13,6 +14,14 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const getDutchPays = vi.fn<() => Promise<DutchPay[]>>();
 vi.mock("../api/dutchPayApi", () => ({
   dutchPayApi: { getDutchPays: () => getDutchPays() },
+}));
+
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({ t: (k: string) => k }),
+}));
+const confirmFail = vi.hoisted(() => vi.fn());
+vi.mock("@/shared/lib/confirm-fail", () => ({
+  useConfirmFail: () => confirmFail,
 }));
 
 const { useAskDutchFollow } = await import("./use-ask-dutch-follow");
@@ -69,6 +78,7 @@ async function mount() {
 afterEach(() => {
   act(() => closeDutchFollow());
   getDutchPays.mockReset();
+  confirmFail.mockReset();
 });
 
 const tx = { rowId: 50, expenseType: "EXPENSE" };
@@ -103,14 +113,42 @@ describe("useAskDutchFollow", () => {
     m.unmount();
   });
 
-  it("모두 이미 새 금액이거나 목록을 못 받으면 묻지 않는다", async () => {
+  it("모두 이미 새 금액이면 묻지 않는다", async () => {
     getDutchPays.mockResolvedValueOnce([dutch(2, 45000)]);
     const m = await mount();
     await act(() => m.ask()({ amount: 30000 }, { ...tx, amount: 45000 }));
     expect(m.open()).toBeNull();
-    getDutchPays.mockRejectedValueOnce(new Error("offline"));
-    await act(() => m.ask()({ amount: 30000 }, { ...tx, amount: 46000 }));
+    expect(confirmFail).not.toHaveBeenCalled();
+    m.unmount();
+  });
+
+  it("목록을 못 받으면 실패 스낵바 + [다시 시도] — 다시 시도는 목록 받고 묻기부터", async () => {
+    const offline = new Error("offline");
+    getDutchPays.mockRejectedValueOnce(offline);
+    const m = await mount();
+    await act(() => m.ask()({ amount: 30000 }, { ...tx, amount: 45000 }));
     expect(m.open()).toBeNull();
+    expect(confirmFail).toHaveBeenCalledTimes(1);
+    const arg = confirmFail.mock.calls[0]![0];
+    expect(arg.message).toBe("follow.failed");
+    expect(arg.error).toBe(offline);
+
+    // 다시 시도도 못 받으면 던진다 — 같은 스낵바가 다시 뜬다(showConfirmFail)
+    getDutchPays.mockRejectedValueOnce(offline);
+    await act(async () => {
+      await expect(arg.retry()).rejects.toBe(offline);
+    });
+    expect(m.open()).toBeNull();
+
+    // 받으면 정산 끝난 건은 빼고 묻는다
+    getDutchPays.mockResolvedValueOnce([
+      { ...dutch(1, 30000), isSettled: true },
+      dutch(2, 30000),
+    ]);
+    await act(() => arg.retry());
+    expect(getDutchPays).toHaveBeenCalledTimes(3);
+    expect(m.open()?.to).toBe(45000);
+    expect(m.open()?.targets.map((d) => d.rowId)).toEqual([2]);
     m.unmount();
   });
 });
