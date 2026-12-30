@@ -60,3 +60,15 @@ export function exportCellText(t: TFunction, kind: string, value: string) {
   const ref = EXPORT_CELL_KEYS[kind]?.[value];
   return ref ? t(ref[1], { ns: ref[0] }) : value;
 }
+
+/**
+ * 숫자 열 — 서버 셀 종류 AMOUNT(엑셀 숫자 칸)인 열 키. 화면이 받는 종류 이름은 text 라 키로 가른다.
+ * 표(768 이상)는 머리까지 오른쪽 + 고정폭 숫자(table.md 숫자 열). 값 글(쉼표 없는 파일 값)은 바꾸지 않는다
+ */
+export const EXPORT_NUMBER_COLUMNS: ReadonlySet<string> = new Set([
+  "amount",
+  "fee",
+  "receivedAmount",
+  "balance",
+  "budgetAmount",
+]);

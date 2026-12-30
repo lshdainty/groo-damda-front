@@ -167,6 +167,24 @@ const activeCells = (sel: "th" | "td", lng: "en" | "ko" = "en") =>
     ) ?? []),
   ].map((el) => (el.textContent ?? "").trim());
 
+// 보고 있는 탭의 첫 목록 줄(767 이하) — 보이는 글(잇기 · 끊을 자리 글자를 걷는다)
+const plain = (el: Element | null | undefined) =>
+  el ? (el.textContent ?? "").replace(/[\u200B\u2060]/g, "").trim() : null;
+const activeRow = (lng: "en" | "ko" = "en") => {
+  const row = previewTabs(lng)?.querySelector(
+    ':scope > [role="tabpanel"][data-state="active"] [data-section="export-preview-row"]',
+  );
+  return {
+    title: plain(row?.querySelector('[data-slot="list-title"]')),
+    tags: [
+      ...(row?.querySelectorAll(
+        '[data-slot="list-detail"] [data-slot="tag-group-item"]',
+      ) ?? []),
+    ].map((el) => plain(el)),
+    suffix: plain(row?.querySelector('[data-slot="list-suffix"]')),
+  };
+};
+
 async function showTab(name: string, lng: "en" | "ko" = "en") {
   const tab = [
     ...(previewTabs(lng)?.querySelectorAll('[role="tab"]') ?? []),
@@ -180,58 +198,81 @@ async function showTab(name: string, lng: "en" | "ko" = "en") {
 }
 
 describe("en 미리보기 — 탭 이름 · 표 머리 · 셀 값에 한글이 없다", () => {
-  for (const mobile of [false, true]) {
-    it(`${mobile ? "375(폰)" : "데스크톱"} — 탭 · 머리 · 셀 키를 번역한다`, async () => {
-      state.preview = [EXPENSE, ASSET];
-      await openPreview(mobile);
+  it("데스크톱 — 탭 · 머리 · 셀 키를 번역한다", async () => {
+    state.preview = [EXPENSE, ASSET];
+    await openPreview(false);
 
-      expect(tabNames()).toEqual(["Transactions 2", "Assets & accounts 1"]);
-      expect(activeCells("th")).toEqual([
-        "Date",
-        "Type",
-        "Category",
-        "Asset",
-        "Amount",
-        "Description",
-        "Merchant",
-        "Payment method",
-        "Refunded",
-      ]);
-      // 셀 — 유형 · 결제수단 · 예/아니오는 번역, 사용자 글은 그대로
-      expect(activeCells("td")).toEqual([
-        "2026-12-01 09:00",
-        "Expense",
-        "Food",
-        "Card",
-        "12000",
-        "Lunch",
-        "Cafe",
-        "Card",
-        "No",
-      ]);
-      // 가드 — 미리보기 구역(탭 · 표 · 바닥 글) 어디에도 한글이 없다
-      const previewText = previewTabs()?.textContent ?? "";
-      expect(previewText).toMatch(/Top\s1\srow/);
-      expect(previewText).not.toMatch(HANGUL);
+    expect(tabNames()).toEqual(["Transactions 2", "Assets & accounts 1"]);
+    expect(activeCells("th")).toEqual([
+      "Date",
+      "Type",
+      "Category",
+      "Asset",
+      "Amount",
+      "Description",
+      "Merchant",
+      "Payment method",
+      "Refunded",
+    ]);
+    // 셀 — 유형 · 결제수단 · 예/아니오는 번역, 사용자 글은 그대로
+    expect(activeCells("td")).toEqual([
+      "2026-12-01 09:00",
+      "Expense",
+      "Food",
+      "Card",
+      "12000",
+      "Lunch",
+      "Cafe",
+      "Card",
+      "No",
+    ]);
+    // 가드 — 미리보기 구역(탭 · 표 · 바닥 글) 어디에도 한글이 없다
+    const previewText = previewTabs()?.textContent ?? "";
+    expect(previewText).toMatch(/Top\s1\srow/);
+    expect(previewText).not.toMatch(HANGUL);
 
-      await showTab("Assets");
-      expect(activeCells("td")).toEqual([
-        "Everyday",
-        "Credit card",
-        "-5000",
-        "KRW",
-        "",
-        "",
-        "Yes",
-        "No",
-      ]);
-      expect(previewTabs()?.textContent ?? "").not.toMatch(HANGUL);
+    await showTab("Assets");
+    expect(activeCells("td")).toEqual([
+      "Everyday",
+      "Credit card",
+      "-5000",
+      "KRW",
+      "",
+      "",
+      "Yes",
+      "No",
+    ]);
+    expect(previewTabs()?.textContent ?? "").not.toMatch(HANGUL);
+  });
+
+  it("375(폰) — 목록 줄의 제목 · 설명 · 뒤 금액도 번역한다", async () => {
+    state.preview = [EXPENSE, ASSET];
+    await openPreview(true);
+
+    expect(tabNames()).toEqual(["Transactions 2", "Assets & accounts 1"]);
+    expect(activeCells("th")).toEqual([]);
+    expect(activeRow()).toEqual({
+      title: "2026-12-01 09:00",
+      tags: ["Expense", "Food", "Card", "Lunch", "Cafe", "Card", "No"],
+      suffix: "12000",
     });
-  }
+    const previewText = previewTabs()?.textContent ?? "";
+    expect(previewText).toMatch(/Top\s1\srow/);
+    expect(previewText).not.toMatch(HANGUL);
+
+    // 자산 표는 금액 열이 없다 — 뒤 값 없이 첫 칸이 제목
+    await showTab("Assets");
+    expect(activeRow()).toEqual({
+      title: "Everyday",
+      tags: ["Credit card", "-5000", "KRW", "Yes", "No"],
+      suffix: null,
+    });
+    expect(previewTabs()?.textContent ?? "").not.toMatch(HANGUL);
+  });
 
   it("ko 미리보기 — 같은 키가 다른 화면과 같은 한국어 이름으로 나온다", async () => {
     state.preview = [EXPENSE, ASSET];
-    await openPreview(true, "ko");
+    await openPreview(false, "ko");
 
     expect(tabNames("ko")).toEqual(["거래 내역 2", "자산\u00a0· 계좌 1"]);
     expect(activeCells("th", "ko").slice(0, 2)).toEqual(["날짜", "유형"]);
