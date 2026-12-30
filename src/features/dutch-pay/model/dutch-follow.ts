@@ -1,5 +1,12 @@
 import { useSyncExternalStore } from "react";
 import type { DutchPay } from "@/entities/dutch-pay";
+import {
+  expenseWritesSettled,
+  isWritingExpense,
+  latestExpenseWrite,
+  type ExpenseLatestWrite,
+} from "@/entities/expense";
+import { runningById } from "@/shared/lib/running-by-id";
 
 /**
  * 거래 금액을 고친 뒤 "더치페이도 바꿀까요?" (QA 안드 판단 7 · 사용자 결정 5).
@@ -20,12 +27,16 @@ export type DutchFollowAsk = {
   targets: DutchPay[];
 };
 
-let current: DutchFollowAsk | null = null;
+/** 연 차례 — 같은 거래를 이어서 또 물어도 확인창을 새로 쌓게 한다 */
+export type OpenDutchFollow = DutchFollowAsk & { turn: number };
+
+let turn = 0;
+let current: OpenDutchFollow | null = null;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 export function openDutchFollow(ask: DutchFollowAsk) {
-  current = ask;
+  current = { ...ask, turn: ++turn };
   emit();
 }
 
@@ -34,7 +45,54 @@ export function closeDutchFollow() {
   emit();
 }
 
-export function useDutchFollowAsk(): DutchFollowAsk | null {
+/** 떠 있는 확인창이 닫힐 때까지 */
+const dutchFollowClosed = () =>
+  new Promise<void>((resolve) => {
+    if (!current) return resolve();
+    const seen = () => {
+      if (current) return;
+      listeners.delete(seen);
+      resolve();
+    };
+    listeners.add(seen);
+  });
+
+/** 도는 총액 바꾸기 요청(거래 번호마다) — 끝난 뒤에 받은 목록이라야 바뀐 총액이 보인다 */
+export const dutchTotalChanges = runningById();
+
+/**
+ * `amount` 로 저장한 뒤 그 거래의 금액이 또 바뀌었거나 지워졌거나, 지금 금액을 모르나 — 그 금액으로는 묻지도 바꾸지도 않는다.
+ * 금액을 바꾼 새 저장은 자기 물음을 스스로 띄운다.
+ */
+export function isAmountSuperseded(expenseRowId: number, amount: number) {
+  const now = latestExpenseWrite(expenseRowId);
+  if (!now) return false;
+  return now.kind !== "saved" || Math.abs(now.amount) !== Math.abs(amount);
+}
+
+// 거래마다 마지막으로 물은 저장 — 저장 하나에 한 번만 묻는다
+const asked = new Map<number, ExpenseLatestWrite>();
+
+/**
+ * 물을 차례가 되면 확인창을 연다 — 그 거래를 쓰는 요청이 도는 중이면 끝난 뒤에 정하고, 다른 확인창이 떠 있으면 닫힌 뒤에 연다
+ * (확인창은 한 번에 하나). 그 사이 금액이 바뀌었거나 이미 물은 저장이면 열지 않는다.
+ */
+export async function askDutchFollowInTurn(ask: DutchFollowAsk) {
+  const { expenseRowId } = ask;
+  while (isWritingExpense(expenseRowId) || current) {
+    await expenseWritesSettled(expenseRowId);
+    await dutchFollowClosed();
+  }
+  if (isAmountSuperseded(expenseRowId, ask.to)) return;
+  const write = latestExpenseWrite(expenseRowId);
+  if (write) {
+    if (asked.get(expenseRowId) === write) return;
+    asked.set(expenseRowId, write);
+  }
+  openDutchFollow(ask);
+}
+
+export function useDutchFollowAsk(): OpenDutchFollow | null {
   return useSyncExternalStore(
     (l) => {
       listeners.add(l);

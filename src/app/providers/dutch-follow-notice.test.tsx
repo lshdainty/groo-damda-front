@@ -32,9 +32,11 @@ vi.mock("@/features/dutch-pay/model/dutch-follow", async (importOriginal) => {
     >();
   return {
     ...real,
-    openDutchFollow: (ask: Parameters<typeof real.openDutchFollow>[0]) => {
+    askDutchFollowInTurn: (
+      ask: Parameters<typeof real.askDutchFollowInTurn>[0],
+    ) => {
       openFollow(ask);
-      real.openDutchFollow(ask);
+      return real.askDutchFollowInTurn(ask);
     },
   };
 });

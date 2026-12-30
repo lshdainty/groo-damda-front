@@ -196,21 +196,21 @@ describe("마지막 거래 쓰기를 남긴다", () => {
     const { latestExpenseWrite } = await import("@/entities/expense");
     put.mockResolvedValueOnce({ data: { rowId: 301, amount: -60000 } });
     await expenseApi.updateExpense(301, {} as ExpenseFormValues);
-    expect(latestExpenseWrite(301)).toEqual({ deleted: false, amount: -60000 });
+    expect(latestExpenseWrite(301)).toEqual({ kind: "saved", amount: -60000 });
 
     post.mockResolvedValueOnce({ data: { rowId: 303, amount: -45000 } });
     await expenseApi.replaceExpense(302, {} as ExpenseFormValues);
-    expect(latestExpenseWrite(302)).toEqual({ deleted: true });
-    expect(latestExpenseWrite(303)).toEqual({ deleted: false, amount: -45000 });
+    expect(latestExpenseWrite(302)).toEqual({ kind: "deleted" });
+    expect(latestExpenseWrite(303)).toEqual({ kind: "saved", amount: -45000 });
 
     del.mockResolvedValueOnce({ data: null });
     await expenseApi.deleteExpense(301);
-    expect(latestExpenseWrite(301)).toEqual({ deleted: true });
+    expect(latestExpenseWrite(301)).toEqual({ kind: "deleted" });
 
     post.mockResolvedValueOnce({ data: { deletedCount: 2 } });
     await expenseApi.bulkDeleteExpenses([304, 305]);
-    expect(latestExpenseWrite(304)).toEqual({ deleted: true });
-    expect(latestExpenseWrite(305)).toEqual({ deleted: true });
+    expect(latestExpenseWrite(304)).toEqual({ kind: "deleted" });
+    expect(latestExpenseWrite(305)).toEqual({ kind: "deleted" });
   });
 
   it("실패한 쓰기는 남기지 않는다", async () => {

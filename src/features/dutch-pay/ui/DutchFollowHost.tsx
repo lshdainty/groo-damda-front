@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
+import { expenseWritesSettled } from "@/entities/expense";
 import { invalidateFor } from "@/shared/config";
 import { useConfirmFail } from "@/shared/lib/confirm-fail";
 import { KRW, isEn } from "@/shared/lib/groo/format";
@@ -14,6 +15,8 @@ import { ConfirmDialog } from "@/shared/ui/groo/dialogs";
 import { dutchPayApi } from "../api/dutchPayApi";
 import {
   closeDutchFollow,
+  dutchTotalChanges,
+  isAmountSuperseded,
   paidOthersCount,
   useDutchFollowAsk,
   type DutchFollowAsk,
@@ -29,7 +32,7 @@ export function DutchFollowHost() {
   const ask = useDutchFollowAsk();
   if (!ask) return null;
   // 새로 물을 때마다 부품을 새로 쌓는다 — 앞 물음의 진행 표시가 남지 않게
-  return <DutchFollowDialog key={ask.expenseRowId} ask={ask} />;
+  return <DutchFollowDialog key={ask.turn} ask={ask} />;
 }
 
 /** 문장 속 금액 — 거래 상세와 같은 카드 · 종류로 가린다(Trans 가 글을 children 으로 넣는다) */
@@ -76,9 +79,14 @@ function DutchFollowDialog({ ask }: { ask: DutchFollowAsk }) {
   );
 
   const request = async () => {
-    await dutchPayApi.retotalBySourceExpense(
-      { sourceExpenseRowId: ask.expenseRowId, totalAmount: ask.to },
-      { silent: true },
+    // 실패 안내의 [다시 시도]로 나중에 불릴 수도 있다 — 그 사이 거래 금액이 바뀌었으면 옛 금액을 보내지 않는다
+    await expenseWritesSettled(ask.expenseRowId);
+    if (isAmountSuperseded(ask.expenseRowId, ask.to)) return;
+    await dutchTotalChanges.run([ask.expenseRowId], () =>
+      dutchPayApi.retotalBySourceExpense(
+        { sourceExpenseRowId: ask.expenseRowId, totalAmount: ask.to },
+        { silent: true },
+      ),
     );
     await invalidateFor(queryClient, "dutch-pay", { wait: true });
   };
