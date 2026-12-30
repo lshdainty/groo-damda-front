@@ -23,6 +23,22 @@ vi.mock("react-i18next", async (importOriginal) => ({
   useTranslation: () => ({ t: (k: string) => k, i18n: { language: "ko" } }),
 }));
 
+// 확인창을 여는 자리를 지켜본다 — 여는 일은 그대로 한다
+const openFollow = vi.fn();
+vi.mock("@/features/dutch-pay/model/dutch-follow", async (importOriginal) => {
+  const real =
+    await importOriginal<
+      typeof import("@/features/dutch-pay/model/dutch-follow")
+    >();
+  return {
+    ...real,
+    openDutchFollow: (ask: Parameters<typeof real.openDutchFollow>[0]) => {
+      openFollow(ask);
+      real.openDutchFollow(ask);
+    },
+  };
+});
+
 const { apiClient } = await import("@/shared/api");
 const { useUpdateExpense } = await import("@/features/expense");
 const { useDutchPays, useAskDutchFollow } =
@@ -57,6 +73,11 @@ const ok = (config: InternalAxiosRequestConfig, data: unknown) =>
 /** 거래 상세 — 더치페이 목록과 가계부의 다른 조회 하나를 그린다 */
 function Detail() {
   useDutchPays({ silent: true });
+  return <Ledger />;
+}
+
+/** 가계부 — 더치페이 목록은 그리지 않는다(폰에서 줄을 밀어 [수정]으로 연 폼의 뒤 화면) */
+function Ledger() {
   useQuery({
     queryKey: expenseKeys.list(),
     queryFn: async () => {
@@ -100,6 +121,7 @@ beforeEach(async () => {
   otherSlowMs = 0;
   settled = false;
   listCalls = 0;
+  openFollow.mockClear();
   apiClient.defaults.adapter = async (c) => {
     const config = c as InternalAxiosRequestConfig;
     if (config.method === "put")
@@ -144,13 +166,13 @@ const pass = (ms: number) =>
   act(async () => {
     await vi.advanceTimersByTimeAsync(ms);
   });
-const render = (form: boolean) =>
+const render = (form: boolean, behind = <Detail />) =>
   act(() =>
     root.render(
       <QueryClientProvider client={client}>
         <SnackbarProvider>
           <RefreshFailureNotice />
-          <Detail />
+          {behind}
           {form && <Form />}
         </SnackbarProvider>
       </QueryClientProvider>,
@@ -339,5 +361,78 @@ describe("거래 저장 뒤 더치페이 목록 실패", () => {
     expect(seen()).not.toContain(BAND);
     await pass(300);
     expect(seen()).toContain(BAND);
+  });
+
+  // 뒤에 더치페이 목록을 그리는 화면이 없으면 저장 훅이 목록을 다시 받지 않는다 — 다른 조회를 다 기다린 뒤에야 처음 요청해,
+  // 저장부터 세면 10초를 넘었다. 저장 직후 요청을 시작하고 그 결과를 이어받는다(디자인시스템 판정: 저장이 끝난 때부터 10초)
+  describe("뒤에 더치페이 목록을 그리는 화면이 없을 때", () => {
+    const openOverLedger = async () => {
+      render(true, <Ledger />);
+      await pass(100);
+      expect(listCalls).toBe(0);
+    };
+
+    it("다른 조회가 9.9초 걸리고 목록이 응답이 없어도 저장부터 10초 안에 안내한다 — 목록 요청은 한 번", async () => {
+      await openOverLedger();
+      otherSlowMs = 9_900;
+      hangs = true;
+      expect(await bandAfterSave("follow.loadFailed")).toBeLessThanOrEqual(
+        10_100,
+      );
+      expect(listCalls).toBe(1);
+    });
+
+    it("서버 오류도 저장부터 10초 안 — 첫 시도 1 · 다시 시도 2 만 보낸다", async () => {
+      await openOverLedger();
+      otherSlowMs = 9_900;
+      listFails = true;
+      status = 500;
+      expect(await bandAfterSave("follow.loadFailed")).toBeLessThanOrEqual(
+        10_100,
+      );
+      expect(listCalls).toBe(3);
+    });
+
+    it("앞당겨 받은 목록이 성공하면 또 받지 않는다", async () => {
+      await openOverLedger();
+      otherSlowMs = 9_900;
+      act(() => save());
+      await pass(1_000);
+      expect(listCalls).toBe(1);
+      await pass(10_000);
+      expect(listCalls).toBe(1);
+      expect(seen()).not.toContain("follow.loadFailed");
+      expect(openFollow).toHaveBeenCalledTimes(1);
+    });
+
+    it("60초 안에 받아 둔 목록이 있어도 저장 뒤에 새로 받아 묻는다", async () => {
+      await open();
+      render(true, <Ledger />);
+      otherSlowMs = 9_900;
+      act(() => save());
+      await pass(1_000);
+      expect(listCalls).toBe(2);
+      await pass(10_000);
+      expect(listCalls).toBe(2);
+      expect(openFollow).toHaveBeenCalledTimes(1);
+    });
+
+    it("연결이 없으면(onLine false) 저장부터 약 3초에 안내한다", async () => {
+      await openOverLedger();
+      // 오프라인이면 다른 조회도 약 3초에 끝난다
+      otherSlowMs = 3_000;
+      const onLine = vi.spyOn(navigator, "onLine", "get");
+      const adapter = apiClient.defaults.adapter as (
+        c: InternalAxiosRequestConfig,
+      ) => Promise<AxiosResponse>;
+      apiClient.defaults.adapter = async (c) => {
+        const res = await adapter(c as InternalAxiosRequestConfig);
+        if (c.method === "put") onLine.mockReturnValue(false);
+        return res;
+      };
+      const ms = await bandAfterSave("follow.loadFailed");
+      onLine.mockRestore();
+      expect(ms).toBeLessThanOrEqual(3_100);
+    });
   });
 });

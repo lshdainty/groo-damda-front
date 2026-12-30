@@ -9,6 +9,12 @@ import { useConfirmFail } from "@/shared/lib/confirm-fail";
 import { dutchPayApi } from "../api/dutchPayApi";
 import { dutchFollowTargets, openDutchFollow } from "./dutch-follow";
 
+/** 저장 뒤 받는 더치페이 목록 — 실패는 이 안내가 말한다(silent) */
+const listQuery = {
+  queryKey: dutchPayKeys.list(),
+  queryFn: () => dutchPayApi.getDutchPays({ silent: true }),
+};
+
 type Tx = { rowId: number; amount: number; expenseType: string };
 
 /**
@@ -30,6 +36,8 @@ type Tx = { rowId: number; amount: number; expenseType: string };
  *
  * 그 다시 받기가 이미 실패했으면 그 실패로 말하고 또 받지 않는다 — 저장 뒤 목록을 처음 요청한 때부터 안내까지 합쳐
  * 10초다(skeleton.md "요청 제한 10초"). 또 받으면 요청 제한이 처음부터 다시 세어 응답이 없을 때 20초에 떴다.
+ * 그 목록을 그리는 화면이 없으면(폰에서 줄을 밀어 [수정]으로 연 폼) 저장 훅이 목록을 다시 받지 않으므로 `written` 이 바로
+ * 받기 시작하고 `ask` 가 그 결과를 이어받는다 — 다른 조회를 다 기다린 뒤에야 처음 요청하면 저장부터 10초를 넘는다(디자인시스템 판정).
  * 저장 전에 시작한 요청의 실패는 쓰지 않는다. [다시 시도]는 늘 새로 받는다(10초를 새로 센다).
  */
 export function useAskDutchFollow() {
@@ -52,10 +60,17 @@ export function useAskDutchFollow() {
   /** 거래가 저장된 바로 뒤(목록을 다시 받기 전) — 목록이 실패하면 이 띠를 띄울 거래면 그 실패를 맡는다 */
   const written = (before: Pick<Tx, "rowId" | "amount">, after: Tx) => {
     if (before.amount === after.amount) return;
-    const state = queryClient.getQueryState<DutchPay[]>(dutchPayKeys.list());
-    failsAtSaveRef.current =
-      state?.fetchStatus === "fetching" ? null : (state?.errorUpdateCount ?? 0);
-    const held = state?.data;
+    const query = queryClient
+      .getQueryCache()
+      .find<DutchPay[]>({ queryKey: dutchPayKeys.list() });
+    const fetching = query?.state.fetchStatus === "fetching";
+    failsAtSaveRef.current = fetching
+      ? null
+      : (query?.state.errorUpdateCount ?? 0);
+    const held = query?.state.data;
+    // 저장 훅은 화면이 그리는(활성) 질의만 다시 받는다. staleTime 0 — 저장 전에 받아 둔 목록이 아직 새것이어도 새로 받는다
+    if (!fetching && !query?.isActive())
+      void queryClient.prefetchQuery({ ...listQuery, staleTime: 0 });
     if (!held) return;
     const to = Math.abs(after.amount);
     if (dutchFollowTargets(held, before.rowId, to).length === 0) return;
@@ -72,10 +87,7 @@ export function useAskDutchFollow() {
     // 목록을 받아 물을 것을 고른다 — 못 받으면 던진다(다시 시도가 또 실패하면 같은 스낵바가 다시 뜬다)
     const look = async (amount: number) => {
       const to = Math.abs(amount);
-      const list = await queryClient.fetchQuery({
-        queryKey: dutchPayKeys.list(),
-        queryFn: () => dutchPayApi.getDutchPays({ silent: true }),
-      });
+      const list = await queryClient.fetchQuery(listQuery);
       const targets = dutchFollowTargets(list, after.rowId, to);
       if (targets.length === 0) return;
       openDutchFollow({
