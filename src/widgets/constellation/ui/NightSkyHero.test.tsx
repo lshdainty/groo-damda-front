@@ -209,6 +209,25 @@ describe("NightSkyHero — 긴 낱말은 그림을 내린다", () => {
     expect(parts().fig.className).toMatch(/\bml-auto\b/);
   });
 
+  // ko 375 · 200% 에서 "오리온자 / 리" 로 꺾였다 — 한글 이름도 한 낱말로 재야 그림이 내려간다. break-keep 이 빠지거나
+  // overflow-wrap:anywhere 가 되면 최소 폭이 한 글자가 되어 다시 꺾인다
+  it("한글 이름(오리온자리)도 한 낱말이다 — break-keep, 최소 폭을 줄이는 anywhere 금지", () => {
+    act(() =>
+      root.render(
+        <NightSkyHero
+          today={{ ...TODAY, constellation: { ...CON, name: "오리온자리" } }}
+          doneToday={0}
+        />,
+      ),
+    );
+    const name = Array.from(container.querySelectorAll("span")).find(
+      (s) => s.textContent === "오리온자리" && s.classList.contains("text-t8"),
+    )!;
+    expect(name.className).toMatch(/\bbreak-keep\b/);
+    expect(name.className).toContain("[overflow-wrap:break-word]");
+    expect(name.className).not.toMatch(/anywhere|break-all/);
+  });
+
   it("별빛 개수 묶음은 nowrap 이 아니라 띄어쓰기에서 넘긴다", () => {
     const { count } = parts();
     expect(count.className).not.toMatch(/whitespace-nowrap/);
