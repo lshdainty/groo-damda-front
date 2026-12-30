@@ -91,6 +91,18 @@ describe("useAskDutchFollow", () => {
     m.unmount();
   });
 
+  it("정산이 끝난 것뿐이면 확인창을 띄우지 않고, 섞였으면 안 끝난 것만 담는다", async () => {
+    const settled = { ...dutch(1, 30000), isSettled: true };
+    getDutchPays.mockResolvedValueOnce([settled]);
+    const m = await mount();
+    await act(() => m.ask()({ amount: 30000 }, { ...tx, amount: 45000 }));
+    expect(m.open()).toBeNull();
+    getDutchPays.mockResolvedValueOnce([settled, dutch(2, 30000)]);
+    await act(() => m.ask()({ amount: 30000 }, { ...tx, amount: 45000 }));
+    expect(m.open()?.targets.map((d) => d.rowId)).toEqual([2]);
+    m.unmount();
+  });
+
   it("모두 이미 새 금액이거나 목록을 못 받으면 묻지 않는다", async () => {
     getDutchPays.mockResolvedValueOnce([dutch(2, 45000)]);
     const m = await mount();

@@ -50,6 +50,20 @@ describe("dutchFollowTargets", () => {
     ]);
   });
 
+  it("정산이 끝난 건은 빼고, 끝난 것뿐이면 묻지 않는다(빈 목록)", () => {
+    const list = [
+      dutch({ rowId: 1, isSettled: true }),
+      dutch({ rowId: 2 }),
+      dutch({ rowId: 3, isSettled: true }),
+    ];
+    expect(dutchFollowTargets(list, 50, 45000).map((d) => d.rowId)).toEqual([
+      2,
+    ]);
+    expect(dutchFollowTargets([dutch({ isSettled: true })], 50, 45000)).toEqual(
+      [],
+    );
+  });
+
   it("모두 이미 새 금액이면 묻지 않는다(빈 목록)", () => {
     expect(
       dutchFollowTargets([dutch({ totalAmount: 45000 })], 50, 45000),
