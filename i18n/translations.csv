@@ -3486,6 +3486,14 @@ dutchPay,monthKpi.count,{{count}}건,{{count}}
 dutchPay,monthKpi.avg,평균 {{n}}명,Avg. {{n}} people
 dutchPay,monthKpi.total,이번 달 정산 금액,Total this month
 dutchPay,monthKpi.sum,{{count}}건 합계,Total of {{count}}
+dutchPay,follow.title,더치페이도 바꿀까요?,Update the Dutch pay too?
+dutchPay,follow.bodyOne,"""{{name}}"" 더치페이 총액이 <from>{{from}}</from>에서 <to>{{to}}</to>으로 바뀌고, 몫은 지금 비율대로 다시 나눠요.","The ""{{name}}"" total changes from <from>{{from}}</from> to <to>{{to}}</to>, and shares are split again in the same ratio."
+dutchPay,follow.bodyMany,"이 거래로 만든 더치페이 {{count}}건의 총액이 <to>{{to}}</to>으로 바뀌고, 몫은 지금 비율대로 다시 나눠요.","The totals of {{count}} Dutch pays from this transaction change to <to>{{to}}</to>, and shares are split again in the same ratio."
+dutchPay,follow.paidNote_one,이미 낸 {{count}}명의 몫도 바뀌어요.,This also changes the share of 1 person who already paid.
+dutchPay,follow.paidNote_other,이미 낸 {{count}}명의 몫도 바뀌어요.,This also changes the shares of {{count}} people who already paid.
+dutchPay,follow.keep,그대로 두기,Keep as is
+dutchPay,follow.update,바꾸기,Update
+dutchPay,follow.failed,더치페이를 바꾸지 못했어요.,Couldn't update the Dutch pay.
 expense,splitStep.errCategory,카테고리를 골라주세요.,Select a category.
 expense,splitStep.errAmount,금액을 입력해주세요.,Enter an amount.
 expense,txDetail.recurringLoadFailed,반복 설정을 열지 못했어요.,Couldn't open the repeat settings.

@@ -22,6 +22,7 @@ import { useWideSurface } from "@/shared/ds/overlay";
 import { isFixedBulkPath } from "@/shared/lib/groo/fixed-bulk-path";
 import { SwipeActionsProvider } from "@/shared/ds/swipe-actions";
 import { AddTxSheet } from "@/widgets/add-tx";
+import { DutchFollowHost } from "@/features/dutch-pay";
 import {
   AssistantChatHost,
   AssistantChatProvider,
@@ -259,6 +260,8 @@ const Shell = () => {
         {calendarAddOpen && (
           <CalendarEventAddForm onClose={() => setCalendarAddOpen(false)} />
         )}
+        {/* 거래 금액을 고쳐 저장한 뒤 "더치페이도 바꿀까요?" — 수정 · 고쳐 쓰기 시트가 닫힌 뒤에 떠서 시트 밖 한 자리에 둔다 */}
+        <DutchFollowHost />
       </AssistantChatProvider>
     </TooltipProvider>
   );

@@ -156,6 +156,10 @@ vi.mock("@/features/expense-split", () => ({
     },
   }),
 }));
+// 저장 뒤 "더치페이도 바꿀까요?" 는 이 시험의 범위 밖 — features/dutch-pay 의 시험이 따로 본다
+vi.mock("@/features/dutch-pay", () => ({
+  useAskDutchFollow: () => async () => {},
+}));
 vi.mock("@/features/user", () => ({
   useDefaultCurrencyState: () => ({
     currency: "KRW",

@@ -21,6 +21,7 @@ import {
 import { useDefaultCurrencyState } from "@/features/user";
 import { useCommitSms, type SmsParseResult } from "@/features/sms";
 import { useExpenseSplits } from "@/features/expense-split";
+import { useAskDutchFollow } from "@/features/dutch-pay";
 import type {
   Expense,
   ExpenseCategory,
@@ -249,6 +250,7 @@ export function useTxForm({
   // [고쳐 쓰기]를 누르면 이 시트를 새 거래 모드 시트로 갈아 끼운다.
   const [rewriting, setRewriting] = useState(false);
   const notifyResult = useLedgerResultToast();
+  const askDutchFollow = useAskDutchFollow();
 
   const categoriesQ = useExpenseCategories({ silent: true });
   const assetsQ = useAssets({ silent: true });
@@ -881,6 +883,8 @@ export function useTxForm({
           setSaveConfirm(null);
           onSaved?.(updated);
           onClose();
+          // 금액이 바뀌었고 이 거래로 만든 더치페이 총액이 새 금액과 다르면 묻는다(사용자 결정 5)
+          void askDutchFollow(expense, updated);
         },
         onSettled: unlock,
       },
@@ -909,6 +913,8 @@ export function useTxForm({
           setSaveConfirm(null);
           onReplaced?.();
           onClose();
+          // 고쳐 쓰기도 같다 — 더치페이는 서버가 새 거래로 옮겨 두었다(D13)
+          void askDutchFollow(rewriteOf, created);
         },
         // 404 = 옛 거래가 이미 없다 — 응답만 못 받은 채 다시 눌렀으면 교체는 앞선 요청에서
         // 끝났다(다른 기기에서 지웠어도 같다). 붙들고 있으면 사라진 거래를 또 고치려 들고
