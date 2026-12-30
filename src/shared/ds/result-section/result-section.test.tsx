@@ -358,3 +358,97 @@ describe("ResultSection — 연결 없음 실패의 설명", () => {
     expect(text().description).toBe("잠시 뒤 다시 시도해주세요.");
   });
 });
+
+// [다시 시도] 가 성공해 결과 자리째 내용으로 바뀌면 누른 단추가 사라진다 — 초점이 body 로 빠지지 않고 그 구역의 머리, 없으면 main
+// (디자인시스템 판정 12-30 15번 — 스펙 문장은 미정). 초점이 그 단추에 있을 때만, 그사이 다른 곳으로 갔으면 그대로
+describe("[다시 시도] 가 성공해 단추가 사라진 뒤 초점", () => {
+  const screen = (failed: boolean, head = true) => (
+    <main tabIndex={-1}>
+      <section>
+        {head && <h2>오늘 할 일 2개</h2>}
+        <button type="button">밤하늘</button>
+        <div>
+          {failed ? (
+            <ResultSection
+              kind="failure"
+              size="medium"
+              title="밤하늘을 불러오지 못했어요"
+              primaryAction={{ label: "다시 시도", onClick: () => {} }}
+            />
+          ) : (
+            <p>오리온자리</p>
+          )}
+        </div>
+      </section>
+    </main>
+  );
+  const retry = () =>
+    Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent === "다시 시도",
+    )!;
+
+  it("초점이 단추에 있었으면 사라진 뒤 그 구역의 머리로", () => {
+    render(screen(true));
+    act(() => retry().focus());
+    render(screen(false));
+    act(() => vi.runAllTimers());
+    expect(document.activeElement?.textContent).toBe("오늘 할 일 2개");
+    expect(document.activeElement?.getAttribute("tabindex")).toBe("-1");
+  });
+
+  it("머리가 없으면 main", () => {
+    render(screen(true, false));
+    act(() => retry().focus());
+    render(screen(false, false));
+    act(() => vi.runAllTimers());
+    expect(document.activeElement?.tagName).toBe("MAIN");
+  });
+
+  it("초점이 단추에 없었으면 건드리지 않는다", () => {
+    render(screen(true));
+    const other = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent === "밤하늘",
+    )!;
+    act(() => other.focus());
+    render(screen(false));
+    act(() => vi.runAllTimers());
+    expect(document.activeElement).toBe(other);
+  });
+
+  it("사라진 뒤 다른 곳이 초점을 가져가면 그대로 둔다", () => {
+    render(screen(true));
+    act(() => retry().focus());
+    render(screen(false));
+    const other = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent === "밤하늘",
+    )!;
+    act(() => other.focus());
+    act(() => vi.runAllTimers());
+    expect(document.activeElement).toBe(other);
+  });
+
+  it("시트 · 대화상자 안에서 머리가 없으면 main 이 아니라 그 표면", () => {
+    const sheet = (failed: boolean) => (
+      <>
+        <main tabIndex={-1} />
+        <div role="dialog" aria-label="캘린더 고르기" tabIndex={-1}>
+          {failed ? (
+            <ResultSection
+              kind="failure"
+              size="medium"
+              title="캘린더를 불러오지 못했어요"
+              primaryAction={{ label: "다시 시도", onClick: () => {} }}
+            />
+          ) : (
+            <p>내 캘린더</p>
+          )}
+        </div>
+      </>
+    );
+    render(sheet(true));
+    act(() => retry().focus());
+    render(sheet(false));
+    act(() => vi.runAllTimers());
+    expect(document.activeElement?.getAttribute("role")).toBe("dialog");
+  });
+});

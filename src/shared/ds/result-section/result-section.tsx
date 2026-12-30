@@ -4,6 +4,8 @@ import { CircleAlert, CircleCheck } from "lucide-react";
 import { cn } from "@/shared/lib/cn";
 import { useHoldReferenceNotice, useOfflineFailureShown } from "@/shared/api";
 import { Button } from "@/shared/ds/button";
+// 겹침 모듈 묶음(index)을 통째로 바꾸는 시험 대역이 많아 함수 파일에서 바로 가져온다
+import { keepFocusWhenGone } from "@/shared/ds/overlay/overlay-utils";
 import { useDsText } from "@/shared/ds/i18n";
 
 import { resultSectionVariants } from "./result-section-variants";
@@ -130,6 +132,16 @@ function ActionButton({
 }) {
   // 둘째 버튼 = 글 버튼(D2) — ghost small, 글자색 fg-neutral-muted
   const ghostColor = variant === "ghost" ? "neutralMuted" : undefined;
+  // 누른 단추가 결과 자리째 사라지면([다시 시도] 성공 — 내용으로 바뀜) 초점을 그 구역의 머리, 없으면 main 으로(디자인시스템 판정
+  // 12-30 15번 — 스펙 문장은 미정). 지워지는 중(레이아웃 정리 — 아직 붙어 있다)에 초점이 단추에 있었을 때만. 링크는 화면을 떠나므로 두지 않는다
+  const buttonRef = React.useRef<HTMLButtonElement>(null);
+  React.useLayoutEffect(() => {
+    const el = buttonRef.current;
+    return () => {
+      const section = el?.closest('[data-slot="result-section"]');
+      if (el && section) keepFocusWhenGone(el, section);
+    };
+  }, []);
   if (action.href != null) {
     return (
       <Button
@@ -148,6 +160,7 @@ function ActionButton({
   }
   return (
     <Button
+      ref={buttonRef}
       type="button"
       variant={variant}
       size={size}

@@ -407,6 +407,25 @@ export function focusKeepingPlace(el: HTMLElement): boolean {
 }
 
 /** 이 요소가 든 줄의 목록 머리 — 줄 안이 아니면 null */
+/**
+ * 초점이 있는 단추가 곧 사라진다(결과 자리의 [다시 시도] 가 성공해 결과 자리째 내용으로 바뀜) — 사라진 뒤 그 구역의 머리(제목),
+ * 없으면 main 에 둔다. 비워 두면 초점이 body 로 빠진다(alert-dialog.md:175 가 막으려는 일과 같다). 초점이 아직 그 단추에
+ * 있을 때만 옮기고, 그사이 다른 곳으로 갔으면(사용자 · 화면이 옮김) 건드리지 않는다. `section` 은 단추를 품은 구역 — 그 앞의
+ * 제목을 찾는다. 사라지기 전(지워지는 중 · 아직 붙어 있을 때) 부른다
+ */
+export function keepFocusWhenGone(el: HTMLElement, section: Element): void {
+  if (el.ownerDocument.activeElement !== el) return;
+  const head = findHead(section);
+  // 시트 · 대화상자 안이면 마지막 자리는 그 표면이다 — 뒤 화면(main)은 가려져 있다(alert-dialog.md "닫힌 뒤" 의 표면과 같다)
+  const surface = section.closest(SURFACE_SELECTOR);
+  setTimeout(() => {
+    const active = document.activeElement;
+    if (active && active !== document.body && isLiveElement(active)) return;
+    if (focusPlace(head)) return;
+    focusPlace(surface ?? document.querySelector("main,[role=main]"));
+  }, 0);
+}
+
 export function listHeadOf(el: Element): Element | null {
   const row = el.closest(ROW_SELECTOR);
   return row ? findHead(row) : null;
