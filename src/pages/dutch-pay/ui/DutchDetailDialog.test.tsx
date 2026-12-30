@@ -42,7 +42,12 @@ const COPY = koCopy();
 vi.mock("react-i18next", () => ({
   useTranslation: (ns?: string) => ({
     t: (k: string, opts?: Record<string, unknown>) => {
-      const raw = COPY[`${ns ?? "common"}:${k}`];
+      // 수가 든 말은 i18next 처럼 복수 꼴(_other — ko 는 꼴이 하나다)로 찾는다
+      const raw =
+        COPY[`${ns ?? "common"}:${k}`] ??
+        (opts?.count != null
+          ? COPY[`${ns ?? "common"}:${k}_other`]
+          : undefined);
       if (raw == null) return k;
       return raw.replace(/\{\{(\w+)\}\}/g, (_m, name: string) =>
         String(opts?.[name] ?? ""),
@@ -231,5 +236,27 @@ describe("정산 상세 바닥 단추 크기", () => {
     for (const name of ["삭제", "모두 받음"]) {
       expect(byName(name)!.className.split(/\s+/)).toContain(height);
     }
+  });
+});
+
+// 메타 줄 "1인당 … · {n}명" — " · " 는 두 항목 사이에만 온다. 1인당 조각이 없으면(몫이 제각각) 점도 없다
+// (디자인시스템 판정 2026-12-30 4번 — 앱의 "3명" 이 맞다)
+describe("정산 상세 메타 줄", () => {
+  const metaLine = () =>
+    Array.from(document.body.querySelectorAll("p")).find((p) =>
+      /\d+명$/.test(p.textContent ?? ""),
+    );
+  it("몫이 모두 같으면 '1인당 80,000원 · 3명'", () => {
+    open(session(false));
+    expect(metaLine()!.textContent).toBe("1인당 80,000원\u00a0· 3명");
+  });
+  it("몫이 제각각이면(1인당 없음) 앞 점 없이 '3명'", () => {
+    const d = session(false);
+    d.participants = d.participants.map((p, i) => ({
+      ...p,
+      amount: [100000, 80000, 60000][i]!,
+    }));
+    open(d);
+    expect(metaLine()!.textContent).toBe("3명");
   });
 });

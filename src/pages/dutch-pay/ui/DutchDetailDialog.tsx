@@ -24,7 +24,7 @@ import {
 } from "../model/dutch-model";
 import { wonText } from "../model/dutch-format";
 import { MaskedText, PerPersonText, Won } from "./dutch-parts";
-import { META_SEPARATOR } from "@/shared/ds/i18n";
+import { joinMetaNodes } from "@/shared/ds/i18n";
 
 /**
  * 정산 상세(I-15 38 · 39, 7-2B) — 읽기 시트 · 1280 이상 Dialog 480. 머리 제목 = 정산 이름. 본문: "{날짜 (요일)} · {장소}" → 총액(t9 700) →
@@ -158,9 +158,11 @@ export function DutchDetailDialog({
               <Won amount={d.totalAmount} />
             </p>
             <p className="m-0 pt-x1 text-t4 text-fg-neutral-subtle">
-              <PerPersonText info={info} />
-              {META_SEPARATOR}
-              {t("memberCount", { count: d.participants.length })}
+              {/* " · " 는 두 항목 사이에만 — 1인당 조각이 없으면(몫이 제각각) 점도 없이 "3명"(디자인시스템 판정 2026-12-30) */}
+              {joinMetaNodes([
+                info.kind !== "none" && <PerPersonText info={info} />,
+                t("memberCount", { count: d.participants.length }),
+              ])}
             </p>
             <hr
               aria-hidden
