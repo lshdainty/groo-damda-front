@@ -88,17 +88,21 @@ let container: HTMLDivElement;
 let root: Root;
 
 /** 캘린더 목록 질의 — 받음(기본) · 값 없이 실패 */
-const listQuery = (calendars: UserCalendar[], failed: boolean) => ({
-  data: failed ? undefined : calendars,
+const listQuery = (
+  calendars: UserCalendar[],
+  failed: boolean,
+  loading = false,
+) => ({
+  data: failed || loading ? undefined : calendars,
   isError: failed,
-  isFetching: false,
-  isFetchedAfterMount: true,
+  isFetching: loading,
+  isFetchedAfterMount: !loading,
   refetch: mocks.refetch,
 });
 
 const render = (
   calendars: UserCalendar[],
-  { mobile = false, failed = false } = {},
+  { mobile = false, failed = false, loading = false } = {},
 ) => {
   mocks.mobile = mobile;
   const value = {
@@ -118,8 +122,8 @@ const render = (
     builtinSources: BUILTIN_SOURCES,
     toggleBuiltinSource: () => {},
     isBuiltinSourceEnabled: () => false,
-    userCalendars: failed ? [] : calendars,
-    userCalendarsQuery: listQuery(calendars, failed),
+    userCalendars: failed || loading ? [] : calendars,
+    userCalendarsQuery: listQuery(calendars, failed, loading),
     isCalendarVisible: () => true,
     toggleCalendarVisibility: mocks.toggle,
     pendingCalendarIds: new Set<number>(),
@@ -269,6 +273,12 @@ describe("캘린더 목록 실패", () => {
       expect(chip).not.toBeNull();
       expect(chip.textContent).not.toMatch(/\d/);
       expect(chip.getAttribute("aria-label")).toBe("캘린더");
+      // 보이는 글은 앱처럼 "캘린더" + 꺾쇠 — 점은 없다(공휴일 점만 남기면 공휴일만 켠 것으로 읽힌다, 판정 19번)
+      expect(chip.textContent).toBe("캘린더");
+      expect(
+        chip.querySelectorAll(".rounded-full.size-\\[8px\\]"),
+      ).toHaveLength(0);
+      expect(chip.querySelector("svg.lucide-chevron-down")).not.toBeNull();
     },
   );
 
@@ -293,5 +303,34 @@ describe("캘린더 목록 실패", () => {
   it("받았으면 실패 안내가 없다", () => {
     render([WORK, PRIVATE], { mobile: true });
     expect(container.textContent).not.toContain("캘린더를 불러오지 못했어요");
+  });
+});
+
+// 캘린더 목록을 받는 중 — 아직 모르는 개수를 공휴일 하나만 세어 "1개" 로 두지 않는다. 칩 자리는 칩 모양 스켈레톤(알약 · 폭 72 ·
+// 높이는 칩과 같이 글자를 따른다), 0 ~ 1초는 자리만(스켈레톤 시간표). 앱 #802 와 같다(디자인시스템 판정 2026-12-30 19번)
+describe("캘린더 목록 받는 중", () => {
+  it.each([
+    ["1280 미만 — medium 칩 자리", true, "+17px"],
+    ["1280 이상 — small 칩 자리", false, "+13px"],
+  ])("%s — 칩 · 개수 대신 칩 모양 스켈레톤", (_, mobile, extra) => {
+    render([WORK, PRIVATE], { mobile, loading: true });
+    expect(container.querySelector("[aria-haspopup=dialog]")).toBeNull();
+    expect(container.textContent).not.toMatch(/\d개/);
+    const sk = container.querySelector<HTMLElement>("[data-slot=skeleton]")!;
+    expect(sk).not.toBeNull();
+    const cls = sk.className.split(/\s+/);
+    expect(cls).toContain("rounded-full");
+    expect(cls).toContain("w-[72px]");
+    expect(
+      cls.some(
+        (c) => c.includes("--text-t4--line-height") && c.includes(extra),
+      ),
+    ).toBe(true);
+  });
+
+  it("받으면 칩과 개수로 바뀐다", () => {
+    render([WORK, PRIVATE], { mobile: true });
+    expect(container.querySelector("[data-slot=skeleton]")).toBeNull();
+    expect(container.textContent).toContain("3개");
   });
 });

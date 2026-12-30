@@ -22,6 +22,7 @@ import {
 import { useWideSurface } from "@/shared/ds/overlay";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ds/popover";
 import { ProgressCircle } from "@/shared/ds/progress-circle";
+import { Skeleton } from "@/shared/ds/skeleton";
 import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
 import { loadFailed } from "@/shared/api";
 import { PickFailure } from "@/shared/ui/groo/pick-load";
@@ -196,6 +197,9 @@ const CalendarSourceToggle = () => {
   const { t } = useTranslation("calendar");
   const { builtinSources, userCalendars, userCalendarsQuery } = useCalendar();
   const calendarsFailed = loadFailed(userCalendarsQuery);
+  // 목록을 아직 받지 않았다(실패도 아니다) — 개수를 모른다
+  const calendarsLoading =
+    userCalendarsQuery.data === undefined && !calendarsFailed;
   const wide = useWideSurface();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -208,14 +212,17 @@ const CalendarSourceToggle = () => {
   // 칩 앞 점 — 보이는 캘린더 최대 3개 + builtin 소스 색상.
   // 드롭다운 항목(getPaletteByColor)과 동일하게 dark-aware 변환 — raw hex 직접 주입 시
   // 다크모드 light 변형 swap 이 안 돼 앱과 색이 어긋나던 버그 fix (앱 solidSwatchColor 정합).
-  const dotColors = [
-    ...userCalendars
-      .filter((c) => isCalendarShown(c))
-      .map((c) => getPaletteByColor(c.color).color),
-    ...builtinSources
-      .filter((s) => s.enabled)
-      .map((s) => getPaletteByColor(s.color).color),
-  ].slice(0, 3);
+  // 목록을 못 받았으면 점을 두지 않는다 — 공휴일 점만 남기면 공휴일만 켠 것으로 읽힌다(디자인시스템 판정 19번, 앱과 같다)
+  const dotColors = calendarsFailed
+    ? []
+    : [
+        ...userCalendars
+          .filter((c) => isCalendarShown(c))
+          .map((c) => getPaletteByColor(c.color).color),
+        ...builtinSources
+          .filter((s) => s.enabled)
+          .map((s) => getPaletteByColor(s.color).color),
+      ].slice(0, 3);
 
   const totalCount =
     userCalendars.filter((c) => isCalendarShown(c)).length +
@@ -243,12 +250,28 @@ const CalendarSourceToggle = () => {
           />
         ))}
       </span>
-      {/* 캘린더 목록을 못 받았으면 개수를 모른다 — 수를 쓰지 않는다 */}
-      {!calendarsFailed && (
-        <span aria-hidden>{t("sourceCount", { count: totalCount })}</span>
-      )}
+      {/* 캘린더 목록을 못 받았으면 개수를 모른다 — 수 대신 "캘린더"(칩이 여는 표면의 제목, 앱과 같은 글 — 판정 17 · 19번) */}
+      <span aria-hidden>
+        {calendarsFailed ? t("title") : t("sourceCount", { count: totalCount })}
+      </span>
     </Chip>
   );
+
+  // 받는 중 — 칩 자리에 칩 모양 스켈레톤(알약, 폭 72 — 점 셋 + "{n}개" + 꺾쇠의 보통 폭). 높이는 칩처럼 글 줄 높이 + (칩 높이 − 19):
+  // small 32 · medium 36 이고 글자 크기를 따라 는다(chip-variants 와 같은 셈). 0 ~ 1초는 자리만(스켈레톤 시간표). 공휴일 하나만 세어
+  // "1개" 로 두지 않는다(content-placeholder.md "숫자 자리를 … 채우지 않습니다", 앱 #802 · 디자인시스템 판정 19번)
+  if (calendarsLoading) {
+    return (
+      <Skeleton
+        radius="full"
+        className={
+          wide
+            ? "h-[calc(var(--text-t4--line-height)+13px)] w-[72px] shrink-0"
+            : "h-[calc(var(--text-t4--line-height)+17px)] w-[72px] shrink-0"
+        }
+      />
+    );
+  }
 
   if (wide) {
     return (
