@@ -189,3 +189,36 @@ describe("일괄 삭제", () => {
     });
   });
 });
+
+// 나중에 그 거래를 다시 보는 자리(더치페이 따라 바꾸기의 [다시 시도])가 그 사이 쓰기를 알게 남긴다(QA 승인 9 후속)
+describe("마지막 거래 쓰기를 남긴다", () => {
+  it("수정은 저장된 금액, 고쳐 쓰기는 옛 거래 지움 + 새 거래 금액, 삭제 · 일괄 삭제는 지움", async () => {
+    const { latestExpenseWrite } = await import("@/entities/expense");
+    put.mockResolvedValueOnce({ data: { rowId: 301, amount: -60000 } });
+    await expenseApi.updateExpense(301, {} as ExpenseFormValues);
+    expect(latestExpenseWrite(301)).toEqual({ deleted: false, amount: -60000 });
+
+    post.mockResolvedValueOnce({ data: { rowId: 303, amount: -45000 } });
+    await expenseApi.replaceExpense(302, {} as ExpenseFormValues);
+    expect(latestExpenseWrite(302)).toEqual({ deleted: true });
+    expect(latestExpenseWrite(303)).toEqual({ deleted: false, amount: -45000 });
+
+    del.mockResolvedValueOnce({ data: null });
+    await expenseApi.deleteExpense(301);
+    expect(latestExpenseWrite(301)).toEqual({ deleted: true });
+
+    post.mockResolvedValueOnce({ data: { deletedCount: 2 } });
+    await expenseApi.bulkDeleteExpenses([304, 305]);
+    expect(latestExpenseWrite(304)).toEqual({ deleted: true });
+    expect(latestExpenseWrite(305)).toEqual({ deleted: true });
+  });
+
+  it("실패한 쓰기는 남기지 않는다", async () => {
+    const { latestExpenseWrite } = await import("@/entities/expense");
+    put.mockRejectedValueOnce(new Error("400"));
+    await expect(
+      expenseApi.updateExpense(306, {} as ExpenseFormValues),
+    ).rejects.toThrow();
+    expect(latestExpenseWrite(306)).toBeUndefined();
+  });
+});

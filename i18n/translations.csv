@@ -3495,6 +3495,7 @@ dutchPay,follow.paidNote_other,이미 낸 {{count}}명의 몫도 바뀌어요.,T
 dutchPay,follow.keep,그대로 두기,Keep as is
 dutchPay,follow.update,바꾸기,Update
 dutchPay,follow.failed,더치페이를 바꾸지 못했어요.,Couldn't update the Dutch pay.
+dutchPay,follow.loadFailed,더치페이를 불러오지 못했어요.,Couldn't load Dutch pay.
 expense,splitStep.errCategory,카테고리를 골라주세요.,Select a category.
 expense,splitStep.errAmount,금액을 입력해주세요.,Enter an amount.
 expense,txDetail.recurringLoadFailed,반복 설정을 열지 못했어요.,Couldn't open the repeat settings.

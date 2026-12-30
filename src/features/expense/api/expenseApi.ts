@@ -1,6 +1,7 @@
 import { apiClient, silentConfig, type SilentOpts } from "@/shared/api";
 import type { QuietRequestConfig } from "@/shared/api";
 import type { ApiResponse } from "@/shared/types";
+import { noteExpenseSaved, noteExpensesDeleted } from "@/entities/expense";
 import type {
   Expense,
   ExpenseFormValues,
@@ -75,6 +76,7 @@ export const expenseApi = {
       data,
       config,
     );
+    noteExpenseSaved(resp.data.rowId, resp.data.amount);
     return resp.data;
   },
 
@@ -105,6 +107,9 @@ export const expenseApi = {
       data,
       config,
     );
+    // 옛 거래는 사라지고 새 거래가 생긴다(D13)
+    noteExpensesDeleted([id]);
+    noteExpenseSaved(resp.data.rowId, resp.data.amount);
     return resp.data;
   },
 
@@ -156,6 +161,7 @@ export const expenseApi = {
         `/v1/expense/${id}`,
         options?.silent ? ({ silent: true } as QuietRequestConfig) : undefined,
       );
+    noteExpensesDeleted([id]);
     return resp.data ?? { refundedAmount: null };
   },
 
@@ -174,6 +180,7 @@ export const expenseApi = {
         // 실패는 화면(일괄 삭제 확인창 + 스낵바)이 직접 알린다 — 전역 토스트와 겹치지 않게
         quiet,
       );
+    noteExpensesDeleted(expenseIds);
     return resp.data ?? { deletedCount: 0, refundedAmount: null };
   },
 
