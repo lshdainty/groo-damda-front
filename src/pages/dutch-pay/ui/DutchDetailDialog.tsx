@@ -212,7 +212,7 @@ export function DutchDetailDialog({
                             {t("paidBadge")}
                           </Badge>
                         ) : active ? (
-                          <span className="flex items-center gap-x2">
+                          <span className="flex flex-wrap items-center justify-end gap-x2">
                             <Button
                               variant="neutralWeak"
                               size="small"

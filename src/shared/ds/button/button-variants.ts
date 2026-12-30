@@ -36,7 +36,7 @@ import { cva } from "class-variance-authority";
  */
 export const buttonVariants = cva(
   [
-    // 놓인 자리보다 넓어지지 않는다(max-w-full) — 넘치는 라벨은 BUTTON_LABEL 이 한 줄 "…" 로 줄인다(button.md "글자 크기 설정")
+    // 놓인 자리보다 넓어지지 않는다(max-w-full) — 그 폭에도 들지 않는 라벨은 BUTTON_LABEL 이 낱말 사이에서 줄을 바꾼다(button.md "긴 라벨")
     "relative inline-flex max-w-full cursor-pointer items-center justify-center whitespace-nowrap font-sans font-bold",
     // 누르는 영역 44 — 보이는 상자보다 작으면 ::before 가 넓힌다
     "before:absolute before:left-1/2 before:top-1/2 before:h-full before:min-h-[44px] before:w-full before:min-w-[44px] before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']",
@@ -47,6 +47,10 @@ export const buttonVariants = cva(
     "disabled:cursor-not-allowed disabled:[scale:1] disabled:bg-bg-disabled disabled:text-fg-disabled",
     // 로딩 — 라벨은 투명하게(폭 유지), 누름 축소 없음. 누르기는 onClick 에서 삼킨다. 로딩 원(Progress Circle)도 svg 지만 숨기지 않는다
     "aria-busy:cursor-progress aria-busy:text-transparent aria-busy:[&>svg:not([data-slot=progress-circle])]:invisible aria-busy:active:[scale:1]",
+    // 라벨이 줄을 바꾸면 아이콘은 첫 줄 가운데 — 늘어난 줄만큼 아래를 비운다. 줄 수는 label-slack.ts 가 알리고, 한 줄이면 0
+    "[&>svg:not([data-slot=progress-circle])]:mb-[calc((var(--label-lines,1)-1)*1lh)]",
+    // 라벨이 줄을 바꾸면 앞 · 뒤 아이콘을 가장 긴 줄 옆에 원래 간격으로 붙인다 — 남는 폭의 절반만큼 글 쪽으로(label-slack.ts 가 잰다)
+    "[&>svg:has(~[data-slot=button-label])]:[translate:calc(var(--label-slack,0px)/2)] [&>[data-slot=button-label]~svg:not([data-slot=progress-circle])]:[translate:calc(var(--label-slack,0px)/-2)]",
     // 로딩 원의 두께 — 크기와 상관없이 2(button.yaml progressCircle). 크기는 size 마다 --progress-size
     "[--progress-thickness:2px]",
     "[&_svg]:pointer-events-none [&_svg]:shrink-0",
@@ -181,11 +185,16 @@ export const buttonVariants = cva(
 // 짝 버튼(ResponsivePair) — 한 라벨이 반 폭을 넘으면 세로로 쌓고 주 버튼이 위(button.md "긴 라벨", I-01 결정 6A).
 // 사이 8 · 버튼마다 반 폭 바탕. 버튼은 글 폭보다 줄지 않되(flex 의 자동 최소 = 라벨 한 줄 폭) 짝의 폭은 넘지 않는다(max-w-full —
 // 자동 최소도 이 값에서 멈춘다). 라벨이 반 폭을 넘으면 줄이 넘어가고 wrap-reverse 라 뒤(주) 버튼이 위로 가며, 쌓은 뒤에도 짝 폭보다
-// 길면 라벨 끝을 "…" 로 줄인다(button.md "글자 크기 설정")
+// 길 때만 라벨이 줄을 바꾼다 — 나란한 채로 두 줄이 되지 않는다(button.md "긴 라벨")
 // 글자만큼 버튼(data-fit="content" — 시트 바닥의 [삭제])은 반 폭 바탕을 받지 않고 글 폭이며, 남은 폭은 주 버튼이 채운다(bottom-sheet.md
 // "머리 · 본문 · 바닥" · "코드"). 주 버튼 라벨이 남은 폭에 들지 않으면 줄이 넘어가 주 버튼이 위(폭 전체), [삭제] 는 아래 왼쪽에 글 폭 그대로 선다
 export const RESPONSIVE_PAIR =
   "flex flex-wrap-reverse gap-x2 [&>*]:max-w-full [&>*]:grow [&>*]:basis-[calc(50%-var(--spacing-x2)/2)] [&>[data-fit=content]]:grow-0 [&>[data-fit=content]]:basis-auto";
 
-// 라벨 — 한 줄을 지키고 넘치면 끝을 "…" 로(button.md "글자 크기 설정"). 글은 그대로 DOM 에 있어 보조 기술은 전체 라벨을 읽는다
-export const BUTTON_LABEL = "min-w-0 truncate";
+// 라벨 — 한 줄이 기본이고, 버튼이 놓인 자리의 폭을 다 써도 들지 않을 때만 낱말 사이에서 줄을 바꾼다(button.md "긴 라벨"). 폭을
+// w-max(한 줄 폭)로 두는 까닭 — 버튼의 최소 폭(min-content)이 한 줄 라벨 폭으로 남아, 옆 글이 길어도 버튼이 먼저 눌려 두 줄이 되지
+// 않는다. 버튼 자신이 자리(max-w-full)에 막힐 때만 min-w-0 이 라벨을 줄인다. 한 줄보다 긴 낱말은 html 의 overflow-wrap 이 칸 끝에서 끊는다
+export const BUTTON_LABEL = "w-max min-w-0 text-center whitespace-normal";
+
+// 날짜 기간이 든 라벨(singleLine) — 줄을 바꾸지 않는다. 부르는 쪽이 날짜 표기를 줄인다(button.md "긴 라벨")
+export const BUTTON_LABEL_SINGLE_LINE = "min-w-0 truncate";

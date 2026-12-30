@@ -122,7 +122,7 @@ export const DIALOG_BODY_FOG =
 
 // 바닥 — 위 16 · 좌우 24 · 아래 24, 오른쪽 정렬 [취소] [저장], 사이 8. Button small 36.
 // 큰 글자로 나란한 버튼이 한 줄에 들지 않으면 세로로 쌓는다 — 줄바꿈 거꾸로라 뒤(주) 버튼이 위, 쌓인 줄 사이도 8. 한 버튼이 바닥 폭보다
-// 길면 라벨 끝을 "…" 로 줄인다(button.md "글자 크기 설정" — 시트 · 확인창 바닥의 ResponsivePair 와 같은 규칙).
+// 길 때만 라벨이 줄을 바꾼다(button.md "긴 라벨" — 시트 · 확인창 바닥의 ResponsivePair 와 같은 규칙).
 // 바로 위가 끝 흐림 없는 본문이면 위 12 — 본문 아래 안쪽 4 와 합쳐 16(dialog.yaml footer.paddingTop, groo-design#280).
 // 끝 흐림 본문 위면 16 그대로(본문 아래 80 이 이미 초점 고리 자리)
 export const DIALOG_FOOTER =
