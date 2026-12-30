@@ -435,11 +435,13 @@ const ListButtonItem = React.forwardRef<HTMLButtonElement, ListButtonItemProps>(
           ref={ref}
           type={type}
           disabled={disabled}
-          data-slot="list-body"
-          data-list-action=""
           data-disabled={disabled ? "" : undefined}
           className={cn(listActionVariants(), listBodyVariants(), className)}
           {...props}
+          // 줄 본문 표식은 넘겨받은 속성 뒤에 둔다 — asChild 트리거(PopoverTrigger · MenuTrigger …)가 넘기는 data-slot 이 덮으면
+          // 좁은 줄 격자에서 본문이 제 칸을 잃고(앞 아이콘이 이름 오른쪽으로) 줄 안쪽 키보드 포커스 링도 빠진다
+          data-slot="list-body"
+          data-list-action=""
         >
           <Texts
             title={title}
@@ -482,11 +484,12 @@ const ListLinkItem = React.forwardRef<HTMLAnchorElement, ListLinkItemProps>(
     ref,
   ) => {
     const nest = React.useContext(ListNestContext);
+    // 줄 본문 표식은 넘겨받은 속성 뒤에 — ListButtonItem 과 같은 까닭(asChild 트리거의 data-slot 이 덮지 않게)
     const actionProps = {
-      "data-slot": "list-body",
-      "data-list-action": "",
       className: cn(listActionVariants(), listBodyVariants(), className),
       ...props,
+      "data-slot": "list-body",
+      "data-list-action": "",
     };
     return (
       <Row
@@ -627,11 +630,12 @@ const ListParentItem = React.forwardRef<HTMLButtonElement, ListParentItemProps>(
             ref={ref}
             type={type}
             disabled={disabled}
-            data-slot="list-body"
-            data-list-action=""
             data-disabled={disabled ? "" : undefined}
             className={cn(listActionVariants(), listBodyVariants(), className)}
             {...props}
+            // 줄 본문 표식은 넘겨받은 속성 뒤에 — ListButtonItem 과 같은 까닭
+            data-slot="list-body"
+            data-list-action=""
           >
             <Texts
               title={title}
@@ -714,6 +718,7 @@ function ControlRow({
 
 // 컨트롤에도 data-list-action 을 단다 — 키보드(Space)로 누르면 :active 가 라벨이 아니라 컨트롤에 걸린다.
 // 줄이 줄면 컨트롤도 함께 줄므로 컨트롤 자신의 누름 축소는 끈다(LIST_MARK_NO_SCALE)
+// 칸 표식 — 넘겨받은 속성 뒤에 펼친다(asChild 트리거 · 감싼 부품의 data-slot 이 덮지 않게 — 줄 본문 list-body 와 같은 까닭)
 const markProps = { "data-slot": "list-mark", "data-list-action": "" };
 
 export interface ListSwitchItemProps
@@ -760,8 +765,8 @@ const ListSwitchItem = React.forwardRef<
             size="32"
             disabled={disabled}
             className={cn(LIST_MARK_NO_SCALE, className)}
-            {...markProps}
             {...props}
+            {...markProps}
           />
         }
       />
@@ -839,8 +844,8 @@ const ListCheckItem = React.forwardRef<
         id={cid}
         size="large"
         className={cn(LIST_MARK_NO_SCALE, className)}
-        {...markProps}
         {...props}
+        {...markProps}
         {...(locked ? { checked: true, disabled: true } : { disabled })}
       />
     );
@@ -1010,8 +1015,8 @@ const ListRadioItem = React.forwardRef<
         size="large"
         disabled={disabled}
         className={cn(LIST_MARK_NO_SCALE, className)}
-        {...markProps}
         {...props}
+        {...markProps}
         onClick={(e) => {
           onClick?.(e);
           // 누르는 순간 DOM 은 아직 옛 상태 — aria-checked=true 면 이미 고른 줄이다(줄 글을 눌러도 라디오로 넘어온 누름)
