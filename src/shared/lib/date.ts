@@ -157,6 +157,14 @@ export const formatDateRange = (
   now: Date = new Date(),
 ): string => formatRangeValue({ start: toDate(from), end: toDate(to) }, now);
 
+/** 구간에 올해가 아닌 날이 하나라도 있나 — 있으면 두 끝 모두 연도를 붙인다([formatDateRange] 와 같은 규칙). `now` 는 시험용 */
+export const rangeNeedsYear = (
+  from: Date | string,
+  to: Date | string,
+  now: Date = new Date(),
+): boolean =>
+  [from, to].some((d) => toDate(d).getFullYear() !== now.getFullYear());
+
 /** 기간의 세 조각(앞 · 구간 기호 · 뒤) — 구간 기호 뒤에서만 줄을 바꿀 때. [formatDateRange] 와 같은 규칙 */
 export const formatDateRangeParts = (
   from: Date | string,
