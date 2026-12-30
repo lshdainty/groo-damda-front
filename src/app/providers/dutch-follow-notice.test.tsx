@@ -35,6 +35,8 @@ const { RefreshFailureNotice } = await import("./RefreshFailureNotice");
 let listFails = false;
 let status = 404;
 let otherFails = false;
+let hangs = false;
+let otherSlowMs = 0;
 let settled = false;
 let listCalls = 0;
 const originalAdapter = apiClient.defaults.adapter;
@@ -58,6 +60,7 @@ function Detail() {
   useQuery({
     queryKey: expenseKeys.list(),
     queryFn: async () => {
+      if (otherSlowMs) await new Promise((r) => setTimeout(r, otherSlowMs));
       if (otherFails)
         throw Object.assign(new Error("404"), { response: { status: 404 } });
       return [];
@@ -93,6 +96,8 @@ beforeEach(async () => {
   listFails = false;
   status = 404;
   otherFails = false;
+  hangs = false;
+  otherSlowMs = 0;
   settled = false;
   listCalls = 0;
   apiClient.defaults.adapter = async (c) => {
@@ -100,6 +105,11 @@ beforeEach(async () => {
     if (config.method === "put")
       return ok(config, { rowId: 50, amount: 45000, expenseType: "EXPENSE" });
     listCalls++;
+    if (hangs) {
+      // 응답 없음 — 요청 제한(request-budget 이 준 timeout)이 끊는다
+      await new Promise((r) => setTimeout(r, config.timeout));
+      throw new AxiosError("timeout", "ECONNABORTED", config, {});
+    }
     if (listFails)
       throw new AxiosError(String(status), "ERR", config, null, {
         ...ok(config, null),
@@ -236,5 +246,98 @@ describe("거래 저장 뒤 더치페이 목록 실패", () => {
     const log = await watch(8000);
     expect(log.join()).toContain(COMMON);
     expect(log.join()).not.toContain(BAND);
+  });
+
+  // 저장 뒤 목록을 처음 요청한 때부터 다시 시도까지 합쳐 10초(skeleton.md "요청 제한 10초") — 저장 훅의 다시 받기가 이미
+  // 실패했으면 같은 목록을 처음부터 또 받지 않는다
+  /** 저장부터 띠가 뜰 때까지(ms) */
+  const bandAfterSave = async (band: string) => {
+    act(() => save());
+    for (let ms = 100; ms <= 25_000; ms += 100) {
+      await pass(100);
+      if (seen().includes(band)) return ms;
+    }
+    return Infinity;
+  };
+  /** 받아 둔 목록 없이 연다 — 처음 불러오기가 실패해 있다 */
+  const openWithoutList = async () => {
+    listFails = true;
+    await open();
+  };
+
+  it("받아 둔 목록이 있을 때 응답이 없으면 10초에 안내한다", async () => {
+    await open();
+    hangs = true;
+    expect(await bandAfterSave(BAND)).toBeLessThanOrEqual(10_100);
+  });
+
+  it("받아 둔 목록이 없을 때 응답이 없어도 10초에 안내한다", async () => {
+    await openWithoutList();
+    hangs = true;
+    expect(await bandAfterSave("follow.loadFailed")).toBeLessThanOrEqual(
+      10_100,
+    );
+    expect(listCalls).toBe(2);
+  });
+
+  it("다른 조회가 늦게 끝나도 앞서 실패한 목록을 또 받지 않고 10초 안에 안내한다", async () => {
+    await openWithoutList();
+    status = 500;
+    otherSlowMs = 9_900;
+    expect(await bandAfterSave("follow.loadFailed")).toBeLessThanOrEqual(
+      10_100,
+    );
+    // 처음 불러오기 1 + 저장 뒤 첫 시도 1 · 다시 시도 2
+    expect(listCalls).toBe(4);
+  });
+
+  it.each([
+    ["있을", BAND],
+    ["없을", "follow.loadFailed"],
+  ])(
+    "받아 둔 목록이 %s 때 연결이 없으면(onLine false) 약 3초에 안내한다",
+    async (_, band) => {
+      if (band === BAND) await open();
+      else await openWithoutList();
+      const adapter = apiClient.defaults.adapter as (
+        c: InternalAxiosRequestConfig,
+      ) => Promise<AxiosResponse>;
+      const onLine = vi.spyOn(navigator, "onLine", "get");
+      apiClient.defaults.adapter = async (c) => {
+        const res = await adapter(c as InternalAxiosRequestConfig);
+        // 저장은 끝나고 그 뒤 연결이 사라진다
+        if (c.method === "put") onLine.mockReturnValue(false);
+        return res;
+      };
+      const ms = await bandAfterSave(band);
+      onLine.mockRestore();
+      expect(ms).toBeLessThanOrEqual(3_100);
+    },
+  );
+
+  it("저장 전에 시작한 요청의 실패는 쓰지 않고 저장 뒤에 새로 받는다", async () => {
+    hangs = true;
+    render(true);
+    await pass(5_000);
+    expect(listCalls).toBe(1);
+    act(() => save());
+    await pass(1_000);
+    hangs = false;
+    await pass(5_000);
+    expect(listCalls).toBe(2);
+    expect(seen()).not.toContain("follow.loadFailed");
+  });
+
+  it("[다시 시도]는 앞 실패를 쓰지 않고 새로 받는다 — 10초를 새로 센다", async () => {
+    await open();
+    hangs = true;
+    await bandAfterSave(BAND);
+    expect(listCalls).toBe(2);
+    clickRetry();
+    await pass(9_900);
+    expect(listCalls).toBe(3);
+    expect(seen()).not.toContain(BAND);
+    await pass(300);
+    expect(seen()).toContain(BAND);
   });
 });
