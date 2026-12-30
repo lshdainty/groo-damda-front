@@ -844,6 +844,7 @@ export function AssetTradeStep({
                 name: t("trade.previewName"),
               })}
               query={previewQ}
+              titleId={null}
             />
           ) : (
             <List

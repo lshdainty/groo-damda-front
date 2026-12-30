@@ -431,6 +431,7 @@ export function TodoMobileLedger({
             <BandFailure
               title={tk("fail.today")}
               query={constellationQueries}
+              titleId={null}
             />
           </LedgerDrop>
         )}

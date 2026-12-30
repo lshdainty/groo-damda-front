@@ -49,7 +49,13 @@ function flattenTopTags(detail: CardCatalogDetail): string[] {
   return out;
 }
 
-function DetailBody({ detail }: { detail: CardCatalogDetail }) {
+function DetailBody({
+  detail,
+  nameId,
+}: {
+  detail: CardCatalogDetail;
+  nameId: string;
+}) {
   const { t } = useTranslation("card");
   const { t: tAsset } = useTranslation("asset");
   const accId = useId();
@@ -76,7 +82,10 @@ function DetailBody({ detail }: { detail: CardCatalogDetail }) {
           src={summary.imgUrl}
         />
       </div>
-      <h3 className="m-0 pb-x2 font-sans text-t6 font-bold text-fg-neutral [overflow-wrap:anywhere]">
+      <h3
+        id={nameId}
+        className="m-0 pb-x2 font-sans text-t6 font-bold text-fg-neutral [overflow-wrap:anywhere]"
+      >
         {cardName}
       </h3>
       <p className="m-0 pb-x2 font-sans text-t4 font-normal text-fg-neutral-subtle">
@@ -223,7 +232,15 @@ export function DetailSkeleton() {
   );
 }
 
-export function CardDetailContent({ rowId }: { rowId: number }) {
+export function CardDetailContent({
+  rowId,
+  inDialog = false,
+}: {
+  rowId: number;
+  /** 대화상자 · 시트의 내용 전체인가 — 그때 [다시 시도] 뒤 초점은 창 제목으로 간다. 옆 패널이면 카드 이름으로 */
+  inDialog?: boolean;
+}) {
+  const nameId = useId();
   const { t } = useTranslation("card");
   const dsT = useDsText();
   const q = useCardCatalogDetail(rowId, { silent: true });
@@ -234,6 +251,7 @@ export function CardDetailContent({ rowId }: { rowId: number }) {
       <ResultSection
         size="medium"
         kind="failure"
+        titleId={inDialog ? undefined : nameId}
         title={t("benefit.loadFail")}
         description={t("benefit.failDesc")}
         primaryAction={{
@@ -245,5 +263,5 @@ export function CardDetailContent({ rowId }: { rowId: number }) {
     );
   }
   if (!q.data) return <DetailSkeleton />;
-  return <DetailBody key={rowId} detail={q.data} />;
+  return <DetailBody key={rowId} detail={q.data} nameId={nameId} />;
 }

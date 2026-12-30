@@ -112,12 +112,15 @@ export function SectionFailure({
   query,
   band,
   className,
+  titleId,
 }: {
   title: string;
   /** 이 구역이 맡는 질의 — [다시 시도] 가 실패한 것을 다시 부르고, 다시 받는 동안 버튼에 로딩 */
   query: RetryableQuery | readonly RetryableQuery[];
   band?: boolean;
   className?: string;
+  /** [다시 시도] 가 성공한 뒤 초점이 갈 이 구역의 제목 id · 제목이 없으면 null(ResultSection.titleId) */
+  titleId?: string | null;
 }) {
   const dsT = useDsText();
   const { t } = useTranslation("dashboard");
@@ -127,6 +130,7 @@ export function SectionFailure({
       kind="failure"
       size="medium"
       as="h3"
+      titleId={titleId}
       title={title}
       description={t("loadFailedDesc")}
       primaryAction={{
@@ -362,7 +366,13 @@ export function NetWorthFailure({
     <>
       <HomeHead band={band} title={t("asset.netAsset")} />
       <div className={band ? "pb-x6" : undefined}>
-        <SectionFailure band={band} title={title} query={query} />
+        {/* 성공하면 머리째 순자산 카드(hero)로 바뀐다 — 그 카드의 "순자산" 은 금액의 라벨이지 제목이 아니다(card.yaml heroLabel) */}
+        <SectionFailure
+          band={band}
+          title={title}
+          query={query}
+          titleId={null}
+        />
       </div>
     </>
   );

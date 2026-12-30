@@ -22,6 +22,7 @@ const st = vi.hoisted(() => ({
   mutate: null as unknown as ReturnType<typeof vi.fn>,
   previewArgs: [] as unknown[],
   preview: undefined as unknown,
+  previewFailed: false,
 }));
 
 vi.mock("react-i18next", () => ({
@@ -55,6 +56,8 @@ vi.mock("@/features/asset", () => ({
   }),
   useTradePreview: (data: unknown) => {
     st.previewArgs.push(data);
+    if (st.previewFailed)
+      return { data: undefined, isError: true, refetch: () => {} };
     return { data: data ? st.preview : undefined };
   },
 }));
@@ -129,6 +132,7 @@ beforeEach(() => {
   st.mutate = vi.fn();
   st.previewArgs = [];
   st.preview = fxPreview;
+  st.previewFailed = false;
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -468,5 +472,19 @@ describe("숨은 칸의 값 — 남기되 싣지 않는다", () => {
     expect(body).toMatchObject({ tradeType: "SELL", amount: 360_000 });
     for (const k of ["settlementCurrency", "fxAmount", "fxFee", "fxRate"])
       expect(k in body, k).toBe(false);
+  });
+});
+
+// 미리보기만 실패했다 — 창의 일부 구역이고 성공해도 제목이 없다. 창 제목이 아니라 그 창에 초점을 둔다(result-section.md Behavior)
+describe("미리보기를 다시 받은 뒤 초점", () => {
+  it("창 제목이 아니라 창 표면", async () => {
+    st.previewFailed = true;
+    mount(krwInvest);
+    act(() => button("다시 시도").focus());
+    expect(document.activeElement?.textContent).toBe("다시 시도");
+    st.previewFailed = false;
+    mount(krwInvest);
+    await act(() => new Promise((r) => setTimeout(r, 20)));
+    expect(document.activeElement?.getAttribute("role")).toBe("dialog");
   });
 });

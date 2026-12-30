@@ -264,6 +264,7 @@ export function TxStep2({ f }: { f: TxForm }) {
             <ResultSection
               size="medium"
               kind="failure"
+              titleId={null}
               title={t("txDetail.splitLoadFailed")}
               description={tc("loadFailedDesc")}
               primaryAction={{

@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { formatDateRange } from "@/shared/lib/date";
 import {
@@ -197,6 +204,7 @@ function ExportPane({ mobile }: { mobile: boolean }) {
   );
   // 마지막으로 보낸 미리보기 요청 번호 — 가리기를 빨리 바꿔 응답이 거꾸로 와도 마지막 것만 그린다
   const previewSeq = useRef(0);
+  const previewTitleId = useId();
 
   const range = useMemo(
     () => resolveRange(period, customFrom, customTo),
@@ -260,8 +268,8 @@ function ExportPane({ mobile }: { mobile: boolean }) {
   const loadPreview = async (maskValue: boolean, clear = false) => {
     if (!selected.length || customInvalid) return;
     const seq = ++previewSeq.current;
+    // 실패는 새 결과가 올 때까지 그대로 둔다 — 버튼만 로딩이다(먼저 지우면 누른 [다시 시도] 가 사라져 초점을 잃는다)
     setPreviewing(true);
-    setPreviewFailed(false);
     if (clear && preview) {
       if (activeTab) measure(activeTab.type);
       setPreview(preview.map((tb) => ({ ...tb, rows: tb.rows.map(() => []) })));
@@ -274,6 +282,7 @@ function ExportPane({ mobile }: { mobile: boolean }) {
       });
       if (seq !== previewSeq.current) return;
       setPreview(tables);
+      setPreviewFailed(false);
       setPreviewCleared(false);
       // 가리기만 바꿔 다시 받을 때는 보던 탭을 지킨다
       setPreviewTab((cur) =>
@@ -512,11 +521,12 @@ function ExportPane({ mobile }: { mobile: boolean }) {
       {mobile && maskCheckbox}
 
       {previewFailed && !preview && (
-        <DataSection mobile={mobile} title={t("preview")}>
+        <DataSection mobile={mobile} title={t("preview")} id={previewTitleId}>
           {() => (
             <ResultSection
               kind="failure"
               size="medium"
+              titleId={previewTitleId}
               title={t("section.previewFailed")}
               primaryAction={{
                 label: dsT("common.retry"),
@@ -530,7 +540,7 @@ function ExportPane({ mobile }: { mobile: boolean }) {
 
       {/* 미리보기 결과 — 768 이상은 표, 767 이하는 List 줄(table.md "768 미만은 List 줄로") */}
       {preview && activeTab && (
-        <DataSection mobile={mobile} title={t("preview")}>
+        <DataSection mobile={mobile} title={t("preview")} id={previewTitleId}>
           {() => {
             const previewBody = (
               <Tabs

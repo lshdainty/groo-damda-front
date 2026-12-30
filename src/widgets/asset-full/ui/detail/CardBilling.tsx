@@ -48,6 +48,7 @@ export function CardBilling({
       <BandFailure
         title={t("assetDetail.billingLoadError")}
         query={c.billingQ}
+        titleId={null}
       />
     );
   }

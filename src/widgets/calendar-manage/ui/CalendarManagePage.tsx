@@ -49,6 +49,8 @@ import { CalendarNameDialog } from "./CalendarNameDialog";
 import { ManageSection } from "./manage-list-parts";
 import { joinMeta } from "@/shared/ds/i18n";
 
+const TITLE_ID = "calendar-manage-title";
+
 /**
  * 캘린더 관리 페이지(I-09b 21 ~ 31, 3-B) — 캘린더 하나 = 페이지. 설정 숨은 구역 `calendar-manage` + `?calendar={id}`.
  * 소유자: 목록 제목 "캘린더"(이름 · 색상 줄) → "초대 코드"(코드 + [복사][새로 만들기]) → "멤버 · n" → 맨 아래 동작 하나.
@@ -89,6 +91,8 @@ export function CalendarManagePage({
           <BandFailure
             title={t("shareSection.loadFailed")}
             query={calendarsQ}
+            // 성공하면 제목이 캘린더 이름의 새 제목으로 바뀐다. 폰은 상단 바의 제목이 그대로다
+            titleId={mobile ? undefined : TITLE_ID}
             band={mobile}
             size="medium"
             as="h2"
@@ -548,7 +552,9 @@ function ManageBody({
 
   return (
     <>
-      {!mobile && <ManagerHead title={calendar.calendarName} />}
+      {!mobile && (
+        <ManagerHead title={calendar.calendarName} titleId={TITLE_ID} />
+      )}
       <div className={mobile ? "pb-x6" : "flex flex-col gap-x2"}>
         {sections}
         {action &&

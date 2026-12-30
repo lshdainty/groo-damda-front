@@ -19,10 +19,13 @@ export function DataSection({
   list = false,
   heading = "title",
   footer,
+  id,
   children,
 }: {
   mobile: boolean;
   title: string;
+  /** 제목의 id — 실패와 성공이 다른 상자일 때 [다시 시도] 뒤 초점이 새 제목을 찾게 부르는 쪽이 정한다. 없으면 스스로 만든다 */
+  id?: string;
   /** 구역 아래 설명 — R9 칸 설명(t4 · fg-neutral-subtle) */
   description?: string;
   /** 본문이 List 다 — 줄이 자기 좌우 24 를 가지므로 카드는 여백 없는 목록 카드(body="list"), 폰은 페이지 여백 밖까지 편다 */
@@ -33,7 +36,8 @@ export function DataSection({
   footer?: ReactNode;
   children: (titleId: string) => ReactNode;
 }) {
-  const titleId = useId();
+  const ownId = useId();
+  const titleId = id ?? ownId;
   const desc = description ? (
     <p
       className={

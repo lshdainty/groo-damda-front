@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { retryingFailure } from "@/shared/api";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -52,11 +53,14 @@ function MemoSections({ screen }: { screen: MemoScreen }) {
   const { t } = useTranslation("memo");
   const { t: tc } = useTranslation("common");
   const { pinned, others, filtered, loading, failed, query } = screen;
+  const pinnedId = useId();
   if (failed)
     return (
       <ResultSection
         kind="failure"
         size="medium"
+        // 고정한 메모가 없으면 이 카드에 제목이 없다. 주지 않으면 왼쪽 칸의 "태그" 제목을 집는다
+        titleId={pinnedId}
         title={t("loadFailed")}
         description={t("loadFailedDesc")}
         primaryAction={{
@@ -100,7 +104,9 @@ function MemoSections({ screen }: { screen: MemoScreen }) {
     <>
       {pinned.length > 0 && (
         <section>
-          <ListHeader as="h2">{joinMeta([t("pin"), pinned.length])}</ListHeader>
+          <ListHeader as="h2" id={pinnedId}>
+            {joinMeta([t("pin"), pinned.length])}
+          </ListHeader>
           <List>
             {pinned.map((m) => (
               <MemoRow

@@ -137,6 +137,7 @@ export function MiniCalendar({
         <BandFailure
           title={tc("query.failedNamed", { name: t("calendar.failedName") })}
           query={failedQuery}
+          titleId={null}
         />
       )}
       {!hidden && !failed && (

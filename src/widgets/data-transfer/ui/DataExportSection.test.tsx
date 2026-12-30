@@ -483,6 +483,31 @@ describe("내보내기 결과 알림 (I-05 47)", () => {
     expect(retry).toBeTruthy();
   });
 
+  it("미리보기 [다시 시도] — 받는 동안 실패 그대로, 성공하면 초점은 새로 나타난 '미리보기' 제목", async () => {
+    state.previewFail = true;
+    await render(false);
+    await click(btnExact("preview"));
+    const retry = () =>
+      [...container.querySelectorAll("button")].find((b) =>
+        b.textContent?.includes("다시 시도"),
+      );
+    state.previewFail = false;
+    let open = () => {};
+    state.previewGate = new Promise<void>((r) => (open = r));
+    act(() => retry()!.focus());
+    await click(retry()!);
+    expect(retry()?.getAttribute("aria-busy")).toBe("true");
+    await act(async () => {
+      open();
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    // 초점은 바뀐 화면이 선 뒤에 옮긴다
+    await act(() => new Promise((r) => setTimeout(r, 20)));
+    expect(retry()).toBeUndefined();
+    expect(document.activeElement?.tagName).toBe("H2");
+    expect(document.activeElement?.textContent).toBe("preview");
+  });
+
   it("서버가 거절하면 서버 글이 아니라 고정 글 + 다시 시도", async () => {
     state.download = () =>
       Promise.reject({ response: { data: { message: "서버 원문 오류" } } });

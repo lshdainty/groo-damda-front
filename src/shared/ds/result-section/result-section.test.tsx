@@ -360,8 +360,8 @@ describe("ResultSection — 연결 없음 실패의 설명", () => {
   });
 });
 
-// [다시 시도] 가 성공해 결과 자리째 내용으로 바뀌면 누른 단추가 사라진다 — 초점이 body 로 빠지지 않고 그 구역의 머리, 없으면 main
-// (디자인시스템 판정 12-30 15번 — 스펙 문장은 미정). 초점이 그 단추에 있을 때만, 그사이 다른 곳으로 갔으면 그대로
+// [다시 시도] 가 성공해 결과 자리째 내용으로 바뀌면 누른 단추가 사라진다 — 초점이 body 로 빠지지 않고 그 구역의 제목, 없으면 main
+// (result-section.md Behavior). 초점이 그 단추에 있을 때만, 그사이 다른 곳으로 갔으면 그대로
 describe("[다시 시도] 가 성공해 단추가 사라진 뒤 초점", () => {
   const screen = (failed: boolean, head = true) => (
     <main tabIndex={-1}>
@@ -479,6 +479,65 @@ describe("[다시 시도] 가 성공해 단추가 사라진 뒤 초점", () => {
     render(page(false));
     act(() => vi.runAllTimers());
     expect(document.activeElement?.textContent).toBe("캘린더");
+  });
+
+  it("앞 구역의 실패 글은 제목으로 치지 않는다 — 종목 시세와 차트가 함께 실패", () => {
+    const stock = (failed: boolean) => (
+      <main tabIndex={-1}>
+        <h2>애플</h2>
+        <div>
+          <ResultSection
+            kind="failure"
+            size="medium"
+            as="h3"
+            title="시세를 불러오지 못했어요"
+          />
+        </div>
+        <div>
+          {failed ? (
+            <ResultSection
+              kind="failure"
+              size="medium"
+              title="차트를 불러오지 못했어요"
+              primaryAction={{ label: "다시 시도", onClick: () => {} }}
+            />
+          ) : (
+            <p>차트</p>
+          )}
+        </div>
+      </main>
+    );
+    render(stock(true));
+    act(() => retry().focus());
+    render(stock(false));
+    act(() => vi.runAllTimers());
+    expect(document.activeElement?.textContent).toBe("애플");
+  });
+
+  it("머리 줄에 단추가 함께 있으면 줄이 아니라 그 안의 제목으로", () => {
+    const tags = (failed: boolean) => (
+      <main tabIndex={-1}>
+        <div data-slot="list-header">
+          <h2>메모 태그</h2>
+          <button type="button">태그 추가</button>
+        </div>
+        {failed ? (
+          <ResultSection
+            kind="failure"
+            size="medium"
+            title="태그를 불러오지 못했어요"
+            primaryAction={{ label: "다시 시도", onClick: () => {} }}
+          />
+        ) : (
+          <p>독서</p>
+        )}
+      </main>
+    );
+    render(tags(true));
+    act(() => retry().focus());
+    render(tags(false));
+    act(() => vi.runAllTimers());
+    expect(document.activeElement?.tagName).toBe("H2");
   });
 
   // 실패일 때는 제목이 없고 성공하면 내용과 함께 제목이 나타나는 구역(거래 상세의 나눈 내역) — 사라지기 전에 찾으면 바로 앞 다른
