@@ -866,6 +866,41 @@ describe("767 이하 미리보기는 표가 아니라 목록 줄(table.md 768 �
       await act(async () => release());
     });
 
+    it("카테고리 없는 전체 예산 줄은 연-월과 금액뿐 — 빈 설명 · 빈 구분이 없고 스켈레톤에도 설명 자리가 없다", async () => {
+      state.preview = [
+        {
+          type: "budget",
+          columns: ["year", "month", "category", "budgetAmount"].map((key) => ({
+            key,
+            kind: "text",
+          })),
+          rows: [
+            ["2026", "12", "", "1500000"],
+            ["2026", "12", "식비", "600000"],
+          ],
+          totalCount: 2,
+        },
+      ];
+      await render(true);
+      await click(btnExact("preview"));
+      const [total, food] = rows();
+      expect(total!.querySelector('[data-slot="list-detail"]')).toBeNull();
+      expect(total!.querySelector('[data-slot="tag-group"]')).toBeNull();
+      expect(shown(total!)).toBe("2026-121500000");
+      expect(shown(food!.querySelector('[data-slot="list-detail"]')!)).toBe(
+        "식비",
+      );
+      holdNext();
+      await click(maskBox());
+      // 제목 · 금액 / 제목 · 설명 · 금액
+      expect(
+        skeletonRows().map(
+          (r) => r.querySelectorAll('[data-slot="skeleton"]').length,
+        ),
+      ).toEqual([2, 3]);
+      await act(async () => release());
+    });
+
     it("기다리는 중에 가리기를 한 번 더 바꿔도 처음 잰 높이를 지킨다", async () => {
       state.preview = [expenseTable("12000")];
       await render(true);

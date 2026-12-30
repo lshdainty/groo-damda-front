@@ -13,6 +13,7 @@ import {
   formatRangeValue,
 } from "./date-picker";
 import {
+  asOneChunk,
   dsMoney,
   dsMoneyText,
   DateRangeText,
@@ -348,6 +349,23 @@ describe("요소 메타 줄 구분 — MetaSeparator · joinMetaNodes", () => {
     const head = boxes[1]!.lastElementChild!;
     expect(head.className).toBe("whitespace-nowrap text-fg-disabled");
     expect(head.textContent).toBe("\u00a0·");
+  });
+
+  it("asOneChunk — 이름 붙은 값은 한 상자, 뒤에 항목이 오면 구분 머리는 상자 안 끝", () => {
+    const host = document.createElement("div");
+    host.innerHTML = renderToStaticMarkup(
+      joinMetaNodes([asOneChunk("총자산 포함 예"), "메모"]),
+    );
+    const box = host.querySelector("[data-chunk]")!;
+    expect(box.textContent).toBe("총자산 포함 예\u00a0·");
+    expect(box.className).toContain("inline-block max-w-full");
+    // 마지막 항목에는 구분이 없다
+    host.innerHTML = renderToStaticMarkup(
+      joinMetaNodes(["메모", asOneChunk("총자산 포함 예")]),
+    );
+    expect(host.querySelector("[data-chunk]")!.textContent).toBe(
+      "총자산 포함 예",
+    );
   });
 
   it("항목이 하나면 구분이 없다", () => {

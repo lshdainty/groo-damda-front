@@ -1,8 +1,10 @@
 // 내보내기 미리보기의 767 이하 — 표 대신 List 줄(table.md "768 미만은 List 줄로"). 줄 구성은 앱 내보내기 미리보기와 같다:
 // 제목 = 첫 칸, 설명 = 나머지 칸(Tag Group t3 · 줄바꿈), 뒤 = 핵심 숫자 칸(값 글 그대로).
 import type { TFunction } from "i18next";
+import type { ReactNode } from "react";
 import { FileText } from "lucide-react";
 
+import { asOneChunk } from "@/shared/ds/i18n";
 import { List, ListItem } from "@/shared/ds/list";
 import { ResultSection } from "@/shared/ds/result-section";
 import { Skeleton } from "@/shared/ds/skeleton";
@@ -23,13 +25,39 @@ const VALUE_COLUMNS: ReadonlySet<string> = new Set([
 const valueColumn = (tbl: ExportPreviewTable) =>
   tbl.columns.findIndex((c) => VALUE_COLUMNS.has(c.key));
 
-/** 설명 항목 글 — 이체 줄의 수수료 · 받는 금액은 열 머리가 없는 줄이라 이체 화면과 같은 이름을 붙인다(앱과 같다) */
-function tagText(t: TFunction, key: string, kind: string, value: string) {
+/** 열 이름이 없으면 뜻을 알 수 없는 값(숫자 · 날짜)의 열 — 예 · 아니오 열은 셀 종류(boolean)로 가른다 */
+const NAMED_COLUMNS: ReadonlySet<string> = new Set([
+  "sortOrder",
+  "createdAt",
+  "start",
+  "end",
+  "dueDate",
+  "completedAt",
+]);
+
+/** 예산 표 — 첫 두 열이 연도 · 월이면 줄 제목은 둘을 합친 "2026-12"(768 이상 표와 내보낸 파일의 열은 그대로) */
+const hasYearMonth = (tbl: ExportPreviewTable) =>
+  tbl.columns[0]?.key === "year" && tbl.columns[1]?.key === "month";
+
+/** 설명 항목 — 이름을 붙인 값은 이름과 값을 한 덩어리로 묶는다(줄은 구분 뒤에서만 바뀐다). 나머지는 글 그대로 */
+function tagContent(
+  t: TFunction,
+  key: string,
+  kind: string,
+  value: string,
+): ReactNode {
+  // 이체 줄의 수수료 · 받는 금액은 이체 화면과 같은 이름을 붙인다(앱과 같다)
   if (key === "fee")
-    return `${t("transferFeePrefix", { ns: "expense" })} ${value}`;
+    return asOneChunk(`${t("transferFeePrefix", { ns: "expense" })} ${value}`);
   if (key === "receivedAmount")
-    return t("transferReceivedTag", { ns: "expense", amount: value });
-  return exportCellText(t, kind, value);
+    return asOneChunk(
+      t("transferReceivedTag", { ns: "expense", amount: value }),
+    );
+  const text = exportCellText(t, kind, value);
+  // 이름은 768 이상 표의 열 이름 그대로("환불 아니오")
+  return kind === "boolean" || NAMED_COLUMNS.has(key)
+    ? asOneChunk(`${t(`section.column.${key}`)} ${text}`)
+    : text;
 }
 
 export function ExportPreviewList({
@@ -49,6 +77,7 @@ export function ExportPreviewList({
   rowFrames?: PreviewRowFrame[];
 }) {
   const valueAt = valueColumn(table);
+  const yearMonth = hasYearMonth(table);
   if (table.rows.length === 0)
     return (
       <ResultSection
@@ -91,9 +120,10 @@ export function ExportPreviewList({
             const tags = row.flatMap((cell, ci) => {
               const col = table.columns[ci];
               if (ci === 0 || ci === valueAt || !cell || !col) return [];
+              if (yearMonth && ci === 1) return []; // 제목에 합쳤다
               return [
                 <TagGroupItem key={ci}>
-                  {tagText(t, col.key, col.kind, cell)}
+                  {tagContent(t, col.key, col.kind, cell)}
                 </TagGroupItem>,
               ];
             });
@@ -105,11 +135,13 @@ export function ExportPreviewList({
                 title={
                   row.length === 0
                     ? ""
-                    : exportCellText(
-                        t,
-                        table.columns[0]?.kind ?? "text",
-                        row[0]!,
-                      )
+                    : yearMonth
+                      ? `${row[0]}-${(row[1] ?? "").padStart(2, "0")}`
+                      : exportCellText(
+                          t,
+                          table.columns[0]?.kind ?? "text",
+                          row[0]!,
+                        )
                 }
                 detail={
                   tags.length > 0 ? (
