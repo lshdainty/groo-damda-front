@@ -112,8 +112,12 @@ function findHead(row: Element): Element | null {
       prev = prev.previousElementSibling
     ) {
       if (prev.closest(ROW_SELECTOR)) continue;
+      // 다른 구역의 실패 글("시세를 불러오지 못했어요")은 그 구역의 상태지 머리가 아니다 — 곧 사라지기도 한다
+      if (prev.closest("[data-result-section]")) continue;
       if (prev.matches(HEAD_SELECTOR)) return prev;
-      const inside = prev.querySelector(HEAD_SELECTOR);
+      const inside = Array.from(prev.querySelectorAll(HEAD_SELECTOR)).find(
+        (el) => !el.closest("[data-result-section]"),
+      );
       if (inside) return inside;
     }
     // 겹침 표면(시트 · 대화상자 · 팝오버)을 넘어 오르지 않는다 — body 로 portal 된 표면의 앞 형제는 뒤 화면 · 뒤 창이라(거래 추가 위
@@ -426,7 +430,10 @@ export function keepFocusWhenGone(
   titleId?: string | null,
 ): void {
   if (el.ownerDocument.activeElement !== el) return;
-  const head = titleId === undefined ? findHead(section) : null;
+  // 머리 줄(제목 + 단추)이 잡히면 그 안의 제목이다 — 단추 이름까지 함께 읽히지 않게
+  const found = titleId === undefined ? findHead(section) : null;
+  const head =
+    found?.querySelector("h1,h2,h3,h4,h5,h6,[role=heading]") ?? found;
   // 시트 · 대화상자 안이면 마지막 자리는 그 표면이다 — 뒤 화면(main)은 가려져 있다(alert-dialog.md "닫힌 뒤" 의 표면과 같다)
   const surface = section.closest(SURFACE_SELECTOR);
   setTimeout(() => {

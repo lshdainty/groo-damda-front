@@ -923,7 +923,13 @@ export function DailyCard({
         <TableBody>
           {isHardError(q) ? (
             <TableStatusRow>
-              <BandFailure band title={t("daily.failTitle")} query={q} />
+              {/* 표 안이라 주지 않으면 표 머리(열 이름)를 집는다 */}
+              <BandFailure
+                band
+                title={t("daily.failTitle")}
+                query={q}
+                titleId="stock-daily"
+              />
             </TableStatusRow>
           ) : q.isPending ? (
             <TableSkeletonRows
@@ -1124,7 +1130,12 @@ export function InvestorCard({ q }: { q: InvestorQuery }) {
         <TableBody>
           {isHardError(q) ? (
             <TableStatusRow>
-              <BandFailure band title={t("investor.failTitle")} query={q} />
+              <BandFailure
+                band
+                title={t("investor.failTitle")}
+                query={q}
+                titleId="stock-investor"
+              />
             </TableStatusRow>
           ) : q.isPending ? (
             <TableSkeletonRows

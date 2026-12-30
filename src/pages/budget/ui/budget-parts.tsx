@@ -107,6 +107,7 @@ export function TotalSection({
           title={t("loadFailed.header")}
           query={m.coreQs}
           band={false}
+          titleId={null}
         />
       </Body>
     );

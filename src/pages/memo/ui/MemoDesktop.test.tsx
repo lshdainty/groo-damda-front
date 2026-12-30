@@ -335,3 +335,38 @@ describe("MemoDesktop (I-15 15 ~ 19)", () => {
     ).not.toContain("pt-");
   });
 });
+
+// [다시 시도] 가 성공한 뒤 초점(result-section.md Behavior) — 목록 카드는 실패일 때 제목이 없어, 일러두지 않으면 왼쪽 칸의 "태그" 제목을 집는다
+describe("목록을 다시 받은 뒤 초점", () => {
+  const retried = async (o: Record<string, unknown>) => {
+    setWide(true);
+    const show = (screen: never) =>
+      act(() =>
+        root.render(
+          <MemoryRouter>
+            <main tabIndex={-1}>
+              <MemoDesktop screen={screen} />
+            </main>
+          </MemoryRouter>,
+        ),
+      );
+    show(fakeScreen({ failed: true, memos: [] }));
+    const retry = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent === "다시 시도",
+    )!;
+    act(() => retry.focus());
+    expect(document.activeElement).toBe(retry);
+    show(fakeScreen(o));
+    await act(() => new Promise((r) => setTimeout(r, 20)));
+    return document.activeElement;
+  };
+  it("고정한 메모가 있으면 함께 나타난 그 제목으로", async () => {
+    const at = await retried({});
+    expect(at?.tagName).toBe("H2");
+    expect(at?.textContent).toContain("고정");
+  });
+  it("제목이 생기지 않으면 왼쪽 칸의 제목이 아니라 main", async () => {
+    const at = await retried({ pinned: [], others: [memo(2)] });
+    expect(at?.tagName).toBe("MAIN");
+  });
+});

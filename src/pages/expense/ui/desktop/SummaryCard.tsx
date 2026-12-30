@@ -194,6 +194,7 @@ export function SummaryCard({
         <BandFailure
           title={tc("query.failedNamed", { name: t("calendar.failedName") })}
           query={failedQuery}
+          titleId={null}
         />
       )}
       <div className="-mb-x3 mt-x1 flex justify-center">

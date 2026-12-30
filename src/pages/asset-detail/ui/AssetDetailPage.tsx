@@ -53,6 +53,8 @@ import { HideAmountsUnlockSurface } from "@/widgets/account-settings/ui/HideAmou
 import type { Asset, AssetUpdateFormValues } from "@/entities/asset";
 
 const ASSET_LIST = "/desk/asset";
+/** 화면 제목 — 실패 틀과 자산 화면이 제목을 따로 그려, [다시 시도] 뒤 초점이 새 제목을 이 id 로 찾는다 */
+const TITLE_ID = "asset-detail-title";
 const MANAGER = "/desk/settings?section=accounts";
 
 /** 어디서 들어왔나(`location.state.from`) — 자산 화면이면 "자산", 계좌·카드 관리면 그 이름. 주소로 바로 열면 "자산"(I-17 42) */
@@ -107,6 +109,7 @@ export function AssetDetailPage() {
           size={mobile ? "large" : "medium"}
           title={t("assetDetail.assetLoadFailed")}
           query={assetsQ}
+          titleId={TITLE_ID}
         />
       </Frame>
     );
@@ -272,7 +275,7 @@ function Loaded({
   const head = mobile ? (
     <TopNavigation type="standard">
       <TopNavigationBackButton fallbackHref={parent.to} onClick={leave} />
-      <TopNavigationTitle>{title}</TopNavigationTitle>
+      <TopNavigationTitle id={TITLE_ID}>{title}</TopNavigationTitle>
       <TopNavigationActions>
         <TopNavigationIconButton
           aria-label={tc("edit")}
@@ -310,6 +313,7 @@ function Loaded({
           <PageHead
             style={{ marginBottom: "var(--spacing-x6)" }}
             leading={<AssetLogo48 asset={asset} />}
+            titleId={TITLE_ID}
             title={asset.assetName}
             description={description || undefined}
             actions={
@@ -471,7 +475,7 @@ function Frame({
       <>
         <TopNavigation type="standard">
           <TopNavigationBackButton fallbackHref={parent.to} onClick={leave} />
-          <TopNavigationTitle>{title}</TopNavigationTitle>
+          <TopNavigationTitle id={TITLE_ID}>{title}</TopNavigationTitle>
         </TopNavigation>
         <div className="flex flex-1 flex-col bg-bg-layer-default">
           {children}

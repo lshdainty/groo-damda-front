@@ -138,7 +138,14 @@ export function NetWorthChart({ height = 180 }: { height?: number }) {
   }));
 
   if (loadFailed(trendQ)) {
-    return <BandFailure title={t("loadFailed.trend")} query={trendQ} />;
+    return (
+      <BandFailure
+        title={t("loadFailed.trend")}
+        query={trendQ}
+        // 순자산 요약 구역 안의 차트 — 구역도 차트도 제목이 없다
+        titleId={null}
+      />
+    );
   }
   if (trendQ.isLoading) {
     return (
@@ -251,6 +258,7 @@ export function SummarySection({
           }
           query={g.summaryQs}
           band={false}
+          titleId={null}
         />
       </Body>
     );

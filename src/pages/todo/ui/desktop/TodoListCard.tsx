@@ -62,6 +62,8 @@ export function TodoListCard({
       <ResultSection
         size="medium"
         kind="failure"
+        // 제목 없는 카드 — 주지 않으면 왼쪽 "남은 할 일" 카드의 제목을 집는다
+        titleId={null}
         title={t("tdm.loadFailed")}
         description={t("tdm.loadFailedDesc")}
         primaryAction={{

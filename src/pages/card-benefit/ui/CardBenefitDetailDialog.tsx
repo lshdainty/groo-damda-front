@@ -31,7 +31,7 @@ export function CardBenefitDetailDialog({
         aria-describedby={undefined}
       >
         <ResponsiveDialogBody scrollFog>
-          <CardDetailContent rowId={rowId} />
+          <CardDetailContent rowId={rowId} inDialog />
         </ResponsiveDialogBody>
       </ResponsiveDialogContent>
     </ResponsiveDialog>

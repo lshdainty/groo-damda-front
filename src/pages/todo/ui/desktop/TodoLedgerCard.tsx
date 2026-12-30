@@ -130,7 +130,11 @@ export function TodoLedgerCard({
       {/* 밤하늘을 받지 못했다 — 펼친 자리에 실패 상자 하나. 비워 두면 [밤하늘] 을 눌러도 아무 일이 없는 것처럼 보였다(앱 #814 와 같다) */}
       {skyOpen && loadFailed(constellationQueries[0]!) && (
         <LedgerDrop>
-          <BandFailure title={tk("fail.today")} query={constellationQueries} />
+          <BandFailure
+            title={tk("fail.today")}
+            query={constellationQueries}
+            titleId={null}
+          />
         </LedgerDrop>
       )}
       {skyOpen && constellationToday && (

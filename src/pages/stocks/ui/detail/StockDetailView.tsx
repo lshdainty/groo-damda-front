@@ -535,7 +535,13 @@ function DetailBody({
       <section aria-labelledby="stock-info">
         <BandTitle id="stock-info">{t("info.title")}</BandTitle>
         <div className="pb-x6 pt-x3">
-          <BandFailure band title={t("info.failTitle")} query={infoQ} />
+          <BandFailure
+            band
+            title={t("info.failTitle")}
+            query={infoQ}
+            // 성공하면 KvBand 로 바뀌며 제목이 새로 붙는다
+            titleId="stock-info"
+          />
         </div>
       </section>
     ) : (

@@ -89,6 +89,7 @@ export const CardBenefitPage = () => {
   const { t } = useTranslation("card");
   // 카드 목록의 이름은 화면 제목(폰 상단 바 · 768 이상 머리) — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
   const titleId = useId();
+  const countId = useId();
   const dsT = useDsText();
   const { mobile } = useOutletContext<OutletCtx>();
   const wide = useWideSurface();
@@ -233,7 +234,7 @@ export const CardBenefitPage = () => {
       variant="mediumWeak"
       className={mobile ? undefined : "px-0"}
     >
-      <h2 className="tabular-nums" aria-live="polite">
+      <h2 id={countId} className="tabular-nums" aria-live="polite">
         {waiting || failed
           ? ""
           : t("benefit.resultCount", {
@@ -259,6 +260,7 @@ export const CardBenefitPage = () => {
       <ResultSection
         size={mobile ? "large" : "medium"}
         kind="failure"
+        titleId={countId}
         title={t("benefit.listFailTitle")}
         description={t("benefit.failDesc")}
         primaryAction={{

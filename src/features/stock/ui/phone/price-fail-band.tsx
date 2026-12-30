@@ -58,17 +58,24 @@ export function PriceFailBand({
   query,
   band = true,
   className,
+  titleId,
 }: {
   /** 시세 · 환율 질의 — [다시 시도] 가 못 받은 것을 다시 부르고, 다시 받는 동안 버튼에 로딩 */
   query: RetryableQuery | readonly RetryableQuery[];
   band?: boolean;
   className?: string;
+  /** [다시 시도] 가 성공한 뒤 초점이 갈 제목 id · 제목이 없는 구역이면 null(ResultSection.titleId) */
+  titleId?: string | null;
 }) {
   const { t } = useTranslation("stocks");
   // 좌우 여백은 감싸는 상자가 맡는다 — BandFailure 의 band 여백은 카드 안에서 0 으로 덮인다(여백 없는 카드에서도)
   return (
     <div data-slot="price-fail-band" className={cn(band && "px-x6", className)}>
-      <BandFailure title={t("detail.priceFail")} query={query} />
+      <BandFailure
+        title={t("detail.priceFail")}
+        query={query}
+        titleId={titleId}
+      />
     </div>
   );
 }
