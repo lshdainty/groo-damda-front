@@ -1528,7 +1528,7 @@ const WrapDemo = () => (
         ))}
       </List>
     </div>
-    {/* 폰 폭 375 — 연결된 계정 줄 · 줄 안 폭보다 긴 단추 라벨(내려가도 줄 폭을 넘지 않고 "…" 로 준다) */}
+    {/* 폰 폭 375 — 연결된 계정 줄 · 줄 안 폭보다 긴 단추 라벨(내려가도 줄 폭을 넘지 않고 줄을 바꾼다) */}
     <div data-wrap-demo className="w-[375px] max-w-full">
       <List>
         <ListItem

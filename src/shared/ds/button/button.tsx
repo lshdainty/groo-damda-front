@@ -5,7 +5,12 @@ import type { VariantProps } from "class-variance-authority";
 import { cn } from "@/shared/lib/cn";
 import { ProgressCircle } from "@/shared/ds/progress-circle";
 
-import { BUTTON_LABEL, buttonVariants } from "./button-variants";
+import {
+  BUTTON_LABEL,
+  BUTTON_LABEL_SINGLE_LINE,
+  buttonVariants,
+} from "./button-variants";
+import { watchLabelSlack } from "./label-slack";
 
 // 변형 · 크기 · 상태는 button-variants.ts 머리 주석과 groo-design specs/components/button.yaml 이 정한다.
 
@@ -16,6 +21,8 @@ export interface ButtonProps
   asChild?: boolean;
   /** 누름 색 위 로딩 원 + 누르기 막기 + aria-busy. asChild 와 함께 쓰지 않는다(Slot 은 자식 하나). */
   loading?: boolean;
+  /** 날짜 기간이 든 라벨 — 줄을 바꾸지 않는다(부르는 쪽이 날짜 표기를 줄인다). 그 밖의 라벨은 놓인 폭에 들지 않을 때만 줄을 바꾼다. */
+  singleLine?: boolean;
   /** 누름. Promise 를 돌려주면 그것이 끝날 때(이행 · 거부)까지 다음 누름을 버린다 — 비동기 동작은 Promise 를 돌려준다(mutateAsync). */
   onClick?: (event: React.MouseEvent<HTMLButtonElement>) => unknown;
 }
@@ -36,36 +43,59 @@ function setPressBasis(e: React.PointerEvent<HTMLElement>) {
   el.style.setProperty("--press-basis", String(basis));
 }
 
+/** 라벨 한 덩어리 — 아이콘과 나란하면(besideIcon) 줄을 바꿨을 때 아이콘이 글 옆에 붙게 남는 폭을 잰다(label-slack.ts). */
+function ButtonLabel({
+  text,
+  className,
+  besideIcon,
+}: {
+  text: string;
+  className: string;
+  besideIcon: boolean;
+}) {
+  const ref = React.useRef<HTMLSpanElement>(null);
+  // text — 글이 바뀌어도 칸의 크기는 그대로일 수 있어(폭 전체 · 같은 줄 수) 새로 지켜봐 다시 잰다
+  React.useLayoutEffect(() => {
+    if (besideIcon && ref.current) return watchLabelSlack(ref.current);
+  }, [besideIcon, text]);
+  return (
+    <span ref={ref} data-slot="button-label" className={className}>
+      {text}
+    </span>
+  );
+}
+
 /**
- * 라벨 감싸기 — 이어진 글(문자열 · 숫자)을 한 덩어리 span 으로 묶어 한 줄 "…" 로 줄인다. 아이콘 · 요소는 그대로 둔다(아이콘은 px).
- * 글을 나눠 쓴 자식({"총 "}{n}{"개"})도 한 span 이라 한꺼번에 줄어든다.
+ * 라벨 감싸기 — 이어진 글(문자열 · 숫자)을 한 덩어리 span 으로 묶어 놓인 폭에 들지 않을 때만 줄을 바꾼다. 아이콘 · 요소는 그대로 둔다(아이콘은 px).
+ * 글을 나눠 쓴 자식({"총 "}{n}{"개"})도 한 span 이라 한 글로 줄을 바꾼다.
  */
-function wrapLabel(children: React.ReactNode): React.ReactNode {
-  const out: React.ReactNode[] = [];
-  let text: (string | number)[] = [];
-  const flush = () => {
-    if (text.length === 0) return;
-    out.push(
-      <span
-        key={`label-${out.length}`}
-        data-slot="button-label"
-        className={BUTTON_LABEL}
-      >
-        {text.join("")}
-      </span>,
-    );
-    text = [];
-  };
-  // toArray — 요소에 열쇠를 달고 빈 값(null · 참거짓)을 걷는다
+function wrapLabel(
+  children: React.ReactNode,
+  labelClass: string,
+  singleLine: boolean,
+): React.ReactNode {
+  // toArray — 요소에 열쇠를 달고 빈 값(null · 참거짓)을 걷는다. 이어진 글은 한 덩어리로 모은다
+  const parts: (string | Exclude<React.ReactNode, string | number>)[] = [];
   for (const c of React.Children.toArray(children)) {
-    if (typeof c === "string" || typeof c === "number") text.push(c);
-    else {
-      flush();
-      out.push(c);
-    }
+    if (typeof c !== "string" && typeof c !== "number") parts.push(c);
+    else if (typeof parts[parts.length - 1] === "string")
+      parts[parts.length - 1] = `${parts[parts.length - 1] as string}${c}`;
+    else parts.push(String(c));
   }
-  flush();
-  return out;
+  const labels = parts.filter((p) => typeof p === "string").length;
+  const besideIcon = !singleLine && labels === 1 && parts.length > 1;
+  return parts.map((p, i) =>
+    typeof p === "string" ? (
+      <ButtonLabel
+        key={`label-${i}`}
+        text={p}
+        className={labelClass}
+        besideIcon={besideIcon}
+      />
+    ) : (
+      p
+    ),
+  );
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -79,6 +109,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       flush,
       asChild = false,
       loading = false,
+      singleLine = false,
       disabled,
       children,
       onPointerDown,
@@ -106,7 +137,18 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         inFlight.current = false;
       });
     };
+    const labelClass = singleLine ? BUTTON_LABEL_SINGLE_LINE : BUTTON_LABEL;
     if (asChild) {
+      // 링크 버튼도 라벨 규칙이 같다 — 자식 요소(링크) 안의 글을 감싼다
+      const child = React.isValidElement<{ children?: React.ReactNode }>(
+        children,
+      )
+        ? React.cloneElement(
+            children,
+            undefined,
+            wrapLabel(children.props.children, labelClass, singleLine),
+          )
+        : children;
       return (
         <Slot
           ref={ref}
@@ -115,7 +157,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           onClick={handleClick}
           {...props}
         >
-          {children}
+          {child}
         </Slot>
       );
     }
@@ -130,7 +172,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         onClick={loading ? swallow : handleClick}
         {...props}
       >
-        {wrapLabel(children)}
+        {wrapLabel(children, labelClass, singleLine)}
         {loading && (
           <ProgressCircle
             size="inherit"

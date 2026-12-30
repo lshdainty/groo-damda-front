@@ -205,20 +205,27 @@ describe("Button", () => {
 });
 
 /**
- * 라벨은 한 줄을 지키고 넘치면 끝을 "…" 로 줄인다(button.md "글자 크기 설정" · groo-design #263). jsdom 은 레이아웃이 없어 클래스로 본다 —
- * 버튼은 놓인 자리보다 넓어지지 않고(max-w-full), 이어진 글은 한 덩어리 span(min-w-0 truncate)이라 버튼 안에서 줄어든다.
+ * 라벨은 한 줄이 기본이고 놓인 폭에 들지 않을 때만 줄을 바꾼다(button.md "긴 라벨"). jsdom 은 레이아웃이 없어 클래스로 본다 —
+ * 버튼은 놓인 자리보다 넓어지지 않고(max-w-full), 이어진 글은 한 덩어리 span 이다. 폭이 한 줄 폭(w-max)이라 옆 글보다 먼저 눌리지 않고,
+ * 버튼이 자리에 막힐 때만 줄어(min-w-0) 줄을 바꾼다.
  * 글은 DOM 에 그대로라 보조 기술은 전체 라벨을 읽는다. 아이콘은 span 밖 px 그대로다.
  */
-describe("Button — 긴 라벨은 한 줄 …", () => {
+describe("Button — 긴 라벨은 줄을 바꾼다", () => {
   const LONG = "엑셀 파일로 모든 거래 내역을 내보내고 메일로 받기";
 
-  it("라벨은 한 span 에서 한 줄 말줄임 · 버튼은 놓인 자리보다 넓어지지 않는다", () => {
+  it("라벨은 한 span 에서 줄을 바꾸고 말줄임하지 않는다 · 버튼은 놓인 자리보다 넓어지지 않는다", () => {
     const btn = render(<Button>{LONG}</Button>);
     const labels = btn.querySelectorAll("[data-slot=button-label]");
     expect(labels).toHaveLength(1);
     expect(labels[0]!.className.split(" ")).toEqual(
-      expect.arrayContaining(["min-w-0", "truncate"]),
+      expect.arrayContaining([
+        "w-max",
+        "min-w-0",
+        "whitespace-normal",
+        "text-center",
+      ]),
     );
+    expect(labels[0]!.className).not.toContain("truncate");
     expect(btn.className.split(" ")).toEqual(
       expect.arrayContaining(["max-w-full", "whitespace-nowrap"]),
     );
@@ -240,7 +247,14 @@ describe("Button — 긴 라벨은 한 줄 …", () => {
     expect(btn.className).toContain("[&_svg]:size-[16px]");
   });
 
-  it("아이콘만 있는 버튼 · asChild 는 감싸지 않는다", () => {
+  it("날짜 기간 라벨(singleLine)은 한 줄을 지킨다", () => {
+    const btn = render(<Button singleLine>25. 11. 10.~26. 11. 10.</Button>);
+    const label = btn.querySelector("[data-slot=button-label]")!;
+    expect(label.className).toContain("truncate");
+    expect(label.className).not.toContain("whitespace-normal");
+  });
+
+  it("아이콘만 있는 버튼은 감싸지 않고, asChild(링크)는 링크 안의 글을 감싼다", () => {
     const icon = render(
       <Button layout="iconOnly" aria-label="닫기">
         <svg />
@@ -253,6 +267,8 @@ describe("Button — 긴 라벨은 한 줄 …", () => {
       </Button>,
     );
     expect(link.tagName).toBe("A");
-    expect(link.querySelector("[data-slot=button-label]")).toBeNull();
+    expect(link.querySelector("[data-slot=button-label]")!.textContent).toBe(
+      "링크",
+    );
   });
 });

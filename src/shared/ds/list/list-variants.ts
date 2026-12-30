@@ -99,7 +99,7 @@ export const listContentVariants = cva(
     // 단추 · 링크만 든 뒤 붙이개는 본문 최소 폭(아래)을 남기지 못하면 본문 아래 8, 오른쪽 끝으로 내린다(list.md "줄 단추가 넓으면
     // 단추를 본문 아래로" · list.yaml suffix.controlsBelow · controlsBelowGap x2 · controlsBelowAlign end, groo-design #329) — 줄바꿈(flex-wrap)은 본문의 min-content(잣대 ::before)에서 일어나고, 들면 지금과 같다
     "has-[>[data-slot=list-suffix][data-controls-only]]:flex-wrap has-[>[data-slot=list-suffix][data-controls-only]]:gap-y-x2 [&>[data-slot=list-suffix][data-controls-only]]:ml-auto",
-    // 내려간 조작 요소도 줄 폭을 넘지 않는다 — 칸이 줄 안 폭까지만 받고(max-w-full · min-w-0), 단추 라벨은 한 줄 "…" 로 준다(button.md 282)
+    // 내려간 조작 요소도 줄 폭을 넘지 않는다 — 칸이 줄 안 폭까지만 받고(max-w-full · min-w-0), 그 폭에도 들지 않는 단추 라벨은 줄을 바꾼다(button.md "긴 라벨")
     "[&>[data-slot=list-suffix][data-controls-only]]:max-w-full [&>[data-slot=list-suffix][data-controls-only]]:min-w-0",
     // 본문 최소 폭 = min(max(제목 가장 긴 낱말, 설명 가장 긴 낱말), 본문 자리 절반) + 뒤 여백 10: 설명 칸을 폭 0 에서 풀고 설명 잣대를 켠다
     "has-[>[data-slot=list-suffix][data-controls-only]]:[&_[data-slot=list-detail]]:w-auto has-[>[data-slot=list-suffix][data-controls-only]]:[&_[data-slot=list-detail]]:before:block",

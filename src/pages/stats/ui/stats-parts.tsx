@@ -118,7 +118,7 @@ function useFitLimit(limit: number) {
 
 /** 기간 버튼(31) — ds Button neutralOutline small 36 · 뒤 꺾쇠 16 하나(앞 · 뒤 아이콘을 함께 쓰지 않는다 — button.md:67) · t4 · 700.
  * 해가 다른 직접 기간은 두 자리 연도 한 줄("25. 11. 10.~26. 11. 10." — 결정 7C), 같은 해는 올해 줄임 그대로. 라벨은 button.md "긴 라벨"
- * 그대로 한 줄 — 넘치면 끝을 "…" 로 줄이고(Button 의 라벨 span `min-w-0 truncate`), 높이는 글자를 따라 커지는 최소 높이다. 전체 기간은
+ * 그대로 한 줄(Button 의 singleLine), 높이는 글자를 따라 커지는 최소 높이다. 전체 기간은
  * aria-label 이 읽는다.
  * 누르면 ds Date Picker 기간 고르기가 열린다 — 1280 미만 시트, 이상 이 버튼 아래 팝오버(date-picker.md 어디에 놓나 :112) */
 export function PeriodButton({ m }: { m: StatsModel }) {
@@ -143,6 +143,7 @@ export function PeriodButton({ m }: { m: StatsModel }) {
           type="button"
           variant="neutralOutline"
           size="small"
+          singleLine
           aria-label={t("period.buttonAria", {
             period: otherYears ? formatDateRange(period.from, period.to) : text,
           })}

@@ -277,6 +277,10 @@ describe("TopNavigationActions · 버튼", () => {
     expect(button.textContent).toBe("내역 추가");
     expect(button.className).toContain("mr-x2");
     expect(button.className).toContain("h-[36px]");
+    // 바 높이가 56 이라 라벨은 줄을 바꾸지 않는다
+    const label = button.querySelector("[data-slot=button-label]")!;
+    expect(label.className).toContain("truncate");
+    expect(label.className).not.toContain("whitespace-normal");
   });
 });
 

@@ -232,6 +232,8 @@ const TopNavigationPrimaryButton = React.forwardRef<
     ref={ref}
     variant="brandSolid"
     size="small"
+    // 바 높이가 56 이라 라벨은 한 줄을 지킨다(넘치면 "…" — top-navigation.md)
+    singleLine
     data-slot="top-navigation-primary-button"
     className={cn("mr-x2", className)}
     {...props}
