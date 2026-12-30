@@ -472,6 +472,46 @@ describe("Snackbar", () => {
     expect(region()!.style.getPropertyValue("--snackbar-avoid")).toBe("0px");
   });
 
+  it("대화상자가 닫혀 뒤 시트의 바닥 버튼이 다시 드러나면 그 위로 돌아온다 — 가려지는 때는 다시 재지 않는다", async () => {
+    vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(
+      800,
+    );
+    const rect = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({ top: 736, width: 360, height: 56 } as DOMRect);
+    const api = mount(
+      <div id="sheet">
+        <SnackbarAvoidOverlap>
+          <div />
+        </SnackbarAvoidOverlap>
+      </div>,
+    );
+    const avoid = () => region()!.style.getPropertyValue("--snackbar-avoid");
+    const sheet = document.getElementById("sheet")!;
+    // MutationObserver 는 마이크로태스크로 알린다
+    const hide = (on: boolean) =>
+      act(async () => {
+        if (on) sheet.setAttribute("aria-hidden", "true");
+        else sheet.removeAttribute("aria-hidden");
+      });
+    act(() =>
+      api.show({
+        message: "못 했어요.",
+        action: { label: "다시 시도", onClick: () => {} },
+      }),
+    );
+    expect(avoid()).toBe("64px");
+    rect.mockClear();
+    await hide(true);
+    expect(rect).not.toHaveBeenCalled();
+    expect(avoid()).toBe("64px");
+    // 대화상자가 떠 있는 동안 다시 재는 일이 있으면(창 크기) 가려진 버튼은 피하지 않는다
+    act(() => void window.dispatchEvent(new Event("resize")));
+    expect(avoid()).toBe("0px");
+    await hide(false);
+    expect(avoid()).toBe("64px");
+  });
+
   it("화면 키보드가 올라오면 띠가 키보드 바로 위에 선다 — 확대 중에는 세지 않는다", () => {
     vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(
       800,
