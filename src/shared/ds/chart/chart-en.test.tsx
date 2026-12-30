@@ -110,7 +110,10 @@ describe("줄이지 않는 돈 — 영어 ₩1,240,000", () => {
         />,
       ),
     );
-    expect(container.textContent).toContain("₩1,240,000");
+    // 쉼표 뒤 꺾을 자리(숨긴 U+200B 상자)를 뺀 보이는 글
+    expect(container.textContent!.replace(/\u200b/g, "")).toContain(
+      "₩1,240,000",
+    );
     expect(container.textContent).not.toContain("원");
     act(() => root.unmount());
     container.remove();

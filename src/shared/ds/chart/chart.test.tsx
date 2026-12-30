@@ -769,14 +769,51 @@ describe("ChartTooltip · ChartTooltipContent", () => {
     );
     const rows = qa("[data-slot=chart-tooltip-row]");
     expect(rows).toHaveLength(2);
-    expect(rows[0]!.textContent).toBe("수입120,000원");
-    expect(rows[1]!.textContent).toBe("지출86,400원");
+    expect(shown(rows[0]!)).toBe("수입120,000원");
+    expect(shown(rows[1]!)).toBe("지출86,400원");
     const value = rows[0]!.querySelector("[data-slot=chart-tooltip-value]")!;
     expect(value.className).toContain("font-bold");
     expect(value.className).toContain("tabular-nums");
     // 값은 오른쪽, 라벨과 12 이상
     expect(value.className).toContain("ml-auto");
     expect(value.className).toContain("pl-x3");
+  });
+
+  // 긴 이름 + 긴 금액(디자인시스템 판정 2026-12-30 9번 · DESIGN.md "줄바꿈" 의 금액 규칙): 이름이 먼저 낱말 단위로 줄을 바꾸고 금액은
+  // 한 줄을 지킨다. 이름의 가장 긴 낱말과 금액이 한 줄에 들지 않으면 금액이 통째로 다음 줄로 가고(앞 말은 앞 줄), 금액 하나가 칸보다
+  // 길 때만 쉼표 뒤에서 꺾는다. 실제 줄 모양은 브라우저 그림으로 잰다 — 여기서는 그 짜임을 잠근다
+  it("긴 이름 · 긴 금액 — 이름은 낱말 단위로 꺾이는 남는 칸(basis 0), 금액은 통째로 다음 줄로 갈 수 있고 쉼표 뒤에만 꺾을 자리", async () => {
+    await render(
+      <ChartTooltipContent
+        active
+        payload={[
+          {
+            name: "가족 외식 · 경조사 및 동호회 모임 회비",
+            value: 123456789012,
+            dataKey: "a",
+            color: "rgb(1, 2, 3)",
+          },
+        ]}
+      />,
+    );
+    const row = q("[data-slot=chart-tooltip-row]")!;
+    const label = row.querySelector<HTMLElement>(
+      "[data-slot=chart-tooltip-label]",
+    )!;
+    const value = row.querySelector<HTMLElement>(
+      "[data-slot=chart-tooltip-value]",
+    )!;
+    // 금액이 이름 곁에 들지 않으면 줄을 넘긴다 — 칸 밖으로 넘치지 않는다
+    expect(row.className.split(/\s+/)).toContain("flex-wrap");
+    // 이름은 남는 칸을 채우고(basis 0 — 줄 나눔 판정에는 가장 긴 낱말만 든다) 낱말 단위로 꺾인다
+    expect(label.className.split(/\s+/)).toContain("flex-[1_1_0]");
+    // 금액은 쉼표 뒤마다 꺾을 자리(숨긴 U+200B 상자) — 세 자리 묶음 가운데서 갈라지지 않는다
+    expect(value.querySelectorAll("[data-comma-break]")).toHaveLength(3);
+    expect(shown(value)).toBe("123,456,789,012원");
+    // 다음 줄로 가도 칸 폭 안 · 오른쪽 맞춤
+    expect(value.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["max-w-full", "text-end"]),
+    );
   });
 
   it("색 네모는 계열 색 — 도넛 조각은 그 조각의 fill", async () => {
@@ -841,9 +878,10 @@ describe("ChartTooltip · ChartTooltipContent", () => {
         ]}
       />,
     );
-    expect(
-      qa("[data-slot=chart-tooltip-value]").map((e) => e.textContent),
-    ).toEqual(["−26,140,000원", "0원"]);
+    expect(qa("[data-slot=chart-tooltip-value]").map(shown)).toEqual([
+      "−26,140,000원",
+      "0원",
+    ]);
   });
 
   it("ChartTooltip 은 가리킴 선 · 떠 있는 내용 · 상자 안 겹침(1)을 기본으로 단다", () => {
@@ -1517,9 +1555,9 @@ describe("ChartHeatmap", () => {
     expect(
       tip.querySelector("[data-slot=chart-tooltip-head]")!.textContent,
     ).toBe("월요일 저녁 18~22시");
-    expect(
-      tip.querySelector("[data-slot=chart-tooltip-row]")!.textContent,
-    ).toBe("지출35,000원");
+    expect(shown(tip.querySelector("[data-slot=chart-tooltip-row]")!)).toBe(
+      "지출35,000원",
+    );
     expect(
       (tip.querySelector("[data-slot=chart-tooltip-swatch]") as HTMLElement)
         .style.background,
@@ -1561,9 +1599,11 @@ describe("ChartHeatmap", () => {
     ).not.toBeNull();
     await pointer(cells[5]!, "pointerdown", "touch");
     expect(
-      document.querySelector(
-        "[data-slot=chart-heatmap-tooltip] [data-slot=chart-tooltip-row]",
-      )!.textContent,
+      shown(
+        document.querySelector(
+          "[data-slot=chart-heatmap-tooltip] [data-slot=chart-tooltip-row]",
+        )!,
+      ),
     ).toBe("지출340,000원");
     await pointer(document.body, "pointerdown", "touch");
     expect(
