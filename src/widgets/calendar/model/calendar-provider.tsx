@@ -60,7 +60,8 @@ export const CalendarProvider = ({
     useState<IBuiltinSource[]>(BUILTIN_SOURCES);
 
   // Fetch user calendars
-  const { data: userCalendarsData } = useUserCalendars({ reference: true });
+  const userCalendarsQuery = useUserCalendars({ reference: true });
+  const userCalendarsData = userCalendarsQuery.data;
   const userCalendars = useMemo(
     () => userCalendarsData ?? [],
     [userCalendarsData],
@@ -133,6 +134,7 @@ export const CalendarProvider = ({
       toggleBuiltinSource,
       isBuiltinSourceEnabled,
       userCalendars,
+      userCalendarsQuery,
       isCalendarVisible,
       toggleCalendarVisibility: handleToggleCalendarVisibility,
       pendingCalendarIds: toggleVisibilityMutation.pendingIds,
@@ -150,6 +152,7 @@ export const CalendarProvider = ({
       toggleBuiltinSource,
       isBuiltinSourceEnabled,
       userCalendars,
+      userCalendarsQuery,
       isCalendarVisible,
       handleToggleCalendarVisibility,
       toggleVisibilityMutation.pendingIds,

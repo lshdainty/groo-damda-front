@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18next from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
 import koCalendar from "@/locales/ko/calendar.json";
+import koCommon from "@/locales/ko/common.json";
 import { BUILTIN_SOURCES } from "@/widgets/calendar/model/types";
 import {
   CalendarContext,
@@ -25,7 +26,11 @@ declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
 }
 
-const mocks = vi.hoisted(() => ({ toggle: vi.fn(), mobile: false }));
+const mocks = vi.hoisted(() => ({
+  toggle: vi.fn(),
+  refetch: vi.fn(() => Promise.resolve()),
+  mobile: false,
+}));
 
 vi.mock("react-router-dom", () => ({ useNavigate: () => () => {} }));
 // 1280 이상이면 Popover, 미만이면 Bottom Sheet — 폭 판정만 갈음한다(폰 = 좁은 폭)
@@ -52,9 +57,9 @@ const i18n = i18next.createInstance();
 await i18n.use(initReactI18next).init({
   lng: "ko",
   fallbackLng: "ko",
-  ns: ["calendar"],
+  ns: ["calendar", "common"],
   defaultNS: "calendar",
-  resources: { ko: { calendar: koCalendar } },
+  resources: { ko: { calendar: koCalendar, common: koCommon } },
   interpolation: { escapeValue: false },
 });
 
@@ -82,7 +87,19 @@ const calendar = (
 let container: HTMLDivElement;
 let root: Root;
 
-const render = (calendars: UserCalendar[], { mobile = false } = {}) => {
+/** 캘린더 목록 질의 — 받음(기본) · 값 없이 실패 */
+const listQuery = (calendars: UserCalendar[], failed: boolean) => ({
+  data: failed ? undefined : calendars,
+  isError: failed,
+  isFetching: false,
+  isFetchedAfterMount: true,
+  refetch: mocks.refetch,
+});
+
+const render = (
+  calendars: UserCalendar[],
+  { mobile = false, failed = false } = {},
+) => {
   mocks.mobile = mobile;
   const value = {
     selectedDate: new Date("2026-09-09T00:00:00"),
@@ -101,7 +118,8 @@ const render = (calendars: UserCalendar[], { mobile = false } = {}) => {
     builtinSources: BUILTIN_SOURCES,
     toggleBuiltinSource: () => {},
     isBuiltinSourceEnabled: () => false,
-    userCalendars: calendars,
+    userCalendars: failed ? [] : calendars,
+    userCalendarsQuery: listQuery(calendars, failed),
     isCalendarVisible: () => true,
     toggleCalendarVisibility: mocks.toggle,
     pendingCalendarIds: new Set<number>(),
@@ -231,5 +249,49 @@ describe("기본 캘린더는 늘 보이는 것으로 친다", () => {
     expect(container.textContent).toContain("2개");
     // 꺼진 줄은 체크로만 알린다 — 불투명도를 쓰지 않는다(DESIGN State)
     expect(rowOf("개인")!.outerHTML).not.toContain("opacity");
+  });
+});
+
+// 캘린더 목록을 값 없이 못 받았다 — 칩은 남긴다(시트에 공휴일 · 캘린더 관리가 있어 "그 내용에만 딸린 버튼" 이 아니다).
+// 칩은 개수 없이, 시트의 "내 캘린더" 자리에만 실패 안내 + [다시 시도]. 공휴일 · 캘린더 관리 줄은 그대로
+// (디자인시스템 판정 2026-12-30 8번 · content-placeholder.md 115 · result-section.md "실패를 비어 있음으로 보이지 않습니다")
+describe("캘린더 목록 실패", () => {
+  it.each([
+    ["1280 미만 시트", true],
+    ["1280 이상 팝오버", false],
+  ])(
+    "%s — 칩은 남고 개수가 없다(공휴일 하나만 세어 '1개' 로 두지 않는다), 이름은 '캘린더'",
+    (_, mobile) => {
+      render([WORK, PRIVATE], { mobile, failed: true });
+      const chip = container.querySelector<HTMLElement>(
+        "[aria-haspopup=dialog]",
+      )!;
+      expect(chip).not.toBeNull();
+      expect(chip.textContent).not.toMatch(/\d/);
+      expect(chip.getAttribute("aria-label")).toBe("캘린더");
+    },
+  );
+
+  it("내 캘린더 자리에 실패 안내 + [다시 시도] — 누르면 캘린더 목록만 다시 받는다", () => {
+    render([WORK, PRIVATE], { mobile: true, failed: true });
+    expect(container.textContent).toContain("내 캘린더");
+    expect(container.textContent).toContain("캘린더를 불러오지 못했어요");
+    const retry = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "다시 시도",
+    )!;
+    expect(retry).toBeTruthy();
+    click(retry);
+    expect(mocks.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("공휴일 줄과 캘린더 관리 줄은 그대로 있다", () => {
+    render([WORK, PRIVATE], { mobile: true, failed: true });
+    expect(rowButton("공휴일")).toBeTruthy();
+    expect(container.textContent).toContain("캘린더 관리");
+  });
+
+  it("받았으면 실패 안내가 없다", () => {
+    render([WORK, PRIVATE], { mobile: true });
+    expect(container.textContent).not.toContain("캘린더를 불러오지 못했어요");
   });
 });
