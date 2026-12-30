@@ -492,6 +492,8 @@ function ChartTooltipContent({
   markers,
   className,
 }: ChartTooltipContentProps) {
+  const surfaceRef = React.useRef<HTMLDivElement>(null);
+  useKeepInScreen(surfaceRef);
   if (!active || !payload?.length) return null;
   const rows = payload.filter((item) => item.value != null && !item.hide);
   if (rows.length === 0) return null;
@@ -499,8 +501,10 @@ function ChartTooltipContent({
   return (
     <div
       aria-hidden
+      ref={surfaceRef}
       data-slot="chart-tooltip"
-      className={cn(TOOLTIP_SURFACE, className)}
+      // 화면보다 넓어지지 않는다 — 좌우 8 을 남긴 폭에서 줄을 바꿔 받는다(아래 useKeepInScreen)
+      className={cn(TOOLTIP_SURFACE, "max-w-[calc(100vw-16px)]", className)}
     >
       {head != null && head !== "" && (
         <div
@@ -546,6 +550,45 @@ function ChartTooltipContent({
   );
 }
 ChartTooltipContent.displayName = "ChartTooltipContent";
+
+// 툴팁과 화면 끝 사이 — 열지도 툴팁과 같다(chart.md 열지도 "좌우는 화면 끝에서 8 안으로")
+const TOOLTIP_SCREEN_EDGE = 8;
+
+/**
+ * 툴팁을 화면 안에 둔다 — recharts 는 오른쪽 끝 자리에서 툴팁을 왼쪽으로 뒤집되 그리는 자리(축 오른쪽)의 왼쪽 끝에서 멈춘다. 툴팁이
+ * 그보다 넓으면(375 · 글자 200% · 큰 금액) 화면 밖으로 나가 금액 끝이 잘렸다(QA fix30 #863). 화면 끝에서 8 안으로 밀어 넣는다.
+ * recharts 가 툴팁 상자를 옮기면(style 의 transform — 이동 애니메이션 중이면 그 끝 자리) 그 목표 자리로 다시 잰다
+ */
+function useKeepInScreen(ref: React.RefObject<HTMLDivElement | null>) {
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    const box = el?.closest<HTMLElement>(".recharts-tooltip-wrapper");
+    const chart = box?.parentElement;
+    if (!el || !box || !chart) return;
+    const fit = () => {
+      const screen = document.documentElement.clientWidth;
+      if (screen <= 0) return;
+      const moved = /translate(?:3d)?\(\s*(-?[\d.]+)px/.exec(
+        box.style.transform,
+      );
+      const left =
+        chart.getBoundingClientRect().left +
+        (moved ? Number(moved[1]) : 0) +
+        el.offsetLeft;
+      const right = left + el.offsetWidth;
+      let dx = 0;
+      if (right > screen - TOOLTIP_SCREEN_EDGE)
+        dx = screen - TOOLTIP_SCREEN_EDGE - right;
+      if (left + dx < TOOLTIP_SCREEN_EDGE) dx = TOOLTIP_SCREEN_EDGE - left;
+      el.style.translate = dx ? `${Math.round(dx)}px 0px` : "";
+    };
+    fit();
+    if (typeof MutationObserver === "undefined") return;
+    const observer = new MutationObserver(fit);
+    observer.observe(box, { attributes: true, attributeFilter: ["style"] });
+    return () => observer.disconnect();
+  });
+}
 
 type ChartTooltipProps = React.ComponentProps<typeof RechartsPrimitive.Tooltip>;
 

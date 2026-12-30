@@ -754,6 +754,73 @@ describe("차트 상자 — 접근성 · 키보드", () => {
   });
 });
 
+// 화면 끝 — 선 · 막대의 오른쪽 끝 자리에서 recharts 는 툴팁을 왼쪽으로 뒤집되 그리는 자리(축 오른쪽)의 왼쪽 끝에서 멈춘다. 375 · 글자 200%
+// 처럼 툴팁이 그보다 넓으면 화면 밖으로 나가 금액 끝 "원" 이 잘렸다(QA fix30 #863 — 80~407 / 375). 툴팁은 화면 끝에서 8 안으로 밀어
+// 넣는다(열지도 툴팁과 같은 규칙 — chart.md 열지도 "좌우는 화면 끝에서 8 안으로"). 잴 자리는 recharts 가 정한 목표 자리(이동이 끝난 뒤)
+describe("ChartTooltipContent — 화면 끝에서 8 안으로", () => {
+  const payload = [
+    { name: "자산", value: 123456789012, dataKey: "v", color: "rgb(1, 2, 3)" },
+  ];
+  const at = async (tx: number, width: number) => {
+    vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(
+      375,
+    );
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.dataset.slot === "chart-tooltip" ? width : 0;
+      },
+    );
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        const left = this.classList.contains("recharts-wrapper") ? 24 : 0;
+        return {
+          left,
+          right: left,
+          top: 0,
+          bottom: 0,
+          width: 0,
+          height: 0,
+          x: left,
+          y: 0,
+          toJSON() {},
+        } as DOMRect;
+      },
+    );
+    await render(
+      <div className="recharts-wrapper">
+        <div
+          className="recharts-tooltip-wrapper"
+          style={{ transform: `translate(${tx}px, 10px)` }}
+        >
+          <ChartTooltipContent active label="12월" payload={payload} />
+        </div>
+      </div>,
+    );
+    return q<HTMLElement>("[data-slot=chart-tooltip]")!;
+  };
+
+  it("오른쪽 끝을 넘으면 왼쪽으로 당긴다 — 80~407 → 오른쪽 끝 367", async () => {
+    const tip = await at(56, 327);
+    expect(tip.style.translate).toBe("-40px 0px");
+  });
+
+  it("왼쪽 끝을 넘으면 오른쪽으로 민다", async () => {
+    const tip = await at(-30, 200);
+    // 24 − 30 = −6 → 8
+    expect(tip.style.translate).toBe("14px 0px");
+  });
+
+  it("화면 안이면 그대로", async () => {
+    const tip = await at(56, 200);
+    expect(tip.style.translate).toBe("");
+  });
+
+  it("화면보다 넓어지지 않는다 — 최대 폭은 화면에서 좌우 8 을 뺀 폭", async () => {
+    const tip = await at(56, 200);
+    expect(tip.className).toContain("max-w-[calc(100vw-16px)]");
+  });
+});
+
 describe("ChartTooltip · ChartTooltipContent", () => {
   const payload = [
     { name: "수입", value: 120000, dataKey: "income", color: "rgb(1, 2, 3)" },
