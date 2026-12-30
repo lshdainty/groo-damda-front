@@ -207,6 +207,52 @@ describe("거래 옮기기", () => {
   });
 });
 
+describe("옮길 카테고리 차례", () => {
+  // 순서 번호는 형제끼리 0부터 매긴다(카테고리 관리의 순서 바꾸기 · 기본 카테고리). 서버는 단을 가리지 않고
+  // ORDER BY sortOrder, rowId 로 준다 — 받은 대로 두면 상위가 다른 하위들이 섞인다
+  const at = (
+    rowId: number,
+    name: string,
+    sortOrder: number,
+    parentRowId: number | null = null,
+  ) => ({ ...(cat(rowId, name, parentRowId) as object), sortOrder, rowId });
+  const all = [
+    at(1, "선물", 0),
+    at(2, "식비", 1),
+    at(3, "교통", 2),
+    at(4, "여행", 3),
+    at(5, "기타", 4),
+    at(11, "점심", 0, 2),
+    at(12, "카페", 1, 2),
+    at(13, "배달", 2, 2),
+    at(21, "버스", 0, 3),
+    at(22, "택시", 1, 3),
+  ];
+  const fromServer = [...all].sort(
+    (a, b) => a.sortOrder - b.sortOrder || a.rowId - b.rowId,
+  );
+
+  it("카테고리 관리 차례 그대로다 — 상위 차례, 그 안에 하위 차례. 묶음 제목은 없고 하위 줄에 상위 이름", () => {
+    mount(all[4], fromServer);
+    click(byText("moveTx.modeExisting"));
+    click(document.querySelector("[aria-haspopup=dialog]")!);
+    // 첫 줄은 고르기를 여는 줄(칸 이름) 자신이다
+    const [field, ...bodies] = Array.from(
+      document.querySelectorAll("[data-slot=list-body]"),
+    ).map((b) => b.textContent);
+    expect(field).toBe("moveTx.target");
+    expect(bodies).toEqual([
+      "선물",
+      "점심, 식비",
+      "카페, 식비",
+      "배달, 식비",
+      "버스, 교통",
+      "택시, 교통",
+      "여행",
+    ]);
+  });
+});
+
 describe("거래 옮기기 실패(I-28-5 5)", () => {
   const food = cat(1, "식비");
   const child = cat(3, "점심", 1);
