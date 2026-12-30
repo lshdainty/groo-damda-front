@@ -56,5 +56,8 @@ export {
   noteExpenseSaved,
   noteExpensesDeleted,
   latestExpenseWrite,
+  whileWritingExpenses,
+  expenseWritesSettled,
+  isWritingExpense,
 } from "./model/latest-write";
 export type { ExpenseLatestWrite } from "./model/latest-write";

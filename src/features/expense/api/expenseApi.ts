@@ -1,7 +1,11 @@
 import { apiClient, silentConfig, type SilentOpts } from "@/shared/api";
 import type { QuietRequestConfig } from "@/shared/api";
 import type { ApiResponse } from "@/shared/types";
-import { noteExpenseSaved, noteExpensesDeleted } from "@/entities/expense";
+import {
+  noteExpenseSaved,
+  noteExpensesDeleted,
+  whileWritingExpenses,
+} from "@/entities/expense";
 import type {
   Expense,
   ExpenseFormValues,
@@ -63,22 +67,23 @@ export const expenseApi = {
     return resp.data.expenses;
   },
 
-  updateExpense: async (
+  updateExpense: (
     id: number,
     data: ExpenseFormValues,
     opts?: { silent?: boolean },
-  ): Promise<Expense> => {
-    const config: QuietRequestConfig = {
-      silent: opts?.silent,
-    };
-    const resp: ApiResponse<Expense> = await apiClient.put(
-      `/v1/expense/${id}`,
-      data,
-      config,
-    );
-    noteExpenseSaved(resp.data.rowId, resp.data.amount);
-    return resp.data;
-  },
+  ): Promise<Expense> =>
+    whileWritingExpenses([id], async () => {
+      const config: QuietRequestConfig = {
+        silent: opts?.silent,
+      };
+      const resp: ApiResponse<Expense> = await apiClient.put(
+        `/v1/expense/${id}`,
+        data,
+        config,
+      );
+      noteExpenseSaved(resp.data.rowId, resp.data.amount);
+      return resp.data;
+    }),
 
   /**
    * 고쳐 쓰기(D13) — 결제가 끝나 돈 칸이 잠긴 거래를 **새 거래로 교체**한다.
@@ -93,25 +98,26 @@ export const expenseApi = {
    * 못 받고 다시 누른 경우라면 교체는 앞선 요청에서 이미 끝났다 — "찾을 수 없어요" 는 거짓
    * 안내다. 호출처가 목록을 다시 읽고 시트를 닫는다(QA 26 5).
    */
-  replaceExpense: async (
+  replaceExpense: (
     id: number,
     data: ExpenseFormValues,
     opts?: { silent?: boolean },
-  ): Promise<Expense> => {
-    const config: QuietRequestConfig = {
-      silentStatuses: [404],
-      silent: opts?.silent,
-    };
-    const resp: ApiResponse<Expense> = await apiClient.post(
-      `/v1/expense/${id}/replace`,
-      data,
-      config,
-    );
-    // 옛 거래는 사라지고 새 거래가 생긴다(D13)
-    noteExpensesDeleted([id]);
-    noteExpenseSaved(resp.data.rowId, resp.data.amount);
-    return resp.data;
-  },
+  ): Promise<Expense> =>
+    whileWritingExpenses([id], async () => {
+      const config: QuietRequestConfig = {
+        silentStatuses: [404],
+        silent: opts?.silent,
+      };
+      const resp: ApiResponse<Expense> = await apiClient.post(
+        `/v1/expense/${id}/replace`,
+        data,
+        config,
+      );
+      // 옛 거래는 사라지고 새 거래가 생긴다(D13)
+      noteExpensesDeleted([id]);
+      noteExpenseSaved(resp.data.rowId, resp.data.amount);
+      return resp.data;
+    }),
 
   /**
    * 환불 마크 — 원거래에 표식을 찍는다. 수입 행을 만들지 않는다.
@@ -152,37 +158,41 @@ export const expenseApi = {
    * 지운다. 열린 회차에서 미리 낸 돈이 남아 결제계좌로 돌려줬다면 그 금액이 함께 온다 —
    * 화면이 "미리 낸 돈 중 N원이 계좌로 돌아왔어요" 를 말할 재료다(D4).
    */
-  deleteExpense: async (
+  deleteExpense: (
     id: number,
     options?: { silent?: boolean },
-  ): Promise<DeleteExpenseResult> => {
-    const resp: ApiResponse<DeleteExpenseResult | null> =
-      await apiClient.delete(
-        `/v1/expense/${id}`,
-        options?.silent ? ({ silent: true } as QuietRequestConfig) : undefined,
-      );
-    noteExpensesDeleted([id]);
-    return resp.data ?? { refundedAmount: null };
-  },
+  ): Promise<DeleteExpenseResult> =>
+    whileWritingExpenses([id], async () => {
+      const resp: ApiResponse<DeleteExpenseResult | null> =
+        await apiClient.delete(
+          `/v1/expense/${id}`,
+          options?.silent
+            ? ({ silent: true } as QuietRequestConfig)
+            : undefined,
+        );
+      noteExpensesDeleted([id]);
+      return resp.data ?? { refundedAmount: null };
+    }),
 
   /**
    * 일괄 삭제 — 한 트랜잭션이라 전부 지우거나 아무것도 안 지운다(남의 것 · 없는 것 · 시스템 거래가 섞이면 전체 거절).
    * 한 번에 500건까지. 응답은 지운 건수와 결제계좌로 돌려준 금액 합(없으면 null).
    */
-  bulkDeleteExpenses: async (
+  bulkDeleteExpenses: (
     expenseIds: number[],
-  ): Promise<BulkDeleteExpenseResult> => {
-    const quiet: QuietRequestConfig = { silent: true };
-    const resp: ApiResponse<BulkDeleteExpenseResult | null> =
-      await apiClient.post(
-        "/v1/expenses/delete",
-        { expenseIds },
-        // 실패는 화면(일괄 삭제 확인창 + 스낵바)이 직접 알린다 — 전역 토스트와 겹치지 않게
-        quiet,
-      );
-    noteExpensesDeleted(expenseIds);
-    return resp.data ?? { deletedCount: 0, refundedAmount: null };
-  },
+  ): Promise<BulkDeleteExpenseResult> =>
+    whileWritingExpenses(expenseIds, async () => {
+      const quiet: QuietRequestConfig = { silent: true };
+      const resp: ApiResponse<BulkDeleteExpenseResult | null> =
+        await apiClient.post(
+          "/v1/expenses/delete",
+          { expenseIds },
+          // 실패는 화면(일괄 삭제 확인창 + 스낵바)이 직접 알린다 — 전역 토스트와 겹치지 않게
+          quiet,
+        );
+      noteExpensesDeleted(expenseIds);
+      return resp.data ?? { deletedCount: 0, refundedAmount: null };
+    }),
 
   getRangeSummary: async (
     startDate: string,

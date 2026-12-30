@@ -2,12 +2,17 @@ import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { DutchPay } from "@/entities/dutch-pay";
-import { latestExpenseWrite } from "@/entities/expense";
+import { expenseWritesSettled, latestExpenseWrite } from "@/entities/expense";
 import { holdRefreshFailure } from "@/shared/api/refresh-failure";
 import { dutchPayKeys } from "@/shared/config";
 import { useConfirmFail } from "@/shared/lib/confirm-fail";
 import { dutchPayApi } from "../api/dutchPayApi";
-import { dutchFollowTargets, openDutchFollow } from "./dutch-follow";
+import {
+  askDutchFollowInTurn,
+  dutchFollowTargets,
+  dutchTotalChanges,
+  isAmountSuperseded,
+} from "./dutch-follow";
 
 /** 저장 뒤 받는 더치페이 목록 — 실패는 이 안내가 말한다(silent) */
 const listQuery = {
@@ -16,6 +21,10 @@ const listQuery = {
 };
 
 type Tx = { rowId: number; amount: number; expenseType: string };
+
+/** 그 거래(고쳐 쓰기면 옛 번호도)의 더치페이 총액을 바꾸는 요청이 도나 */
+const isChanging = (before: Pick<Tx, "rowId">, after: Tx) =>
+  dutchTotalChanges.has(before.rowId) || dutchTotalChanges.has(after.rowId);
 
 /**
  * 거래 저장이 성공한 뒤 부른다 — 금액이 바뀌었고 그 거래로 만든 더치페이의 총액이 새 금액과 다르면 확인창을 연다.
@@ -30,6 +39,9 @@ type Tx = { rowId: number; amount: number; expenseType: string };
  *
  * [다시 시도]는 목록 받고 묻기부터, **거래의 지금 값으로** 한다 — 안내가 떠 있는 사이 같은 거래를 또 저장했으면 그 금액으로
  * 묻고, 지웠으면 묻지 않는다(QA 승인 9 후속 — 옛 금액으로 물어 거래와 더치페이 총액이 어긋났다). 거래는 이미 저장됐다.
+ *
+ * 그 거래를 쓰는 요청이 도는 중이면 끝난 뒤에 정한다 — 저장이 금액을 바꿨으면 그 저장이 스스로 묻고, 실패했으면 저장돼 있는
+ * 금액으로 묻는다. 응답을 못 읽어 서버 금액을 모르면 묻지 않는다. 확인창은 한 번에 하나, 저장 하나에 한 번이다.
  *
  * 띠를 띄울 때는 그 목록 실패를 공용 "새로 고치지 못했어요." 에 넘기지 않는다 — 같은 실패를 두 번 말하지 않는다(디자인시스템 판정).
  * 저장 훅이 목록을 먼저 다시 받으므로 `written` 을 저장 직후 · 다시 받기 전에 불러 맡아 두고, `ask` 가 끝나면 놓는다.
@@ -47,6 +59,8 @@ export function useAskDutchFollow() {
   // 저장한 순간의 목록 실패 횟수 — 이보다 늘었으면 저장 뒤의 다시 받기가 실패한 것이다. 저장 전에 시작한 요청이 아직 가고
   // 있었으면 어느 쪽 실패인지 가를 수 없어 null
   const failsAtSaveRef = useRef<number | null>(null);
+  // 저장한 순간 그 거래의 총액 바꾸기가 돌고 있었나 — 그때 받기 시작한 목록에는 바뀐 총액이 없을 수 있다
+  const changingAtSaveRef = useRef(false);
   // written 이 맡아 둔 것 — ask 가 넘겨받는다. 다시 받는 사이 폼이 닫혀 ask 가 불리지 않으면 공용 알림에 돌려준다
   const holdRef = useRef<ReturnType<typeof holdRefreshFailure> | null>(null);
   useEffect(
@@ -60,6 +74,7 @@ export function useAskDutchFollow() {
   /** 거래가 저장된 바로 뒤(목록을 다시 받기 전) — 목록이 실패하면 이 띠를 띄울 거래면 그 실패를 맡는다 */
   const written = (before: Pick<Tx, "rowId" | "amount">, after: Tx) => {
     if (before.amount === after.amount) return;
+    changingAtSaveRef.current = isChanging(before, after);
     const query = queryClient
       .getQueryCache()
       .find<DutchPay[]>({ queryKey: dutchPayKeys.list() });
@@ -81,40 +96,71 @@ export function useAskDutchFollow() {
     before: Pick<Tx, "rowId" | "amount">,
     after: Tx,
     failsAtSave: number | null,
+    changingAtSave: boolean,
   ) => {
     if (before.amount === after.amount) return;
     const held = queryClient.getQueryData<DutchPay[]>(dutchPayKeys.list());
     // 목록을 받아 물을 것을 고른다 — 못 받으면 던진다(다시 시도가 또 실패하면 같은 스낵바가 다시 뜬다)
-    const look = async (amount: number) => {
+    const look = async (amount: number, changing: boolean) => {
       const to = Math.abs(amount);
-      const list = await queryClient.fetchQuery(listQuery);
+      const list = await (changing
+        ? listAfterChange()
+        : queryClient.fetchQuery(listQuery));
       const targets = dutchFollowTargets(list, after.rowId, to);
       if (targets.length === 0) return;
-      openDutchFollow({
+      await askDutchFollowInTurn({
         expenseRowId: after.rowId,
         expenseType: after.expenseType,
         to,
         targets,
       });
     };
+    // 목록을 못 받은 사이 그 거래를 또 저장했거나 지웠나 — 그러면 옛 금액의 실패는 알리지 않는다(새 저장이 스스로 묻는다)
+    const superseded = async (amount: number) => {
+      await expenseWritesSettled(after.rowId);
+      return isAmountSuperseded(after.rowId, amount);
+    };
     const retry = async () => {
+      const pressed = latestExpenseWrite(after.rowId);
+      await expenseWritesSettled(after.rowId);
       const now = latestExpenseWrite(after.rowId);
-      if (now?.deleted) return;
+      if (now && now.kind !== "saved") return;
+      const amount = now?.amount ?? after.amount;
+      // 기다리는 사이 금액이 바뀌었으면 그 저장이 묻는다
+      if (
+        now !== pressed &&
+        amount !== (pressed?.kind === "saved" ? pressed.amount : after.amount)
+      )
+        return;
       // 또 실패하면 같은 띠가 다시 뜬다
       const done = holdRefreshFailure(dutchPayKeys.list());
-      await look(now?.amount ?? after.amount).finally(() => done(true));
+      await look(amount, isChanging(before, after))
+        .catch(async (error: unknown) => {
+          if (!(await superseded(amount))) throw error;
+        })
+        .finally(() => done(true));
+    };
+    // 총액 바꾸기가 끝난 뒤 새로 받은 목록 — 그 전에 떠난 조회의 결과를 이어받지 않게 조회 캐시를 거치지 않는다
+    const listAfterChange = async () => {
+      await dutchTotalChanges.settled(before.rowId);
+      await dutchTotalChanges.settled(after.rowId);
+      const list = await listQuery.queryFn();
+      void queryClient.invalidateQueries({ queryKey: listQuery.queryKey });
+      return list;
     };
     try {
       const state = queryClient.getQueryState(dutchPayKeys.list());
       if (
+        !changingAtSave &&
         failsAtSave !== null &&
         state?.status === "error" &&
         state.fetchStatus === "idle" &&
         state.errorUpdateCount > failsAtSave
       )
         throw state.error;
-      await look(after.amount);
+      await look(after.amount, changingAtSave);
     } catch (error) {
+      if (await superseded(after.amount)) return;
       if (held === undefined) {
         confirmFail({ error, message: t("follow.loadFailed"), retry });
         return;
@@ -130,7 +176,9 @@ export function useAskDutchFollow() {
     holdRef.current = null;
     const failsAtSave = failsAtSaveRef.current;
     failsAtSaveRef.current = null;
-    return lookAndAsk(before, after, failsAtSave).finally(() =>
+    const changingAtSave = changingAtSaveRef.current;
+    changingAtSaveRef.current = false;
+    return lookAndAsk(before, after, failsAtSave, changingAtSave).finally(() =>
       release?.(true),
     );
   };
