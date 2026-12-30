@@ -24,6 +24,7 @@ import { Switch } from "@/shared/ds/switch";
 import { useUserCalendars } from "@/features/user-calendar";
 import { isCalendarShown } from "@/entities/user-calendar";
 import { TITLE_MAX } from "@/widgets/calendar/model/use-event-form";
+import { eventDayRange } from "@/widgets/calendar/lib/event-line";
 import { DayPickSurface } from "./pickers";
 
 import type { CalendarEventFormValues } from "@/entities/calendar";
@@ -88,8 +89,9 @@ export function QuickAddDialog({
   const calendar =
     calendars.find((c) => c.rowId === calendarId) ?? defaultCalendar;
   const range = !isSameDay(day.start, day.end);
+  const dayRange = eventDayRange(day.start, day.end, today);
   const dateText = range
-    ? `${formatDateValue(day.start, today)}${dsText("datePicker.rangeSeparator")}${formatDateValue(day.end, today)}`
+    ? `${dayRange.start}${dsText("datePicker.rangeSeparator")}${dayRange.end}`
     : formatDateValue(day.start, today);
   const dirty =
     title !== "" ||

@@ -1,12 +1,16 @@
 // 일정 줄 설명 — 글(aria-label 값)과 화면 꼴. 여러 날 구간만 ds 날짜 구간(DateRangeText)으로 그린다(DESIGN.md 2859)
 import { renderToStaticMarkup } from "react-dom/server";
 import type { TFunction } from "i18next";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { i18n } from "@/shared/i18n/config";
 import type { IEvent } from "@/widgets/calendar/model/interfaces";
 
-import { eventLineDetail, eventLineDetailNode } from "./event-line";
+import {
+  eventDayRange,
+  eventLineDetail,
+  eventLineDetailNode,
+} from "./event-line";
 
 const t = ((k: string) =>
   k === "allDay" ? "종일" : k) as unknown as TFunction;
@@ -38,6 +42,16 @@ const draw = (e: IEvent) => {
   el.innerHTML = renderToStaticMarkup(<>{eventLineDetailNode(e, t, "ko")}</>);
   return el;
 };
+
+/** 보는 날 — 올해면 연도를 줄이고 올해가 아닌 날이 끼면 붙이므로 시계를 고정한다(Date 만) */
+const viewIn = (year: number) => vi.setSystemTime(new Date(year, 0, 1, 12, 0));
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  viewIn(2026);
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("일정 줄 설명", () => {
   it.each([
@@ -153,5 +167,101 @@ describe("일정 줄 설명", () => {
       endDate: "2026-12-15T23:59:59",
     });
     expect(eventLineDetailNode(allDay, t, "ko")).toBe("종일\u00a0· 내 캘린더");
+  });
+});
+
+// date-picker.md "구간" · DESIGN.desk.md 날짜 — 올해(보는 날의 해)가 아닌 날이 하나라도 있으면 두 끝 모두 연도를 붙이고 줄이지 않는다
+describe("여러 날 구간의 연도", () => {
+  const allDay = (startDay: string, endDay: string) =>
+    event({
+      calendarName: null,
+      startDate: `${startDay}T00:00:00`,
+      endDate: `${endDay}T23:59:59`,
+    });
+  const timed = event({
+    calendarName: null,
+    isAllDay: false,
+    startDate: "2026-12-30T15:00:00",
+    endDate: "2027-01-02T11:00:00",
+  });
+  const sameMonth = allDay("2026-10-19", "2026-10-21");
+  const overYear = allDay("2026-12-30", "2027-01-02");
+  const sameMonthOtherYear = allDay("2026-10-19", "2027-10-21");
+
+  const CASES: [string, number, IEvent, string, string][] = [
+    [
+      "올해 · 같은 달",
+      2026,
+      sameMonth,
+      "종일\u00a0· 10월 19일~21일",
+      "All day\u00a0· Oct 19–21",
+    ],
+    [
+      "다른 해 · 같은 달",
+      2027,
+      sameMonth,
+      "종일\u00a0· 2026년 10월 19일~2026년 10월 21일",
+      "All day\u00a0· Oct 19, 2026–Oct 21, 2026",
+    ],
+    ...[2026, 2027].flatMap(
+      (year): [string, number, IEvent, string, string][] => [
+        [
+          "해를 넘는 종일",
+          year,
+          overYear,
+          "종일\u00a0· 2026년 12월 30일~2027년 1월 2일",
+          "All day\u00a0· Dec 30, 2026–Jan 2, 2027",
+        ],
+        [
+          "달은 같고 해가 다른 종일",
+          year,
+          sameMonthOtherYear,
+          "종일\u00a0· 2026년 10월 19일~2027년 10월 21일",
+          "All day\u00a0· Oct 19, 2026–Oct 21, 2027",
+        ],
+        [
+          "해를 넘는 시각",
+          year,
+          timed,
+          "2026년 12월 30일 오후 3:00~2027년 1월 2일 오전 11:00",
+          "Dec 30, 2026 at 3:00\u00a0PM–Jan 2, 2027 at 11:00\u00a0AM",
+        ],
+      ],
+    ),
+  ];
+
+  it.each(CASES)("%s — %i년에 볼 때 ko · en", async (_, year, e, ko, en) => {
+    viewIn(year);
+    expect(eventLineDetail(e, t, "ko")).toBe(ko);
+    // 화면 꼴도 같은 글이고, 줄은 구간 기호 뒤에서 바꾼다(기호는 앞 날짜에 붙는다)
+    const el = draw(e);
+    const range = el.querySelector("[data-slot=date-range-text]")!;
+    expect(range.querySelector("[data-readable-text]")!.textContent).toBe(
+      ko.replace("종일\u00a0· ", ""),
+    );
+    expect(range.querySelector("[data-range-break]")).not.toBeNull();
+    expect(
+      range.querySelector("[data-visual-text]")!.children[0]!.textContent,
+    ).toMatch(/~$/);
+    await i18n.changeLanguage("en");
+    try {
+      const enT = ((k: string) =>
+        k === "allDay" ? "All day" : k) as unknown as TFunction;
+      expect(eventLineDetail(e, enT, "en")).toBe(en);
+    } finally {
+      await i18n.changeLanguage("ko");
+    }
+  });
+
+  it("요일이 든 구간(일정 상세 · 빠른 추가)도 해를 넘으면 두 끝 모두 연도, 올해 안이면 없다", () => {
+    const at = (y: number, m: number, d: number) => new Date(y, m - 1, d);
+    for (const today of [at(2026, 12, 31), at(2027, 1, 1)])
+      expect(eventDayRange(at(2026, 12, 30), at(2027, 1, 2), today)).toEqual({
+        start: "2026년 12월 30일 (수)",
+        end: "2027년 1월 2일 (토)",
+      });
+    expect(
+      eventDayRange(at(2026, 10, 22), at(2026, 10, 24), at(2026, 12, 31)),
+    ).toEqual({ start: "10월 22일 (목)", end: "10월 24일 (토)" });
   });
 });

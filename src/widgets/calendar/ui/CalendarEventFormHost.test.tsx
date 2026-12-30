@@ -5,7 +5,15 @@
 //   · 저장 본문은 일정 폼과 같은 모양이다
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  onTestFinished,
+} from "vitest";
 import {
   click,
   field,
@@ -157,6 +165,31 @@ describe("빠른 추가 → 자세히", () => {
       rrule: null,
       reminderMinutes: [],
     });
+  });
+
+  it("여러 날이 해를 넘으면 날짜 칸의 두 끝 모두 연도가 붙는다 — 어느 해에 보든", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    setupFormDom(true);
+    for (const today of [new Date(2026, 11, 31), new Date(2027, 0, 1)]) {
+      vi.setSystemTime(today);
+      act(() =>
+        root.render(
+          <CalendarEventFormHost
+            key={today.getFullYear()}
+            selectedDate={new Date(2026, 11, 30)}
+            selectedEndDate={new Date(2027, 0, 2)}
+            quick
+            onClose={() => {}}
+          />,
+        ),
+      );
+      expect(
+        document.querySelector("[data-slot=input-button]")!.textContent,
+      ).toContain("2026년 12월 30일 (수)~2027년 1월 2일 (토)");
+    }
   });
 
   it("제목이 비면 보내지 않고 오류를 보인다", () => {
