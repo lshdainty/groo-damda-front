@@ -3,4 +3,5 @@ export {
   useExpenseSplits,
   useReplaceExpenseSplits,
   useDeleteAllExpenseSplits,
+  compareSplits,
 } from "./model/useExpenseSplits";

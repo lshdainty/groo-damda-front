@@ -1,10 +1,16 @@
 import { apiClient, isHttpStatus } from "@/shared/api";
 import type { QuietRequestConfig } from "@/shared/api";
+import { runningById } from "@/shared/lib/running-by-id";
 import type { ApiResponse } from "@/shared/types";
 import type {
   ExpenseSplit,
   ExpenseSplitFormValue,
 } from "@/entities/expense-split";
+
+/** 거래마다 도는 나누기 쓰기 */
+const writes = runningById();
+/** 그 거래의 도는 나누기 저장 · 풀기가 끝날 때까지 기다린다 */
+export const splitWritesSettled = writes.settled;
 
 export const expenseSplitApi = {
   /**
@@ -37,29 +43,31 @@ export const expenseSplitApi = {
     }
   },
 
-  replaceSplits: async (
+  replaceSplits: (
     expenseId: number,
     splits: ExpenseSplitFormValue[],
     opts?: { silent?: boolean },
-  ): Promise<{ splits: ExpenseSplit[] }> => {
-    const config: QuietRequestConfig = { silent: opts?.silent };
-    const resp: ApiResponse<{ splits: ExpenseSplit[] }> = await apiClient.put(
-      `/v1/expense/${expenseId}/splits`,
-      { splits },
-      config,
-    );
-    return resp.data;
-  },
+  ): Promise<{ splits: ExpenseSplit[] }> =>
+    writes.run([expenseId], async () => {
+      const config: QuietRequestConfig = { silent: opts?.silent };
+      const resp: ApiResponse<{ splits: ExpenseSplit[] }> = await apiClient.put(
+        `/v1/expense/${expenseId}/splits`,
+        { splits },
+        config,
+      );
+      return resp.data;
+    }),
 
-  deleteAllSplits: async (
+  deleteAllSplits: (
     expenseId: number,
     opts?: { silent?: boolean },
-  ): Promise<void> => {
-    const config: QuietRequestConfig = { silent: opts?.silent };
-    const resp: ApiResponse<void> = await apiClient.delete(
-      `/v1/expense/${expenseId}/splits`,
-      config,
-    );
-    return resp.data;
-  },
+  ): Promise<void> =>
+    writes.run([expenseId], async () => {
+      const config: QuietRequestConfig = { silent: opts?.silent };
+      const resp: ApiResponse<void> = await apiClient.delete(
+        `/v1/expense/${expenseId}/splits`,
+        config,
+      );
+      return resp.data;
+    }),
 };

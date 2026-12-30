@@ -80,6 +80,8 @@ const updateOpts: unknown[] = [];
 vi.mock("@/features/expense", () => ({
   useExpenseBudgets: (a: { month: number }) =>
     a.month === new Date().getMonth() + 1 ? state.budgets : prev,
+  useLatestExpenseBudgets: () => () =>
+    Promise.resolve(state.budgets.data as unknown[]),
   useRangeSummary: () => state.summary,
   useExpenseCategories: () => state.cats,
   useCreateExpenseBudget: (o?: unknown) => {
@@ -455,6 +457,7 @@ describe("예산 확인창 — ds Alert Dialog (I-28 3-6)", () => {
     expect(fail.tone).toBe("critical");
     expect(fail.message).toBe('copyUndoFailed{"count":1}');
     deleteAsync.mockClear();
+    state.budgets.data = [b(101, 8, 300_000)];
     await act(async () => fail.action.onClick());
     expect(deleteAsync).toHaveBeenCalledTimes(1);
     expect(deleteAsync).toHaveBeenCalledWith(101);
@@ -644,6 +647,8 @@ describe("되돌리기 — 404 는 이미 지운 것(L1)", () => {
         .find((x) => x.textContent?.includes("copyLastMonth"))!
         .click();
     });
+    // 다시 시도는 지금 서버 값을 다시 본다 — 가져온 그대로다
+    state.budgets.data = [b(100, 7, 1), b(101, 8, 2), b(102, 9, 3)];
   };
   const http = (status: number) =>
     Object.assign(new Error(String(status)), { response: { status } });
