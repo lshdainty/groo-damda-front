@@ -368,22 +368,35 @@ describe("ScrollAutoHide — groo 확장(남는 부분 · 위 고정 줄)", () =
   function mountKeep({
     stickyTop = 0,
     areaHeight = HEIGHT,
-  }: { stickyTop?: number; areaHeight?: number } = {}) {
+    shellBottom,
+  }: {
+    stickyTop?: number;
+    areaHeight?: number;
+    /** 영역을 담은 껍데기의 아래 끝(스크롤 0 일 때의 자리) — 없으면 상자가 곧 껍데기다 */
+    shellBottom?: number;
+  } = {}) {
     const boxRef = createRef<HTMLDivElement>();
     const keepRef = createRef<HTMLDivElement>();
+    const head = (
+      <ScrollAutoHide
+        scrollContainerRef={boxRef}
+        keepRef={keepRef}
+        style={{ top: stickyTop }}
+      >
+        <button type="button">소비 요약</button>
+        <div ref={keepRef}>
+          <button type="button">15</button>
+        </div>
+      </ScrollAutoHide>
+    );
     act(() =>
       root.render(
         <div ref={boxRef}>
-          <ScrollAutoHide
-            scrollContainerRef={boxRef}
-            keepRef={keepRef}
-            style={{ top: stickyTop }}
-          >
-            <button type="button">소비 요약</button>
-            <div ref={keepRef}>
-              <button type="button">15</button>
-            </div>
-          </ScrollAutoHide>
+          {shellBottom === undefined ? (
+            head
+          ) : (
+            <section style={{ borderWidth: 0 }}>{head}</section>
+          )}
         </div>,
       ),
     );
@@ -408,6 +421,9 @@ describe("ScrollAutoHide — groo 확장(남는 부분 · 위 고정 줄)", () =
       ({ top: stickyTop + stickyTop, height: areaHeight }) as DOMRect;
     keep.getBoundingClientRect = () =>
       ({ top: stickyTop + stickyTop + 60, height: 40 }) as DOMRect;
+    if (shellBottom !== undefined)
+      box.querySelector("section")!.getBoundingClientRect = () =>
+        ({ bottom: shellBottom - scrollTop }) as DOMRect;
     act(() => resize());
     const scrollTo = (top: number) => {
       scrollTop = top;
@@ -473,6 +489,29 @@ describe("ScrollAutoHide — groo 확장(남는 부분 · 위 고정 줄)", () =
     scrollTo(380);
     end();
     expect(translate()).toBe(-60);
+  });
+
+  // 껍데기가 끝나면 브라우저가 붙은 영역을 껍데기 끝까지 밀어 올린다 — 그 거리와 옮긴 거리를 더한 것이 숨는 높이를 넘으면 남는 부분까지 올라간다
+  it("껍데기 끝에서 밀려 올라간 만큼 덜 옮긴다 — 남는 부분이 그 자리에 남는다", () => {
+    // 영역 100(숨는 60 + 남는 40), 껍데기 끝 500 → 스크롤 400 부터 밀린다
+    const { scrollTo, translate, end } = mountKeep({ shellBottom: 500 });
+    scrollTo(400);
+    expect(translate()).toBe(-60);
+    scrollTo(430); // 30 밀림 + 30 옮김 = 60
+    expect(translate()).toBe(-30);
+    end();
+    expect(translate()).toBe(-30);
+    scrollTo(480); // 80 밀림 — 옮길 것이 남지 않는다
+    expect(translate()).toBe(0);
+  });
+
+  it("밀린 자리에서 올리면 올린 만큼만 드러난다 — 밀림이 풀리는 거리를 두 번 세지 않는다", () => {
+    const { scrollTo, translate } = mountKeep({ shellBottom: 500 });
+    scrollTo(430);
+    scrollTo(410); // 밀림 10 + 옮김 30 = 40 숨음(20 드러남)
+    expect(translate()).toBe(-30);
+    scrollTo(390); // 밀림 0 + 옮김 20
+    expect(translate()).toBe(-20);
   });
 
   it("sticky top 이 있으면 붙는 순간부터 센다 — 위 고정 줄 아래에서 1:1", () => {
