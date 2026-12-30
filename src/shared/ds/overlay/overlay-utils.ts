@@ -116,6 +116,9 @@ function findHead(row: Element): Element | null {
       const inside = prev.querySelector(HEAD_SELECTOR);
       if (inside) return inside;
     }
+    // 겹침 표면(시트 · 대화상자 · 팝오버)을 넘어 오르지 않는다 — body 로 portal 된 표면의 앞 형제는 뒤 화면 · 뒤 창이라(거래 추가 위
+    // 카테고리 팝오버 → 거래 추가 창의 "2 / 2단계 …") 그 제목은 이 구역의 머리가 아니다(QA fix30 #860)
+    if (node.matches(SURFACE_SELECTOR)) break;
     node = node.parentElement;
   }
   return null;
