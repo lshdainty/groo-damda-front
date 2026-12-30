@@ -229,6 +229,78 @@ describe("자산 구성 도넛 합계", () => {
     expect(container.querySelector("[data-slot=asset-donut-debts]")).toBeNull();
   });
 
+  describe("빚만 있을 때 — 도넛 자리는 기존 빈 상태, 빚 목록은 보인다(QA 12-25 결정 3 이어 고침)", () => {
+    const overdraft = {
+      ...base,
+      rowId: 2,
+      balance: -300_000,
+      cashBalance: -300_000,
+      debt: true,
+    };
+    const card = {
+      ...base,
+      rowId: 3,
+      assetType: "CREDIT_CARD",
+      balance: -120_000,
+      cashBalance: -120_000,
+      debt: true,
+    } as Asset;
+    const loan = {
+      ...base,
+      rowId: 4,
+      assetType: "LOAN",
+      balance: -5_000_000,
+      cashBalance: -5_000_000,
+      debt: true,
+    } as Asset;
+    const renderOnly = (p: {
+      accounts?: Asset[];
+      cards?: Asset[];
+      loans?: Asset[];
+    }) =>
+      act(() =>
+        root.render(
+          <AssetCompositionCard
+            accounts={p.accounts ?? []}
+            investments={[]}
+            cards={p.cards ?? []}
+            loans={p.loans ?? []}
+          />,
+        ),
+      );
+    const debtsText = () =>
+      stripInvisibleBreaks(
+        container.querySelector("[data-slot=asset-donut-debts]")?.textContent ??
+          "",
+      );
+
+    it("마이너스 통장만", () => {
+      renderOnly({ accounts: [overdraft] });
+      expect(container.querySelector("[data-slot=chart]")).toBeNull();
+      expect(container.textContent).toContain("noAssetData");
+      expect(debtsText()).toContain("assetType.overdraft");
+      expect(debtsText()).toContain("300,000원");
+    });
+
+    it("카드 · 대출만", () => {
+      renderOnly({ cards: [card], loans: [loan] });
+      expect(container.querySelector("[data-slot=chart]")).toBeNull();
+      expect(container.textContent).toContain("noAssetData");
+      expect(debtsText()).toContain("group.card");
+      expect(debtsText()).toContain("120,000원");
+      expect(debtsText()).toContain("assetType.loan");
+      expect(debtsText()).toContain("5,000,000원");
+    });
+
+    it("마이너스 통장 + 카드 · 대출", () => {
+      renderOnly({ accounts: [overdraft], cards: [card], loans: [loan] });
+      expect(container.querySelector("[data-slot=chart]")).toBeNull();
+      expect(
+        container.querySelectorAll("[data-slot=asset-donut-debts] li"),
+      ).toHaveLength(3);
+    });
+  });
+
   it("외화 자산은 원화로 환산해 더한다(USD 1,000 × 1,385)", () => {
     const out = renderComposition(0, [
       { rowId: 2, balance: 1_000, currency: "USD", exchangeRate: 1385 },
