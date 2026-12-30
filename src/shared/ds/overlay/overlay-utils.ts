@@ -387,7 +387,29 @@ function placeFocus(
     }
   }
   const main = document.querySelector("main,[role=main]");
+  // 둘레가 모두 사라졌는데 초점이 이미 본문 안 살아 있는 자리에 있으면 빼앗지 않는다 — 확인창이 닫히며 화면까지 떠났고(상세 ⋮ →
+  // 삭제 → 뒤로) 돌아온 화면이 누른 자리로 초점을 돌려놓은 뒤다. 확인창의 닫힌 뒤 초점은 100ms 뒤라 그것을 main 으로 덮었다
+  const active = document.activeElement;
+  if (main && active !== main && active && main.contains(active)) return null;
   return focusPlace(main) ? done(main) : null;
+}
+
+/**
+ * 화면이 돌려놓은 자리(뒤로 와서 떠날 때 누른 줄)에 초점을 두고, 그 자리가 곧 지워지면(상세에서 지운 계좌 — 목록을 다시 받아 줄이
+ * 빠진다) 줄 → 목록 머리 → main 으로 옮긴다. 닫힌 뒤 초점과 같은 길이다(alert-dialog.md "닫힌 뒤")
+ */
+export function focusKeepingPlace(el: HTMLElement): boolean {
+  el.focus({ preventScroll: true });
+  if (el.ownerDocument.activeElement !== el) return false;
+  const row = el.closest(ROW_SELECTOR);
+  keepFocusPlaced(el, { opener: el, row, head: row ? findHead(row) : null });
+  return true;
+}
+
+/** 이 요소가 든 줄의 목록 머리 — 줄 안이 아니면 null */
+export function listHeadOf(el: Element): Element | null {
+  const row = el.closest(ROW_SELECTOR);
+  return row ? findHead(row) : null;
 }
 
 /**

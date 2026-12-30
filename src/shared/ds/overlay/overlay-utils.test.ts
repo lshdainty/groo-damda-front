@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { captureAnchor, focusOpener } from "./overlay-utils";
+import { captureAnchor, focusKeepingPlace, focusOpener } from "./overlay-utils";
 
 // 닫힌 뒤 초점 — 연 자리(트리거 · 열 때 초점이 있던 곳)가 사라졌으면 그 줄 → 목록 머리 → main (alert-dialog.md 닫힌 뒤)
 
@@ -280,5 +280,58 @@ describe("focusOpener — 숨긴 단추 · 곧 지워질 자리", () => {
     $("row1").remove();
     await new Promise((r) => setTimeout(r, 0));
     expect(document.activeElement).toBe($("menu2"));
+  });
+});
+
+// 상세 ⋮ → 삭제 → [삭제] 가 확인창을 닫으며 화면까지 떠났다(뒤로) — 확인창의 둘레는 모두 상세 안이라 남은 게 없다.
+// 돌아온 화면이 누른 줄로 초점을 돌려놓은 뒤면 확인창의 닫힌 뒤 초점(100ms 뒤)이 그것을 main 으로 덮지 않는다(QA 12-30)
+describe("focusOpener — 둘레가 모두 사라졌고 초점이 본문 안 살아 있는 자리에 있으면 그대로", () => {
+  it("본문 안 줄에 초점이 있으면 main 으로 옮기지 않는다", () => {
+    const { $ } = page();
+    const gone = document.createElement("button");
+    document.body.appendChild(gone);
+    const anchor = captureAnchor(gone);
+    gone.remove();
+    $("menu2").focus();
+    focusOpener(gone, anchor);
+    expect(document.activeElement).toBe($("menu2"));
+  });
+
+  it("초점이 body 면 예전처럼 main", () => {
+    page();
+    const gone = document.createElement("button");
+    document.body.appendChild(gone);
+    const anchor = captureAnchor(gone);
+    gone.remove();
+    focusOpener(gone, anchor);
+    expect(document.activeElement).toBe(document.querySelector("main"));
+  });
+});
+
+describe("focusKeepingPlace — 돌려놓은 자리가 곧 지워지면 줄 → 목록 머리 → main", () => {
+  it("줄이 빠지면 목록 머리로", async () => {
+    const { $ } = page();
+    expect(focusKeepingPlace($("menu2"))).toBe(true);
+    expect(document.activeElement).toBe($("menu2"));
+    $("row2").remove();
+    await Promise.resolve();
+    expect(document.activeElement).toBe($("head"));
+  });
+
+  it("목록째 사라지면 main", async () => {
+    const { $ } = page();
+    focusKeepingPlace($("menu2"));
+    document.querySelector("section")!.remove();
+    await Promise.resolve();
+    expect(document.activeElement).toBe(document.querySelector("main"));
+  });
+
+  it("사용자가 다른 곳으로 옮기면 그만 본다", async () => {
+    const { $ } = page();
+    focusKeepingPlace($("menu2"));
+    $("menu1").focus();
+    $("row2").remove();
+    await Promise.resolve();
+    expect(document.activeElement).toBe($("menu1"));
   });
 });
