@@ -44,3 +44,12 @@ export function useDeleteAllAssistantConversations() {
     onSuccess: () => invalidateFor(queryClient, "assistant-history"),
   });
 }
+
+/** 실패한 전체 지우기의 다시 시도 — 누를 때 보이던 대화까지만. 일부만 지우고 실패해도 목록을 다시 받는다 */
+export function useDeleteShownAssistantConversations() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: assistantChatApi.deleteShownConversations,
+    onSettled: () => invalidateFor(queryClient, "assistant-history"),
+  });
+}

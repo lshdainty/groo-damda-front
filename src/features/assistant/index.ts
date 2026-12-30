@@ -70,9 +70,11 @@ export {
   type AssistantFailure,
   type AssistantPending,
 } from "./model/useAssistantChat";
+export { chatMark } from "./lib/chat-marks";
 export {
   HISTORY_PAGE_SIZE,
   useAssistantHistory,
+  useDeleteShownAssistantConversations,
   useDeleteAllAssistantConversations,
   useDeleteAssistantConversation,
 } from "./model/useAssistantHistory";
