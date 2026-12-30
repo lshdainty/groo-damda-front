@@ -523,6 +523,130 @@ describe("ScrollAutoHide — groo 확장(남는 부분 · 위 고정 줄)", () =
   });
 });
 
+// 멈춘 뒤에도 레이아웃이 바뀌면 브라우저가 스크롤을 옮긴다(scroll anchoring) — 고른 날이 다른 주로 옮겨 가 주 달력의 칸이 3 커지면
+// 스냅하는 사이 scroll 이 한 번 더 온다. 사람의 스크롤이 아니고 scrollend 도 다시 오지 않으므로, 스냅을 끊으면 머리가 반쯤 숨은 채 남는다
+describe("ScrollAutoHide — 멈춘 뒤 레이아웃이 바뀌어 옮겨진 스크롤", () => {
+  /** 내용이 by 만큼 길어지고 브라우저가 스크롤도 by 만큼 옮긴다. scroll 과 ResizeObserver 는 어느 쪽이 먼저여도 된다 */
+  function mountGrow() {
+    const m = mount();
+    let content = 1000;
+    Object.defineProperty(m.box, "scrollHeight", {
+      configurable: true,
+      get: () => content,
+    });
+    // 다시 잴 때 sticky 를 걷으므로 영역은 내용과 함께 올라가 있다
+    m.area.getBoundingClientRect = () =>
+      ({ top: -m.box.scrollTop, height: HEIGHT }) as DOMRect;
+    const end = () =>
+      act(() => {
+        m.box.dispatchEvent(new Event("scrollend"));
+      });
+    const grow = (by: number, first: "scroll" | "resize") => {
+      content += by;
+      m.box.scrollTop += by;
+      if (first === "resize") act(() => resize());
+      m.scrollTo(m.box.scrollTop);
+      if (first === "scroll") act(() => resize());
+    };
+    /** 스냅이 아직 at 까지 왔다 — jsdom 은 전환을 그리지 않는다 */
+    const rendered = (at: number) => {
+      const real = window.getComputedStyle.bind(window);
+      const spy = vi
+        .spyOn(window, "getComputedStyle")
+        .mockImplementation((el, pseudo) => {
+          const style = real(el, pseudo);
+          return el === m.area
+            ? new Proxy(style, {
+                get: (t, k) =>
+                  k === "transform"
+                    ? `matrix(1, 0, 0, 1, 0, ${at})`
+                    : Reflect.get(t, k),
+              })
+            : style;
+        });
+      return () => spy.mockRestore();
+    };
+    return {
+      ...m,
+      end,
+      grow,
+      rendered,
+      lengthen: (by: number) => (content += by),
+    };
+  }
+
+  it.each(["scroll", "resize"] as const)(
+    "스냅하는 사이 옮겨져도 다 드러날 때까지 이어 간다(%s 먼저)",
+    (first) => {
+      const { scrollTo, translate, end, grow, rendered } = mountGrow();
+      scrollTo(40);
+      end();
+      const restore = rendered(-30);
+      grow(3, first);
+      restore();
+      expect(translate()).toBe(0);
+    },
+  );
+
+  it.each(["scroll", "resize"] as const)(
+    "스냅하는 사이 옮겨져도 다 숨을 때까지 이어 간다(%s 먼저)",
+    (first) => {
+      const { scrollTo, translate, end, grow, rendered } = mountGrow();
+      scrollTo(300);
+      scrollTo(260); // 40 드러남
+      end();
+      const restore = rendered(-80);
+      grow(-3, first);
+      restore();
+      expect(translate()).toBe(-100);
+    },
+  );
+
+  it.each(["scroll", "resize"] as const)(
+    "스냅이 끝난 뒤 옮겨진 거리만큼 숨지 않는다(%s 먼저)",
+    (first) => {
+      const { scrollTo, translate, end, grow } = mountGrow();
+      scrollTo(40);
+      end();
+      grow(3, first);
+      expect(translate()).toBe(0);
+    },
+  );
+
+  it("멈춘 사이 목록이 길어져도 그 다음 사람의 스크롤은 그대로 센다", () => {
+    const { scrollTo, translate, end, lengthen } = mountGrow();
+    scrollTo(40);
+    end();
+    lengthen(200);
+    act(() => resize());
+    scrollTo(70);
+    expect(translate()).toBe(-30);
+  });
+
+  it("스크롤하는 사이 목록이 길어지면 스크롤을 그대로 따라간다", () => {
+    const { scrollTo, translate, lengthen } = mountGrow();
+    scrollTo(40);
+    lengthen(200);
+    scrollTo(70);
+    act(() => resize());
+    expect(translate()).toBe(-70);
+  });
+
+  it("스냅하는 사이 쓰는 쪽이 위치를 보정해도(sync) 이어 간다", () => {
+    const { box, scrollTo, translate, end, rendered } = mountGrow();
+    scrollTo(300);
+    scrollTo(260);
+    end();
+    const restore = rendered(-80);
+    box.scrollTop = 200;
+    act(() => {
+      box.dispatchEvent(new Event(SCROLL_AUTO_HIDE_SYNC_EVENT));
+    });
+    restore();
+    expect(translate()).toBe(-100);
+  });
+});
+
 describe("ScrollAutoHide — groo 확장(쓰는 쪽의 위치 보정)", () => {
   it("보정 뒤 sync 이벤트를 보내면 그 위치 이동을 사람의 스크롤로 세지 않는다 — 숨김 그대로", () => {
     const { box, scrollTo, translate } = mount();
