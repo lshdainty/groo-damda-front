@@ -241,15 +241,18 @@ const CalendarSourceToggle = () => {
       }
       onClick={wide ? undefined : () => setOpen(true)}
     >
-      <span aria-hidden className="flex items-center">
-        {dotColors.map((color, i) => (
-          <span
-            key={i}
-            className={`size-[8px] shrink-0 rounded-full ${i > 0 ? "-ml-0.5" : ""}`}
-            style={{ backgroundColor: color }}
-          />
-        ))}
-      </span>
+      {/* 점이 없으면(목록 실패 · 다 끈 "0개") 점 자리도 두지 않는다 — 빈 묶음이 칩 안 사이 6 을 글 앞에 더한다(앱 leading: null) */}
+      {dotColors.length > 0 && (
+        <span aria-hidden className="flex items-center">
+          {dotColors.map((color, i) => (
+            <span
+              key={i}
+              className={`size-[8px] shrink-0 rounded-full ${i > 0 ? "-ml-0.5" : ""}`}
+              style={{ backgroundColor: color }}
+            />
+          ))}
+        </span>
+      )}
       {/* 캘린더 목록을 못 받았으면 개수를 모른다 — 수 대신 "캘린더"(칩이 여는 표면의 제목, 앱과 같은 글 — 판정 17 · 19번) */}
       <span aria-hidden>
         {calendarsFailed ? t("title") : t("sourceCount", { count: totalCount })}
@@ -266,7 +269,8 @@ const CalendarSourceToggle = () => {
         radius="full"
         className={
           wide
-            ? "h-[calc(var(--text-t4--line-height)+13px)] w-[72px] shrink-0"
+            ? // 1280 이상은 회색 바닥 위 — 면(bg-neutral-weak)이 바닥과 같은 색이라 칩과 같은 안쪽 1px 테두리(skeleton.md 84줄)
+              "h-[calc(var(--text-t4--line-height)+13px)] w-[72px] shrink-0 shadow-[inset_0_0_0_1px_var(--color-stroke-neutral-weak)]"
             : "h-[calc(var(--text-t4--line-height)+17px)] w-[72px] shrink-0"
         }
       />
