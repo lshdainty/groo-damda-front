@@ -221,7 +221,7 @@ export function DonutSection({
 
 function DonutBody({ m, place }: { m: StatsModel; place: Placement }) {
   const { t } = useTranslation("stats");
-  const mask = useMasked("stats.category");
+  const mask = useMasked("stats.category", "expense");
   const size = place === "band" ? 180 : 200;
   const failed = loadFailed(m.rangeQ);
   const segmented = (
@@ -454,7 +454,7 @@ export function MerchantsSection({
   place: Placement;
 }) {
   const { t } = useTranslation("stats");
-  const mask = useMasked("stats.category");
+  const mask = useMasked("stats.category", "expense");
   // 목록 이름은 바로 위 구역 머리 — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
   const headId = useId();
   const head = (
@@ -622,7 +622,7 @@ export function HeatmapSection({
   place: Placement;
 }) {
   const { t } = useTranslation("stats");
-  const mask = useMasked("stats.category");
+  const mask = useMasked("stats.category", "expense");
   // 요일 머리 — ds 요일 글(영어 두 글자 · 칸에 들지 않으면 한 글자, groo-design #256). HEAT_COLS 의 dow 는 1=월 ~ 7=일, ds 글은 일요일부터
   const weekday = useWeekdayLabels();
   const head = <BandHead title={t("heatmap.title")} band={place === "band"} />;
@@ -743,7 +743,7 @@ export function HighlightsSection({
   place: Placement;
 }) {
   const { t } = useTranslation("stats");
-  const mask = useMasked("stats.category");
+  const mask = useMasked("stats.category", "expense");
   const loading = m.rangeQ.isLoading || m.merchantQ.isLoading;
   const failed = loadFailed(m.rangeQ) || loadFailed(m.merchantQ);
   if (failed) {

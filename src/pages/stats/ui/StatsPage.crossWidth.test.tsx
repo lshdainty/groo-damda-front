@@ -339,3 +339,35 @@ describe("폭이 바뀌어도 고른 것이 남는다 (I-wrap-b1 ε 9)", () => {
     expect(fbMounts.n).toBe(1);
   });
 });
+
+// 지출 거래 가리기 — 통계의 지출 금액도 가린다(사용자 결정 12-30, 홈 #855 와 같은 기준). 수입 금액은 화면 카드만 보고, 막대 · 비율은
+// 그대로다. 수입만 가리면 지출 금액은 그대로 보인다
+describe("지출 거래 가리기 — 통계", () => {
+  const text = () =>
+    (container.textContent ?? "").replace(/[\u200b\u2060]/g, "");
+  const EXPENSES = ["1,234,567,890", "987,654,321", "3,912,345,678"];
+
+  it.each([false, true])(
+    "지출을 가리면 카테고리 · 추이 · 비교의 지출 금액이 없다(mobile=%s)",
+    (mobile) => {
+      act(() => setHiddenCardsLocal(["kind.expense"]));
+      render(mobile);
+      for (const n of [...EXPENSES, "123,456,789"])
+        expect(text()).not.toContain(n);
+      clickTab("tab.trend");
+      expect(text()).not.toContain("3,912,345,678");
+      // 수입은 화면 카드만 본다 — 지출만 가리면 보인다
+      expect(text()).toContain("4,500,000,000");
+      clickTab("tab.compare");
+      expect(text()).not.toContain("3,912,345,678");
+    },
+  );
+
+  it("수입만 가리면 지출 금액은 그대로", () => {
+    act(() => setHiddenCardsLocal(["kind.income"]));
+    render(false);
+    expect(text()).toContain("1,234,567,890");
+    clickTab("tab.trend");
+    expect(text()).toContain("3,912,345,678");
+  });
+});

@@ -146,7 +146,11 @@ export function FixedOverviewSection({
   place: Placement;
 }) {
   const { t } = useTranslation("stats");
-  const mask = useMasked("stats.fixed");
+  // 지출 쪽은 지출 거래 가리기도 따른다(사용자 결정 12-30 — 예산 · 통계도 홈과 같이). 수입 쪽은 화면 카드만. 막대 · 비율은 그대로
+  const mask = useMasked(
+    "stats.fixed",
+    kind === "expense" ? "expense" : undefined,
+  );
   const head = (
     <BandHead
       title={t(`fixed.${kind}.title`)}
@@ -347,8 +351,12 @@ export function FixedTrendSection({
   place: Placement;
 }) {
   const { t } = useTranslation("stats");
-  const mask = useMasked("stats.fixed");
   const [kind, setKind] = useState<Kind>("expense");
+  // 지출을 보는 동안은 지출 거래 가리기도 따른다. 수입은 화면 카드만
+  const mask = useMasked(
+    "stats.fixed",
+    kind === "expense" ? "expense" : undefined,
+  );
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   // 한 달만 고른 기간이면 막대가 하나뿐이라 의미가 없다 — 그때는 최근 6개월을 보여 준다
   const trendQ = useMonthlyTrend(6);
@@ -593,7 +601,8 @@ export function FixedCategorySection({
   place: Placement;
 }) {
   const { t } = useTranslation("stats");
-  const mask = useMasked("stats.fixed");
+  // 지출 카테고리만 싣는다 — 지출 거래 가리기도 따른다
+  const mask = useMasked("stats.fixed", "expense");
   const head = (
     <BandHead title={t("fixed.category.title")} band={place === "band"} />
   );

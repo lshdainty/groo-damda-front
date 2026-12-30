@@ -592,7 +592,7 @@ function TotalArea({
 }) {
   const { t } = useTranslation("budget");
   const { t: tCommon } = useTranslation("common");
-  const mask = useMasked("budget.manage");
+  const mask = useMasked("budget.manage", "expense");
   const stats: KeyValue[] = [
     { key: "spent", name: t("manager.spent"), value: mask(won(totalSpent)) },
     {
@@ -704,7 +704,7 @@ function CategoryArea({
 }) {
   const { t } = useTranslation("budget");
   const { t: tCommon } = useTranslation("common");
-  const mask = useMasked("budget.manage");
+  const mask = useMasked("budget.manage", "expense");
   const title = (
     <ListTitle
       id="budget-manage-list-title"
