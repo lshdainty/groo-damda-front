@@ -1,5 +1,5 @@
 import * as React from "react";
-import { scrollHostOf } from "@/shared/lib/groo/scroll-host";
+import { scrollHostOf, visibleHeightOf } from "@/shared/lib/groo/scroll-host";
 
 /*
  * 스크롤하면 숨는 영역의 동작 — SEED Breeze ScrollAutoHide(Apache-2.0)를 옮긴 것이다. 옮긴 곳: github.com/daangn/seed-design
@@ -10,6 +10,8 @@ import { scrollHostOf } from "@/shared/lib/groo/scroll-host";
  * 스크롤 상자 맨 위에 붙은 영역이 아래로 스크롤하면 그 거리만큼 위로 숨고, 위로 스크롤하면 같은 거리만큼 드러난다(1:1). 맨 위 근처에서는
  * 스크롤한 거리보다 더 숨지 않는다. 스크롤이 끝나면(scrollend — 없는 브라우저는 마지막 스크롤 120ms 뒤) 영역 높이의 50% 를 기준으로
  * 다 숨거나 다 드러난다 — 200ms motion-ease-enter. 키보드로 스크롤한 뒤에는 움직임 없이 바로 스냅한다.
+ * 머리 전체(위에 붙은 줄 sticky top + 남는 부분을 포함한 영역 전체)가 스크롤 상자보다 길거나 같으면 스냅하지 않고 손을 뗀 자리에 둔다
+ * (groo-design #353 — 다 드러내도 아래쪽이 상자 밖이라 스냅하면 머리 아래쪽 단추에 멈출 수 없다). 창이 상자면 화면 높이와 견준다.
  * 높이(레이아웃)를 바꾸지 않고 translate3d 로만 옮긴다 — 목록이 접히는 만큼 당겨지지 않는다. ScrollTimeline 이 있는 브라우저는 스크롤과
  * 이동을 브라우저가 잇고, 없으면 scroll 이벤트로 같은 일을 한다.
  * 모션 줄이기면 자동 숨김을 끈다(늘 보인다). 숨은 영역 안으로 키보드 초점이 오면 바로 다 드러낸다 — 보이지 않는 단추에 초점이 머물지 않는다.
@@ -105,6 +107,8 @@ export function useScrollAutoHide(
       Math.min(host.getMax(), Math.max(0, host.getTop()));
 
     let height = 0;
+    // 머리 전체 — 위에 붙은 줄(sticky top) + 영역 전체(keepRef 포함)
+    let headHeight = 0;
     let naturalOffset = 0;
     let translateY = 0;
     let previousScrollTop = getScrollTop();
@@ -245,6 +249,13 @@ export function useScrollAutoHide(
         return;
       }
 
+      // 머리 전체가 상자 안에 들어가지 않으면 스냅하지 않는다 — 손을 뗀 자리에 둔다(키보드 스크롤 뒤의 바로 스냅도 같다)
+      if (headHeight >= visibleHeightOf(scrollContainer)) {
+        finishSettling();
+        skipNextSettleAnimation = false;
+        return;
+      }
+
       const visibleRatio = 1 + translateY / height;
       const minTranslate = computeMinTranslate(getScrollTop());
       const target =
@@ -310,6 +321,7 @@ export function useScrollAutoHide(
         keep && root.contains(keep)
           ? Math.max(0, keep.getBoundingClientRect().top - rootRect.top)
           : rootRect.height;
+      headHeight = stickyTop + rootRect.height;
       naturalOffset =
         scrollTop +
         rootRect.top -

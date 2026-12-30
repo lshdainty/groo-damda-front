@@ -49,6 +49,11 @@ function visibleHeight(el: HTMLElement, isDocument: boolean): number {
   return win && win.innerHeight > 0 ? win.innerHeight : el.clientHeight;
 }
 
+/** 스크롤 상자의 보이는 높이 — 요소는 clientHeight, 문서(창)는 innerHeight(위 visibleHeight 와 같은 셈) */
+export function visibleHeightOf(el: HTMLElement): number {
+  return visibleHeight(el, isDocumentScroller(el));
+}
+
 /**
  * 입력이 셸(`.m-app`) 안에서 시작했나 — 문서 · html · body 자체(빈 바탕)도 그렇다. 머리 · 가계부 탭 · 탭 바에서 시작한 끌기도
  * 문서를 스크롤하므로 본문과 같이 친다. 시트 · 대화상자 같은 오버레이(body 직속 포털)만 거른다

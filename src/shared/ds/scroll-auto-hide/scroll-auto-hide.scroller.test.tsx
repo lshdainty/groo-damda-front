@@ -55,7 +55,7 @@ const AREA_H = 100;
 const CONTENT_Y = 20; // 영역이 상자 내용 안에서 놓인 자리
 const HEAD = 56;
 
-function mount(kind: "element" | "document") {
+function mount(kind: "element" | "document", areaH = AREA_H) {
   const box = document.createElement("div");
   document.body.appendChild(box);
   const el = kind === "element" ? box : document.documentElement;
@@ -86,7 +86,7 @@ function mount(kind: "element" | "document") {
   area.getBoundingClientRect = () =>
     ({
       top: (kind === "element" ? HEAD : 0) + CONTENT_Y - top,
-      height: AREA_H,
+      height: areaH,
     }) as DOMRect;
   act(() => resize()); // 흉내 낸 크기로 처음 잰다
   // 스크롤 이벤트의 자리 — 요소는 요소, 문서는 document
@@ -112,6 +112,7 @@ function mount(kind: "element" | "document") {
     },
     remeasure,
     translate,
+    end: () => act(() => void source.dispatchEvent(new Event("scrollend"))),
     sync: () =>
       act(
         () => void source.dispatchEvent(new Event(SCROLL_AUTO_HIDE_SYNC_EVENT)),
@@ -150,6 +151,16 @@ describe.each(["element", "document"] as const)(
       expect(m.translate()).toBe(-AREA_H);
       m.remeasure();
       expect(m.translate()).toBe(-AREA_H);
+      m.cleanup();
+    });
+
+    // 머리 전체가 상자보다 길거나 같으면 스냅 없음(groo-design #353) — 창이 상자면 화면 높이(innerHeight 300)와 견준다
+    it("머리 300(상자 높이와 같음) — 끝나도 손을 뗀 자리 그대로", () => {
+      const m = mount(kind, 300);
+      m.scrollTo(600);
+      m.scrollTo(520); // 80 드러남 — 스냅이면 다 숨는다
+      m.end();
+      expect(m.translate()).toBe(-220);
       m.cleanup();
     });
 

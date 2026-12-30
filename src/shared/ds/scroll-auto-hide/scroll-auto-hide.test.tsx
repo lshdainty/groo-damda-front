@@ -59,7 +59,11 @@ afterEach(() => {
 const HEIGHT = 100;
 
 // 상자 · 영역의 크기와 스크롤 위치를 흉내 낸다 — 영역 높이 100, 상자 높이 300, 내용 1000
-function mount(children: ReactNode = <p>머리</p>, asChild = false) {
+function mount(
+  children: ReactNode = <p>머리</p>,
+  asChild = false,
+  areaHeight = HEIGHT,
+) {
   const ref = createRef<HTMLDivElement>();
   act(() =>
     root.render(
@@ -95,7 +99,7 @@ function mount(children: ReactNode = <p>머리</p>, asChild = false) {
   });
   box.getBoundingClientRect = () => ({ top: 0, height: 300 }) as DOMRect;
   area.getBoundingClientRect = () =>
-    ({ top: 0 - 0, height: HEIGHT }) as DOMRect;
+    ({ top: 0 - 0, height: areaHeight }) as DOMRect;
   act(() => resize());
   const scrollTo = (top: number) => {
     scrollTop = top;
@@ -231,6 +235,50 @@ describe("ScrollAutoHide — 스크롤이 끝나면 50% 로 스냅(200ms · moti
   });
 });
 
+// 머리가 스크롤 상자보다 길거나 같으면 스냅하지 않고 손을 뗀 자리에 둔다(groo-design #353) — 글자를 가장 크게 한 펼친 밤하늘처럼
+// 다 드러내도 아래쪽이 상자 밖이라, 스냅하면 머리 아래쪽 단추에 멈출 수 없다. 상자 300
+describe("ScrollAutoHide — 머리가 상자보다 길거나 같으면 스냅 없음", () => {
+  const end = (box: HTMLElement) =>
+    act(() => {
+      box.dispatchEvent(new Event("scrollend"));
+    });
+
+  it.each([300, 420])(
+    "머리 %i(상자 300 이상) — 절반 못 미치게 숨어도 · 넘게 숨어도 손을 뗀 자리 그대로",
+    (h) => {
+      const api = mount(undefined, false, h);
+      api.scrollTo(600); // 닿는 가장 아래는 700(내용 1000 − 상자 300)
+      api.scrollTo(600 - h / 4); // 1/4 드러남 — 스냅이면 다 숨는다
+      end(api.box);
+      expect(api.translate()).toBe(-h + h / 4);
+      api.scrollTo(600 - (h * 3) / 4); // 3/4 드러남 — 스냅이면 다 드러난다
+      end(api.box);
+      expect(api.translate()).toBe(-h / 4);
+    },
+  );
+
+  it("키보드로 스크롤한 뒤의 바로 스냅도 건너뛴다", () => {
+    const api = mount(<button type="button">펼친 밤하늘</button>, false, 320);
+    api.scrollTo(600); // 닿는 가장 아래는 700(내용 1000 − 상자 300)
+    act(() => {
+      api.area.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "PageUp", bubbles: true }),
+      );
+    });
+    api.scrollTo(520); // 80 드러남
+    end(api.box);
+    expect(api.translate()).toBe(-240);
+  });
+
+  it("머리 299 — 상자에 들면 지금처럼 스냅한다(비교)", () => {
+    const api = mount(undefined, false, 299);
+    api.scrollTo(600); // 닿는 가장 아래는 700(내용 1000 − 상자 300)
+    api.scrollTo(500); // 100 드러남 → 보이는 비 < 50%
+    end(api.box);
+    expect(api.translate()).toBe(-299);
+  });
+});
+
 describe("ScrollAutoHide — 모션 줄이기 · 초점", () => {
   it("모션 줄이기면 자동 숨김을 끈다 — 내려도 머리가 늘 보인다", () => {
     reduced = true;
@@ -275,7 +323,10 @@ describe("ScrollAutoHide — 모션 줄이기 · 초점", () => {
 
 describe("ScrollAutoHide — groo 확장(남는 부분 · 위 고정 줄)", () => {
   // 영역 높이 100 중 아래 40(윗변 60)이 남는 부분 · 위에 48 짜리 고정 줄이 따로 있어 sticky top 48
-  function mountKeep({ stickyTop = 0 }: { stickyTop?: number } = {}) {
+  function mountKeep({
+    stickyTop = 0,
+    areaHeight = HEIGHT,
+  }: { stickyTop?: number; areaHeight?: number } = {}) {
     const boxRef = createRef<HTMLDivElement>();
     const keepRef = createRef<HTMLDivElement>();
     act(() =>
@@ -312,7 +363,7 @@ describe("ScrollAutoHide — groo 확장(남는 부분 · 위 고정 줄)", () =
     box.getBoundingClientRect = () => ({ top: 0, height: 300 }) as DOMRect;
     // 잴 때는 relative — 제자리(고정 줄 아래 stickyTop) + relative 로 밀린 top 만큼
     area.getBoundingClientRect = () =>
-      ({ top: stickyTop + stickyTop, height: HEIGHT }) as DOMRect;
+      ({ top: stickyTop + stickyTop, height: areaHeight }) as DOMRect;
     keep.getBoundingClientRect = () =>
       ({ top: stickyTop + stickyTop + 60, height: 40 }) as DOMRect;
     act(() => resize());
@@ -326,7 +377,11 @@ describe("ScrollAutoHide — groo 확장(남는 부분 · 위 고정 줄)", () =
       Number(
         /translate3d\(0px, (-?[\d.]+)px/.exec(area.style.transform)?.[1] ?? 0,
       );
-    return { area, keep, scrollTo, translate };
+    const end = () =>
+      act(() => {
+        box.dispatchEvent(new Event("scrollend"));
+      });
+    return { area, keep, scrollTo, translate, end };
   }
 
   it("keepRef — 남는 부분 안의 초점은 드러내지 않고(누르는 칸이 밀리지 않는다), 숨은 부분의 초점은 드러낸다", () => {
@@ -355,6 +410,26 @@ describe("ScrollAutoHide — groo 확장(남는 부분 · 위 고정 줄)", () =
     act(() => {
       box.dispatchEvent(new Event("scrollend"));
     });
+    expect(translate()).toBe(-60);
+  });
+
+  // 머리 전체 = 위에 붙은 줄(sticky top) + 영역 전체(남는 부분 포함) — 상자 300 과 견준다(groo-design #353)
+  it("위에 붙은 줄까지 더해 상자보다 길거나 같으면 스냅 없음 — 48 + 260 ≥ 300", () => {
+    const { scrollTo, translate, end } = mountKeep({
+      stickyTop: 48,
+      areaHeight: 260,
+    });
+    scrollTo(400);
+    scrollTo(380); // 20 드러남 → 보이는 비 20/60 < 50% — 스냅이면 다 숨는다
+    end();
+    expect(translate()).toBe(-40);
+  });
+
+  it("위에 붙은 줄이 없으면 260 < 300 — 지금처럼 스냅한다(비교)", () => {
+    const { scrollTo, translate, end } = mountKeep({ areaHeight: 260 });
+    scrollTo(400);
+    scrollTo(380);
+    end();
     expect(translate()).toBe(-60);
   });
 
