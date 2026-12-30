@@ -6,7 +6,7 @@
  * 같은 시각은 된다. 시각은 모두 사용자 시계 `yyyy-MM-ddTHH:mm` 라 글자 그대로 견준다(자산의 `createAt` 은 UTC 라 쓰지 않는다).
  */
 
-import { parseISO } from "date-fns";
+import { format, parseISO } from "date-fns";
 import type { TFunction } from "i18next";
 import { formatDateDowTime } from "@/shared/lib/date";
 
@@ -26,6 +26,21 @@ export function liftToTradeFloor(
   floorKey: string | null,
 ): string {
   return floorKey != null && tradeDate < floorKey ? floorKey : tradeDate;
+}
+
+/**
+ * 지금(기기 시계)보다 늦은 거래일시는 지금으로 내린다 — 지금 · 이전은 그대로(QA 12-30 1번 — 매매 일시는 지금까지만).
+ *
+ * 아직 하지 않은 매매라 적을 일이 없고, 받으면 보유는 바로 바뀌는데 예수금은 그 시각에야 빠져 그 사이 순자산이 부푼다.
+ * 서버도 지금 뒤를 400(AST_047)으로 거절한다 — 기기 시계가 조금(5분 안) 빠른 몫은 서버가 지금으로 받는다.
+ * 꼴은 폼의 거래일시와 같은 "yyyy-MM-ddTHH:mm" 이라 글자 그대로 견준다. `now` 는 시험용.
+ */
+export function capToTradeNow(
+  tradeDate: string,
+  now: Date = new Date(),
+): string {
+  const nowKey = format(now, "yyyy-MM-dd'T'HH:mm");
+  return tradeDate > nowKey ? nowKey : tradeDate;
 }
 
 /** 오류가 AST_046(자산을 만든 시각보다 이른 매매)인가 */

@@ -1,7 +1,8 @@
 // 자산을 만든 시각보다 이른 매매 막기(사용자 결정 2026-12-03, 서버 AST_046).
 //
 // 잠그는 것: ① 폼을 열면 하한만 묻는 첫 미리보기(거래일시 없음)를 부른다 ② 날짜 고르기는 하한 날보다 이른 날을 막는다(그날은 된다)
-// ②-b 내일 이후도 막는다(QA 12-25 결정 6 — 오늘까지만, 서버도 오늘 뒤 날짜를 거절)
+// ②-b 내일 이후도 막는다(QA 12-25 결정 6) · ②-c 지금 뒤 시각도 — 고르면 지금으로 내리고, 저장 직전에도 지금을 넘으면 지금으로
+//      (QA 12-30 1번 — 매매 일시는 지금까지만, 서버도 지금 뒤를 거절)
 // ③ 하한 날을 고르면 이른 시각은 하한 시각으로 오른다 · 시각 칸도 "완료" 때 오른다 — 같은 시각은 그대로
 // ④ AST_046(미리보기 · 저장)은 화면이 쓴 글(하한 시각 "요일 · 시각" · 없으면 고정 문구)을 날짜 · 시각 짝 아래 한 줄 오류 글로 —
 //    서버 문구는 쓰지 않는다(디자인시스템 판정 2026-12-22). 맨 위 Callout · 미리보기 실패 띠가 아니다.
@@ -42,6 +43,7 @@ const st = vi.hoisted(() => ({
   previewError: null as unknown,
   saveError: null as unknown,
   reset: vi.fn(),
+  mutate: vi.fn(),
 }));
 
 vi.mock("react-i18next", () => ({
@@ -53,7 +55,7 @@ vi.mock("react-i18next", () => ({
 }));
 vi.mock("@/features/asset", () => ({
   useCreateTrade: () => ({
-    mutate: vi.fn(),
+    mutate: st.mutate,
     reset: st.reset,
     isPending: false,
     isError: st.saveError != null,
@@ -116,6 +118,7 @@ beforeEach(() => {
   st.previewError = null;
   st.saveError = null;
   st.reset.mockClear();
+  st.mutate.mockClear();
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -237,6 +240,84 @@ describe("매매 하한 — 날짜 · 시각 고르기", () => {
     mount();
     openDate();
     expect(day("2026-12-01")?.getAttribute("aria-disabled")).toBeNull();
+  });
+});
+
+describe("지금 뒤 막기 — 매매 일시는 지금까지만(QA 12-30 1번)", () => {
+  it("오늘 시각 칸에서 지금(오후 8:30) 뒤를 고르면 '완료' 때 지금으로 내린다 — 이른 시각은 그대로", async () => {
+    mount();
+    openTime();
+    await wheel("hour", "ArrowDown", "9"); // 21:30 — 지금 뒤
+    done();
+    expect(timeText()).toBe("오후 8:30");
+    openTime();
+    await wheel("hour", "ArrowUp", "7"); // 19:30
+    done();
+    expect(timeText()).toBe("오후 7:30");
+  });
+
+  it("지난날에 지금보다 늦은 시각을 둔 채 오늘을 고르면 지금으로 내린다", async () => {
+    mount();
+    pickDay("2026-12-02");
+    openTime();
+    await wheel("hour", "ArrowDown", "9"); // 어제 21:30 — 지난날이라 그대로
+    done();
+    expect(timeText()).toBe("오후 9:30");
+    // 닫히는 시각 팝오버가 아직 남아 '완료' 가 둘이다 — 날짜 고르개의 '완료' 를 누른다
+    openDate();
+    const today = day("2026-12-03")!;
+    click(today);
+    let host: HTMLElement | null = today.parentElement;
+    while (
+      host &&
+      ![...host.querySelectorAll("button")].some(
+        (b) => b.textContent === "done",
+      )
+    )
+      host = host.parentElement;
+    click(
+      [...host!.querySelectorAll("button")].find(
+        (b) => b.textContent === "done",
+      )!,
+    );
+    expect(valueOf(dateButton())).toBe(
+      formatDateValue(new Date(2026, 11, 3), new Date()),
+    );
+    expect(timeText()).toBe("오후 8:30");
+  });
+
+  it("저장 직전에 지금을 넘으면(기기 시계가 뒤로 감) 지금으로 바꿔 보낸다", () => {
+    mount(); // 거래일시 = 20:30
+    const inputs = [
+      ...document.body.querySelectorAll<HTMLInputElement>(
+        "[data-slot=text-input-value]",
+      ),
+    ];
+    setInput(inputs[0]!, "3");
+    setInput(inputs[1]!, "30000");
+    vi.setSystemTime(new Date(2026, 11, 3, 20, 25)); // 시계가 5분 뒤로
+    click(lastButton("trade.actionBuy"));
+    expect(st.mutate).toHaveBeenCalledTimes(1);
+    expect(
+      (st.mutate.mock.calls[0]![0] as AssetTradeFormValues).tradeDate,
+    ).toBe("2026-12-03T20:25:00");
+    expect(timeText()).toBe("오후 8:25");
+  });
+
+  it("지금 이하면 고른 그대로 보낸다", () => {
+    mount();
+    const inputs = [
+      ...document.body.querySelectorAll<HTMLInputElement>(
+        "[data-slot=text-input-value]",
+      ),
+    ];
+    setInput(inputs[0]!, "3");
+    setInput(inputs[1]!, "30000");
+    vi.setSystemTime(new Date(2026, 11, 3, 20, 50)); // 폼을 연 채 20분 흐름
+    click(lastButton("trade.actionBuy"));
+    expect(
+      (st.mutate.mock.calls[0]![0] as AssetTradeFormValues).tradeDate,
+    ).toBe("2026-12-03T20:30:00");
   });
 });
 

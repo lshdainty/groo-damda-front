@@ -3,6 +3,7 @@ import type { TFunction } from "i18next";
 import { afterEach, describe, expect, it } from "vitest";
 import { i18n } from "@/shared/i18n/config";
 import {
+  capToTradeNow,
   liftToTradeFloor,
   tradeFloorErrorText,
   tradeFloorKey,
@@ -108,5 +109,19 @@ describe("tradeFloorErrorText — AST_046 날짜 칸 오류 글은 화면이 직
     ).toBeNull();
     expect(tradeFloorErrorText(new Error("net"), null, tKo, now)).toBeNull();
     expect(tradeFloorErrorText(null, null, tKo, now)).toBeNull();
+  });
+});
+
+describe("capToTradeNow — 매매 일시는 지금까지만(QA 12-30 1번)", () => {
+  const now = new Date(2026, 11, 3, 20, 30, 45);
+  it("지금보다 늦으면 지금(분까지)으로 — 같은 날 나중 시각 · 다음 날 모두", () => {
+    expect(capToTradeNow("2026-12-03T23:06", now)).toBe("2026-12-03T20:30");
+    expect(capToTradeNow("2026-12-03T20:31", now)).toBe("2026-12-03T20:30");
+    expect(capToTradeNow("2026-12-04T00:00", now)).toBe("2026-12-03T20:30");
+  });
+  it("지금 · 이전은 그대로", () => {
+    expect(capToTradeNow("2026-12-03T20:30", now)).toBe("2026-12-03T20:30");
+    expect(capToTradeNow("2026-12-03T10:00", now)).toBe("2026-12-03T10:00");
+    expect(capToTradeNow("2026-12-02T23:59", now)).toBe("2026-12-02T23:59");
   });
 });
