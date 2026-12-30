@@ -6,10 +6,7 @@ import {
 import { LIST_END_META } from "@/shared/api";
 import { assistantKeys } from "@/shared/config";
 import { invalidateFor } from "@/shared/config/invalidation";
-import {
-  assistantChatApi,
-  type AssistantConversationSummary,
-} from "../api/assistantChatApi";
+import { assistantChatApi } from "../api/assistantChatApi";
 
 export const HISTORY_PAGE_SIZE = 20;
 
@@ -48,12 +45,11 @@ export function useDeleteAllAssistantConversations() {
   });
 }
 
-/** 실패한 전체 지우기의 다시 시도 — 누를 때 보이던 대화(`shown`)까지만. 일부만 지우고 실패해도 목록을 다시 받는다 */
+/** 실패한 전체 지우기의 다시 시도 — 누를 때 보이던 대화까지만. 일부만 지우고 실패해도 목록을 다시 받는다 */
 export function useDeleteShownAssistantConversations() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (shown: readonly AssistantConversationSummary[]) =>
-      assistantChatApi.deleteShownConversations(shown),
+    mutationFn: assistantChatApi.deleteShownConversations,
     onSettled: () => invalidateFor(queryClient, "assistant-history"),
   });
 }

@@ -795,6 +795,12 @@ const ROWS: Row[] = [
     change: "assistant-history",
     call: () => assistantHistory.useDeleteAllAssistantConversations(),
   },
+  {
+    file: ASSISTANT_HISTORY,
+    hook: "useDeleteShownAssistantConversations",
+    change: "assistant-history",
+    call: () => assistantHistory.useDeleteShownAssistantConversations(),
+  },
 ];
 
 /** 표가 비우는 접두 — 표를 고치면 여기도 고쳐야 한다. */

@@ -12,6 +12,13 @@ import {
   type QuietRequestConfig,
 } from "@/shared/api";
 import type { ApiResponse } from "@/shared/types";
+import {
+  allDeletedSince,
+  anyAskSince,
+  askedSince,
+  noteAllDeleted,
+  type ChatMark,
+} from "../lib/chat-marks";
 import { parseSources, type AssistantSource } from "../lib/sources";
 
 const QUIET: QuietRequestConfig = { silent: true };
@@ -46,10 +53,6 @@ export interface AssistantConversation {
   canContinue: boolean;
   turns: AssistantTurn[];
 }
-
-/** 전체 지우기가 성공한 횟수 — 실패한 띠의 [다시 시도] 가 그 뒤 이미 지웠는지 본다 */
-let allDeleted = 0;
-export const allDeletedCount = () => allDeleted;
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
@@ -145,33 +148,47 @@ export const assistantChatApi = {
       ...QUIET,
       ...SAFE_TO_RETRY,
     });
-    allDeleted++;
+    noteAllDeleted();
   },
 
   /**
-   * 실패한 전체 지우기의 다시 시도 — `shown`(누를 때 보이던 목록) 뒤에 시작했거나 이어 말한 대화는 남기고 하나씩 지운다.
-   * 서버의 전체 지우기는 "지금 있는 전부" 라, 다시 부르면 그 사이 시작한 대화까지 묻지 않고 지운다(되살릴 수 없다).
-   * 목록을 끝까지 못 받거나 하나라도 못 지우면 던진다. 없는 대화(404)는 지운 것으로 본다.
+   * 실패한 전체 지우기의 다시 시도 — `shown`(누를 때 보이던 목록) · `mark`(실패한 때) 뒤에 시작했거나 이어 말한 대화는
+   * 남기고 하나씩 지운다. 서버의 전체 지우기는 "지금 있는 전부" 라, 다시 부르면 그 사이 시작한 대화까지 묻지 않고
+   * 지운다(되살릴 수 없다). 목록을 끝까지 못 받거나 하나라도 못 지우면 던진다. 없는 대화(404)는 지운 것으로 본다.
+   *
+   * 돌려주는 값: `already` 그 뒤 전체 지우기가 이미 성공해 아무것도 하지 않음 · `all` 남긴 것 없음 · `kept` 남긴 대화가 있음
    */
-  deleteShownConversations: async (
-    shown: readonly AssistantConversationSummary[],
-  ): Promise<void> => {
+  deleteShownConversations: async ({
+    shown,
+    mark,
+  }: {
+    shown: readonly AssistantConversationSummary[];
+    mark: ChatMark;
+  }): Promise<"already" | "all" | "kept"> => {
+    if (allDeletedSince(mark)) return "already";
     const targets = new Set<string>();
+    const kept = new Set<string>();
     for (let page = 0, more = true; more; page++) {
       const got = await assistantChatApi.listConversations(page);
-      for (const c of got.items) if (wasThere(c, shown)) targets.add(c.id);
+      for (const c of got.items)
+        (wasThere(c, shown) ? targets : kept).add(c.id);
       more = got.hasNext;
     }
     const ids = [...targets];
     for (let i = 0; i < ids.length; i += DELETE_AT_ONCE) {
+      // 묻기는 보내는 순간에 본다 — 앞 묶음을 지우는 사이 이어 물었을 수 있다
+      const now = ids.slice(i, i + DELETE_AT_ONCE).filter((id) => {
+        if (!askedSince(id, mark)) return true;
+        kept.add(id);
+        return false;
+      });
       const results = await Promise.allSettled(
-        ids
-          .slice(i, i + DELETE_AT_ONCE)
-          .map((id) => assistantChatApi.deleteConversation(id)),
+        now.map((id) => assistantChatApi.deleteConversation(id)),
       );
       for (const r of results)
         if (r.status === "rejected" && !isHttpStatus(r.reason, 404))
           throw r.reason;
     }
+    return kept.size > 0 || anyAskSince(mark) ? "kept" : "all";
   },
 };

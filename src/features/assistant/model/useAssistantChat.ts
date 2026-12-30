@@ -16,6 +16,7 @@ import {
   type AssistantStep,
   type ClientLayout,
 } from "../lib/chat-stream";
+import { noteAsk } from "../lib/chat-marks";
 import {
   CLOSED_CODES,
   REQUEUE_CODES,
@@ -136,6 +137,7 @@ export function useAssistantChat({
     const controller = new AbortController();
     current.current = controller;
     let answered = false;
+    const endAsk = noteAsk(conversation);
     try {
       await streamAsk({
         url: chatStreamUrl(),
@@ -194,6 +196,7 @@ export function useAssistantChat({
         closed: s.closed || CLOSED_CODES.has(code),
       }));
     } finally {
+      endAsk();
       if (current.current === controller) {
         current.current = null;
         busyRef.current = false;

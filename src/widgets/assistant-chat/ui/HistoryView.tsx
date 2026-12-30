@@ -19,7 +19,7 @@ import {
 import { AlertConfirm } from "@/shared/ui/groo/alert-confirm";
 import {
   useAssistantHistory,
-  allDeletedCount,
+  chatMark,
   useDeleteAllAssistantConversations,
   useDeleteShownAssistantConversations,
   useDeleteAssistantConversation,
@@ -221,16 +221,26 @@ export function HistoryView({
           }}
           onError={(error) => {
             const target = ask;
-            const deletedBefore = allDeletedCount();
+            const mark = chatMark();
             confirmFail({
               message: t("history.deleteFailed"),
               error,
               retry: async () => {
                 if (target.kind === "one")
                   return del.mutateAsync(target.item.id);
-                // 띠가 뜬 뒤 전체 지우기가 이미 성공했으면 할 일이 없다
-                if (allDeletedCount() === deletedBefore)
-                  await delShown.mutateAsync(target.shown);
+                const result = await delShown.mutateAsync({
+                  shown: target.shown,
+                  mark,
+                });
+                // 띠가 뜬 뒤 전체 지우기가 이미 성공했으면 그때 알렸다
+                if (result !== "already")
+                  snackbar.show({
+                    message: t(
+                      result === "all"
+                        ? "history.deletedAll"
+                        : "history.deleted",
+                    ),
+                  });
               },
             });
           }}

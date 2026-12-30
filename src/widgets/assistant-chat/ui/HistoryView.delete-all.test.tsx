@@ -1,6 +1,6 @@
 // [전체 지우기] 가 실패한 띠의 [다시 시도] 는 누를 때 보이던 대화까지만 지운다 — 전에는 "지금 있는 전부" 를 다시 지워,
 // 실패한 뒤 시작한 대화까지 묻지 않고 지웠다(되살릴 수 없다). 실제 요청 · 확인창 · 스낵바로 본다
-import { act } from "react";
+import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -21,6 +21,7 @@ vi.mock("react-i18next", async (importOriginal) => ({
 const { apiClient } = await import("@/shared/api");
 const { SnackbarProvider } = await import("@/shared/ds/snackbar");
 const { HistoryView } = await import("./HistoryView");
+const { useAssistantChat } = await import("@/features/assistant");
 
 interface Row {
   id: string;
@@ -87,6 +88,12 @@ beforeEach(() => {
       rows = id ? rows.filter((r) => r.id !== id) : [];
       return respond(config, null);
     }
+    if (url.pathname !== ALL)
+      return respond(config, {
+        id: url.pathname.slice(ALL.length + 1),
+        title: "",
+        turns: [],
+      });
     const page = Number(url.searchParams.get("page"));
     if (page === brokenPage) throw fail(config, 500);
     const size = Number(url.searchParams.get("size"));
@@ -121,6 +128,12 @@ const press = async (find: () => Element | null | undefined) => {
 };
 const strip = () =>
   document.querySelector("[data-state=open] [data-slot=snackbar-action]");
+const said = () =>
+  [
+    ...document.querySelectorAll(
+      "[data-state=open] [data-slot=snackbar-message]",
+    ),
+  ].map((e) => e.textContent);
 const deleteAll = async () => {
   await press(() =>
     [...document.querySelectorAll("button")].find(
@@ -129,7 +142,23 @@ const deleteAll = async () => {
   );
   await press(() => document.querySelector("[data-slot=alert-dialog-action]"));
 };
-const failOnce = async () => {
+/** 묻기는 실제 훅으로 — 답은 오지 않는다(답을 기다리는 중) */
+let chat!: ReturnType<typeof useAssistantChat>;
+function Chat() {
+  const c = useAssistantChat({
+    fetchImpl: (_url, init) =>
+      new Promise<Response>((_, reject) =>
+        init?.signal?.addEventListener("abort", () =>
+          reject(new DOMException("", "AbortError")),
+        ),
+      ),
+  });
+  useEffect(() => {
+    chat = c;
+  });
+  return null;
+}
+const failOnce = async (before?: () => Promise<void>) => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -137,6 +166,7 @@ const failOnce = async () => {
     root.render(
       <QueryClientProvider client={client}>
         <SnackbarProvider>
+          <Chat />
           <HistoryView
             mobile
             onOpen={() => {}}
@@ -148,6 +178,7 @@ const failOnce = async () => {
     ),
   );
   await settle();
+  await before?.();
   await deleteAll();
   await vi.waitFor(() => expect(strip()).not.toBeNull());
   expect(deletes).toEqual([ALL]);
@@ -166,6 +197,7 @@ it.each([
   await vi.waitFor(() => expect(ids()).toEqual(["new"]));
   expect(deletes).not.toContain(ALL);
   expect(deletes).not.toContain(`${ALL}/new`);
+  expect(said()).toEqual(["history.deleted"]);
   expect(strip()).toBeNull();
 });
 
@@ -181,6 +213,47 @@ it.each([
   await press(strip);
   await vi.waitFor(() => expect(ids()).toEqual([id]));
   expect(deletes).not.toContain(`${ALL}/${id}`);
+});
+
+it("남긴 대화가 없으면 전부 지웠다고 말한다", async () => {
+  await failOnce();
+  await press(strip);
+  await vi.waitFor(() => expect(ids()).toEqual([]));
+  await vi.waitFor(() => expect(said()).toEqual(["history.deletedAll"]));
+});
+
+// 답이 오기 전이면 서버의 마지막 시각 · 물음 수가 아직 그대로다
+it.each([
+  ["띠가 뜬 뒤 물은", true],
+  ["띠가 뜨기 전에 물어 아직 기다리는", false],
+])("%s 옛 대화는 답이 오기 전이라도 남긴다", async (_, after) => {
+  const ask = async () => {
+    await act(() => chat.open("old-3"));
+    act(() => void chat.ask("이어서"));
+  };
+  await failOnce(after ? undefined : ask);
+  if (after) await ask();
+  await press(strip);
+  await vi.waitFor(() => expect(ids()).toEqual(["old-3"]));
+  expect(deletes).not.toContain(`${ALL}/old-3`);
+  await vi.waitFor(() => expect(said()).toEqual(["history.deleted"]));
+});
+
+it("띠가 뜬 뒤 물은 옛 대화는 답을 기다리다 새 대화로 옮겨 가도 남긴다", async () => {
+  await failOnce();
+  await act(() => chat.open("old-3"));
+  act(() => void chat.ask("이어서"));
+  await act(async () => chat.newChat());
+  await press(strip);
+  await vi.waitFor(() => expect(ids()).toEqual(["old-3"]));
+});
+
+it("답을 기다리는 새 대화가 있으면 전부 지웠다고 말하지 않는다", async () => {
+  await failOnce();
+  act(() => void chat.ask("처음"));
+  await press(strip);
+  await vi.waitFor(() => expect(ids()).toEqual([]));
+  await vi.waitFor(() => expect(said()).toEqual(["history.deleted"]));
 });
 
 it("서버는 지웠는데 응답만 끊겼으면 그 뒤 시작한 대화를 남긴다", async () => {
