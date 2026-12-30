@@ -40,9 +40,13 @@ export interface ExportQueryBody {
   types: ExportDataType[];
 }
 
-export interface ExportDownloadBody extends ExportQueryBody {
-  format: ExportFormat;
+/** 미리보기 — 가리기를 켜면 서버가 파일과 같은 칸을 가린 표를 준다(QA 12-30 3). */
+export interface ExportPreviewBody extends ExportQueryBody {
   mask: boolean;
+}
+
+export interface ExportDownloadBody extends ExportPreviewBody {
+  format: ExportFormat;
 }
 
 /** 선택 종 + 기간의 건수 (체크박스 배지). */
@@ -61,7 +65,7 @@ export async function fetchExportCounts(
 
 /** 선택 종 + 기간의 미리보기 (종별 상위 N행). */
 export async function fetchExportPreview(
-  body: ExportQueryBody,
+  body: ExportPreviewBody,
 ): Promise<ExportPreviewTable[]> {
   const resp: ApiResponse<{ tables: ExportPreviewTable[] }> =
     await apiClient.post("/v1/export/preview", body, {
