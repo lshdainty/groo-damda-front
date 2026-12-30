@@ -45,6 +45,7 @@ import {
 import {
   analyzeImport,
   executeImport,
+  IMPORT_ROW_TRANSFER,
   type ImportAnalyzeResult,
   type ImportExecuteResult,
   type ImportField,
@@ -541,8 +542,13 @@ export function DataImportSection({ mobile }: { mobile: boolean }) {
                       </TableCell>
                       <TableCell>{r.memo ?? ""}</TableCell>
                       <TableCell>
-                        {/* 흐리게 하지 않고 상태 배지로 가른다(table.md) */}
-                        {r.error ? (
+                        {/* 흐리게 하지 않고 상태 배지로 가른다(table.md). 이체 줄(서버 error "transfer")은 오류가 아니라
+                            정해진 건너뜀이라 중립 "이체라 건너뜀" 하나만 — 중복이어도 "중복" 을 달지 않는다(디자인시스템 판정 2026-12-30 20번) */}
+                        {r.error === IMPORT_ROW_TRANSFER ? (
+                          <Badge tone="neutral">
+                            {t("import.transferSkipBadge")}
+                          </Badge>
+                        ) : r.error ? (
                           <Badge tone="critical">
                             {t("import.errorBadge")}
                           </Badge>
