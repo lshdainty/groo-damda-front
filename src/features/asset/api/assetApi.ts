@@ -16,6 +16,7 @@ import type {
   AssetTradeFormValues,
   AssetTradePreview,
 } from "@/entities/asset";
+import { whileDeletingTransfer } from "@/entities/asset";
 
 export interface TransferListParams {
   startDate?: string;
@@ -232,16 +233,13 @@ export const assetApi = {
     return resp.data;
   },
 
-  deleteTransfer: async (
-    id: number,
-    options?: { silent?: boolean },
-  ): Promise<void> => {
-    const resp: ApiResponse<void> = await apiClient.delete(
-      `/v1/asset-transfer/${id}`,
-      options?.silent ? ({ silent: true } as QuietRequestConfig) : undefined,
-    );
-    return resp.data;
-  },
+  deleteTransfer: (id: number, options?: { silent?: boolean }): Promise<void> =>
+    whileDeletingTransfer(id, async () => {
+      await apiClient.delete(
+        `/v1/asset-transfer/${id}`,
+        options?.silent ? ({ silent: true } as QuietRequestConfig) : undefined,
+      );
+    }),
 
   /** 저장하기 전에 결과를 물어본다 — 저장에 쓰는 계산 경로를 그대로 탄다. */
   previewTrade: async (

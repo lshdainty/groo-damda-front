@@ -5,6 +5,7 @@ import type { Asset } from "@/entities/asset";
 import {
   closedCycleSpan,
   isExpenseDeletable,
+  isExpenseGone,
   isRefundedTx,
   type Expense,
 } from "@/entities/expense";
@@ -97,6 +98,8 @@ export function useExpenseSwipeActions({
         // 지운 뒤는 상세 삭제와 같다 — 미리 낸 돈이 돌아왔으면 그 금액, 닫힌 회차였으면
         // [잔액 고치기](D4·D9).
         onSelect: async () => {
+          // 실패 띠가 떠 있는 사이 상세에서 지웠으면 [다시 시도] 는 요청하지 않는다 — 지운 것으로 끝난다
+          if (await isExpenseGone(e.rowId)) return;
           const result = await deleteExpense.mutateAsync({
             id: e.rowId,
             silent: true,

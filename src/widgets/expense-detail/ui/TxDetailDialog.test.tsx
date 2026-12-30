@@ -6,7 +6,11 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Expense, ExpenseCategory } from "@/entities/expense";
+import {
+  noteExpensesDeleted,
+  type Expense,
+  type ExpenseCategory,
+} from "@/entities/expense";
 import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
 import { todayLocalKey } from "@/shared/lib/date";
 import {
@@ -868,7 +872,7 @@ describe("B 7 · J 49 — 삭제는 확인창을 거치고 실패는 호출처�
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("삭제 실패는 확인창을 닫고 고정 글 스낵바 + 다시 시도 — 서버 글은 없다", () => {
+  it("삭제 실패는 확인창을 닫고 고정 글 스낵바 + 다시 시도 — 서버 글은 없다", async () => {
     api.deleteFail = true;
     render();
     click(lastButton("delete"));
@@ -883,9 +887,32 @@ describe("B 7 · J 49 — 삭제는 확인창을 거치고 실패는 호출처�
     expect(api.snacks[0]!.action!.label).toBe("retry");
     // 다시 시도 — 같은 요청을 바로
     api.deleteFail = false;
-    act(() => api.snacks[0]!.action!.onClick());
+    await act(async () => api.snacks[0]!.action!.onClick());
     expect(api.deleteCalls).toHaveLength(2);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("띠가 떠 있는 사이 지운 거래면 삭제 · 환불 취소의 [다시 시도] 는 요청하지 않는다", async () => {
+    // 다른 시험과 번호가 겹치지 않게 — 지운 거래는 화면이 사는 동안 남는다
+    const gone = { ...baseExpense, rowId: 7701 };
+    api.deleteFail = true;
+    render(gone);
+    click(lastButton("delete"));
+    click(confirmOk());
+    api.cancelFail = true;
+    render({ ...gone, refundedAt: "2026-09-10T12:00:00" });
+    click(lastButton("txDetail.refundCancel"));
+    click(confirmOk());
+    expect(api.snacks.map((s) => s.message)).toEqual([
+      "txDetail.deleteFailed",
+      "txDetail.refundCancelFailed",
+    ]);
+
+    noteExpensesDeleted([7701]);
+    for (const s of api.snacks) await act(async () => s.action!.onClick());
+    expect(api.deleteCalls).toHaveLength(1);
+    expect(api.cancelCalls).toHaveLength(1);
+    expect(api.snacks).toHaveLength(2);
   });
 
   it("결제가 끝난 회차의 카드 거래면 확인창이 한 줄 더 말한다", () => {

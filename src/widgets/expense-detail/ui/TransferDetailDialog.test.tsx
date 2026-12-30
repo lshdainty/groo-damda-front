@@ -3,7 +3,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AssetTransfer } from "@/entities/asset";
+import { whileDeletingTransfer, type AssetTransfer } from "@/entities/asset";
 import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
 import { click, hasButton, lastButton, setupDetailDom } from "./test-utils";
 
@@ -362,7 +362,7 @@ describe("J 49 — 이체 삭제 확인 · 실패는 호출처가 알린다", ()
     expect(document.querySelector("[data-testid=confirm]")).toBeNull();
   });
 
-  it("실패는 확인창을 닫고 고정 글 스낵바 + 다시 시도", () => {
+  it("실패는 확인창을 닫고 고정 글 스낵바 + 다시 시도", async () => {
     api.deleteFail = true;
     render();
     click(lastButton("delete"));
@@ -374,9 +374,29 @@ describe("J 49 — 이체 삭제 확인 · 실패는 호출처가 알린다", ()
       tone: "critical",
     });
     api.deleteFail = false;
-    act(() => api.snacks[0]!.action!.onClick());
+    await act(async () => api.snacks[0]!.action!.onClick());
     expect(api.deleteCalls).toHaveLength(2);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("띠가 떠 있는 사이 지운 이체면 [다시 시도] 는 요청하지 않는다 — 지우는 중이면 끝나기를 기다린다", async () => {
+    api.deleteFail = true;
+    render(transfer({ rowId: 701 }));
+    click(lastButton("delete"));
+    click(document.querySelector("[data-testid=confirm-ok]")!);
+    let done!: () => void;
+    const deleting = whileDeletingTransfer(
+      701,
+      () => new Promise<void>((resolve) => (done = resolve)),
+    );
+    await act(async () => {
+      // 지우기가 끝나기를 기다리므로 여기서 기다리지 않는다
+      void api.snacks[0]!.action!.onClick();
+    });
+    done();
+    await act(async () => deleting);
+    expect(api.deleteCalls).toHaveLength(1);
+    expect(api.snacks).toHaveLength(1);
   });
 });
 

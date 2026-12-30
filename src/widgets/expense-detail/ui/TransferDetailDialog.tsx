@@ -24,7 +24,7 @@ import { RecurringAddDialog } from "@/features/recurring-transaction/ui/Recurrin
 import { useTxForm, useTxSheetParts } from "@/widgets/add-tx";
 import { StepDoneButton } from "@/shared/ui/groo/step-parts";
 import type { Asset, AssetTransfer } from "@/entities/asset";
-import { isTransferDeletable } from "@/entities/asset";
+import { isTransferDeletable, isTransferGone } from "@/entities/asset";
 
 import { dateTimeLabel } from "@/widgets/expense-detail/lib/detail-format";
 import { BandFailure } from "@/shared/ui/groo/band-parts";
@@ -132,6 +132,11 @@ export function TransferDetailDialog({
         : `${isEn() ? "₩" : ""}${KRW(v, { abs: true })}${isEn() ? "" : "원"}`;
   const won = (v: number) => inCur(v, fromCurrency);
 
+  // 실패 띠가 떠 있는 사이 이 이체를 지웠으면 [다시 시도] 는 요청하지 않는다
+  const retryDelete = async () => {
+    if (!(await isTransferGone(transfer.rowId))) runDelete();
+  };
+
   const runDelete = () => {
     // 실패는 서버 글 대신 고정 글 — 확인창을 닫고 스낵바 + [다시 시도](28-3)
     deleteMut.mutate(
@@ -147,7 +152,7 @@ export function TransferDetailDialog({
           snackbar.show({
             message: t("transferDeleteFailed"),
             tone: "critical",
-            action: { label: tc("retry"), onClick: runDelete },
+            action: { label: tc("retry"), onClick: retryDelete },
           });
         },
       },

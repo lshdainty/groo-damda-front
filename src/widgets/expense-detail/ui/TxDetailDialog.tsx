@@ -21,6 +21,7 @@ import {
   isRefundableDate,
   isRefundedTx,
   isExpenseDeletable,
+  isExpenseGone,
 } from "@/entities/expense";
 import { editAssetPath } from "@/entities/asset";
 import {
@@ -352,6 +353,11 @@ export function TxDetailDialog({
     expense.categoryName ??
     t("transaction");
 
+  // 실패 띠가 떠 있는 사이 이 거래를 지웠으면 [다시 시도] 는 요청하지 않는다 — 없는 거래라 실패할 뿐이다
+  const retry = (run: () => void) => async () => {
+    if (!(await isExpenseGone(expense.rowId))) run();
+  };
+
   const runDelete = () => {
     // 실패는 서버 글 대신 고정 글 — 확인창을 닫고 스낵바 + [다시 시도](같은 요청을 바로, 28-3)
     deleteMut.mutate(
@@ -369,7 +375,7 @@ export function TxDetailDialog({
           snackbar.show({
             message: t("txDetail.deleteFailed"),
             tone: "critical",
-            action: { label: tc("retry"), onClick: runDelete },
+            action: { label: tc("retry"), onClick: retry(runDelete) },
           });
         },
       },
@@ -391,7 +397,7 @@ export function TxDetailDialog({
           snackbar.show({
             message: t("txDetail.refundCancelFailed"),
             tone: "critical",
-            action: { label: tc("retry"), onClick: runCancelRefund },
+            action: { label: tc("retry"), onClick: retry(runCancelRefund) },
           });
         },
       },

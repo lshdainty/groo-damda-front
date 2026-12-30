@@ -51,3 +51,9 @@ export function latestExpenseWrite(
 ): ExpenseLatestWrite | undefined {
   return latest.get(rowId);
 }
+
+/** 도는 쓰기가 끝난 뒤 보아 이미 지운 거래인가 — 나중에 눌린 [다시 시도] 가 없는 거래로 요청하지 않게 먼저 묻는다 */
+export async function isExpenseGone(rowId: number): Promise<boolean> {
+  await expenseWritesSettled(rowId);
+  return latest.get(rowId)?.kind === "deleted";
+}
