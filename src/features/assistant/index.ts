@@ -24,6 +24,7 @@ export { formatAssistantStamp } from "./lib/stamp";
 export { AssistantConsentDialog } from "./ui/AssistantConsentDialog";
 export { AssistantKeyDialog } from "./ui/AssistantKeyDialog";
 export {
+  allDeletedCount,
   assistantChatApi,
   chatStreamUrl,
   type AssistantConversation,
@@ -73,6 +74,7 @@ export {
 export {
   HISTORY_PAGE_SIZE,
   useAssistantHistory,
+  useDeleteShownAssistantConversations,
   useDeleteAllAssistantConversations,
   useDeleteAssistantConversation,
 } from "./model/useAssistantHistory";

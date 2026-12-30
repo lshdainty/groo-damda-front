@@ -19,7 +19,9 @@ import {
 import { AlertConfirm } from "@/shared/ui/groo/alert-confirm";
 import {
   useAssistantHistory,
+  allDeletedCount,
   useDeleteAllAssistantConversations,
+  useDeleteShownAssistantConversations,
   useDeleteAssistantConversation,
   type AssistantConversationSummary,
 } from "@/features/assistant";
@@ -69,8 +71,12 @@ export function HistoryView({
   const listEnd = useInfiniteListEnd(history);
   const del = useDeleteAssistantConversation();
   const delAll = useDeleteAllAssistantConversations();
+  const delShown = useDeleteShownAssistantConversations();
   const [ask, setAsk] = useState<
-    null | { kind: "one"; item: AssistantConversationSummary } | { kind: "all" }
+    | null
+    | { kind: "one"; item: AssistantConversationSummary }
+    // shown — 누를 때 보이던 대화. 실패한 뒤의 [다시 시도] 는 여기까지만 지운다
+    | { kind: "all"; shown: AssistantConversationSummary[] }
   >(null);
 
   const items = history.data?.pages.flatMap((p) => p.items) ?? [];
@@ -182,7 +188,7 @@ export function HistoryView({
             variant="ghost"
             ghostColor="critical"
             size="small"
-            onClick={() => setAsk({ kind: "all" })}
+            onClick={() => setAsk({ kind: "all", shown: items })}
           >
             {t("history.deleteAll")}
           </Button>
@@ -215,13 +221,17 @@ export function HistoryView({
           }}
           onError={(error) => {
             const target = ask;
+            const deletedBefore = allDeletedCount();
             confirmFail({
               message: t("history.deleteFailed"),
               error,
-              retry: () =>
-                target.kind === "all"
-                  ? delAll.mutateAsync()
-                  : del.mutateAsync(target.item.id),
+              retry: async () => {
+                if (target.kind === "one")
+                  return del.mutateAsync(target.item.id);
+                // 띠가 뜬 뒤 전체 지우기가 이미 성공했으면 할 일이 없다
+                if (allDeletedCount() === deletedBefore)
+                  await delShown.mutateAsync(target.shown);
+              },
             });
           }}
           onClose={() => setAsk(null)}
