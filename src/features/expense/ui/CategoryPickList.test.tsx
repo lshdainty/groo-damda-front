@@ -171,3 +171,81 @@ describe("카테고리 고르기", () => {
     expect(onPick).toHaveBeenCalledWith(1);
   });
 });
+
+// 열 때 이미 고른 줄이 보이는 자리로 — 목록이 길어 고른 줄이 스크롤 칸 아래에 있으면 가운데로 스크롤한다(Searchable List 의 "열면 지금
+// 값이 보이게 가운데로" 와 같은 규칙, 사용자 승인 2026-12-30 10번). 키보드 초점은 옮기지 않는다(지금대로)
+describe("열 때 고른 줄이 보이는 자리로", () => {
+  const many = Array.from({ length: 12 }, (_, i) =>
+    cat(100 + i, `카테고리 ${i + 1}`),
+  );
+  const scroller = () =>
+    container.querySelector<HTMLElement>("[data-testid=scroller]")!;
+  const open = (selected: number | null) => {
+    // 스크롤 칸 — 높이 300 · 내용 1200 · 위 100(화면 기준)
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.dataset.testid === "scroller" ? 1200 : 0;
+      },
+    );
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.dataset.testid === "scroller" ? 300 : 0;
+      },
+    );
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        const r = (top: number, height: number) =>
+          ({
+            top,
+            bottom: top + height,
+            height,
+            left: 0,
+            right: 0,
+            width: 0,
+            x: 0,
+            y: top,
+            toJSON() {},
+          }) as DOMRect;
+        if (this.dataset.testid === "scroller") return r(100, 300);
+        // 고른 줄 — 칸 위에서 900 아래(보이지 않는다)
+        if (
+          this.getAttribute("aria-current") === "true" ||
+          (this.querySelector("[aria-current=true]") &&
+            this.dataset.slot === "list-item")
+        )
+          return r(1000, 56);
+        return r(0, 0);
+      },
+    );
+    act(() =>
+      root.render(
+        <div data-testid="scroller" style={{ overflowY: "auto" }}>
+          <CategoryPickList
+            categories={many}
+            kind="EXPENSE"
+            selectedRowId={selected}
+            onPick={() => {}}
+          />
+        </div>,
+      ),
+    );
+  };
+  afterEach(() => vi.restoreAllMocks());
+
+  it("고른 줄이 칸 아래에 있으면 칸 가운데로 스크롤한다", () => {
+    open(111);
+    // 줄 가운데 1028 − 칸 가운데 250 = 778
+    expect(scroller().scrollTop).toBe(778);
+  });
+
+  it("고른 것이 없으면 맨 위 그대로", () => {
+    open(null);
+    expect(scroller().scrollTop).toBe(0);
+  });
+
+  it("초점은 옮기지 않는다", () => {
+    const before = document.activeElement;
+    open(111);
+    expect(document.activeElement).toBe(before);
+  });
+});

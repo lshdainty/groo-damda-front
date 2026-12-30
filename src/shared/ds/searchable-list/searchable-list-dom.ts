@@ -15,7 +15,7 @@ export function optionsOf(listbox: HTMLElement | null) {
 }
 
 // 스크롤하는 조상 — 시트 본문 · 팝오버 · 화면
-function scrollParentOf(el: HTMLElement): HTMLElement | null {
+export function scrollParentOf(el: HTMLElement): HTMLElement | null {
   for (let p = el.parentElement; p; p = p.parentElement) {
     const { overflowY } = getComputedStyle(p);
     if (
