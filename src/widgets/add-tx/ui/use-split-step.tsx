@@ -49,7 +49,11 @@ import {
   sumRows,
   type SplitRow,
 } from "@/features/expense-split/lib/split-rows";
-import type { Expense, ExpenseCategory } from "@/entities/expense";
+import {
+  isExpenseGone,
+  type Expense,
+  type ExpenseCategory,
+} from "@/entities/expense";
 import type { ExpenseSplitFormValue } from "@/entities/expense-split";
 import { PickRow } from "./tx-parts";
 import { LeafCategoryPick } from "./split-parts";
@@ -292,7 +296,11 @@ export function useSplitStep(o: SplitStepOptions): TxEmbedParts {
         error,
         unconfirmedKind: "delete",
         message: t("splitStep.removeFailed"),
-        retry: runRemove,
+        // 실패 띠가 떠 있는 사이 거래를 지웠으면 풀 나누기도 없다
+        retry: async () => {
+          if (expense && (await isExpenseGone(expense.rowId))) return;
+          await runRemove();
+        },
         onRetried: o.onSaved,
       });
     } finally {

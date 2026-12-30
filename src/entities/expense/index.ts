@@ -59,5 +59,6 @@ export {
   whileWritingExpenses,
   expenseWritesSettled,
   isWritingExpense,
+  isExpenseGone,
 } from "./model/latest-write";
 export type { ExpenseLatestWrite } from "./model/latest-write";

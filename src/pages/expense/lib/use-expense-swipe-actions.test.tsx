@@ -9,7 +9,7 @@ import { act, useEffect, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Asset } from "@/entities/asset";
-import type { Expense } from "@/entities/expense";
+import { noteExpensesDeleted, type Expense } from "@/entities/expense";
 import type { ExpenseSwipeAction } from "./use-expense-swipe-actions";
 
 declare global {
@@ -223,5 +223,15 @@ describe("지운 뒤의 토스트(D4 · D9) — 예전엔 스와이프 삭제만
         context: { closed: false, paymentAssetRowId: 1 },
       },
     ]);
+  });
+
+  it("이미 지운 거래면(실패 띠의 늦은 [다시 시도]) 요청도 알림도 없다", async () => {
+    const gone = { ...tx, rowId: 7702 };
+    noteExpensesDeleted([7702]);
+    await act(async () => {
+      await deleteAction(gone).onSelect();
+    });
+    expect(st.deleted).toEqual([]);
+    expect(st.notified).toEqual([]);
   });
 });
