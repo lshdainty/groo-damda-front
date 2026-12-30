@@ -253,7 +253,7 @@ describe("여러 날 구간의 연도", () => {
     }
   });
 
-  it("요일이 든 구간(일정 상세 · 빠른 추가)도 해를 넘으면 두 끝 모두 연도, 올해 안이면 없다", () => {
+  it("요일이 든 구간(일정 상세)도 해를 넘으면 두 끝 모두 연도, 올해 안이면 없다", () => {
     const at = (y: number, m: number, d: number) => new Date(y, m - 1, d);
     for (const today of [at(2026, 12, 31), at(2027, 1, 1)])
       expect(eventDayRange(at(2026, 12, 30), at(2027, 1, 2), today)).toEqual({

@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import { format, isSameDay } from "date-fns";
 
 import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
-import { dsText } from "@/shared/ds/i18n";
 import { Button } from "@/shared/ds/button";
 import { Callout } from "@/shared/ds/callout";
 import {
@@ -15,7 +14,12 @@ import {
   DialogContent,
   DialogFooter,
 } from "@/shared/ds/dialog";
-import { dayKey, formatDateValue, parseDayKey } from "@/shared/ds/date-picker";
+import {
+  dayKey,
+  formatDateValue,
+  formatRangeValue,
+  parseDayKey,
+} from "@/shared/ds/date-picker";
 import { Field } from "@/shared/ds/field";
 import { Input } from "@/shared/ds/input";
 import { InputButton } from "@/shared/ds/input-button";
@@ -24,7 +28,6 @@ import { Switch } from "@/shared/ds/switch";
 import { useUserCalendars } from "@/features/user-calendar";
 import { isCalendarShown } from "@/entities/user-calendar";
 import { TITLE_MAX } from "@/widgets/calendar/model/use-event-form";
-import { eventDayRange } from "@/widgets/calendar/lib/event-line";
 import { DayPickSurface } from "./pickers";
 
 import type { CalendarEventFormValues } from "@/entities/calendar";
@@ -89,9 +92,9 @@ export function QuickAddDialog({
   const calendar =
     calendars.find((c) => c.rowId === calendarId) ?? defaultCalendar;
   const range = !isSameDay(day.start, day.end);
-  const dayRange = eventDayRange(day.start, day.end, today);
+  // 칸에 들어가는 값 — 하루는 요일까지, 기간은 요일 없이(date-picker.md)
   const dateText = range
-    ? `${dayRange.start}${dsText("datePicker.rangeSeparator")}${dayRange.end}`
+    ? formatRangeValue(day, today)
     : formatDateValue(day.start, today);
   const dirty =
     title !== "" ||
@@ -211,6 +214,8 @@ export function QuickAddDialog({
               </Field>
               <div className="flex h-[40px] shrink-0 items-center">
                 <Switch
+                  // Switch 는 제 자리를 위(self-start)로 둔다 — 날짜 칸과 세로 가운데를 맞춘다
+                  className="self-center"
                   label={t("form.allDay")}
                   checked={allDay}
                   onCheckedChange={setAllDay}
