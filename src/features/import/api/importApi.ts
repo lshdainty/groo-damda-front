@@ -27,6 +27,12 @@ export interface ImportColumn {
   name: string;
 }
 
+/**
+ * 미리보기 줄의 `error` 가 이 값이면 이체 줄이다 — 가계부 거래가 아니라 넣지 않고 건너뛸 뿐 오류가 아니다
+ * (서버 StandardRow.ERROR_TRANSFER, 실행에서도 건너뜀으로 센다).
+ */
+export const IMPORT_ROW_TRANSFER = "transfer";
+
 export interface ImportPreviewRow {
   lineNo: number;
   date: string | null;

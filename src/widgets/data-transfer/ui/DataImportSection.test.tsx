@@ -43,7 +43,8 @@ const state = vi.hoisted(() => ({
   analyzeSources: [] as string[],
 }));
 
-vi.mock("@/features/import/api/importApi", () => ({
+vi.mock("@/features/import/api/importApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/import/api/importApi")>()),
   analyzeImport: (_file: File, source: string) => {
     state.analyzeSources.push(source);
     return Promise.resolve(state.analyze);
@@ -491,6 +492,53 @@ describe("미리보기 표 (I-05 46 · 48)", () => {
     expect(trs[1]!.textContent).toContain("import.dupBadge");
     expect(trs[2]!.textContent).toContain("import.errorBadge");
     expect(trs[0]!.textContent).not.toContain("import.dupBadge");
+  });
+
+  it("이체 줄(error 가 transfer)은 빨간 '오류' 가 아니라 중립 '이체라 건너뜀' 하나 — 중복이어도 '중복' 을 달지 않는다", async () => {
+    const transfer = {
+      ...rows[0]!,
+      lineNo: 5,
+      type: null,
+      category: null,
+      error: "transfer",
+    };
+    state.analyze = {
+      ...analysis,
+      preview: [
+        transfer,
+        { ...transfer, lineNo: 6, duplicate: true },
+        rows[1]!,
+        rows[2]!,
+      ],
+    };
+    await toMapping();
+    const trs = [...container.querySelectorAll("tbody tr")] as HTMLElement[];
+    const badges = (tr: HTMLElement) =>
+      [...tr.querySelectorAll('[data-slot="badge"]')].map((b) => ({
+        text: b.textContent,
+        tone: b.className.includes("bg-bg-neutral-weak")
+          ? "neutral"
+          : b.className.includes("bg-bg-critical-weak")
+            ? "critical"
+            : b.className,
+      }));
+    for (const tr of trs.slice(0, 2)) {
+      const status = tr.lastElementChild as HTMLElement;
+      expect(badges(status)).toEqual([
+        { text: "import.transferSkipBadge", tone: "neutral" },
+      ]);
+      expect(tr.textContent).not.toContain("import.errorBadge");
+      expect(tr.textContent).not.toContain("import.dupBadge");
+      // 유형 칸은 지금대로 "—"
+      expect(tr.children[1]!.textContent).toBe("—");
+    }
+    // 중복 줄 · 진짜 오류 줄은 지금 그대로
+    expect(badges(trs[2]!.lastElementChild as HTMLElement)).toEqual([
+      { text: "import.dupBadge", tone: "neutral" },
+    ]);
+    expect(badges(trs[3]!.lastElementChild as HTMLElement)).toEqual([
+      { text: "import.errorBadge", tone: "critical" },
+    ]);
   });
 
   it("날짜 칸은 날짜 규칙 — 서버가 정규화한 값(LocalDateTime)을 ISO 그대로 보이지 않는다", async () => {

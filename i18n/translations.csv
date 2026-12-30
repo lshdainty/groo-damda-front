@@ -2186,6 +2186,7 @@ export,import.previewDesc_other,중복 의심 {{dup}}건,{{dup}} possible duplic
 export,import.income,수입,Income
 export,import.expense,지출,Expense
 export,import.dupBadge,중복,Duplicate
+export,import.transferSkipBadge,이체라 건너뜀,Transfer skipped
 export,import.errorBadge,오류,Error
 export,import.statusCol,상태,Status
 export,import.optionsTitle,가져오기 옵션,Import options
