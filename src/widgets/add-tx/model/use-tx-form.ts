@@ -250,14 +250,21 @@ export function useTxForm({
   // [고쳐 쓰기]를 누르면 이 시트를 새 거래 모드 시트로 갈아 끼운다.
   const [rewriting, setRewriting] = useState(false);
   const notifyResult = useLedgerResultToast();
-  const askDutchFollow = useAskDutchFollow();
+  const { ask: askDutchFollow, written: dutchFollowWritten } =
+    useAskDutchFollow();
 
   const categoriesQ = useExpenseCategories({ silent: true });
   const assetsQ = useAssets({ silent: true });
   // 저장 실패는 폼 맨 위 Callout 이 알린다 — 전역 서버 원문 토스트와 겹치지 않게 호출처 silent
   const createMut = useCreateExpense({ silent: true });
-  const updateMut = useUpdateExpense({ silent: true });
-  const replaceMut = useReplaceExpense({ silent: true });
+  const updateMut = useUpdateExpense({
+    silent: true,
+    onWritten: (saved) => expense && dutchFollowWritten(expense, saved),
+  });
+  const replaceMut = useReplaceExpense({
+    silent: true,
+    onWritten: (saved) => rewriteOf && dutchFollowWritten(rewriteOf, saved),
+  });
   const createTransferMut = useCreateTransfer({ silent: true });
   const updateTransferMut = useUpdateTransfer({ silent: true });
   const touchPresetMut = useTouchExpenseTemplate();

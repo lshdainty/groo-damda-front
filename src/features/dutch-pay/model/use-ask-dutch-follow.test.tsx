@@ -52,11 +52,11 @@ const dutch = (rowId: number, totalAmount: number): DutchPay => ({
 
 async function mount(held?: DutchPay[]) {
   const seen: {
-    ask?: ReturnType<typeof useAskDutchFollow>;
+    ask?: ReturnType<typeof useAskDutchFollow>["ask"];
     open: ReturnType<typeof useDutchFollowAsk>;
   } = { open: null };
   function Probe() {
-    const ask = useAskDutchFollow();
+    const { ask } = useAskDutchFollow();
     const open = useDutchFollowAsk();
     useEffect(() => {
       seen.ask = ask;

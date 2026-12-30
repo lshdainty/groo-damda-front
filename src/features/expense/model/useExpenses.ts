@@ -8,7 +8,7 @@ import {
 } from "@/shared/api";
 import { expenseApi } from "../api/expenseApi";
 import type { ExpenseListParams, ExpenseSearchParams } from "../api/expenseApi";
-import type { ExpenseFormValues } from "@/entities/expense";
+import type { Expense, ExpenseFormValues } from "@/entities/expense";
 
 /** `silent` — 실패를 호출처 화면이 자기 자리에서 말할 때 서버 원문 토스트를 끈다 */
 export const useExpenses = (
@@ -55,15 +55,22 @@ export const useBulkMarkFixed = () => {
   });
 };
 
-export const useUpdateExpense = (opts?: { silent?: boolean }) => {
+/** 저장이 끝난 바로 뒤, 목록을 다시 받기 **전에** 부른다 — 그 다시 받기의 실패를 맡을 자리가 미리 알아야 한다 */
+type WriteOpts = { silent?: boolean; onWritten?: (saved: Expense) => void };
+
+export const useUpdateExpense = (opts?: WriteOpts) => {
   const queryClient = useQueryClient();
   const refresh = () => invalidateFor(queryClient, "ledger", { wait: true });
 
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: ExpenseFormValues }) =>
-      expenseApi.updateExpense(id, data, opts),
+      expenseApi.updateExpense(id, data, { silent: opts?.silent }),
     // 다시 받기를 기다린 뒤 호출처 콜백이 불린다 — 저장 · 삭제 · 환불 뒤 상세가 옛 값을 보이거나 지운 거래의 버튼이 남지 않게
-    onSuccess: refresh,
+    onSuccess: (updated) => {
+      // 확인 못 한 쓰기는 값 없이 불린다(MutationCache) — 저장됐다고 말할 수 없다
+      if (updated) opts?.onWritten?.(updated);
+      return refresh();
+    },
   });
 };
 
@@ -109,18 +116,19 @@ export const useCancelRefund = () => {
  * 고쳐 쓰기 — 잠긴 거래를 새 거래로 교체한다(D13). 옛 거래가 사라지고 새 거래가 생기므로
  * 거래 CRUD 와 같은 범위(`"ledger"`)를 턴다 — 카드 청구·잔액·분할·더치페이가 함께 움직인다.
  */
-export const useReplaceExpense = (opts?: { silent?: boolean }) => {
+export const useReplaceExpense = (opts?: WriteOpts) => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: ExpenseFormValues }) =>
-      expenseApi.replaceExpense(id, data, opts),
+      expenseApi.replaceExpense(id, data, { silent: opts?.silent }),
     // 성공했을 때와 **404** 일 때 턴다. 404 는 옛 거래가 이미 없다는 뜻이다 — 응답만 못
     // 받은 채 다시 눌렀으면 교체는 앞선 요청에서 끝났다(다른 기기에서 지웠어도 같다). 안
     // 털면 목록에 사라진 옛 행이 남아 보인다(QA 26차 5). 그 밖의 실패는 서버가 아무것도
     // 안 바꿨으므로 그대로 둔다.
     // 확인 못 한 쓰기(PARSE · 응답 없음)는 MutationCache 가 성공처럼(error null) 이 처리기를 한 번 더 부른다
-    onSettled: (_data, error) => {
+    onSettled: (created, error) => {
+      if (created) opts?.onWritten?.(created);
       if (error == null || isHttpStatus(error, 404)) {
         invalidateFor(queryClient, "ledger");
       }

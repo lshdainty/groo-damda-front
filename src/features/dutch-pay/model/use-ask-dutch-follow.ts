@@ -1,7 +1,9 @@
+import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { DutchPay } from "@/entities/dutch-pay";
 import { latestExpenseWrite } from "@/entities/expense";
+import { holdRefreshFailure } from "@/shared/api/refresh-failure";
 import { dutchPayKeys } from "@/shared/config";
 import { useConfirmFail } from "@/shared/lib/confirm-fail";
 import { dutchPayApi } from "../api/dutchPayApi";
@@ -15,18 +17,45 @@ type Tx = { rowId: number; amount: number; expenseType: string };
  * 더치페이 목록은 저장 뒤 무효화된 것을 다시 받아 본다(고쳐 쓰기는 서버가 더치페이를 새 거래로 옮긴 뒤라야 보인다).
  * 목록을 못 받으면 **저장 전에 받아 둔 목록**(거래 상세가 같은 목록을 받는다)으로 세 경우를 나눈다(디자인시스템 판정):
  * - 받아 둔 목록에 바꿀 더치페이가 있다 → "더치페이를 바꾸지 못했어요." + [다시 시도]
- * - 받아 둔 목록에 바꿀 것이 없다(더치페이 없음 · 모두 냄) → 아무것도 띄우지 않는다
+ * - 받아 둔 목록에 바꿀 것이 없다(더치페이 없음 · 모두 냄) → 이 띠는 띄우지 않는다(상세가 그 목록을 그리고 있으면 공용
+ *   "새로 고치지 못했어요." 가 규칙대로 뜬다)
  * - 받아 둔 목록이 없다 → "더치페이를 불러오지 못했어요." + [다시 시도]
  * 고쳐 쓰기는 거래 번호가 바뀌므로 받아 둔 목록에서는 고치기 전 번호([before].rowId)로 찾는다.
  *
  * [다시 시도]는 목록 받고 묻기부터, **거래의 지금 값으로** 한다 — 안내가 떠 있는 사이 같은 거래를 또 저장했으면 그 금액으로
  * 묻고, 지웠으면 묻지 않는다(QA 승인 9 후속 — 옛 금액으로 물어 거래와 더치페이 총액이 어긋났다). 거래는 이미 저장됐다.
+ *
+ * 띠를 띄울 때는 그 목록 실패를 공용 "새로 고치지 못했어요." 에 넘기지 않는다 — 같은 실패를 두 번 말하지 않는다(디자인시스템 판정).
+ * 저장 훅이 목록을 먼저 다시 받으므로 `written` 을 저장 직후 · 다시 받기 전에 불러 맡아 두고, `ask` 가 끝나면 놓는다.
  */
 export function useAskDutchFollow() {
   const queryClient = useQueryClient();
   const confirmFail = useConfirmFail();
   const { t } = useTranslation("dutchPay");
-  return async (before: Pick<Tx, "rowId" | "amount">, after: Tx) => {
+  // written 이 맡아 둔 것 — ask 가 넘겨받는다. 다시 받는 사이 폼이 닫혀 ask 가 불리지 않으면 공용 알림에 돌려준다
+  const holdRef = useRef<ReturnType<typeof holdRefreshFailure> | null>(null);
+  useEffect(
+    () => () => {
+      holdRef.current?.(false);
+      holdRef.current = null;
+    },
+    [],
+  );
+
+  /** 거래가 저장된 바로 뒤(목록을 다시 받기 전) — 목록이 실패하면 이 띠를 띄울 거래면 그 실패를 맡는다 */
+  const written = (before: Pick<Tx, "rowId" | "amount">, after: Tx) => {
+    if (before.amount === after.amount) return;
+    const held = queryClient.getQueryData<DutchPay[]>(dutchPayKeys.list());
+    if (!held) return;
+    const to = Math.abs(after.amount);
+    if (dutchFollowTargets(held, before.rowId, to).length === 0) return;
+    holdRef.current = holdRefreshFailure(dutchPayKeys.list());
+  };
+
+  const lookAndAsk = async (
+    before: Pick<Tx, "rowId" | "amount">,
+    after: Tx,
+  ) => {
     if (before.amount === after.amount) return;
     const held = queryClient.getQueryData<DutchPay[]>(dutchPayKeys.list());
     // 목록을 받아 물을 것을 고른다 — 못 받으면 던진다(다시 시도가 또 실패하면 같은 스낵바가 다시 뜬다)
@@ -48,7 +77,9 @@ export function useAskDutchFollow() {
     const retry = async () => {
       const now = latestExpenseWrite(after.rowId);
       if (now?.deleted) return;
-      await look(now?.amount ?? after.amount);
+      // 또 실패하면 같은 띠가 다시 뜬다
+      const done = holdRefreshFailure(dutchPayKeys.list());
+      await look(now?.amount ?? after.amount).finally(() => done(true));
     };
     try {
       await look(after.amount);
@@ -62,4 +93,11 @@ export function useAskDutchFollow() {
       confirmFail({ error, message: t("follow.failed"), retry });
     }
   };
+
+  const ask = (before: Pick<Tx, "rowId" | "amount">, after: Tx) => {
+    const release = holdRef.current;
+    holdRef.current = null;
+    return lookAndAsk(before, after).finally(() => release?.(true));
+  };
+  return { ask, written };
 }
