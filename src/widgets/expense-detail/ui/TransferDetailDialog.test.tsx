@@ -202,10 +202,11 @@ const title = () =>
   sheet().querySelector("[data-slot=bottom-sheet-title]")!.textContent;
 const kv = () =>
   stripInvisibleBreaks(
-    document.body.querySelector("[data-slot=tx-detail-kv]")?.textContent ?? "",
+    document.body.querySelector("[data-section=tx-detail-kv]")?.textContent ??
+      "",
   );
 const accounts = () =>
-  document.body.querySelector("[data-slot=transfer-detail-accounts]")!;
+  document.body.querySelector("[data-section=transfer-detail-accounts]")!;
 const footerButtons = () => [
   ...sheet().querySelectorAll("[data-slot=bottom-sheet-footer] button"),
 ];

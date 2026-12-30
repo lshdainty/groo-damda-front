@@ -471,7 +471,7 @@ export function useSplitStep(o: SplitStepOptions): TxEmbedParts {
               </Callout>
             </div>
           )}
-          <List data-slot="split-source">
+          <List data-section="split-source">
             <ListItem
               prefix={
                 <ListTile
@@ -558,7 +558,7 @@ export function useSplitStep(o: SplitStepOptions): TxEmbedParts {
               {t("splitTx.splitEvenly")}
             </Button>
           </ListHeader>
-          <List data-slot="split-items">
+          <List data-section="split-items">
             {list.map((r, i) => {
               const c = catOf(r.categoryRowId);
               const p = parentOf(c);

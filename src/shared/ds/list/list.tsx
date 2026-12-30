@@ -327,10 +327,12 @@ const List = React.forwardRef<HTMLUListElement, ListProps>(
   ({ className, itemRadius, style, ...props }, ref) => (
     <ul
       ref={ref}
-      data-slot="list"
       className={cn(listVariants(), className)}
       style={radiusStyle(itemRadius, style)}
       {...props}
+      // 목록 뿌리 표식은 넘겨받은 속성 뒤 — 부르는 쪽의 data-slot 에 덮이면 자기 목록 머리 찾기(overlay-utils)와 줄 맞춤(groo.css
+      // [data-slot="list"][data-row-tall])이 이 목록을 못 알아본다. 부르는 쪽의 이름은 data-section 으로 단다
+      data-slot="list"
     />
   ),
 );
@@ -938,10 +940,11 @@ const ListRadioGroup = React.forwardRef<
       <RadioReselectContext.Provider value={onReselect}>
         <RadioGroupPrimitive.Root
           ref={ref}
-          data-slot="list"
           className={cn(listVariants(), className)}
           style={radiusStyle(itemRadius, style)}
           {...props}
+          // 목록 뿌리 표식은 넘겨받은 속성 뒤(List 와 같다)
+          data-slot="list"
           onKeyDown={submitOnRadioEnter(onKeyDown)}
           onKeyDownCapture={ignoreRadioJumpKeys(onKeyDownCapture)}
         />
@@ -966,10 +969,11 @@ const ListCheckGroup = React.forwardRef<
   <ListRowTag.Provider value="div">
     <fieldset
       ref={ref}
-      data-slot="list"
       className={cn(listVariants(), "m-0 min-w-0 border-0 p-0", className)}
       style={radiusStyle(itemRadius, style)}
       {...props}
+      // 목록 뿌리 표식은 넘겨받은 속성 뒤(List 와 같다)
+      data-slot="list"
     />
   </ListRowTag.Provider>
 ));

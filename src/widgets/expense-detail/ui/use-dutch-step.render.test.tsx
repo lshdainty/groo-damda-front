@@ -114,7 +114,7 @@ const pickMethod = (v: "EQUAL" | "RATIO" | "CUSTOM") =>
 const rows = () =>
   [
     ...host.querySelectorAll(
-      '[data-slot="dutch-shares"] [data-slot="list-item"]',
+      '[data-section="dutch-shares"] [data-slot="list-item"]',
     ),
   ] as HTMLElement[];
 const field = (label: string) =>
@@ -127,7 +127,7 @@ describe("더치페이 참여자 줄 렌더", () => {
     addPerson("서연");
     expect(rows()).toHaveLength(2);
     expect(
-      host.querySelectorAll('[data-slot="dutch-shares"] input'),
+      host.querySelectorAll('[data-section="dutch-shares"] input'),
     ).toHaveLength(0);
     // 줄 클래스는 FIELD_ROW(문턱 16rem + 48px) — 직접 입력용 446 격자가 아니다
     for (const r of rows()) {
@@ -198,7 +198,7 @@ describe("더치페이 참여자 줄 렌더", () => {
     const input = field("fromTx.customLabel:서연")!;
     expect(input).not.toBeNull();
     expect(
-      host.querySelectorAll('[data-slot="dutch-shares"] input'),
+      host.querySelectorAll('[data-section="dutch-shares"] input'),
     ).toHaveLength(1);
     const r = rootOf(input);
     expect(r.className).toContain("w-[172px]");
@@ -246,7 +246,7 @@ describe("더치페이 참여자 줄 렌더", () => {
     expect(field("fromTx.customLabel:서연")).not.toBeNull();
     pickMethod("EQUAL");
     expect(
-      host.querySelectorAll('[data-slot="dutch-shares"] input'),
+      host.querySelectorAll('[data-section="dutch-shares"] input'),
     ).toHaveLength(0);
   });
 });
