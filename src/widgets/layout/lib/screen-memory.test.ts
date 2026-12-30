@@ -54,3 +54,72 @@ describe("화면 기억", () => {
     if (stop) stop();
   });
 });
+
+// 상세에서 지우고 돌아왔다 — 떠날 때 누른 줄이 곧 사라지거나(목록을 다시 받아 빠진다) 이미 없으면 그 목록 머리로 간다(QA 12-30,
+// 자산 목록 → 계좌 상세 → ⋮ → 삭제 뒤 1280 main · 375 body). 닫힌 뒤 초점과 같은 길 — 줄 → 목록 머리 → main(alert-dialog.md)
+describe("화면 기억 — 누른 줄이 지워진 목록으로 돌아왔다", () => {
+  const build = (names: string[]) => {
+    main.innerHTML = "";
+    const section = document.createElement("section");
+    const head = document.createElement("h2");
+    head.textContent = `계좌 · 예금 ${names.length}개`;
+    const list = document.createElement("ul");
+    list.dataset.slot = "list";
+    for (const n of names) {
+      const li = document.createElement("li");
+      li.dataset.slot = "list-item";
+      const b = document.createElement("button");
+      b.textContent = n;
+      li.appendChild(b);
+      list.appendChild(li);
+    }
+    section.append(head, list);
+    main.appendChild(section);
+    return {
+      head,
+      button: (n: string) =>
+        [...list.querySelectorAll("button")].find((b) => b.textContent === n)!,
+    };
+  };
+  const frames = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  it("돌려놓은 줄이 곧 빠지면 그 목록 머리로 간다", async () => {
+    enterScreen("list");
+    build(["A", "B", "C"]).button("B").focus();
+    enterScreen("detail");
+    enterScreen("list");
+    const dom = build(["A", "B", "C"]);
+    const stop = restoreScreen("list");
+    await frames(50);
+    expect(document.activeElement).toBe(dom.button("B"));
+    dom.button("B").closest("li")!.remove();
+    await frames(0);
+    expect(document.activeElement).toBe(dom.head);
+    if (stop) stop();
+  });
+
+  it("돌아왔을 때 줄이 이미 없으면 기다린 뒤 목록 머리(개수가 바뀐 머리도 같은 자리)로 간다", async () => {
+    enterScreen("list");
+    build(["A", "B", "C"]).button("B").focus();
+    enterScreen("detail");
+    enterScreen("list");
+    const dom = build(["A", "C"]);
+    const stop = restoreScreen("list");
+    await frames(1700);
+    expect(document.activeElement).toBe(dom.head);
+    if (stop) stop();
+  });
+
+  it("목록 머리도 없으면 본문(main)", async () => {
+    enterScreen("list");
+    build(["A", "B"]).button("B").focus();
+    enterScreen("detail");
+    enterScreen("list");
+    main.innerHTML = "<p>비었어요</p>";
+    main.tabIndex = -1; // 셸의 main 과 같다
+    const stop = restoreScreen("list");
+    await frames(1700);
+    expect(document.activeElement).toBe(main);
+    if (stop) stop();
+  });
+});

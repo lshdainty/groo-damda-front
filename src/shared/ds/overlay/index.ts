@@ -1,6 +1,9 @@
 export {
   captureAnchor,
   focusOpener,
+  focusKeepingPlace,
+  focusWithin,
+  listHeadOf,
   noteStepBack,
   type FocusAnchor,
   surfaceTookOver,

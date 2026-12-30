@@ -1,3 +1,8 @@
+import {
+  focusKeepingPlace,
+  focusWithin,
+  listHeadOf,
+} from "@/shared/ds/overlay";
 import { getShellScroller } from "@/shared/lib/groo/shell-scroller";
 import { restoreScroll, isRestoring, RESTORE_WAIT } from "./tab-memory";
 
@@ -13,6 +18,8 @@ export type Spot = {
   scroll: number;
   /** 마지막으로 초점이 갔거나 눌린 요소를 다시 찾을 단서 — 요소 자체는 쥐지 않는다(떼어진 화면의 DOM 을 붙잡지 않게) */
   how: Locator | null;
+  /** 누른 요소가 든 목록의 머리 — 돌아왔을 때 그 줄이 없으면(상세에서 지웠다) 여기로 간다. 줄 밖이면 null */
+  head?: Locator | null;
 };
 
 type Locator = { id: string; path: number[]; tag: string; label: string };
@@ -49,7 +56,23 @@ function locate(el: Element, root: Element): Locator | null {
 
 /** 단서(id → 자리 → 이름)로 누른 요소를 다시 찾는다 — 화면이 다시 그려져 요소가 새로 생겨도 같은 것을 찾는다 */
 export function findSpotElement(spot: Spot, main: HTMLElement) {
-  const how = spot.how;
+  return findLocated(spot.how, main);
+}
+
+/** 목록 머리 — 이름(개수 · 합계가 든 머리는 지운 뒤 바뀐다)은 보지 않고 id → 자리 · 태그로 찾는다 */
+function findSpotHead(spot: Spot, main: HTMLElement) {
+  const how = spot.head;
+  if (!how) return null;
+  if (how.id) {
+    const byId = document.getElementById(how.id);
+    if (byId && main.contains(byId)) return byId;
+  }
+  let node: Element | null = main;
+  for (const i of how.path) node = node?.children[i] ?? null;
+  return node && node.tagName === how.tag ? node : null;
+}
+
+function findLocated(how: Locator | null | undefined, main: HTMLElement) {
   if (!how) return null;
   if (how.id) {
     const byId = document.getElementById(how.id);
@@ -95,6 +118,8 @@ export function watchScreen() {
     if (!el || el === document.body || el === box) return;
     const s = spotForCurrent();
     s.how = box.contains(el) ? locate(el, box) : null;
+    const head = s.how ? listHeadOf(el) : null;
+    s.head = head && box.contains(head) ? locate(head, box) : null;
   };
   const onFocusIn = (e: FocusEvent) => note(e.target);
   // Safari 는 단추를 눌러도 초점이 가지 않는다 — 눌린 요소는 pointerdown 으로 적는다
@@ -118,7 +143,7 @@ export function watchScreen() {
 /**
  * 뒤로 돌아왔다 — 스크롤을 돌려놓고(맨 위에서 떠났으면 0 으로 — 상세에서 내린 값이 셸 스크롤 상자에 남아 있다),
  * 누른 요소가 다시 그려지면 거기에 초점을 둔다. 돌려줄 기억이 없으면 false(앞으로 갈 때처럼 맨 위 + 제목).
- * 누른 요소를 끝내 못 찾으면(목록이 달라졌거나 재렌더로 사라짐) 제목이 아니라 본문(main)에 초점을 둔다 —
+ * 누른 요소를 끝내 못 찾으면(목록이 달라졌거나 재렌더로 사라짐 · 상세에서 지움) 그 목록 머리, 없으면 제목이 아니라 본문(main)에 초점을 둔다 —
  * 다음 Tab 이 화면 맨 위가 아니라 복원한 자리 근처에서 시작한다. 그 사이 사용자가 누르거나 초점을 옮기면 루프를 멈춘다. 반환 함수는 중단.
  */
 export function restoreScreen(key: string): (() => void) | false {
@@ -144,12 +169,15 @@ export function restoreScreen(key: string): (() => void) | false {
     if (done) return;
     const el = findSpotElement(spot, box);
     if (el) {
-      el.focus({ preventScroll: true });
+      // 돌려놓은 줄이 곧 지워지면(상세에서 지운 계좌 — 목록을 다시 받아 줄이 빠진다) 그 목록 머리로 옮긴다
+      focusKeepingPlace(el);
       stop();
       return;
     }
     if (performance.now() - start > RESTORE_WAIT) {
-      box.focus({ preventScroll: true });
+      // 끝내 없으면 그 목록 머리 → 본문(main) — 줄이 이미 빠진 목록으로 돌아왔다
+      if (!focusWithin(findSpotHead(spot, box)))
+        box.focus({ preventScroll: true });
       stop();
       return;
     }
