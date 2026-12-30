@@ -84,6 +84,8 @@ const setWide = (next: boolean) => {
 
 const { FixedBulk } = await import("./FixedBulk");
 const { WriteUnconfirmedError } = await import("@/shared/api/base");
+const { setHiddenCardsLocal } =
+  await import("@/shared/lib/groo/hide-amounts-core");
 
 let container: HTMLDivElement;
 let root: Root;
@@ -238,6 +240,23 @@ describe("1280 미만 — 주소가 있는 페이지", () => {
     expect(
       document.querySelector('[aria-label="fixed.bulk.targetAria"]'),
     ).not.toBeNull();
+  });
+
+  // 묶음 합계는 고른 종류의 거래 금액이다 — 그 종류 가리기도 따른다(사용자 결정 12-30, 금액마다 제 종류를 따르는 한 규칙)
+  it("지출 거래를 가리면 묶음 합계가 •••• · 수입만 가리면 그대로(지출을 고른 동안)", () => {
+    renderIt(true);
+    const text = () =>
+      (document.body.textContent ?? "").replace(/[\u200b\u2060]/g, "");
+    expect(text()).toContain("1,234,567,890");
+    try {
+      act(() => setHiddenCardsLocal(["kind.expense"]));
+      expect(text()).not.toContain("1,234,567,890");
+      expect(text()).toContain("••••");
+      act(() => setHiddenCardsLocal(["kind.income"]));
+      expect(text()).toContain("1,234,567,890");
+    } finally {
+      act(() => setHiddenCardsLocal([]));
+    }
   });
 
   it("거래가 없으면 Result Section(빈 상태)", () => {
