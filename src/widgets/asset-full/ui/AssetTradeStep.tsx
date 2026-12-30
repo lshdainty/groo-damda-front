@@ -75,7 +75,7 @@ import {
 import {
   capToTradeNow,
   liftToTradeFloor,
-  tradeFloorErrorText,
+  tradeDateErrorText,
   tradeFloorKey,
 } from "../lib/trade-floor";
 
@@ -316,15 +316,15 @@ export function AssetTradeStep({
     preview?.earliestTradeAt ?? floorQ.data?.earliestTradeAt,
   );
   const floorDay = floorKey?.slice(0, 10) ?? null;
-  // 하한보다 이른 시각(AST_046) — 날짜 칸 오류 글은 화면이 하한 시각으로 직접 쓴다(서버 문구는 쓰지 않는다). 미리보기(지금 입력) · 저장(마지막 누름) 둘 다
-  const previewFloorError = tradeFloorErrorText(previewQ.error, floorKey, t);
-  const saveFloorError = tradeFloorErrorText(createMut.error, floorKey, t);
-  const floorError = previewFloorError ?? saveFloorError;
+  // 하한보다 이른 시각(AST_046) · 지금보다 늦은 시각(AST_047, 기기 시계가 빠를 때) — 날짜 칸 오류 글은 화면이 직접 쓴다(서버 문구는 쓰지 않는다). 미리보기(지금 입력) · 저장(마지막 누름) 둘 다
+  const previewDateError = tradeDateErrorText(previewQ.error, floorKey, t);
+  const saveDateError = tradeDateErrorText(createMut.error, floorKey, t);
+  const dateError = previewDateError ?? saveDateError;
   // 고른 거래일시를 넣는다 — 하한(자산을 만든 시각)보다 이르면 하한으로 올리고, 지금보다 늦으면 지금으로 내린다
   // (QA 12-30 1번 — 매매 일시는 지금까지만). 하한은 자산을 만든 시각이라 지금보다 늦을 수 없어 둘이 부딪히지 않는다.
-  // 거래일시를 바꾸면 저장 때 받은 AST_046 은 낡은 글이다 — 걷어 내고 미리보기가 새 값으로 다시 판단한다
+  // 거래일시를 바꾸면 저장 때 받은 AST_046 · AST_047 은 낡은 글이다 — 걷어 내고 미리보기가 새 값으로 다시 판단한다
   const changeTradeDate = (next: string) => {
-    if (saveFloorError) createMut.reset();
+    if (saveDateError) createMut.reset();
     setTradeDate(capToTradeNow(liftToTradeFloor(next, floorKey)));
   };
   const cashDelta = preview?.cashDelta ?? null;
@@ -410,17 +410,17 @@ export function AssetTradeStep({
     tried && fxMode && !fxRateOk ? t("form.exchangeRateRequired") : undefined;
   // 결제 계좌 후보를 저장할 때 다시 받다 또 실패했다 — 요청은 보내지 않고 폼 Callout 으로 알린다(submit)
   const [refFailed, setRefFailed] = useState(false);
-  // AST_046 은 맨 위 Callout 이 아니라 날짜 칸이 말한다 — 그 칸으로 스크롤
-  const saveFailedShown = (createMut.isError && !saveFloorError) || refFailed;
+  // AST_046 · AST_047 은 맨 위 Callout 이 아니라 날짜 칸이 말한다 — 그 칸으로 스크롤
+  const saveFailedShown = (createMut.isError && !saveDateError) || refFailed;
   const errorRef = useScrollToError<HTMLDivElement>(
     saveFailedShown,
     createMut.error ?? refFailed,
   );
-  const floorErrorId = useId();
+  const dateErrorId = useId();
   const dateFieldId = useId();
   const timeFieldId = useId();
-  const floorErrorRef = useScrollToError<HTMLDivElement>(
-    saveFloorError != null,
+  const dateErrorRef = useScrollToError<HTMLDivElement>(
+    saveDateError != null,
     createMut.error,
   );
   // 서버 글은 내지 않는다 — 고쳐 다시 할 수 있는 보유 수량 부족만 오류 코드(ASSET_012)로 가려 고정 글을 준다
@@ -744,9 +744,9 @@ export function AssetTradeStep({
           {/* 거래일 · 시각 — 날짜 칸 옆에 시각 칸(time-picker.md "날짜와 함께"). 한 줄에 안 들어가면 시각 칸이 다음 줄로.
               라벨("거래 일시")은 짝에 하나 — 두 칸을 감싼 group 의 이름이고, 칸의 이름은 "날짜, …" · "시각, …"(접근성 "날짜 칸 ·
               시각 칸 짝" #336). 고르는 자리는 1280 미만 시트 · 이상 팝오버.
-              오류 글(AST_046)은 짝 아래 한 줄 — 날짜 칸 안에 두면 짝의 아래 맞춤 때문에 시각 칸이 같이 내려간다 */}
-          <div ref={floorErrorRef} className="flex flex-col gap-x2">
-            <Field label={t("trade.date")} invalid={floorError != null}>
+              오류 글(AST_046 · AST_047)은 짝 아래 한 줄 — 날짜 칸 안에 두면 짝의 아래 맞춤 때문에 시각 칸이 같이 내려간다 */}
+          <div ref={dateErrorRef} className="flex flex-col gap-x2">
+            <Field label={t("trade.date")} invalid={dateError != null}>
               <DateTimePairGroup
                 data-slot="trade-date-pair"
                 className="flex flex-wrap items-end gap-x2"
@@ -773,7 +773,7 @@ export function AssetTradeStep({
                       suffixIcon={<CalendarDays />}
                       aria-haspopup="dialog"
                       aria-expanded={open}
-                      aria-describedby={floorError ? floorErrorId : undefined}
+                      aria-describedby={dateError ? dateErrorId : undefined}
                       onClick={onClick}
                     />
                   )}
@@ -796,21 +796,21 @@ export function AssetTradeStep({
                       suffixIcon={<Clock />}
                       aria-haspopup="dialog"
                       aria-expanded={open}
-                      aria-describedby={floorError ? floorErrorId : undefined}
+                      aria-describedby={dateError ? dateErrorId : undefined}
                       onClick={onClick}
                     />
                   )}
                 />
               </DateTimePairGroup>
             </Field>
-            {floorError != null && (
+            {dateError != null && (
               // Field 꼬리의 오류 글과 같은 모양 — 보이는 글은 설명으로 읽히고, 바뀔 때는 polite 자리가 한 번 읽는다
               <div
                 data-slot="trade-date-error"
                 className="flex items-start gap-x2 px-x0_5 font-sans"
               >
                 <p
-                  id={floorErrorId}
+                  id={dateErrorId}
                   aria-hidden
                   className="m-0 flex min-w-0 text-t4 text-fg-critical"
                 >
@@ -818,12 +818,12 @@ export function AssetTradeStep({
                     aria-hidden
                     className="mr-x1_5 mt-[calc((var(--text-t4--line-height)_-_16px)/2)] size-[16px] shrink-0"
                   />
-                  <span className="min-w-0">{floorError}</span>
+                  <span className="min-w-0">{dateError}</span>
                 </p>
               </div>
             )}
             <span className="sr-only" aria-live="polite">
-              {floorError}
+              {dateError}
             </span>
           </div>
 
@@ -837,8 +837,8 @@ export function AssetTradeStep({
           </Field>
 
           {/* 예수금이 어떻게 되는지 먼저 보여 준다 — 저장하고 나서 놀라지 않게. 키-값 줄 */}
-          {/* 하한보다 이른 시각(AST_046)은 미리보기 실패가 아니라 날짜 칸 오류다 — 다시 시도 띠를 세우지 않는다 */}
-          {loadFailed(previewQ) && !previewFloorError ? (
+          {/* 하한보다 이른 시각(AST_046) · 지금보다 늦은 시각(AST_047)은 미리보기 실패가 아니라 날짜 칸 오류다 — 다시 시도 띠를 세우지 않는다 */}
+          {loadFailed(previewQ) && !previewDateError ? (
             <BandFailure
               title={tc("query.failedNamed", {
                 name: t("trade.previewName"),
