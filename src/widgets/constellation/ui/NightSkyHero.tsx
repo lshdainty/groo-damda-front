@@ -235,9 +235,11 @@ export function NightSkyHero({
           ))}
         </div>
 
-        {/* 글 왼쪽 · 썸네일 오른쪽 위(안 여백에서 −4, 글과 12) */}
-        <span className="relative flex items-start gap-x3">
-          <span className="min-w-0 flex-1">
+        {/* 글 왼쪽 · 썸네일 오른쪽 위(안 여백에서 −4, 글과 12). 글자를 줄이지 않고 낱말 중간에서 끊지 않는다 — 가장 긴 낱말이 글 칸에
+            안 들면(글자 크게 · 긴 이름) 썸네일이 글 아래 줄 오른쪽 끝으로 내려가고 글이 카드 안 폭을 다 쓴다(card.md 머리와 같은 판정,
+            디자인시스템 판정 2026-12-30 18번): 글 칸은 바탕 0 · 최소 폭 = 가장 긴 낱말(min-w-auto, 상한 max-w-full) · 늘어남 */}
+        <span className="relative flex flex-wrap items-start gap-x3">
+          <span className="min-w-auto max-w-full grow basis-0">
             <span className="block text-t3 text-fg-neutral-inverted">
               {t("hero.todayTarget")}
             </span>
@@ -252,12 +254,13 @@ export function NightSkyHero({
                   />
                 </span>
               </span>
-              <span className="whitespace-nowrap text-t4 font-bold tabular-nums text-fg-neutral-inverted">
+              {/* 한 줄에 들 때만 묶고, 안 들면 띄어쓰기에서 넘긴다 */}
+              <span className="min-w-0 break-keep text-t4 font-bold tabular-nums text-fg-neutral-inverted [overflow-wrap:break-word]">
                 {t("hero.starlightCount", { lit, goal: today.goal })}
               </span>
             </span>
           </span>
-          <span className="-mr-x1 -mt-x1">
+          <span className="-mr-x1 -mt-x1 ml-auto">
             <HeroFigure
               starMap={today.constellation.starMap}
               lit={lit}

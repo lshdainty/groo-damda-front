@@ -175,6 +175,47 @@ describe("NightSkyHero", () => {
   });
 });
 
+// 글자 크게 · 긴 이름(375 · 200% · "Camelopardalis") — 글자를 줄이지 않고 낱말 중간에서 끊지 않는다(디자인시스템 판정 2026-12-30 18번,
+// card.md 62줄과 같은 판정). 가장 긴 낱말이 글 칸에 안 들면 그림이 글 아래 줄 오른쪽 끝으로 내려가고 글이 카드 안 폭을 다 쓴다:
+// 글 칸은 바탕 0 · 최소 폭 = 가장 긴 낱말(min-w-auto, 상한 max-w-full) · 늘어남, 그림은 ml-auto, 줄은 flex-wrap.
+// "3/5 starlight" 묶음은 한 줄에 들 때만 묶는다 — nowrap 을 걸지 않고 띄어쓰기에서 넘긴다(break-keep)
+describe("NightSkyHero — 긴 낱말은 그림을 내린다", () => {
+  const parts = () => {
+    act(() => root.render(<NightSkyHero today={TODAY} doneToday={2} />));
+    const card = container.querySelector<HTMLElement>(
+      "[data-slot=night-sky-hero]",
+    )!;
+    const fig =
+      card.querySelector<SVGElement>("svg[width='88']")!.parentElement!;
+    const row = fig.parentElement!;
+    const text = row.firstElementChild as HTMLElement;
+    const count = Array.from(card.querySelectorAll("span")).find(
+      (s) => /별빛/.test(s.textContent ?? "") && s.children.length === 0,
+    )!;
+    return { fig, row, text, count };
+  };
+
+  it("글 · 그림 줄은 넘치면 다음 줄로(flex-wrap), 글 칸 최소 폭은 가장 긴 낱말", () => {
+    const { row, text } = parts();
+    expect(row.className).toMatch(/\bflex-wrap\b/);
+    expect(text.className).toMatch(/\bmin-w-auto\b/);
+    expect(text.className).toMatch(/\bmax-w-full\b/);
+    expect(text.className).toMatch(/\bbasis-0\b/);
+    expect(text.className).toMatch(/\bgrow\b/);
+    expect(text.className).not.toMatch(/\bmin-w-0\b/);
+  });
+
+  it("내려간 그림은 줄 오른쪽 끝(ml-auto)", () => {
+    expect(parts().fig.className).toMatch(/\bml-auto\b/);
+  });
+
+  it("별빛 개수 묶음은 nowrap 이 아니라 띄어쓰기에서 넘긴다", () => {
+    const { count } = parts();
+    expect(count.className).not.toMatch(/whitespace-nowrap/);
+    expect(count.className).toMatch(/\bbreak-keep\b/);
+  });
+});
+
 describe("CollectionSection", () => {
   const entries: CollectionEntry[] = [
     { constellation: CON, collectCount: 0, lastCollectedDate: null },
