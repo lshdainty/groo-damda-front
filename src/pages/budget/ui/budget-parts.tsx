@@ -67,6 +67,9 @@ import {
 
 type Placement = "band" | "card";
 
+/** 총 예산 구역의 이름 글("12월 총 예산") — 제목 태그는 없지만 [다시 시도] 뒤 초점이 여기로 온다(result-section.md Behavior) */
+export const TOTAL_NAME_ID = "budget-total-name";
+
 /** 글 · 숫자 · 차트 구역의 본문 상자 — 띠는 좌우 24, 카드는 카드 본문 */
 function Body({
   place,
@@ -107,7 +110,7 @@ export function TotalSection({
           title={t("loadFailed.header")}
           query={m.coreQs}
           band={false}
-          titleId={null}
+          titleId={TOTAL_NAME_ID}
         />
       </Body>
     );
@@ -144,7 +147,7 @@ export function TotalSection({
   return (
     <>
       <Body place={place} className={place === "band" ? "pb-0" : undefined}>
-        <Eyebrow>
+        <Eyebrow id={TOTAL_NAME_ID}>
           {t("monthlyCap", {
             month: m.month,
             monthName: formatMonthShort(m.month),

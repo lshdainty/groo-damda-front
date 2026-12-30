@@ -7,7 +7,9 @@ import {
   BudgetBody,
   CategoryBody,
   EventRows,
+  HeroCard,
   MonthNote,
+  NetWorthFailure,
   TodayTotal,
   TodoRows,
   type ColoredSlice,
@@ -327,5 +329,58 @@ describe("지출 거래 가리기 — 홈 도넛 · 예산", () => {
     const [all] = meters() as [HTMLElement];
     expect(all.getAttribute("aria-valuemax")).toBe("200000");
     expect(all.getAttribute("aria-valuenow")).toBe("36707");
+  });
+});
+
+describe("순자산을 다시 받은 뒤 초점", () => {
+  it("카드 맨 위의 '순자산' 이름 글로 — 금액이 아니다", async () => {
+    const show = (failed: boolean) =>
+      act(() =>
+        root.render(
+          failed ? (
+            <NetWorthFailure
+              title="순자산을 불러오지 못했어요"
+              query={{
+                data: undefined,
+                isError: true,
+                isFetching: false,
+                isFetchedAfterMount: true,
+                refetch: async () => {},
+              }}
+            />
+          ) : (
+            <HeroCard
+              data={{
+                loading: false,
+                label: "순자산",
+                netWorth: 1_250_000,
+                totalAssets: 1_250_000,
+                totalDebt: 0,
+                assetLabel: "총 자산",
+                debtLabel: "총 부채",
+                hasLastMonth: true,
+                changePercent: 0,
+                changeAmount: 0,
+                showChangeAmount: false,
+                onHideSettings: () => {},
+              }}
+            />
+          ),
+        ),
+      );
+    show(true);
+    const retry = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("다시 시도"),
+    )!;
+    act(() => retry.focus());
+    expect(document.activeElement).toBe(retry);
+    show(false);
+    await act(() => new Promise((r) => setTimeout(r, 20)));
+    expect(document.activeElement?.textContent).toBe("순자산");
+    expect(document.activeElement?.tagName).toBe("DIV");
+    // 파란 채움 위라 기본 링(파랑)은 묻힌다 — 눈 단추와 같은 흰 링
+    expect(document.activeElement?.className).toContain(
+      "focus-visible:outline-static-white",
+    );
   });
 });

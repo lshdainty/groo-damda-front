@@ -11,6 +11,7 @@ import {
   EmptyMonth,
   PaceSection,
   StatusSection,
+  TOTAL_NAME_ID,
   TotalSection,
 } from "./budget-parts";
 
@@ -57,6 +58,7 @@ export function BudgetMobile({ month }: { month?: BudgetMonth } = {}) {
               band
               title={t("manager.loadFailed")}
               query={m.coreQs}
+              titleId={TOTAL_NAME_ID}
             />
           </div>
         ) : m.noBudgets ? (
