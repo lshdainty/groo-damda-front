@@ -1,8 +1,9 @@
-import { useId, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { List, ListButtonItem, ListHeader, ListTile } from "@/shared/ds/list";
+import { revealOption, scrollParentOf } from "@/shared/ds/searchable-list";
 import { isIconName } from "@/shared/lib";
 import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
 import { Icon } from "@/shared/ui/groo/primitives";
@@ -18,6 +19,8 @@ import {
  * 묶음 차례는 사용자가 정한 순서 그대로, 둘째 묶음부터 제목 위 16, 묶음 사이 선 없음.
  * 목록의 이름은 바로 위 제목(aria-labelledby) — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA).
  * 누르면 `onPick`(넣고 닫기는 부르는 쪽). 고른 줄은 오른쪽 체크 + aria-current.
+ * 열 때 고른 줄이 보이게 스크롤 칸(팝오버 · 시트 본문)의 가운데로 둔다 — Searchable List 의 "열면 지금 값이 보이게 가운데로" 와 같다
+ * (사용자 승인 2026-12-30 10번). 키보드 초점은 옮기지 않는다 — 처음 한 번뿐이다(열린 뒤 다시 옮기지 않는다).
  */
 export function CategoryPickList({
   categories,
@@ -36,7 +39,35 @@ export function CategoryPickList({
 }) {
   const { t } = useTranslation("expense");
   const uid = useId();
+  const boxRef = useRef<HTMLDivElement>(null);
   const groups = groupCategoriesForPick(categories, kind);
+
+  // 처음 그릴 때 한 번 — 고른 줄을 스크롤 칸 가운데로(칸이 넘치지 않으면 그대로). 표면(팝오버 · 시트)이 아직 자리를 잡거나 열리는
+  // 움직임(크기 · 위치) 중이면 잰 값이 어긋나므로, 그 움직임이 끝난 뒤 한 번 더 맞춘다 — 그사이 사용자가 스크롤했으면 두지 않는다
+  useLayoutEffect(() => {
+    const current = boxRef.current?.querySelector<HTMLElement>(
+      '[aria-current="true"]',
+    );
+    const target =
+      current?.closest<HTMLElement>('[data-slot="list-item"]') ?? current;
+    if (!target) return;
+    revealOption(target, null, "center");
+    const surface = target.closest<HTMLElement>('[role="dialog"]');
+    const scroller = scrollParentOf(target);
+    const placed = scroller?.scrollTop;
+    let alive = true;
+    const settle = () => {
+      if (alive && scroller?.scrollTop === placed)
+        revealOption(target, null, "center");
+    };
+    const moving = surface?.getAnimations?.({ subtree: true }) ?? [];
+    if (moving.length > 0)
+      void Promise.allSettled(moving.map((a) => a.finished)).then(settle);
+    else requestAnimationFrame(settle);
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   if (groups.length === 0) {
     return (
@@ -68,7 +99,7 @@ export function CategoryPickList({
   };
 
   return (
-    <div className="-mx-x6">
+    <div ref={boxRef} className="-mx-x6">
       {groups.map(({ parent, rows }, i) => {
         const headId = `${uid}-${parent.rowId}`;
         return (
