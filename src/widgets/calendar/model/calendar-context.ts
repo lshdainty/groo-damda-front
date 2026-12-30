@@ -9,6 +9,7 @@ import type {
 } from "./types";
 import type { IEvent } from "./interfaces";
 import type { UserCalendar } from "@/entities/user-calendar";
+import type { RetryableQuery } from "@/shared/api";
 
 /*
  * 캘린더 컨텍스트와 훅 — 프로바이더 컴포넌트(`calendar-provider.tsx`)와 갈라 둔다.
@@ -33,6 +34,8 @@ export interface CalendarContextValue {
   toggleBuiltinSource: (sourceId: TCalendarSourceType) => void;
   isBuiltinSourceEnabled: (sourceId: TCalendarSourceType) => boolean;
   userCalendars: UserCalendar[];
+  /** 캘린더 목록 질의 — 값 없이 실패했는지(고르기의 "내 캘린더" 자리 실패 안내 · 칩 개수)와 [다시 시도] */
+  userCalendarsQuery: RetryableQuery;
   isCalendarVisible: (calendarRowId: number) => boolean;
   toggleCalendarVisibility: (calendarRowId: number) => void;
   /** 표시 토글 요청이 진행 중인 캘린더 id — 그 항목만 스피너·잠금. */

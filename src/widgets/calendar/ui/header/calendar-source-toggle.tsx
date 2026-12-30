@@ -23,6 +23,8 @@ import { useWideSurface } from "@/shared/ds/overlay";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ds/popover";
 import { ProgressCircle } from "@/shared/ds/progress-circle";
 import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
+import { loadFailed } from "@/shared/api";
+import { PickFailure } from "@/shared/ui/groo/pick-load";
 
 import { isCalendarShown, type UserCalendar } from "@/entities/user-calendar";
 import type { IBuiltinSource } from "@/widgets/calendar/model/types";
@@ -31,6 +33,11 @@ import type { IBuiltinSource } from "@/widgets/calendar/model/types";
  * 캘린더 고르기 (I-09 6 · 7) — 머리의 여는 칩(Chip · aria-haspopup="dialog")과 그것이 여는 표면.
  * 1280 이상은 머리 없는 Popover, 미만은 Bottom Sheet 고르기(제목 "캘린더"). 안은 List — 내 캘린더(체크 줄) · 기타 소스(공휴일) ·
  * "캘린더 관리 · 공유 설정"(화면을 옮기는 줄, 꺾쇠). 이름은 줄을 바꿔 다 보인다(말줄임 없음).
+ *
+ * 캘린더 목록을 값 없이 못 받았으면 칩은 남긴다 — 여는 표면에 공휴일 · 캘린더 관리가 있어 "그 내용에만 딸린 버튼"
+ * (content-placeholder.md 115)이 아니다. 칩은 개수 없이(공휴일 하나만 세어 "1개" 로 두지 않는다), 표면의 "내 캘린더" 자리에만
+ * 실패 안내 + [다시 시도](빈 목록으로 보이지 않는다 — result-section.md). 일정을 못 받았을 때 칩을 걷는 것은 머리(showSources)가
+ * 맡는다(디자인시스템 판정 2026-12-30 8번).
  */
 
 /** 캘린더 이름 왼쪽의 색 점 — 줄마다 같은 자리에 같은 크기(10)로 둔다. */
@@ -129,7 +136,7 @@ const BuiltinSourceItem = ({ source }: { source: IBuiltinSource }) => {
 /** 캘린더 고르기 내용 — Popover · Bottom Sheet 양쪽에서 재사용 */
 const CalendarSourceContent = ({ onManage }: { onManage: () => void }) => {
   const { t } = useTranslation("calendar");
-  const { builtinSources, userCalendars } = useCalendar();
+  const { builtinSources, userCalendars, userCalendarsQuery } = useCalendar();
   const mineId = useId();
   const otherId = useId();
 
@@ -138,15 +145,22 @@ const CalendarSourceContent = ({ onManage }: { onManage: () => void }) => {
       <ListHeader as="h3" id={mineId}>
         {t("shareSection.myCalendars")}
       </ListHeader>
-      <ListCheckGroup aria-labelledby={mineId}>
-        {userCalendars.map((calendar) =>
-          calendar.isDefault ? (
-            <DefaultCalendarItem key={calendar.rowId} calendar={calendar} />
-          ) : (
-            <UserCalendarItem key={calendar.rowId} calendar={calendar} />
-          ),
-        )}
-      </ListCheckGroup>
+      {loadFailed(userCalendarsQuery) ? (
+        <PickFailure
+          title={t("shareSection.loadFailed")}
+          query={userCalendarsQuery}
+        />
+      ) : (
+        <ListCheckGroup aria-labelledby={mineId}>
+          {userCalendars.map((calendar) =>
+            calendar.isDefault ? (
+              <DefaultCalendarItem key={calendar.rowId} calendar={calendar} />
+            ) : (
+              <UserCalendarItem key={calendar.rowId} calendar={calendar} />
+            ),
+          )}
+        </ListCheckGroup>
+      )}
 
       {/* 기타 소스 — 공휴일만 (가계부/할일 제거).
           공휴일은 백엔드가 매일 동기화하므로 표시 토글만 두고 관리 진입점은 없다. */}
@@ -180,7 +194,8 @@ const CalendarSourceContent = ({ onManage }: { onManage: () => void }) => {
 
 const CalendarSourceToggle = () => {
   const { t } = useTranslation("calendar");
-  const { builtinSources, userCalendars } = useCalendar();
+  const { builtinSources, userCalendars, userCalendarsQuery } = useCalendar();
+  const calendarsFailed = loadFailed(userCalendarsQuery);
   const wide = useWideSurface();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -212,7 +227,11 @@ const CalendarSourceToggle = () => {
       size={wide ? "small" : "medium"}
       suffixIcon={<ChevronDown />}
       aria-haspopup="dialog"
-      aria-label={t("sourceChipLabel", { count: totalCount })}
+      aria-label={
+        calendarsFailed
+          ? t("title")
+          : t("sourceChipLabel", { count: totalCount })
+      }
       onClick={wide ? undefined : () => setOpen(true)}
     >
       <span aria-hidden className="flex items-center">
@@ -224,7 +243,10 @@ const CalendarSourceToggle = () => {
           />
         ))}
       </span>
-      <span aria-hidden>{t("sourceCount", { count: totalCount })}</span>
+      {/* 캘린더 목록을 못 받았으면 개수를 모른다 — 수를 쓰지 않는다 */}
+      {!calendarsFailed && (
+        <span aria-hidden>{t("sourceCount", { count: totalCount })}</span>
+      )}
     </Chip>
   );
 
