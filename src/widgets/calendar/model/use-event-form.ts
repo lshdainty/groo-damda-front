@@ -3,7 +3,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { format } from "date-fns";
 
 import { CHART_PAIRS } from "@/shared/lib/groo/chart-palette";
-import { isCalendarShown } from "@/entities/user-calendar";
+import { isCalendarShown, pickDefaultCalendar } from "@/entities/user-calendar";
 import { useUserCalendars } from "@/features/user-calendar";
 import type {
   CalendarEvent,
@@ -169,8 +169,7 @@ export function useEventForm({
   // 목록에 없는 값이 선택돼 있는 상태가 된다.
   const defaultCalendar =
     selectableCalendars.find((c) => c.rowId === initial?.calendarRowId) ??
-    selectableCalendars.find((c) => c.isDefault) ??
-    selectableCalendars[0];
+    pickDefaultCalendar(selectableCalendars);
   const initialTitle = initial?.title ?? "";
   const initialAllDay = initial?.isAllDay ?? true;
 
