@@ -15,6 +15,7 @@ import { scrollHostOf, visibleHeightOf } from "@/shared/lib/groo/scroll-host";
  * 높이(레이아웃)를 바꾸지 않고 translate3d 로만 옮긴다 — 목록이 접히는 만큼 당겨지지 않는다. ScrollTimeline 이 있는 브라우저는 스크롤과
  * 이동을 브라우저가 잇고, 없으면 scroll 이벤트로 같은 일을 한다.
  * 모션 줄이기면 자동 숨김을 끈다(늘 보인다). 숨은 영역 안으로 키보드 초점이 오면 바로 다 드러낸다 — 보이지 않는 단추에 초점이 머물지 않는다.
+ * 눌러서 온 초점에는 움직이지 않는다 — 누르는 사이 머리가 옮겨 가면 click 이 다른 것에 떨어진다.
  *
  * groo 확장(SEED 에 없다) 두 가지 — SEED 기본(top 0 · 남는 부분 없음)에서는 동작이 그대로다.
  * - keepRef: 영역 안의 이 요소부터 아래는 숨지 않는다. 숨는 거리는 영역 맨 위에서 이 요소 윗변까지다(원장 머리 — 총액 · 요약은 숨고
@@ -114,6 +115,8 @@ export function useScrollAutoHide(
     let previousScrollTop = getScrollTop();
     let isSettling = false;
     let isTouching = false;
+    // 영역 안을 누르고 있다 — mousedown 부터 mouseup 까지. 브라우저는 그 사이에 초점을 옮긴다(손가락도 뗀 뒤 mousedown 이 온다)
+    let isPressing = false;
     let trackingAnimation: Animation | undefined;
     let trackingDirection = 0;
     let settleTimer: ReturnType<typeof setTimeout> | undefined;
@@ -378,6 +381,15 @@ export function useScrollAutoHide(
       skipNextSettleAnimation = false;
     };
 
+    const handlePressStart = () => {
+      isPressing = true;
+    };
+
+    // 떼면 끝난다. 창 밖에서 떼면 mouseup 이 오지 않으므로 키를 눌러도 끝난 것으로 본다(그 뒤 초점은 키보드 초점)
+    const handlePressEnd = () => {
+      isPressing = false;
+    };
+
     const handleTouchStart = (event: Event) => {
       if (!host.ownsInput(event)) return;
       isTouching = true;
@@ -391,7 +403,9 @@ export function useScrollAutoHide(
 
     // 숨은 영역 안으로 초점이 오면 바로 다 드러낸다. 남는 부분(keepRef)은 늘 보이므로 그 안의 초점은 드러낼 일이 아니다 — 드러내면
     // 누르는 사이(mousedown 초점 → mouseup) 남는 부분이 숨는 높이만큼 내려가 누른 칸에서 손이 벗어난다
+    // 누르고 있는 동안 온 초점도 드러내지 않는다 — 눌린 것은 이미 보이는 것이고, 드러내면 같은 까닭으로 누름이 빗나간다
     const handleFocusIn = (event: FocusEvent) => {
+      if (isPressing) return;
       if (
         event.target instanceof Node &&
         keepRef?.current?.contains(event.target)
@@ -478,6 +492,9 @@ export function useScrollAutoHide(
       passive: true,
     });
     eventTarget.addEventListener(SCROLL_AUTO_HIDE_SYNC_EVENT, handleSync);
+    root.addEventListener("mousedown", handlePressStart, true);
+    root.ownerDocument.addEventListener("mouseup", handlePressEnd, true);
+    root.ownerDocument.addEventListener("keydown", handlePressEnd, true);
     root.addEventListener("focusin", handleFocusIn);
     root.addEventListener("transitionend", handleTransitionComplete);
     root.ownerDocument.addEventListener("keydown", handleKeyDown);
@@ -494,6 +511,9 @@ export function useScrollAutoHide(
       eventTarget.removeEventListener("touchcancel", handleTouchEnd);
       eventTarget.removeEventListener("wheel", handleInteractionStart);
       eventTarget.removeEventListener(SCROLL_AUTO_HIDE_SYNC_EVENT, handleSync);
+      root.removeEventListener("mousedown", handlePressStart, true);
+      root.ownerDocument.removeEventListener("mouseup", handlePressEnd, true);
+      root.ownerDocument.removeEventListener("keydown", handlePressEnd, true);
       root.removeEventListener("focusin", handleFocusIn);
       root.removeEventListener("transitionend", handleTransitionComplete);
       root.ownerDocument.removeEventListener("keydown", handleKeyDown);
