@@ -108,8 +108,8 @@ export function TrendSection({
 }) {
   const { t } = useTranslation("stats");
   const { t: te } = useTranslation("expense");
-  // 수입은 화면 카드만, 지출은 지출 거래 가리기도 따른다(사용자 결정 12-30 — 예산 · 통계도 홈과 같이). 막대 · 선 · 퍼센트는 그대로
-  const maskIn = useMasked("stats.trend");
+  // 금액마다 제 종류를 따른다 — 수입은 수입 거래, 지출은 지출 거래 가리기도 따른다(사용자 결정 12-30, 홈과 같은 규칙). 막대 · 선 · 퍼센트는 그대로
+  const maskIn = useMasked("stats.trend", "income");
   const maskOut = useMasked("stats.trend", "expense");
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const head = (
@@ -301,9 +301,10 @@ export function SavingsRateSection({
   place: Placement;
 }) {
   const { t } = useTranslation("stats");
-  // 지출 · 저축(= 수입 − 지출, 수입이 보이면 지출이 드러난다)은 지출 거래 가리기도 따른다. 수입은 화면 카드만. 비율은 그대로
-  const maskIn = useMasked("stats.trend");
+  // 금액마다 제 종류를 따른다 — 수입은 수입, 지출은 지출, 순저축(= 수입 − 지출)은 둘 중 하나만 가려도 가린다(net). 비율은 그대로
+  const maskIn = useMasked("stats.trend", "income");
   const maskOut = useMasked("stats.trend", "expense");
+  const maskNet = useMasked("stats.trend", "net");
   if (loadFailed(m.rangeQ)) {
     // 폰은 질의 하나 = 상자 하나 — 같은 질의를 먹는 뒤 띠는 상자를 또 그리지 않는다(앞 띠가 말한다). 데스크톱은 카드마다 그대로
     if (place === "band") return null;
@@ -357,7 +358,7 @@ export function SavingsRateSection({
     {
       key: "save",
       name: `${m.statLabelSave} ${pct(m.saveRate)}`,
-      value: maskOut(won(Math.round(m.avgSave))),
+      value: maskNet(won(Math.round(m.avgSave))),
       dot: "bg-fg-brand",
     },
   ];
@@ -485,8 +486,8 @@ export function SavingsBarsSection({
   place: Placement;
 }) {
   const { t } = useTranslation("stats");
-  // 순저축(= 수입 − 지출)은 지출 거래 가리기도 따른다 — 수입이 보이면 지출이 드러난다. 막대 길이는 그대로
-  const mask = useMasked("stats.trend", "expense");
+  // 순저축(= 수입 − 지출)은 수입 · 지출 중 하나만 가려도 가린다(net — 둘 중 하나가 보이면 나머지가 드러난다). 막대 길이는 그대로
+  const mask = useMasked("stats.trend", "net");
   const title = m.useDailyTrend
     ? t("trend.dailySavings")
     : t("trend.monthlySavings");
