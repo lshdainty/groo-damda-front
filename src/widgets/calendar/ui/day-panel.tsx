@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/shared/ds/button";
+import { focusKeepingPlace, focusWithin } from "@/shared/ds/overlay";
 import { Card } from "@/shared/ds/card";
 import { ScrollFog } from "@/shared/ds/scroll-fog";
 import { Skeleton } from "@/shared/ds/skeleton";
@@ -51,21 +52,23 @@ export function DayPanel({
   const { t: tc } = useTranslation("common");
   const label = formatMonthDayDow(date);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const dayTitleRef = useRef<HTMLHeadingElement>(null);
   const lastKey = useRef<string | null>(null);
   const detailKey = detail ? eventKey(detail) : null;
 
-  // 상세로 들어가면 제목으로, 목록으로 돌아오면 연 줄로 초점을 옮긴다(처음 그릴 때는 건드리지 않는다)
+  // 상세로 들어가면 제목으로, 목록으로 돌아오면 연 줄로 초점을 옮긴다(처음 그릴 때는 건드리지 않는다).
+  // 그 줄이 없거나(지운 일정) 곧 빠지면(지운 뒤 목록을 다시 받음) 그날 제목(h2)으로 — 비워 두면 확인창의 닫힌 뒤 초점이 둘레를
+  // 못 찾아 main 으로 빠졌다(QA 12-30 1280 4/4). 줄 → 목록 머리(= 그날 제목) 차례는 alert-dialog.md "닫힌 뒤" 와 같다
   useEffect(() => {
     if (detailKey) {
       lastKey.current = detailKey;
       titleRef.current?.focus({ preventScroll: true });
     } else if (lastKey.current) {
-      document
-        .querySelector<HTMLElement>(
-          `[data-slot=day-panel] [data-event-key="${lastKey.current}"]`,
-        )
-        ?.focus({ preventScroll: true });
+      const row = document.querySelector<HTMLElement>(
+        `[data-slot=day-panel] [data-event-key="${lastKey.current}"]`,
+      );
       lastKey.current = null;
+      if (!(row && focusKeepingPlace(row))) focusWithin(dayTitleRef.current);
     }
   }, [detailKey]);
 
@@ -133,7 +136,10 @@ export function DayPanel({
       className={`p-0 ${className ?? ""}`}
     >
       <div className="flex items-center justify-between gap-x2 pb-0 pl-x6 pr-x5 pt-x5">
-        <h2 className="m-0 flex min-w-0 items-center gap-x1_5 text-t5 font-bold text-fg-neutral">
+        <h2
+          ref={dayTitleRef}
+          className="m-0 flex min-w-0 items-center gap-x1_5 text-t5 font-bold text-fg-neutral"
+        >
           <span className="min-w-0">{label}</span>
           {isToday(date) && (
             <i className="shrink-0 text-t2 font-bold not-italic text-fg-brand">
