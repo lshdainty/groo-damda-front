@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { LoadingAnnouncer } from "@/shared/ds/skeleton";
 import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
 
 /** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
@@ -110,7 +111,9 @@ async function render(mobile: boolean) {
     root.render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter>
-          <DataExportSection mobile={mobile} />
+          <LoadingAnnouncer>
+            <DataExportSection mobile={mobile} />
+          </LoadingAnnouncer>
         </MemoryRouter>
       </QueryClientProvider>,
     );
@@ -286,6 +289,147 @@ describe("민감 정보 가리기 · 버튼 (I-05 44 · 45)", () => {
     await act(async () => release());
     expect(shown(container)).toContain("12000");
     expect(shown(container)).not.toContain("****");
+  });
+
+  // QA 12-30 3 이어 — 가리기를 바꾸는 순간 옛 값을 지우고 표 자리에서 기다린다(skeleton.md "다른 내용을 받을 때" · table.md
+  // "불러오는 동안"). 제목 · 탭 · 머리 줄 · 표 아래 글은 그대로, 본문만 0 ~ 1초 빈 줄 → 1초부터 같은 줄 수의 스켈레톤
+  describe("가리기를 바꿔 다시 받는 동안", () => {
+    const twoTables = (a: string, b: string, c: string) => [
+      {
+        type: "expense",
+        columns: [
+          { key: "date", kind: "text" },
+          { key: "amount", kind: "text" },
+        ],
+        rows: [
+          ["2026-12-01", a],
+          ["2026-12-02", b],
+        ],
+        totalCount: 2,
+      },
+      {
+        type: "asset",
+        columns: [{ key: "balance", kind: "text" }],
+        rows: [[c]],
+        totalCount: 1,
+      },
+    ];
+    const body = () => document.body.textContent ?? "";
+    // 보고 있는 탭(지출) 표의 기다리는 줄 — 숨은 탭(자산)은 따로 센다
+    const skeletonRows = () =>
+      [...allSkeletonRows()].filter(
+        (r) =>
+          r.closest('[role="tabpanel"]')?.getAttribute("data-state") ===
+          "active",
+      );
+    function allSkeletonRows() {
+      return container.querySelectorAll('[data-slot="table-skeleton-row"]');
+    }
+    let release!: () => void;
+    const holdNext = () => {
+      state.previewGate = new Promise((r) => (release = r));
+    };
+
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it("켠 직후 표 · 숨은 탭 · 낭독 글 어디에도 옛 금액이 없고, 제목 · 탭 · 머리 줄 · 표 아래 글은 그대로다", async () => {
+      state.preview = twoTables("12000", "34000", "5000000");
+      await render(false);
+      await click(btnExact("preview"));
+      expect(body()).toContain("12000");
+      holdNext();
+      state.preview = twoTables("****", "****", "****");
+      await click(maskBox());
+      for (const v of ["12000", "34000", "5000000", "2026-12-01"])
+        expect(body()).not.toContain(v);
+      const text = shown(container);
+      expect(text).toContain("section.column.date");
+      expect(text).toContain("section.column.amount");
+      expect(text).toContain("section.dataType.EXPENSE");
+      expect(text).toContain("section.previewFooter");
+      // 0 ~ 1초 — 지금 줄 수(지출 2 · 숨은 자산 1)만큼 빈 줄, 보이지 않게(높이는 지킨다)
+      expect(skeletonRows()).toHaveLength(2);
+      expect(allSkeletonRows()).toHaveLength(3);
+      const tbody = skeletonRows()[0]!.closest("tbody")!;
+      expect(tbody.className).toContain("invisible");
+      expect(
+        container
+          .querySelector('[data-slot="loading-region"]')!
+          .getAttribute("aria-busy"),
+      ).toBe("true");
+      await act(async () => release());
+    });
+
+    it("1초부터 같은 줄 수의 스켈레톤이 보이고 '불러오는 중…' 을 알린다, 응답이 오면 새 값", async () => {
+      state.preview = twoTables("12000", "34000", "5000000");
+      await render(false);
+      await click(btnExact("preview"));
+      holdNext();
+      state.preview = twoTables("****", "****", "****");
+      await click(maskBox());
+      await act(async () => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(skeletonRows()).toHaveLength(2);
+      expect(skeletonRows()[0]!.closest("tbody")!.className).not.toContain(
+        "invisible",
+      );
+      expect(
+        document.querySelector('[data-slot="loading-announcer"]')!.textContent,
+      ).not.toBe("");
+      await act(async () => release());
+      expect(allSkeletonRows()).toHaveLength(0);
+      expect(shown(container)).toContain("****");
+      expect(
+        container
+          .querySelector('[data-slot="loading-region"]')!
+          .getAttribute("aria-busy"),
+      ).toBeNull();
+    });
+
+    it("끌 때도 같다 — 가린 값도 그 순간 지운다", async () => {
+      state.preview = twoTables("****", "****", "****");
+      await render(false);
+      await click(maskBox());
+      await click(btnExact("preview"));
+      expect(shown(container)).toContain("****");
+      holdNext();
+      state.preview = twoTables("12000", "34000", "5000000");
+      await click(maskBox());
+      expect(body()).not.toContain("****");
+      expect(skeletonRows()).toHaveLength(2);
+      await act(async () => release());
+      expect(shown(container)).toContain("12000");
+    });
+
+    it("다시 받다 실패하면 실패 상자 + 다시 시도, 옛 금액은 남지 않는다", async () => {
+      state.preview = twoTables("12000", "34000", "5000000");
+      await render(false);
+      await click(btnExact("preview"));
+      holdNext();
+      state.previewFail = true;
+      await click(maskBox());
+      await act(async () => release());
+      expect(shown(container)).toContain("section.previewFailed");
+      expect(body()).not.toContain("12000");
+      expect(allSkeletonRows()).toHaveLength(0);
+    });
+
+    it("처음 받는 중에 가리기를 바꾸면 바뀐 값으로 다시 받는다 — 앞 요청의 옛 값을 그리지 않는다", async () => {
+      await render(false);
+      holdNext();
+      state.preview = twoTables("12000", "34000", "5000000");
+      await click(btnExact("preview"));
+      const first = release;
+      state.previewGate = null;
+      state.preview = twoTables("****", "****", "****");
+      await click(maskBox());
+      expect(state.previewBodies.map((b) => b.mask)).toEqual([false, true]);
+      await act(async () => first());
+      expect(shown(container)).toContain("****");
+      expect(body()).not.toContain("12000");
+    });
   });
 
   it("[내보내기] 는 neutralSolid, [미리보기] 는 neutralWeak", async () => {
