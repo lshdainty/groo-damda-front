@@ -111,6 +111,9 @@ export function useScrollAutoHide(
     // 머리 전체 — 위에 붙은 줄(sticky top) + 영역 전체(keepRef 포함)
     let headHeight = 0;
     let naturalOffset = 0;
+    // 붙은 영역이 담은 상자의 끝에 닿아 밀려 올라가기 시작하는 스크롤 값
+    let pushOffset = Infinity;
+    // 숨긴 거리(−height ~ 0) — 화면에 보이는 이동이다. 실제로 옮기는 값은 밀려 올라간 만큼 뺀다(toRendered)
     let translateY = 0;
     let previousScrollTop = getScrollTop();
     let isSettling = false;
@@ -133,9 +136,21 @@ export function useScrollAutoHide(
       return -(scrollTop - naturalOffset);
     };
 
+    // 담은 상자가 끝나면 브라우저가 붙은 영역을 그 끝까지 밀어 올린다 — 같은 거리를 두 번 옮기면 남는 부분(keepRef)까지 올라간다
+    const pushedAt = (scrollTop: number) => Math.max(0, scrollTop - pushOffset);
+    const toRendered = (value: number, scrollTop: number) =>
+      Math.min(0, value + pushedAt(scrollTop));
+
     const applyTranslate = (value: number) => {
       translateY = value;
-      root.style.transform = `translate3d(0px, ${value}px, 0px)`;
+      root.style.transform = `translate3d(0px, ${toRendered(value, getScrollTop())}px, 0px)`;
+    };
+
+    // 지금 그려진 이동을 숨긴 거리로 — 0 이면 밀려 올라간 거리 안이라 셈해 둔 값을 쓴다
+    const readTranslate = () => {
+      const pushed = pushedAt(getScrollTop());
+      const rendered = parseTranslateY(getComputedStyle(root).transform);
+      return rendered < 0 ? rendered - pushed : clamp(translateY, -pushed);
     };
 
     const stopTracking = () => {
@@ -147,9 +162,7 @@ export function useScrollAutoHide(
     const syncTracking = () => {
       if (!trackingAnimation) return;
 
-      const renderedTranslateY = parseTranslateY(
-        getComputedStyle(root).transform,
-      );
+      const renderedTranslateY = readTranslate();
       stopTracking();
       applyTranslate(
         clamp(renderedTranslateY, computeMinTranslate(getScrollTop())),
@@ -184,27 +197,37 @@ export function useScrollAutoHide(
         rangeEndTranslate = translateY;
       }
 
-      if (rangeStart === rangeEnd) {
-        applyTranslate(translateY);
-        return;
-      }
-
-      const startOffset = rangeStart / maxScrollTop;
-      const endOffset = rangeEnd / maxScrollTop;
-      const startTransform = `translate3d(0px, ${rangeStartTranslate}px, 0px)`;
-      const endTransform = `translate3d(0px, ${rangeEndTranslate}px, 0px)`;
-
       applyTranslate(translateY);
-      try {
-        trackingAnimation = root.animate(
-          [
-            { transform: startTransform, offset: 0 },
-            { transform: startTransform, offset: startOffset },
-            { transform: endTransform, offset: endOffset },
-            { transform: endTransform, offset: 1 },
-          ],
-          { fill: "both", timeline: scrollTimeline },
+      // 끝에서 밀려 올라가면 숨긴 거리가 그대로여도 옮기는 값은 스크롤을 따라 바뀐다
+      const pushes = pushOffset < maxScrollTop;
+      if (rangeStart === rangeEnd && !pushes) return;
+
+      const translateAt = (top: number) => {
+        if (top <= rangeStart) return rangeStartTranslate;
+        if (top >= rangeEnd) return rangeEndTranslate;
+        return rangeStartTranslate - (top - rangeStart);
+      };
+      // 이동이 꺾이는 스크롤 값 — 따라가는 구간의 양 끝, 밀리기 시작하는 곳, 밀린 거리가 숨긴 거리를 다 채우는 곳
+      const stops = [0, rangeStart, rangeEnd, maxScrollTop];
+      if (pushes)
+        stops.push(
+          pushOffset,
+          pushOffset - rangeStartTranslate,
+          pushOffset - rangeEndTranslate,
         );
+      const frames = stops
+        .filter((top) => top >= 0 && top <= maxScrollTop)
+        .sort((a, b) => a - b)
+        .map((top) => ({
+          transform: `translate3d(0px, ${toRendered(translateAt(top), top)}px, 0px)`,
+          offset: top / maxScrollTop,
+        }));
+
+      try {
+        trackingAnimation = root.animate(frames, {
+          fill: "both",
+          timeline: scrollTimeline,
+        });
       } catch {
         scrollTimeline = undefined;
         applyTranslate(translateY);
@@ -229,9 +252,7 @@ export function useScrollAutoHide(
 
     const cancelSettling = () => {
       if (!isSettling) return;
-      const renderedTranslateY = parseTranslateY(
-        getComputedStyle(root).transform,
-      );
+      const renderedTranslateY = readTranslate();
       finishSettling();
       applyTranslate(
         clamp(renderedTranslateY, computeMinTranslate(getScrollTop())),
@@ -332,6 +353,21 @@ export function useScrollAutoHide(
         scrollViewportTop -
         host.clientTop() -
         stickyTop;
+      // 스크롤 상자에 바로 든 영역은 내용 끝까지 붙어 있어 밀리지 않는다
+      const parent = root.parentElement;
+      if (parent && parent !== scrollContainer) {
+        const parentStyle = getComputedStyle(parent);
+        const px = (value: string) => Number.parseFloat(value) || 0;
+        pushOffset =
+          scrollTop +
+          parent.getBoundingClientRect().bottom -
+          px(parentStyle.paddingBottom) -
+          px(parentStyle.borderBottomWidth) -
+          scrollViewportTop -
+          host.clientTop() -
+          stickyTop -
+          rootRect.height;
+      } else pushOffset = Infinity;
 
       root.style.position = previousPosition;
       root.style.transition = previousTransition;
@@ -475,6 +511,8 @@ export function useScrollAutoHide(
     const resizeObserver = new ResizeObserver(measure);
     resizeObserver.observe(root);
     resizeObserver.observe(scrollContainer);
+    // 담은 상자의 끝(pushOffset)은 목록이 늘거나 줄면 바뀐다
+    if (root.parentElement) resizeObserver.observe(root.parentElement);
     if (keepRef?.current) resizeObserver.observe(keepRef.current);
 
     eventTarget.addEventListener("scroll", handleScroll, { passive: true });

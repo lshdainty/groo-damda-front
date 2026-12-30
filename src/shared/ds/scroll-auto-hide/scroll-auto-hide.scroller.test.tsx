@@ -88,6 +88,9 @@ function mount(kind: "element" | "document", areaH = AREA_H) {
       top: (kind === "element" ? HEAD : 0) + CONTENT_Y - top,
       height: areaH,
     }) as DOMRect;
+  // 영역을 담은 상자는 내용 끝(1000)까지다
+  area.parentElement!.getBoundingClientRect = () =>
+    ({ bottom: (kind === "element" ? HEAD : 0) + 1000 - top }) as DOMRect;
   act(() => resize()); // 흉내 낸 크기로 처음 잰다
   // 스크롤 이벤트의 자리 — 요소는 요소, 문서는 document
   const source: EventTarget = kind === "element" ? box : document;
