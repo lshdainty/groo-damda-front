@@ -26,6 +26,9 @@ const { i18n: appI18n } = await import("@/shared/i18n/config");
 let container: HTMLDivElement;
 let root: Root;
 beforeEach(async () => {
+  // 올해면 연도를 줄이고 다른 해면 붙이므로 시계를 2026년에 둔다 — 실제 해가 바뀌어도 같은 글이다(Date 만 — 타이머는 실제로 돈다)
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 9, 21, 12, 0));
   await appI18n.changeLanguage("ko");
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
@@ -33,6 +36,7 @@ beforeEach(async () => {
   root = createRoot(container);
 });
 afterEach(() => {
+  vi.useRealTimers();
   act(() => root.unmount());
   container.remove();
 });
@@ -217,6 +221,14 @@ describe("주 보기 이름 · 차례 · 처음 스크롤", () => {
     );
     expect(names[0]).toMatch(/^10월 20일 \(화\)\u00a0· 회의/);
     expect(names[1]).toMatch(/^10월 22일 \(목\)\u00a0· 회의/);
+  });
+
+  it("다른 해의 주면 이름 맨 앞 날짜에 연도를 붙인다", () => {
+    vi.setSystemTime(new Date(2027, 0, 1, 12, 0));
+    render([event(1, { title: "회의" })]);
+    expect(
+      container.querySelector("button")!.getAttribute("aria-label"),
+    ).toMatch(/^2026년 10월 20일 \(화\)\u00a0· 회의/);
   });
 
   it("Tab 차례는 날 → 시작 시각 순이다(겹침 묶음 차례가 아니다)", () => {

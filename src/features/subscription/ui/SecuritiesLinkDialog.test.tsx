@@ -192,6 +192,9 @@ const alertText = () =>
 const dialogGone = () => document.body.querySelector("[role=dialog]") === null;
 
 beforeEach(() => {
+  // 올해면 연도를 줄이고 다른 해면 붙이므로 시계를 2026년에 둔다 — 실제 해가 바뀌어도 같은 글이다(Date 만 — 타이머는 실제로 돈다)
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 10, 7, 12, 0));
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   if (!globalThis.ResizeObserver) {
     globalThis.ResizeObserver = class {
@@ -222,6 +225,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  vi.useRealTimers();
   act(() => root.unmount());
   container.remove();
   document.body.removeAttribute("style");
@@ -297,6 +301,14 @@ const fillNamu = () => {
 };
 
 describe("첫 단계 — 증권사 줄 목록", () => {
+  it("다른 해에 연결했으면 연도를 붙인다", async () => {
+    vi.setSystemTime(new Date(2027, 0, 1, 12, 0));
+    await open();
+    expect(rowNamed("토스증권")!.textContent).toContain(
+      "broker.rowConnected(2026년 11월 5일)",
+    );
+  });
+
   it("증권사마다 줄 하나 · 연결 상태는 설명 글, 기본은 이름 옆 neutral 배지 하나", async () => {
     await open();
     const toss = rowNamed("토스증권")!;

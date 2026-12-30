@@ -84,6 +84,9 @@ let root: Root;
 let applied: FilterValue[];
 
 beforeEach(() => {
+  // 올해면 연도를 줄이고 다른 해면 붙이므로 시계를 2026년에 둔다 — 실제 해가 바뀌어도 같은 글이다(Date 만 — 타이머는 실제로 돈다)
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 10, 7, 12, 0));
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   applied = [];
   if (!globalThis.ResizeObserver) {
@@ -106,6 +109,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  vi.useRealTimers();
   act(() => root.unmount());
   container.remove();
   document.body.removeAttribute("style");
@@ -232,6 +236,16 @@ describe("기간 (20)", () => {
 
     click(applyBtn());
     expect(last().periods).toEqual([VIEW]);
+  });
+
+  it("보던 달이 다른 해면 두 끝 모두 연도를 붙인다", async () => {
+    vi.setSystemTime(new Date(2027, 0, 1, 12, 0));
+    await open(null, VIEW);
+    expect(
+      all("[data-slot=input-button]").some((b) =>
+        (b.textContent ?? "").includes("2026년 10월 1일~2026년 10월 31일"),
+      ),
+    ).toBe(true);
   });
 
   it("기간 달력의 빠른 기간은 옛 필터 그대로(이번 주 · 이번 달 · 3개월)이고 새로 넓힌 지난 달 · 올해는 없다", async () => {

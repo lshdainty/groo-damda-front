@@ -140,8 +140,11 @@ describe("날짜 규칙 — 기간 줄 · 월 눈금 · 점 연월 (웹 B3 가.5
   it("서버 UTC 시각은 로컬로 바꿔 쓰고, 못 읽으면 null", () => {
     expect(formatServerDateDowTime("not-a-date")).toBeNull();
     expect(formatServerDateDowTime(null)).toBeNull();
-    expect(formatServerDateDowTime("2026-11-07T00:05:00")).toMatch(
+    expect(formatServerDateDowTime("2026-11-07T00:05:00", now)).toMatch(
       /^\d+월 \d+일 \([일월화수목금토]\) (오전|오후) \d+:05$/,
+    );
+    expect(formatServerDateDowTime("2025-11-07T00:05:00", now)).toMatch(
+      /^2025년 \d+월 \d+일 \([일월화수목금토]\) (오전|오후) \d+:05$/,
     );
   });
 
