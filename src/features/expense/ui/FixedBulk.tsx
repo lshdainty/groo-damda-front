@@ -276,7 +276,6 @@ function FixedBulkBody({
   titleId: string;
 }) {
   const { t } = useTranslation("stats");
-  const mask = useMasked("stats.fixed");
   const {
     kind,
     setKind,
@@ -288,6 +287,11 @@ function FixedBulkBody({
     mut,
     groups,
   } = bulk;
+  // 묶음 합계는 고른 종류의 거래 금액이다 — 그 종류 가리기도 따른다(사용자 결정 12-30, 금액마다 제 종류를 따르는 한 규칙)
+  const mask = useMasked(
+    "stats.fixed",
+    kind === "INCOME" ? "income" : "expense",
+  );
   const px = padded ? "px-x6" : "";
   // 거래를 받지 못했다 — 지출 · 수입 / 고정 · 변동 고르기는 이 목록만 바꾸므로 함께 걷는다(실패 한 벌 + [다시 시도] 만)
   const failed = loadFailed(q);
