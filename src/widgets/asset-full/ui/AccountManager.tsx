@@ -2,7 +2,7 @@ import { loadFailed } from "@/shared/api";
 import { PriceStaleCallout } from "@/features/stock/ui/phone/price-fail-band";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useConfirmFail } from "@/shared/lib/confirm-fail";
+import { useAssetDeleteFailed } from "../lib/use-asset-delete-failed";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Landmark, Pencil, Plus, Trash2 } from "lucide-react";
 import type {
@@ -72,7 +72,7 @@ export function AccountManager({
   const createAsset = useCreateAsset({ silent: true });
   const updateAsset = useUpdateAsset({ silent: true });
   const deleteAsset = useDeleteAsset();
-  const confirmFail = useConfirmFail();
+  const deleteFailed = useAssetDeleteFailed();
 
   const assets: Asset[] = assetsData?.assets ?? EMPTY_ASSETS;
 
@@ -413,11 +413,11 @@ export function AccountManager({
           }
           onConfirm={() => deleteAsset.mutateAsync(confirmDelete.rowId)}
           onError={(error) =>
-            confirmFail({
+            deleteFailed({
               error,
-              message: t("deleteConfirm.failed"),
-              rows: [["asset", confirmDelete.rowId]],
-              retry: () => deleteAsset.mutateAsync(confirmDelete.rowId),
+              asset: confirmDelete,
+              onlyShown: deleteRecurrings.onlyShown,
+              askAgain: () => setConfirmDelete(confirmDelete),
             })
           }
           onClose={() => setConfirmDelete(null)}

@@ -14,6 +14,7 @@ export {
   useAssetHidden,
   useAssetMask,
 } from "./lib/asset-groups";
+export { useAssetDeleteFailed } from "./lib/use-asset-delete-failed";
 export { useLiveAssets } from "./lib/use-live-assets";
 export { AssetDetailView } from "./ui/AssetDetailView";
 export { AssetLogo48 } from "./ui/detail/AssetHead";

@@ -1,5 +1,5 @@
 import { loadFailed } from "@/shared/api";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { cn } from "@/shared/lib/cn";
 import {
   useLocation,
@@ -8,7 +8,6 @@ import {
   useParams,
 } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useConfirmFail } from "@/shared/lib/confirm-fail";
 import {
   Eye,
   EyeOff,
@@ -47,6 +46,7 @@ import {
   AssetDetailView,
   AssetLogo48,
   useAssetDescription,
+  useAssetDeleteFailed,
 } from "@/widgets/asset-full";
 import { AssetEditDialog } from "@/widgets/asset-full/ui/AssetEditDialog";
 import { HideAmountsUnlockSurface } from "@/widgets/account-settings/ui/HideAmountsUnlockSurface";
@@ -189,14 +189,7 @@ function Loaded({
   // 이중 제출 가드 — 같은 프레임의 두 번째 누름은 렌더 전 클로저라 isPending 이 아직 false 다. 누르는 순간 켜고 끝나면(성공 · 실패) 끈다
   const savingRef = useRef(false);
   const deleteAsset = useDeleteAsset();
-  const confirmFail = useConfirmFail();
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
+  const deleteFailed = useAssetDeleteFailed();
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   // 확인창을 열기 전에 이 자산을 쓰는 켜 둔 반복을 받는다 — 지우면 함께 일시정지된다
@@ -393,18 +386,15 @@ function Loaded({
                 setConfirmDelete(false);
                 leave();
               },
-              // 실패 — 확인창을 닫고 critical 스낵바. [다시 시도] 는 묻지 않고 바로 재요청
+              // 실패 — 확인창을 닫고 critical 스낵바. [다시 시도] 는 묻지 않고 바로 재요청(새 반복이 생겼으면 다시 묻는다)
               (error: unknown) => {
                 setConfirmDelete(false);
-                confirmFail({
+                deleteFailed({
                   error,
-                  message: t("deleteConfirm.failed"),
-                  rows: [["asset", asset.rowId]],
-                  retry: () => deleteAsset.mutateAsync(asset.rowId),
-                  // 스낵바를 띄운 채 이미 화면을 떠났으면 한 번 더 뒤로 가지 않는다
-                  onRetried: () => {
-                    if (mounted.current) leave();
-                  },
+                  asset,
+                  onlyShown: deleteRecurrings.onlyShown,
+                  askAgain: () => setConfirmDelete(true),
+                  onDeleted: leave,
                 });
               },
             )
