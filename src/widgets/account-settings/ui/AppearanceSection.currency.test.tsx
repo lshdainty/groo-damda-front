@@ -231,25 +231,64 @@ describe("기본 통화는 서버에 저장한다 (QA #124)", () => {
     expect(state.patched).toEqual([]);
   });
 
-  it.each([0, 1])(
-    "[다시 시도](%i번째)가 성공하면 두 줄이 한 번에 돌아온다 — 초점은 앞의 줄(기준 지역)로",
-    async (nth) => {
+  const retries = () =>
+    [...document.body.querySelectorAll("button")].filter(
+      (b) => b.textContent?.trim() === "common.retry",
+    );
+  const settle = () =>
+    act(async () => {
+      await new Promise((r) => setTimeout(r, 60));
+    });
+  const focusedName = () => document.activeElement?.getAttribute("aria-label");
+
+  it.each([
+    [0, "region.label"],
+    [1, "currency.label"],
+  ])(
+    "[다시 시도](%i번째)가 성공해 두 줄이 한 번에 돌아와도 초점은 누른 줄(%s)로",
+    async (nth, name) => {
       state.prefs = undefined;
       render();
-      const retry = [...document.body.querySelectorAll("button")].filter(
-        (b) => b.textContent?.trim() === "common.retry",
-      )[nth]!;
-      act(() => retry.focus());
+      act(() => retries()[nth]!.focus());
       state.prefs = { timezone: "Asia/Seoul", defaultCurrency: "KRW" };
       render();
-      await act(async () => {
-        await new Promise((r) => setTimeout(r, 60));
-      });
-      expect(document.activeElement?.getAttribute("aria-label")).toBe(
-        "region.label",
-      );
+      await settle();
+      expect(focusedName()).toBe(name);
     },
   );
+
+  it("또 실패하면 초점은 누른 단추에 그대로 있다", async () => {
+    state.prefs = undefined;
+    render();
+    const pressed = retries()[1]!;
+    act(() => {
+      pressed.focus();
+      pressed.click();
+    });
+    render();
+    await settle();
+    expect(retries()[1]).toBe(pressed);
+    expect(document.activeElement).toBe(pressed);
+  });
+
+  it("그사이 초점이 다른 곳으로 갔으면 옮기지 않는다", async () => {
+    state.prefs = undefined;
+    render();
+    const pressed = retries()[1]!;
+    act(() => {
+      pressed.focus();
+      pressed.click();
+    });
+    const other = [...document.body.querySelectorAll("button")].find(
+      (b) => b.getAttribute("aria-label") === "language.label",
+    )!;
+    act(() => other.focus());
+    state.prefs = { timezone: "Asia/Seoul", defaultCurrency: "KRW" };
+    render();
+    await settle();
+    expect(retries()).toHaveLength(0);
+    expect(focusedName()).toBe("language.label");
+  });
 
   it("지역 고르기만 끝 흐림을 켜고 통화 고르기는 켜지 않는다", () => {
     render();

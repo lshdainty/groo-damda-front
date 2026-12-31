@@ -111,8 +111,6 @@ export function AppearanceSection({ mobile }: { mobile: boolean }) {
   const savePref = (patch: Record<string, string>) =>
     void updatePrefs.mutateAsync(patch).catch(saveFailed);
 
-  // 다시 받으면 기준 지역 · 기본 통화가 한 번에 돌아온다 — 초점은 앞의 줄(기준 지역)로(디자인시스템 판정 2026-12-31)
-  const regionId = useId();
   const prefsBusy = !prefs || updatePrefs.isPending;
   const prefsState = {
     loading: isLoading,
@@ -120,7 +118,6 @@ export function AppearanceSection({ mobile }: { mobile: boolean }) {
     failed: loadFailed(prefsQ),
     retrying: retryingFailure(prefsQ),
     onRetry: () => void refetch(),
-    focusAfterRetry: regionId,
   };
 
   const rows = [
@@ -180,7 +177,6 @@ export function AppearanceSection({ mobile }: { mobile: boolean }) {
     </ChoiceRow>,
     <ChoiceRow
       key="region"
-      pressId={regionId}
       mobile={mobile}
       icon={<MapPin aria-hidden />}
       title={t("region.label")}
@@ -327,8 +323,6 @@ function ChoiceRow({
   failedText,
   retrying,
   onRetry,
-  pressId,
-  focusAfterRetry,
   children,
 }: {
   mobile: boolean;
@@ -343,10 +337,6 @@ function ChoiceRow({
   failedText?: string;
   retrying?: boolean;
   onRetry?: () => void;
-  /** 누르는 자리(폰은 줄 · 768 이상은 줄 뒤 칸)의 id */
-  pressId?: string;
-  /** [다시 시도] 가 성공해 실패 줄이 사라진 뒤 초점이 갈 누르는 자리의 id */
-  focusAfterRetry?: string;
   /** 목록이 길어 스크롤되는 고르기(지역 18개)만 끝 흐림을 켠다 — 위 20 · 아래 80(스펙 overlayBody) */
   scrollFog?: boolean;
   /**
@@ -358,6 +348,8 @@ function ChoiceRow({
   const wide = useInputButtonSurface() === "popover";
   const [open, setOpen] = useState(false);
   const titleId = useId();
+  // 누르는 자리(폰은 줄 · 768 이상은 줄 뒤 칸) — [다시 시도] 가 성공하면 초점은 누른 그 줄의 이 자리로 간다(다른 줄이 함께 돌아와도 같다)
+  const pressId = useId();
   const close = () => setOpen(false);
   const name: ChoiceName = wide
     ? { "aria-label": title }
@@ -377,7 +369,7 @@ function ChoiceRow({
           <RowRetryButton
             loading={retrying}
             onClick={onRetry}
-            focusAfter={focusAfterRetry}
+            focusAfter={pressId}
           />
         }
       />
