@@ -349,3 +349,23 @@ it("되돌리기 [다시 시도] 때 지금 예산을 받지 못하면 지우지
   await retry();
   expect(amounts()).toEqual({});
 });
+
+it("[되돌리기] 를 누르기 전에 금액을 바꾼 예산은 지우지 않는다", async () => {
+  refuse.add(CAFE);
+  await copy();
+  await retry();
+  await set(CAFE, 777);
+  await retry();
+  expect(amounts()).toEqual({ [CAFE]: 777 });
+  expect(shown("copyUndoFailed")).toBe(false);
+});
+
+it("[되돌리기] 때 지금 예산을 받지 못하면 하나도 지우지 않고 실패로 알린다", async () => {
+  refuse.add(CAFE);
+  await copy();
+  await retry();
+  refuseList = true;
+  await retry();
+  expect(amounts()).toEqual({ [FOOD]: 500, [CAFE]: 300 });
+  expect(shown("copyUndoFailed")).toBe(true);
+});

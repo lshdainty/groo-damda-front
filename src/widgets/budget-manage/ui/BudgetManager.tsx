@@ -371,40 +371,36 @@ export function BudgetManager({ mobile }: { mobile: boolean }) {
 
   // 겹치는 것이 없는 복사 — 잃는 것이 없어 묻지 않고 바로 하고, Snackbar 의 "되돌리기" 로 돌린다(alert-dialog.md 되돌릴 수 있는 일)
   const [copying, setCopying] = useState(false);
+  const undoFailed = (left: MadeBudget[]) =>
+    snackbar.show({
+      message: t("copyUndoFailed", { count: left.length }),
+      tone: "critical",
+      action: { label: tCommon("retry"), onClick: () => void undoCopy(left) },
+    });
+  // 가져온 그대로인 것만 지운다 — 알림이 떠 있는 사이 금액을 바꾼 예산은 남긴다. 지금 값을 받지 못하면 하나도 지우지 않는다
   const undoCopy = async (made: MadeBudget[]) => {
+    let latest: ExpenseBudget[];
+    try {
+      latest = await latestBudgets({ year, month });
+    } catch {
+      undoFailed(made);
+      return;
+    }
+    const same = made.filter((m) =>
+      latest.some(
+        (b) => b.rowId === m.rowId && b.budgetAmount === m.budgetAmount,
+      ),
+    );
     const results = await Promise.allSettled(
-      made.map((m) => deleteMut.mutateAsync(m.rowId)),
+      same.map((m) => deleteMut.mutateAsync(m.rowId)),
     );
     // 404 는 이미 지워진 것(다른 곳에서 지웠다) — 되돌리려던 결과와 같으므로 실패로 세지 않는다. 진짜 실패만 남긴다
-    const left = made.filter((_, i) => {
+    const left = same.filter((_, i) => {
       const r = results[i];
       return r?.status === "rejected" && !isHttpStatus(r.reason, 404);
     });
     // 조용히 반만 지워지지 않게 — 남은 것만 다시 지운다
     if (left.length > 0) undoFailed(left);
-  };
-  const undoFailed = (left: MadeBudget[]) =>
-    snackbar.show({
-      message: t("copyUndoFailed", { count: left.length }),
-      tone: "critical",
-      action: { label: tCommon("retry"), onClick: () => void retryUndo(left) },
-    });
-  // 가져오기의 [다시 시도] 와 같다 — 그 뒤 금액을 바꾼 예산은 지우지 않고, 지금 값을 받지 못하면 지우지 않는다
-  const retryUndo = async (left: MadeBudget[]) => {
-    let latest: ExpenseBudget[];
-    try {
-      latest = await latestBudgets({ year, month });
-    } catch {
-      undoFailed(left);
-      return;
-    }
-    await undoCopy(
-      left.filter((m) =>
-        latest.some(
-          (b) => b.rowId === m.rowId && b.budgetAmount === m.budgetAmount,
-        ),
-      ),
-    );
   };
   const copyDirect = async () => {
     setCopying(true);
