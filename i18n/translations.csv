@@ -2820,6 +2820,7 @@ ds,leaveConfirm.leave,나가기,Leave
 ds,common.none,없음,None
 ds,common.required,필수,Required
 ds,common.loading,불러오는 중,Loading
+ds,common.loadFailed,불러오지 못했어요,Couldn't load
 ds,common.moreFor,{{label}} 더보기,More options for {{label}}
 ds,avatar.uploading,프로필 사진 올리는 중,Uploading profile photo
 ds,chartHeatmap.value,지출,Spending

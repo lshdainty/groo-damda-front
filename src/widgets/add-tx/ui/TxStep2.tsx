@@ -48,6 +48,7 @@ import {
   StepRow,
 } from "./tx-parts";
 import { joinMeta } from "@/shared/ds/i18n";
+import { pendingValue } from "@/shared/ui/groo/pending-value";
 
 const NUM = (n: number) => n.toLocaleString("en-US");
 
@@ -91,8 +92,10 @@ export function TxStep2({ f }: { f: TxForm }) {
     if (id == null) return null;
     const found = f.assets.find((a) => a.rowId === id);
     if (found) return found.assetName;
-    return f.assetsLoaded ? t("addTx.deletedAsset") : "…";
+    return t("addTx.deletedAsset");
   };
+  // 목록을 아직 못 받았으면(받는 중 · 못 받음) 이름을 모른다 — "…" 로 보이고 까닭을 읽는다
+  const assetPending = (id: number | null) => pendingValue(id, f.assetsQ);
 
   const cat = f.selectedCategory;
   const catParent =
@@ -104,9 +107,7 @@ export function TxStep2({ f }: { f: TxForm }) {
       ? joinMeta([catParent.categoryName, cat.categoryName])
       : cat.categoryName
     : f.categoryRowId != null
-      ? f.categoriesLoaded
-        ? t("addTx.deletedCategory")
-        : "…"
+      ? t("addTx.deletedCategory")
       : null;
 
   // 수입이면 "없음" 항목도 수입 말이다 — 프리셋 수정 폼과 같은 규칙(#578)
@@ -382,6 +383,7 @@ export function TxStep2({ f }: { f: TxForm }) {
             title={t("addTx.fromAccountRow")}
             prefix={<Wallet />}
             value={asset(f.fromAssetRowId)}
+            pending={assetPending(f.fromAssetRowId)}
             placeholder={t("addTx.fromAccountPick")}
             errorMessage={show && f.errors.from ? t("addTx.errFrom") : null}
           >
@@ -407,6 +409,7 @@ export function TxStep2({ f }: { f: TxForm }) {
             title={t("addTx.toAccount")}
             prefix={<Wallet />}
             value={asset(f.toAssetRowId)}
+            pending={assetPending(f.toAssetRowId)}
             placeholder={t("addTx.toAccountPick")}
             errorMessage={show && f.errors.to ? t("addTx.errTo") : null}
           >
@@ -461,6 +464,7 @@ export function TxStep2({ f }: { f: TxForm }) {
             title={t("addTx.category")}
             prefix={<Tags />}
             value={catText}
+            pending={pendingValue(f.categoryRowId, f.categoriesQ)}
             placeholder={t("addTx.noCategoryValue")}
             dot={cat ? getPaletteByColor(cat.color).color : undefined}
             errorMessage={
@@ -512,12 +516,14 @@ export function TxStep2({ f }: { f: TxForm }) {
               title={isIncome ? t("addTx.depositAccount") : t("addTx.account")}
               prefix={<Wallet />}
               value={asset(f.assetRowId) ?? none}
+              pending={assetPending(f.assetRowId)}
             />
           ) : (
             <PickRow
               title={isIncome ? t("addTx.depositAccount") : t("addTx.account")}
               prefix={<Wallet />}
               value={asset(f.assetRowId)}
+              pending={assetPending(f.assetRowId)}
               placeholder={
                 isIncome
                   ? t("addTx.noDepositAccount")

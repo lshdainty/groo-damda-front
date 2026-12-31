@@ -18,6 +18,9 @@ import {
   PopoverTrigger,
 } from "@/shared/ds/popover";
 
+import { usePendingSpoken, type PendingValue } from "./pending-value";
+import { PendingValueText } from "./pending-value-text";
+
 /**
  * 고르기 줄 칸 — 폼 안에서 "고르는 값" 하나(카테고리 · 목표일 · 아이콘 · 색)를 List 줄로 보인다(I-19 A 2 · 9).
  * 제목 t5 · 값 t5 fg-neutral-subtle(줄 안 폭이 16em 보다 좁으면 값이 제목 아래로) · 꺾쇠 없음. 누르면 1280 미만은 폼 시트 위
@@ -32,6 +35,8 @@ export interface PickerRowProps {
   prefix?: React.ReactNode;
   /** 고른 값의 글 — 비면 placeholder */
   value?: string | null;
+  /** 값은 있는데 이름을 아직 모른다 — "…" 로 보이고 까닭을 읽는다. 지우기 · 점은 두지 않는다 */
+  pending?: PendingValue;
   placeholder?: string;
   /** 값 앞 색 점(CSS 색) */
   dot?: string;
@@ -82,7 +87,8 @@ export const PickerRow = React.forwardRef<HTMLButtonElement, PickerRowProps>(
     {
       title,
       prefix,
-      value,
+      value: known,
+      pending,
       placeholder,
       dot,
       dotSize = 8,
@@ -110,13 +116,21 @@ export const PickerRow = React.forwardRef<HTMLButtonElement, PickerRowProps>(
     const surface = useInputButtonSurface();
     const errorId = React.useId();
     const [open, setOpen] = React.useState(false);
+    const spoken = usePendingSpoken();
+    const value = pending ? spoken(pending) : known;
     const has = value != null && value !== "";
     const close = () => setOpen(false);
-    const text = has ? value : placeholder;
+    const text = pending ? (
+      <PendingValueText pending={pending} />
+    ) : has ? (
+      value
+    ) : (
+      placeholder
+    );
 
     const valueNode = (
       <span className={cn(!has && "text-fg-placeholder")}>
-        {has && dot && (
+        {has && !pending && dot && (
           <span
             aria-hidden
             data-slot="picker-row-dot"
@@ -127,7 +141,7 @@ export const PickerRow = React.forwardRef<HTMLButtonElement, PickerRowProps>(
             style={{ background: dot }}
           />
         )}
-        {has && glyph && (
+        {has && !pending && glyph && (
           <span
             aria-hidden
             data-slot="picker-row-glyph"
@@ -140,7 +154,7 @@ export const PickerRow = React.forwardRef<HTMLButtonElement, PickerRowProps>(
       </span>
     );
     const suffix =
-      has && onClear ? (
+      has && !pending && onClear ? (
         <>
           {valueNode}
           <button

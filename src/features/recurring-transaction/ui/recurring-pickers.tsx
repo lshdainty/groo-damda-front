@@ -11,6 +11,7 @@ import { CategoryPickList } from "@/features/expense/ui/CategoryPickList";
 import { BandFailure } from "@/shared/ui/groo/band-parts";
 import { PickerRow } from "@/shared/ui/groo/picker-row";
 import { PickLoadGate } from "@/shared/ui/groo/pick-load";
+import { pendingValue } from "@/shared/ui/groo/pending-value";
 import { formatDateLong } from "@/shared/lib/date";
 import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
 import type { Asset } from "@/entities/asset";
@@ -177,6 +178,7 @@ export function CategoryPickRow({
       title={title}
       prefix={prefix}
       value={picked?.categoryName}
+      pending={pendingValue(value, query)}
       placeholder={placeholder}
       dot={picked ? getPaletteByColor(picked.color).color : undefined}
       surfaceTitle={surfaceTitle}
@@ -249,6 +251,7 @@ export function AssetPickRow({
       title={title}
       prefix={prefix}
       value={picked ? assetLabel(picked) : undefined}
+      pending={pendingValue(value, query)}
       placeholder={placeholder}
       surfaceTitle={surfaceTitle}
       onClear={onClear}

@@ -17,7 +17,11 @@ const assetState = vi.hoisted(() => ({
   refetched: 0,
 }));
 const saveState = vi.hoisted(() => ({ fail: false }));
-const catState = vi.hoisted(() => ({ fail: false, args: [] as unknown[] }));
+const catState = vi.hoisted(() => ({
+  fail: false,
+  loading: false,
+  args: [] as unknown[],
+}));
 const sent = vi.hoisted(() => ({
   update: null as Record<string, unknown> | null,
   create: null as Record<string, unknown> | null,
@@ -35,20 +39,28 @@ vi.mock("react-i18next", () => ({
 vi.mock("@/features/expense", () => ({
   useExpenseCategories: (opts?: unknown) => {
     catState.args.push(opts);
-    return catState.fail
+    return catState.loading
       ? {
           data: undefined,
-          isLoading: false,
-          isError: true,
-          errorUpdateCount: 1,
+          isLoading: true,
+          isError: false,
+          isFetching: true,
           refetch: () => {},
         }
-      : {
-          data: categories,
-          isLoading: false,
-          isError: false,
-          errorUpdateCount: 0,
-        };
+      : catState.fail
+        ? {
+            data: undefined,
+            isLoading: false,
+            isError: true,
+            errorUpdateCount: 1,
+            refetch: () => {},
+          }
+        : {
+            data: categories,
+            isLoading: false,
+            isError: false,
+            errorUpdateCount: 0,
+          };
   },
   useExpenseTemplates: () => ({ data: [], isLoading: false }),
   useCreateExpenseTemplate: () => ({
@@ -181,6 +193,8 @@ beforeEach(() => {
   assetState.loaded = true;
   assetState.removed = [];
   assetState.fail = false;
+  catState.fail = false;
+  catState.loading = false;
   globalThis.ResizeObserver = class {
     observe() {}
     unobserve() {}
@@ -339,5 +353,58 @@ describe("프리셋 폼 — 결제 수단에 맞는 계좌 · 카드만 나온�
     await click(rowButton("accountCard"));
     await tick();
     expect(document.body.textContent).toContain("addTx.noPickableAsset");
+  });
+});
+
+describe("목록을 받지 못한 동안 저장된 값을 고르지 않은 것으로 보이지 않는다", () => {
+  const spending = {
+    rowId: 9,
+    templateName: "점심",
+    expenseType: "EXPENSE",
+    categoryRowId: 11,
+    assetRowId: 3,
+  } as unknown as ExpenseTemplate;
+  const moving = {
+    rowId: 9,
+    templateName: "저축",
+    expenseType: "TRANSFER",
+    assetRowId: 3,
+    toAssetRowId: 4,
+  } as unknown as ExpenseTemplate;
+  const seen = (title: string) =>
+    rowOf(title).querySelector("[data-slot=list-suffix] [aria-hidden]")
+      ?.textContent;
+  const read = (title: string) => rowButton(title)!.getAttribute("aria-label");
+  const lose = (how: "loading" | "failed") => {
+    assetState.loaded = false;
+    assetState.fail = how === "failed";
+    catState.loading = how === "loading";
+    catState.fail = how === "failed";
+  };
+
+  it.each([
+    ["loading", "common.loading"],
+    ["failed", "common.loadFailed"],
+  ] as const)("%s — '…' 로 보이고 까닭을 읽는다", (how, spoken) => {
+    lose(how);
+    render(spending);
+    for (const title of ["category", "accountCard"]) {
+      expect(seen(title)).toBe("…");
+      expect(read(title)).toBe(`${title}, ${spoken}`);
+    }
+    act(() => root.unmount());
+    root = createRoot(container);
+    render(moving);
+    for (const title of ["preset.fromAccount", "preset.toAccount"]) {
+      expect(seen(title)).toBe("…");
+      expect(read(title)).toBe(`${title}, ${spoken}`);
+    }
+  });
+
+  it("고르지 않은 값은 그대로 고르라고 한다", () => {
+    lose("failed");
+    render(null);
+    expect(valueOf("category")).toBe("preset.categoryPick");
+    expect(valueOf("accountCard")).toBe("preset.noAccount");
   });
 });
