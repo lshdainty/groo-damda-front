@@ -16,6 +16,7 @@ import { FormFooter } from "@/shared/ui/groo/form-footer";
 import { keyShapeProblem } from "../lib/key-shape";
 import { assistErrorText } from "../lib/error-text";
 import { useRegisterAssistantKey } from "../model/useAssistant";
+import { useIsMounted } from "@/shared/lib/use-is-mounted";
 
 /** 키를 만드는 곳 — Anthropic Console 의 API Keys */
 export const ANTHROPIC_CONSOLE_KEYS_URL =
@@ -50,6 +51,7 @@ export function AssistantKeyDialog({
   const { t } = useTranslation("assistant");
   const { t: tc } = useTranslation("common");
   const snackbar = useSnackbar();
+  const isMounted = useIsMounted();
   const { submit, pending } = useRegisterAssistantKey();
   const [value, setValue] = useState("");
   const [revealed, setRevealed] = useState(false);
@@ -107,7 +109,14 @@ export function AssistantKeyDialog({
       close();
       return;
     }
-    setError(assistErrorText(t, tc, result.code, dailyCostMax));
+    const left = !isMounted();
+    const message = assistErrorText(t, result.code, {
+      max: dailyCostMax,
+      action: replacing ? "keyReplace" : "keyAdd",
+      left,
+    });
+    if (left) snackbar.show({ message, tone: "critical" });
+    else setError(message);
   };
 
   return (

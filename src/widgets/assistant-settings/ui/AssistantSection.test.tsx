@@ -26,6 +26,10 @@ const state = vi.hoisted(() => ({
   keyGate: null as Promise<void> | null,
   keyDeleted: 0,
   settingsFail: null as unknown,
+  /** 있으면 설정 저장 · 키 지우기가 이 약속이 풀릴 때까지 답하지 않는다 */
+  gate: null as Promise<void> | null,
+  deleteFail: null as unknown,
+  statusReads: 0,
   toasts: [] as { message: string; tone?: string }[],
 }));
 
@@ -50,11 +54,13 @@ vi.mock("@/shared/config", async (importOriginal) => ({
 vi.mock("@/features/assistant/api/assistantApi", () => ({
   assistantApi: {
     getStatus: async () => {
+      state.statusReads += 1;
       if (state.statusError) throw new Error("x");
       return state.status;
     },
     updateSettings: async (body: Record<string, unknown>) => {
       state.settings.push(body);
+      if (state.gate) await state.gate;
       if (state.settingsFail) throw state.settingsFail;
       const s = { ...state.status! };
       if (body.enabled === true) s.enabled = true;
@@ -88,6 +94,8 @@ vi.mock("@/features/assistant/api/assistantApi", () => ({
     },
     deleteKey: async () => {
       state.keyDeleted += 1;
+      if (state.gate) await state.gate;
+      if (state.deleteFail) throw state.deleteFail;
       state.status = {
         ...state.status!,
         keyRegistered: false,
@@ -144,6 +152,9 @@ beforeEach(() => {
   state.keyGate = null;
   state.keyDeleted = 0;
   state.settingsFail = null;
+  state.gate = null;
+  state.deleteFail = null;
+  state.statusReads = 0;
   state.toasts = [];
   qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   container = document.createElement("div");
@@ -220,6 +231,9 @@ describe("상태별 화면", () => {
     state.statusError = true;
     await render();
     expect(text()).toContain("settings.loadError");
+    // 제목이 이미 무엇이 안 됐는지 말한다 — 설명은 "잠시 뒤 다시 시도해주세요." 만
+    expect(text()).toContain("loadFailedDesc");
+    expect(text()).not.toContain("error.unknown");
   });
 
   it("꺼짐(처음) — 스위치 꺼짐 · 설명은 무엇을 하는지 · 키 없음 · 상한 0.30", async () => {
@@ -588,5 +602,190 @@ describe("하루 요금 상한", () => {
     expect(state.toasts.map((t) => t.message)).toContain(
       "error.ASSIST_008($0.01,$1.00)",
     );
+  });
+});
+
+describe("바꾸다 실패하면 무엇이 안 됐는지 말한다", () => {
+  const ON = {
+    enabled: true,
+    consentAt: "2026-11-30T05:02:00",
+    consentRequired: false,
+  };
+  const lastNamed = (name: string) =>
+    [...document.body.querySelectorAll("button")]
+      .filter((b) => b.textContent?.trim() === name)
+      .pop()!;
+  const typeKey = async (submit: string) => {
+    type(keyInput()!, KEY);
+    click(lastNamed(submit));
+    await tick();
+  };
+  const cases: [
+    name: string,
+    status: Record<string, unknown>,
+    act: () => Promise<void> | void,
+    key: string,
+  ][] = [
+    ["켜기", { ...ON, enabled: false }, () => click(sw()!), "fail.turnOn"],
+    [
+      "동의하고 켜기",
+      {},
+      async () => {
+        click(sw()!);
+        await tick();
+        click(buttonNamed("consent.agree")!);
+      },
+      "fail.turnOn",
+    ],
+    ["끄기", ON, () => click(sw()!), "fail.turnOff"],
+    [
+      "다시 동의",
+      { ...ON, consentRequired: true },
+      async () => {
+        click(buttonNamed("consent.review")!);
+        await tick();
+        click(buttonNamed("consent.agreeAgain")!);
+      },
+      "fail.consent",
+    ],
+    [
+      "상한 저장",
+      ON,
+      () => {
+        type(limitInput()!, "0.50");
+        click(buttonNamed("limit.save")!);
+      },
+      "fail.limit",
+    ],
+    [
+      "상한 기본으로",
+      { ...ON, dailyCostLimit: "0.50", dailyCostCustom: true },
+      () => click(buttonNamed("limit.reset")!),
+      "fail.limit",
+    ],
+    [
+      "키 넣기",
+      ON,
+      async () => {
+        click(buttonNamed("key.add")!);
+        await tick();
+        await typeKey("key.submitAdd");
+      },
+      "fail.keyAdd",
+    ],
+    [
+      "키 바꾸기",
+      { ...ON, keyRegistered: true },
+      async () => {
+        click(keyRow()!);
+        await tick();
+        await typeKey("key.submitReplace");
+      },
+      "fail.keyReplace",
+    ],
+    [
+      "키 지우기",
+      { ...ON, keyRegistered: true },
+      async () => {
+        click(keyRow()!);
+        await tick();
+        click(buttonNamed("key.delete")!);
+        await tick();
+        click(
+          [
+            ...document.body.querySelectorAll('[role="alertdialog"] button'),
+          ].find((b) => b.textContent?.trim() === "key.delete")!,
+        );
+      },
+      "fail.keyDelete",
+    ],
+  ];
+  const failWith = (error: unknown) => {
+    state.settingsFail = error;
+    state.keyFail = error;
+    state.deleteFail = error;
+  };
+  /** 요청을 붙잡아 둔 채 화면을 떠난 뒤 실패로 답한다 */
+  const failAfterLeaving = async (act_: () => Promise<void> | void) => {
+    let release!: () => void;
+    state.gate = new Promise((r) => (release = r));
+    state.keyGate = state.gate;
+    await act_();
+    await until(
+      () => state.settings.length + state.keys.length + state.keyDeleted === 1,
+    );
+    act(() => root.render(<div />));
+    await act(async () => release());
+    await until(() => state.toasts.length > 0);
+    await tick(20);
+  };
+
+  it.each(cases)("%s — 까닭을 모르는 실패", async (_n, status, act_, key) => {
+    await render(status);
+    failWith({ response: { status: 500, data: { code: "COMMON_500" } } });
+    await act_();
+    await until(() => state.toasts.length > 0 || text().includes("fail."));
+    expect([...state.toasts.map((t) => t.message), text()].join()).toContain(
+      key,
+    );
+    expect(text()).not.toContain("error.unknown");
+  });
+
+  it.each(cases)(
+    "%s — 화면을 떠난 뒤에는 까닭과 상관없이 무엇이 안 됐는지, [다시 시도] 없이",
+    async (_n, status, act_, key) => {
+      for (const error of [
+        { response: { status: 400, data: { code: "ASSIST_004" } } },
+        { request: {}, response: undefined },
+      ]) {
+        state.toasts = [];
+        state.settings = [];
+        state.keys = [];
+        state.keyDeleted = 0;
+        await render(status);
+        failWith(error);
+        await failAfterLeaving(act_);
+        expect(state.toasts).toEqual([{ message: key, tone: "critical" }]);
+      }
+    },
+  );
+
+  it.each(cases)(
+    "%s — 502 · 504 는 됐는지 모른다고 말하고 상태를 다시 받는다",
+    async (_n, status, act_) => {
+      await render(status);
+      failWith({ response: { status: 504, data: "" } });
+      const reads = state.statusReads;
+      await act_();
+      const said = () => [...state.toasts.map((t) => t.message), text()].join();
+      await until(() => said().includes("error.unconfirmed"));
+      expect(said()).toContain("error.unconfirmed");
+      expect(said()).not.toContain("fail.");
+      await until(() => state.statusReads > reads);
+      expect(state.statusReads).toBeGreaterThan(reads);
+    },
+  );
+
+  it("떠난 뒤 됐는지 모르면 실패로 말하지 않는다", async () => {
+    await render(ON);
+    failWith({ response: { status: 502, data: "" } });
+    await failAfterLeaving(() => click(sw()!));
+    expect(state.toasts).toEqual([
+      { message: "error.unconfirmed", tone: "critical" },
+    ]);
+  });
+
+  it("화면에 있으면 연결 없음과 서버가 준 까닭은 그대로다", async () => {
+    await render(ON);
+    failWith({ request: {}, response: undefined });
+    click(sw()!);
+    await until(() => state.toasts.length === 1);
+    failWith({ response: { status: 403, data: { code: "ASSIST_002" } } });
+    click(sw()!);
+    await until(() => state.toasts.length === 2);
+    expect(state.toasts.map((t) => t.message)).toEqual([
+      "error.network",
+      "error.ASSIST_002",
+    ]);
   });
 });

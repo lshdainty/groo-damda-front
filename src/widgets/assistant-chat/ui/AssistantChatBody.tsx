@@ -48,7 +48,6 @@ export function AssistantChatBody({
   frame: ChatFrame;
 }) {
   const { t } = useTranslation("assistant");
-  const { t: tc } = useTranslation("common");
   const { t: tDs } = useTranslation("ds");
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -98,7 +97,11 @@ export function AssistantChatBody({
         },
         (e: unknown) =>
           snackbar.show({
-            message: assistErrorText(t, tc, assistErrorCode(e), s.dailyCostMax),
+            message: assistErrorText(t, assistErrorCode(e), {
+              max: s.dailyCostMax,
+              action: consent.again ? "consent" : "turnOn",
+              left: !isMounted(),
+            }),
             tone: "critical",
           }),
       );

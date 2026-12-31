@@ -29,6 +29,7 @@ import { ManagerHead } from "@/shared/ui/groo/manager-layout";
 import { SwitchSkeleton } from "@/shared/ui/groo/switch-skeleton";
 import { SETTINGS_SUBPAGE_TITLE_ID } from "@/shared/ui/groo/settings-frame-context";
 import { loadFailed, retryingFailure } from "@/shared/api";
+import { useIsMounted } from "@/shared/lib/use-is-mounted";
 import {
   AssistantConsentDialog,
   AssistantKeyDialog,
@@ -42,6 +43,7 @@ import {
   useAssistantStatus,
   useDeleteAssistantKey,
   useUpdateAssistantSettings,
+  type AssistAction,
   type AssistantSettingsBody,
   type AssistantStatus,
 } from "@/features/assistant";
@@ -59,6 +61,7 @@ export function AssistantSection({ mobile }: { mobile: boolean }) {
   const { t } = useTranslation("assistant");
   const { t: tSettings } = useTranslation("settings");
   const { t: tDs } = useTranslation("ds");
+  const { t: tc } = useTranslation("common");
   const statusQ = useAssistantStatus();
   const status = statusQ.data;
   // 설정 목록의 이름은 화면 제목(폰 상단 바 "담다 챗봇" · 데스크톱 머리) — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
@@ -92,7 +95,7 @@ export function AssistantSection({ mobile }: { mobile: boolean }) {
         kind="failure"
         size={mobile ? "large" : "medium"}
         title={t("settings.loadError")}
-        description={t("error.unknown")}
+        description={tc("loadFailedDesc")}
         primaryAction={{
           label: tDs("common.retry"),
           loading: retryingFailure(statusQ),
@@ -158,23 +161,24 @@ function Body({
   const snackbar = useSnackbar();
   const update = useUpdateAssistantSettings();
   const deleteKey = useDeleteAssistantKey();
+  const isMounted = useIsMounted();
 
   const [consent, setConsent] = useState<Consent>(null);
   const [keyOpen, setKeyOpen] = useState(false);
   const [deleteAsk, setDeleteAsk] = useState(false);
 
-  const fail = (error: unknown) =>
+  const fail = (error: unknown, action: AssistAction) =>
     snackbar.show({
-      message: assistErrorText(
-        t,
-        tc,
-        assistErrorCode(error),
-        status.dailyCostMax,
-      ),
+      message: assistErrorText(t, assistErrorCode(error), {
+        max: status.dailyCostMax,
+        action,
+        left: !isMounted(),
+      }),
       tone: "critical",
     });
 
   const send = (
+    action: AssistAction,
     body: AssistantSettingsBody,
     done: string,
     after?: () => void,
@@ -186,18 +190,18 @@ function Body({
       },
       (error: unknown) => {
         // 켜려면 동의가 같이 와야 한다 — 알림을 띄운다(판이 바뀐 사이에도 이 길로 온다)
-        if (assistErrorCode(error) === "ASSIST_004") {
+        if (assistErrorCode(error) === "ASSIST_004" && isMounted()) {
           setConsent({ mode: "turnOn" });
           return;
         }
-        fail(error);
+        fail(error, action);
       },
     );
 
   const toggle = (next: boolean) => {
     if (update.isPending) return;
     if (!next) {
-      send({ enabled: false }, t("settings.turnedOff"));
+      send("turnOff", { enabled: false }, t("settings.turnedOff"));
       return;
     }
     // 동의가 없거나 낮은 판이면 알림 한 장 → 동의해야 켜진다
@@ -205,16 +209,21 @@ function Body({
       setConsent({ mode: "turnOn" });
       return;
     }
-    send({ enabled: true }, t("settings.turnedOn"));
+    send("turnOn", { enabled: true }, t("settings.turnedOn"));
   };
 
   const agree = () => {
     if (!consent) return;
     if (consent.mode === "again") {
-      send({ consent: true }, t("settings.turnedOn"), () => setConsent(null));
-    } else {
-      send({ enabled: true, consent: true }, t("settings.turnedOn"), () =>
+      send("consent", { consent: true }, t("settings.turnedOn"), () =>
         setConsent(null),
+      );
+    } else {
+      send(
+        "turnOn",
+        { enabled: true, consent: true },
+        t("settings.turnedOn"),
+        () => setConsent(null),
       );
     }
   };
@@ -294,8 +303,12 @@ function Body({
           key={status.dailyCostLimit}
           status={status}
           pending={update.isPending}
-          onSave={(value) => send({ dailyCostLimit: value }, t("limit.saved"))}
-          onReset={() => send({ resetDailyCostLimit: true }, t("limit.saved"))}
+          onSave={(value) =>
+            send("limit", { dailyCostLimit: value }, t("limit.saved"))
+          }
+          onReset={() =>
+            send("limit", { resetDailyCostLimit: true }, t("limit.saved"))
+          }
         />
         <p className="m-0 font-sans text-t3 text-fg-neutral-subtle break-keep [overflow-wrap:break-word]">
           {t("settings.maskNote")}
@@ -343,7 +356,7 @@ function Body({
                   },
                   (error: unknown) => {
                     setDeleteAsk(false);
-                    fail(error);
+                    fail(error, "keyDelete");
                   },
                 )
               }

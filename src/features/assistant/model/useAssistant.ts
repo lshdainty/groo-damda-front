@@ -29,6 +29,12 @@ function settle(queryClient: QueryClient, status: AssistantStatus) {
   invalidateFor(queryClient, "assistant");
 }
 
+/** 됐는지 모르는 실패면 상태를 다시 받는다 — 서버에서는 바뀌었을 수 있다 */
+function refetchIfUnconfirmed(queryClient: QueryClient, error: unknown) {
+  if (assistErrorCode(error) === "unconfirmed")
+    invalidateFor(queryClient, "assistant");
+}
+
 /** 켜기 · 끄기 · 동의 · 상한 — 본문에 비밀이 없어 보통 뮤테이션이다 */
 export function useUpdateAssistantSettings() {
   const queryClient = useQueryClient();
@@ -36,6 +42,7 @@ export function useUpdateAssistantSettings() {
     mutationFn: (body: AssistantSettingsBody) =>
       assistantApi.updateSettings(body),
     onSuccess: (status) => settle(queryClient, status),
+    onError: (error) => refetchIfUnconfirmed(queryClient, error),
   });
 }
 
@@ -44,6 +51,7 @@ export function useDeleteAssistantKey() {
   return useMutation({
     mutationFn: () => assistantApi.deleteKey(),
     onSuccess: (status) => settle(queryClient, status),
+    onError: (error) => refetchIfUnconfirmed(queryClient, error),
   });
 }
 
@@ -72,10 +80,8 @@ export function useRegisterAssistantKey() {
       settle(queryClient, status);
       return { ok: true };
     } catch (error) {
-      const code = assistErrorCode(error);
-      // 응답을 못 받았으면 서버에서는 들어갔을 수 있다 — 상태를 다시 받는다
-      if (code === "unconfirmed") invalidateFor(queryClient, "assistant");
-      return { ok: false, code };
+      refetchIfUnconfirmed(queryClient, error);
+      return { ok: false, code: assistErrorCode(error) };
     } finally {
       busy.current = false;
       setPending(false);
