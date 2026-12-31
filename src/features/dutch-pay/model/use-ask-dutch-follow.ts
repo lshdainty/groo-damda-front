@@ -5,6 +5,7 @@ import type { DutchPay } from "@/entities/dutch-pay";
 import { expenseWritesSettled, latestExpenseWrite } from "@/entities/expense";
 import { holdRefreshFailure } from "@/shared/api/refresh-failure";
 import { dutchPayKeys } from "@/shared/config";
+import { useSnackbar } from "@/shared/ds/snackbar";
 import { useConfirmFail } from "@/shared/lib/confirm-fail";
 import { dutchPayApi } from "../api/dutchPayApi";
 import {
@@ -18,6 +19,26 @@ import {
 const listQuery = {
   queryKey: dutchPayKeys.list(),
   queryFn: () => dutchPayApi.getDutchPays({ silent: true }),
+};
+
+/**
+ * 저장이 끝난 때부터 이만큼(ms) 지나도 더치페이 목록을 못 받았으면 안내를 띄운다 — 안내가 10초(LOADING_TIMING.timeout) 안에
+ * **보이게** 2초를 남긴다. 앱을 안드로이드에서 잰 값(7번)으로 저장 응답부터 요청이 나가기까지 0.4~0.9초, 끊은 뒤 안내가 보이기까지
+ * 0.2~0.8초라 가장 느린 것을 더하면 1.7초다. 앱과 같은 값이다(`dutch_follow.dart` 의 `dutchFollowNoticeAfter`).
+ * 요청은 끊지 않는다 — 그 뒤에 답이 와도 묻는다.
+ */
+const NOTICE_AFTER = 8000;
+
+/** 저장부터 NOTICE_AFTER 가 지났는데 목록을 받지 못했으면(아직 안 왔거나 실패했으면) `due` 가 끝난다. 받았으면 끝나지 않는다 */
+type NoticeTimer = { due: Promise<void>; cancel: () => void };
+const startNoticeTimer = (received: () => boolean): NoticeTimer => {
+  let timer: ReturnType<typeof setTimeout>;
+  const due = new Promise<void>((resolve) => {
+    timer = setTimeout(() => {
+      if (!received()) resolve();
+    }, NOTICE_AFTER);
+  });
+  return { due, cancel: () => clearTimeout(timer) };
 };
 
 type Tx = { rowId: number; amount: number; expenseType: string };
@@ -51,30 +72,41 @@ const isChanging = (before: Pick<Tx, "rowId">, after: Tx) =>
  * 그 목록을 그리는 화면이 없으면(폰에서 줄을 밀어 [수정]으로 연 폼) 저장 훅이 목록을 다시 받지 않으므로 `written` 이 바로
  * 받기 시작하고 `ask` 가 그 결과를 이어받는다 — 다른 조회를 다 기다린 뒤에야 처음 요청하면 저장부터 10초를 넘는다(디자인시스템 판정).
  * 저장 전에 시작한 요청의 실패는 쓰지 않는다. [다시 시도]는 늘 새로 받는다(10초를 새로 센다).
+ *
+ * 저장부터 `NOTICE_AFTER` 가 지나도 목록이 안 왔으면 먼저 안내한다 — `written` 이 돌려주는 약속이 그때 끝나, 저장 훅도 다른
+ * 조회를 더 기다리지 않고 폼을 닫는다. 요청은 제 한도까지 두어, 그 뒤에 답이 오면 안내를 걷고 묻는다.
  */
 export function useAskDutchFollow() {
   const queryClient = useQueryClient();
   const confirmFail = useConfirmFail();
+  const snackbar = useSnackbar();
   const { t } = useTranslation("dutchPay");
   // 저장한 순간의 목록 실패 횟수 — 이보다 늘었으면 저장 뒤의 다시 받기가 실패한 것이다. 저장 전에 시작한 요청이 아직 가고
   // 있었으면 어느 쪽 실패인지 가를 수 없어 null
   const failsAtSaveRef = useRef<number | null>(null);
   // 저장한 순간 그 거래의 총액 바꾸기가 돌고 있었나 — 그때 받기 시작한 목록에는 바뀐 총액이 없을 수 있다
   const changingAtSaveRef = useRef(false);
+  const noticeRef = useRef<NoticeTimer | null>(null);
   // written 이 맡아 둔 것 — ask 가 넘겨받는다. 다시 받는 사이 폼이 닫혀 ask 가 불리지 않으면 공용 알림에 돌려준다
   const holdRef = useRef<ReturnType<typeof holdRefreshFailure> | null>(null);
   useEffect(
     () => () => {
       holdRef.current?.(false);
       holdRef.current = null;
+      noticeRef.current?.cancel();
+      noticeRef.current = null;
     },
     [],
   );
 
-  /** 거래가 저장된 바로 뒤(목록을 다시 받기 전) — 목록이 실패하면 이 띠를 띄울 거래면 그 실패를 맡는다 */
+  /**
+   * 거래가 저장된 바로 뒤(목록을 다시 받기 전) — 목록이 실패하면 이 띠를 띄울 거래면 그 실패를 맡는다. 금액이 바뀌었으면
+   * 안내할 때가 됐을 때 끝나는 약속을 돌려준다 — 저장 훅은 다시 받기를 그때까지만 기다린다
+   */
   const written = (before: Pick<Tx, "rowId" | "amount">, after: Tx) => {
     if (before.amount === after.amount) return;
-    changingAtSaveRef.current = isChanging(before, after);
+    const changing = isChanging(before, after);
+    changingAtSaveRef.current = changing;
     const query = queryClient
       .getQueryCache()
       .find<DutchPay[]>({ queryKey: dutchPayKeys.list() });
@@ -86,10 +118,20 @@ export function useAskDutchFollow() {
     // 저장 훅은 화면이 그리는(활성) 질의만 다시 받는다. staleTime 0 — 저장 전에 받아 둔 목록이 아직 새것이어도 새로 받는다
     if (!fetching && !query?.isActive())
       void queryClient.prefetchQuery({ ...listQuery, staleTime: 0 });
-    if (!held) return;
-    const to = Math.abs(after.amount);
-    if (dutchFollowTargets(held, before.rowId, to).length === 0) return;
-    holdRef.current = holdRefreshFailure(dutchPayKeys.list());
+    noticeRef.current?.cancel();
+    const notice = startNoticeTimer(() => {
+      const now = queryClient.getQueryState(dutchPayKeys.list());
+      return (
+        !changing && now?.status === "success" && now.fetchStatus === "idle"
+      );
+    });
+    noticeRef.current = notice;
+    if (
+      held &&
+      dutchFollowTargets(held, before.rowId, Math.abs(after.amount)).length > 0
+    )
+      holdRef.current = holdRefreshFailure(dutchPayKeys.list());
+    return notice.due;
   };
 
   const lookAndAsk = async (
@@ -97,15 +139,32 @@ export function useAskDutchFollow() {
     after: Tx,
     failsAtSave: number | null,
     changingAtSave: boolean,
+    due: Promise<void> | undefined,
   ) => {
     if (before.amount === after.amount) return;
     const held = queryClient.getQueryData<DutchPay[]>(dutchPayKeys.list());
+    // 받아 둔 목록에 바꿀 것이 없으면 null — 이 띠는 말하지 않는다
+    const message =
+      held === undefined
+        ? t("follow.loadFailed")
+        : dutchFollowTargets(held, before.rowId, Math.abs(after.amount))
+              .length > 0
+          ? t("follow.failed")
+          : null;
+    // 이 저장의 안내를 띄웠나 · 답을 기다리는 채 띄운 그 띠를 아직 누르지 않았나
+    let told = false;
+    let waiting = false;
     // 목록을 받아 물을 것을 고른다 — 못 받으면 던진다(다시 시도가 또 실패하면 같은 스낵바가 다시 뜬다)
     const look = async (amount: number, changing: boolean) => {
       const to = Math.abs(amount);
       const list = await (changing
         ? listAfterChange()
         : queryClient.fetchQuery(listQuery));
+      // 못 받았다고 알린 뒤에 답이 왔다 — 더는 맞지 않는 띠를 걷는다
+      if (waiting) {
+        waiting = false;
+        snackbar.dropActions();
+      }
       const targets = dutchFollowTargets(list, after.rowId, to);
       if (targets.length === 0) return;
       await askDutchFollowInTurn({
@@ -121,6 +180,7 @@ export function useAskDutchFollow() {
       return isAmountSuperseded(after.rowId, amount);
     };
     const retry = async () => {
+      waiting = false;
       const pressed = latestExpenseWrite(after.rowId);
       await expenseWritesSettled(after.rowId);
       const now = latestExpenseWrite(after.rowId);
@@ -134,11 +194,18 @@ export function useAskDutchFollow() {
         return;
       // 또 실패하면 같은 띠가 다시 뜬다
       const done = holdRefreshFailure(dutchPayKeys.list());
+      // 첫 요청이 아직 가고 있으면 그것을 이어받지 않고 새로 받는다
+      await queryClient.cancelQueries({ queryKey: listQuery.queryKey });
       await look(amount, isChanging(before, after))
         .catch(async (error: unknown) => {
           if (!(await superseded(amount))) throw error;
         })
         .finally(() => done(true));
+    };
+    const tell = (error: unknown) => {
+      if (told || message === null) return;
+      told = true;
+      confirmFail({ error, message, retry });
     };
     // 총액 바꾸기가 끝난 뒤 새로 받은 목록 — 그 전에 떠난 조회의 결과를 이어받지 않게 조회 캐시를 거치지 않는다
     const listAfterChange = async () => {
@@ -148,6 +215,12 @@ export function useAskDutchFollow() {
       void queryClient.invalidateQueries({ queryKey: listQuery.queryKey });
       return list;
     };
+    let ended = false;
+    void due?.then(async () => {
+      if ((await superseded(after.amount)) || ended || told) return;
+      waiting = message !== null;
+      tell(new Error("더치페이 목록을 아직 못 받았다"));
+    });
     try {
       const state = queryClient.getQueryState(dutchPayKeys.list());
       if (
@@ -160,14 +233,9 @@ export function useAskDutchFollow() {
         throw state.error;
       await look(after.amount, changingAtSave);
     } catch (error) {
-      if (await superseded(after.amount)) return;
-      if (held === undefined) {
-        confirmFail({ error, message: t("follow.loadFailed"), retry });
-        return;
-      }
-      const to = Math.abs(after.amount);
-      if (dutchFollowTargets(held, before.rowId, to).length === 0) return;
-      confirmFail({ error, message: t("follow.failed"), retry });
+      if (!(await superseded(after.amount))) tell(error);
+    } finally {
+      ended = true;
     }
   };
 
@@ -178,9 +246,18 @@ export function useAskDutchFollow() {
     failsAtSaveRef.current = null;
     const changingAtSave = changingAtSaveRef.current;
     changingAtSaveRef.current = false;
-    return lookAndAsk(before, after, failsAtSave, changingAtSave).finally(() =>
-      release?.(true),
-    );
+    const notice = noticeRef.current;
+    noticeRef.current = null;
+    return lookAndAsk(
+      before,
+      after,
+      failsAtSave,
+      changingAtSave,
+      notice?.due,
+    ).finally(() => {
+      notice?.cancel();
+      release?.(true);
+    });
   };
   return { ask, written };
 }

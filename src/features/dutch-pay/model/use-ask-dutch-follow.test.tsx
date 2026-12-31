@@ -31,6 +31,7 @@ const { useAskDutchFollow } = await import("./use-ask-dutch-follow");
 const { noteExpenseSaved, noteExpensesDeleted } =
   await import("@/entities/expense");
 const { dutchPayKeys } = await import("@/shared/config");
+const { SnackbarProvider } = await import("@/shared/ds/snackbar");
 const { closeDutchFollow, useDutchFollowAsk } = await import("./dutch-follow");
 
 // 지어낸 값
@@ -72,7 +73,9 @@ async function mount(held?: DutchPay[]) {
   await act(async () => {
     root.render(
       <QueryClientProvider client={qc}>
-        <Probe />
+        <SnackbarProvider>
+          <Probe />
+        </SnackbarProvider>
       </QueryClientProvider>,
     );
   });

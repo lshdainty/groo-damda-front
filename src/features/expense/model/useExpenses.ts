@@ -55,8 +55,14 @@ export const useBulkMarkFixed = () => {
   });
 };
 
-/** 저장이 끝난 바로 뒤, 목록을 다시 받기 **전에** 부른다 — 그 다시 받기의 실패를 맡을 자리가 미리 알아야 한다 */
-type WriteOpts = { silent?: boolean; onWritten?: (saved: Expense) => void };
+/**
+ * `onWritten` — 저장이 끝난 바로 뒤, 목록을 다시 받기 **전에** 부른다(그 다시 받기의 실패를 맡을 자리가 미리 알아야 한다).
+ * 약속을 돌려주면 수정은 그 약속이 끝날 때까지만 다시 받기를 기다린다(다시 받기는 뒤에서 이어진다)
+ */
+type WriteOpts = {
+  silent?: boolean;
+  onWritten?: (saved: Expense) => Promise<void> | undefined;
+};
 
 export const useUpdateExpense = (opts?: WriteOpts) => {
   const queryClient = useQueryClient();
@@ -68,8 +74,9 @@ export const useUpdateExpense = (opts?: WriteOpts) => {
     // 다시 받기를 기다린 뒤 호출처 콜백이 불린다 — 저장 · 삭제 · 환불 뒤 상세가 옛 값을 보이거나 지운 거래의 버튼이 남지 않게
     onSuccess: (updated) => {
       // 확인 못 한 쓰기는 값 없이 불린다(MutationCache) — 저장됐다고 말할 수 없다
-      if (updated) opts?.onWritten?.(updated);
-      return refresh();
+      const enough = updated ? opts?.onWritten?.(updated) : undefined;
+      const refreshed = refresh();
+      return enough ? Promise.race([refreshed, enough]) : refreshed;
     },
   });
 };
@@ -128,7 +135,7 @@ export const useReplaceExpense = (opts?: WriteOpts) => {
     // 안 바꿨으므로 그대로 둔다.
     // 확인 못 한 쓰기(PARSE · 응답 없음)는 MutationCache 가 성공처럼(error null) 이 처리기를 한 번 더 부른다
     onSettled: (created, error) => {
-      if (created) opts?.onWritten?.(created);
+      if (created) void opts?.onWritten?.(created);
       if (error == null || isHttpStatus(error, 404)) {
         invalidateFor(queryClient, "ledger");
       }
