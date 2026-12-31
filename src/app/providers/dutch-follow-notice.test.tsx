@@ -55,6 +55,8 @@ let status = 404;
 let otherFails = false;
 let hangs = false;
 let otherSlowMs = 0;
+/** 목록 답이 이만큼 늦게 온다 — 저장 뒤 첫 요청만 */
+let lateMs = 0;
 let settled = false;
 let listCalls = 0;
 const originalAdapter = apiClient.defaults.adapter;
@@ -71,6 +73,20 @@ const ok = (config: InternalAxiosRequestConfig, data: unknown) =>
     headers: { "content-type": "application/json" },
     config,
   }) as AxiosResponse;
+
+const dutchPays = (config: InternalAxiosRequestConfig) =>
+  ok(config, {
+    dutchPays: [
+      {
+        rowId: 1,
+        sourceExpenseRowId: 50,
+        title: "저녁",
+        totalAmount: 30000,
+        isSettled: settled,
+        participants: [],
+      },
+    ],
+  });
 
 /** 거래 상세 — 더치페이 목록과 가계부의 다른 조회 하나를 그린다 */
 function Detail() {
@@ -121,6 +137,7 @@ beforeEach(async () => {
   otherFails = false;
   hangs = false;
   otherSlowMs = 0;
+  lateMs = 0;
   settled = false;
   listCalls = 0;
   openFollow.mockClear();
@@ -129,6 +146,12 @@ beforeEach(async () => {
     if (config.method === "put")
       return ok(config, { rowId: 50, amount: 45000, expenseType: "EXPENSE" });
     listCalls++;
+    if (lateMs) {
+      const ms = lateMs;
+      lateMs = 0;
+      await new Promise((r) => setTimeout(r, ms));
+      return dutchPays(config);
+    }
     if (hangs) {
       // 응답 없음 — 요청 제한(request-budget 이 준 timeout)이 끊는다
       await new Promise((r) => setTimeout(r, config.timeout));
@@ -139,18 +162,7 @@ beforeEach(async () => {
         ...ok(config, null),
         status,
       });
-    return ok(config, {
-      dutchPays: [
-        {
-          rowId: 1,
-          sourceExpenseRowId: 50,
-          title: "저녁",
-          totalAmount: 30000,
-          isSettled: settled,
-          participants: [],
-        },
-      ],
-    });
+    return dutchPays(config);
   };
   client = createAppQueryClient();
   container = document.createElement("div");
@@ -274,6 +286,8 @@ describe("거래 저장 뒤 더치페이 목록 실패", () => {
 
   // 저장 뒤 목록을 처음 요청한 때부터 다시 시도까지 합쳐 10초(skeleton.md "요청 제한 10초") — 저장 훅의 다시 받기가 이미
   // 실패했으면 같은 목록을 처음부터 또 받지 않는다
+  // 안내가 10초 안에 보이게 저장부터 8초에 띄운다(그리는 시간 여유 2초)
+  const DUE = 8_100;
   /** 저장부터 띠가 뜰 때까지(ms) */
   const bandAfterSave = async (band: string) => {
     act(() => save());
@@ -289,28 +303,24 @@ describe("거래 저장 뒤 더치페이 목록 실패", () => {
     await open();
   };
 
-  it("받아 둔 목록이 있을 때 응답이 없으면 10초에 안내한다", async () => {
+  it("받아 둔 목록이 있을 때 응답이 없으면 8초에 안내한다 — 그리는 시간까지 10초 안이다", async () => {
     await open();
     hangs = true;
-    expect(await bandAfterSave(BAND)).toBeLessThanOrEqual(10_100);
+    expect(await bandAfterSave(BAND)).toBeLessThanOrEqual(DUE);
   });
 
-  it("받아 둔 목록이 없을 때 응답이 없어도 10초에 안내한다", async () => {
+  it("받아 둔 목록이 없을 때 응답이 없어도 8초에 안내한다", async () => {
     await openWithoutList();
     hangs = true;
-    expect(await bandAfterSave("follow.loadFailed")).toBeLessThanOrEqual(
-      10_100,
-    );
+    expect(await bandAfterSave("follow.loadFailed")).toBeLessThanOrEqual(DUE);
     expect(listCalls).toBe(2);
   });
 
-  it("다른 조회가 늦게 끝나도 앞서 실패한 목록을 또 받지 않고 10초 안에 안내한다", async () => {
+  it("다른 조회가 늦게 끝나도 앞서 실패한 목록을 또 받지 않고 8초에 안내한다", async () => {
     await openWithoutList();
     status = 500;
     otherSlowMs = 9_900;
-    expect(await bandAfterSave("follow.loadFailed")).toBeLessThanOrEqual(
-      10_100,
-    );
+    expect(await bandAfterSave("follow.loadFailed")).toBeLessThanOrEqual(DUE);
     // 처음 불러오기 1 + 저장 뒤 첫 시도 1 · 다시 시도 2
     expect(listCalls).toBe(4);
   });
@@ -338,6 +348,50 @@ describe("거래 저장 뒤 더치페이 목록 실패", () => {
       expect(ms).toBeLessThanOrEqual(3_100);
     },
   );
+
+  it.each([
+    ["거래 상세", <Detail key="d" />, BAND],
+    ["가계부", <Ledger key="l" />, "follow.loadFailed"],
+  ])(
+    "답이 9.5초에 오면 먼저 띄운 안내를 걷고 한 번 묻는다 — 목록 요청은 한 번(%s 위)",
+    async (_, behind, band) => {
+      render(true, behind);
+      await pass(100);
+      const calls = listCalls;
+      lateMs = 9_500;
+      expect(await bandAfterSave(band)).toBeLessThanOrEqual(DUE);
+      expect(openFollow).not.toHaveBeenCalled();
+      await pass(1_300);
+      expect(openFollow).not.toHaveBeenCalled();
+      expect(seen()).toContain(band);
+      await pass(600);
+      expect(openFollow).toHaveBeenCalledTimes(1);
+      expect(seen()).not.toContain(band);
+      expect(listCalls).toBe(calls + 1);
+      expect((await watch(6000)).join()).not.toContain(COMMON);
+    },
+  );
+
+  it("답을 기다리는 채 뜬 안내의 [다시 시도]는 새로 받아 묻고, 첫 답이 늦게 와도 또 묻지 않는다", async () => {
+    await open();
+    lateMs = 9_500;
+    await bandAfterSave(BAND);
+    clickRetry();
+    await pass(500);
+    expect(listCalls).toBe(3);
+    expect(openFollow).toHaveBeenCalledTimes(1);
+    const log = await watch(12_000);
+    expect(log.join()).not.toContain(COMMON);
+    expect(log[log.length - 1]).toBe("");
+    expect(openFollow).toHaveBeenCalledTimes(1);
+  });
+
+  it("거래의 다른 조회도 응답이 없으면 기다리지 않고 8초에 안내한다", async () => {
+    await open();
+    hangs = true;
+    otherSlowMs = 60_000;
+    expect(await bandAfterSave(BAND)).toBeLessThanOrEqual(DUE);
+  });
 
   it("저장 전에 시작한 요청의 실패는 쓰지 않고 저장 뒤에 새로 받는다", async () => {
     hangs = true;
@@ -374,24 +428,20 @@ describe("거래 저장 뒤 더치페이 목록 실패", () => {
       expect(listCalls).toBe(0);
     };
 
-    it("다른 조회가 9.9초 걸리고 목록이 응답이 없어도 저장부터 10초 안에 안내한다 — 목록 요청은 한 번", async () => {
+    it("다른 조회가 9.9초 걸리고 목록이 응답이 없어도 저장부터 8초에 안내한다 — 목록 요청은 한 번", async () => {
       await openOverLedger();
       otherSlowMs = 9_900;
       hangs = true;
-      expect(await bandAfterSave("follow.loadFailed")).toBeLessThanOrEqual(
-        10_100,
-      );
+      expect(await bandAfterSave("follow.loadFailed")).toBeLessThanOrEqual(DUE);
       expect(listCalls).toBe(1);
     });
 
-    it("서버 오류도 저장부터 10초 안 — 첫 시도 1 · 다시 시도 2 만 보낸다", async () => {
+    it("서버 오류도 저장부터 8초 안 — 첫 시도 1 · 다시 시도 2 만 보낸다", async () => {
       await openOverLedger();
       otherSlowMs = 9_900;
       listFails = true;
       status = 500;
-      expect(await bandAfterSave("follow.loadFailed")).toBeLessThanOrEqual(
-        10_100,
-      );
+      expect(await bandAfterSave("follow.loadFailed")).toBeLessThanOrEqual(DUE);
       expect(listCalls).toBe(3);
     });
 

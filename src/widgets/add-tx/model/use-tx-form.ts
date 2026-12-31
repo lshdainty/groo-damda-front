@@ -260,11 +260,13 @@ export function useTxForm({
   const createMut = useCreateExpense({ silent: true });
   const updateMut = useUpdateExpense({
     silent: true,
-    onWritten: (saved) => expense && dutchFollowWritten(expense, saved),
+    onWritten: (saved) =>
+      expense ? dutchFollowWritten(expense, saved) : undefined,
   });
   const replaceMut = useReplaceExpense({
     silent: true,
-    onWritten: (saved) => rewriteOf && dutchFollowWritten(rewriteOf, saved),
+    onWritten: (saved) =>
+      rewriteOf ? dutchFollowWritten(rewriteOf, saved) : undefined,
   });
   const createTransferMut = useCreateTransfer({ silent: true });
   const updateTransferMut = useUpdateTransfer({ silent: true });
