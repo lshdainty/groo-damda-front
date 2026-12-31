@@ -657,11 +657,11 @@ export function FixedCategorySection({
             return (
               <li key={r.key}>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-x3">
-                  <span className="min-w-[8rem] flex-1 text-t4 font-bold text-fg-neutral [overflow-wrap:anywhere]">
+                  <span className="min-w-[min(8rem,100%)] flex-1 text-t4 font-bold text-fg-neutral [overflow-wrap:anywhere]">
                     {r.name}
                   </span>
-                  <span className="shrink-0 whitespace-nowrap text-t4 font-bold tabular-nums text-fg-neutral">
-                    {withJoiners(mask(won(s.total)))}
+                  <span className="ms-auto max-w-full text-end text-t4 font-bold tabular-nums text-fg-neutral">
+                    {withCommaBreaks(mask(won(s.total)))}
                   </span>
                 </div>
                 {/* 장식 막대 — 값은 옆 금액이 말한다 */}

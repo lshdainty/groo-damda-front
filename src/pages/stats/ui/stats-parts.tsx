@@ -544,14 +544,14 @@ export function MerchantsSection({
             <span className={cn(MERCHANT_RANK, "text-fg-brand")}>{i + 1}</span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline justify-between gap-x-x3">
-                <span className="min-w-[8rem] flex-1 text-t5 text-fg-neutral [overflow-wrap:anywhere]">
+                <span className="min-w-[min(8rem,100%)] flex-1 text-t5 text-fg-neutral [overflow-wrap:anywhere]">
                   {mc.merchant}
                   <span className="ms-x1_5 text-t3 text-fg-neutral-subtle">
                     {t("unit.times", { count: mc.count })}
                   </span>
                 </span>
-                <span className="shrink-0 whitespace-nowrap text-t5 font-bold tabular-nums text-fg-neutral">
-                  {withJoiners(mask(won(mc.totalAmount)))}
+                <span className="ms-auto max-w-full text-end text-t5 font-bold tabular-nums text-fg-neutral">
+                  {withCommaBreaks(mask(won(mc.totalAmount)))}
                 </span>
               </div>
               {/* 막대는 ProgressBar 가 아니다 — 카테고리 색 그대로, 장식(값은 옆 금액 글이 말한다) */}
