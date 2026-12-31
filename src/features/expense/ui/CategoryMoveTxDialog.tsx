@@ -33,6 +33,7 @@ import {
   type ExpenseCategory,
 } from "@/entities/expense";
 import { useIsMounted } from "@/shared/lib/use-is-mounted";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
 
 /** 새 하위 이름 상한 — 카테고리 이름 칸과 같은 12자(I-20 B 11) */
 const CHILD_NAME_MAX = 12;
@@ -63,6 +64,7 @@ export function CategoryMoveTxDialog({
   // 실패는 서버 원문 토스트 대신 폼 맨 위 Callout(고정 글) — 요청은 silent, 폼은 열린 채 · 고른 값 그대로
   const moveMut = useMoveCategoryTransactions({ silent: true });
   const splitMut = useSplitCategoryIntoChild({ silent: true });
+  useSaveFailAfterLeave(t("moveTx.failed"), [moveMut, splitMut]);
   const sft = useSaveFailureText();
   const snackbar = useSnackbar();
   const moveFailed = moveMut.isError || splitMut.isError;

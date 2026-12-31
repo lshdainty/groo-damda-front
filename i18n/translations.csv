@@ -582,6 +582,7 @@ asset,assetDetail.yearLabel,{{year}}년,{{year}}
 asset,assetDetail.payAmountEmpty,결제 금액을 넣어주세요.,Enter the payment amount.
 asset,assetDetail.payAmountOver,결제 금액은 {{amount}}까지예요.,The payment can be up to {{amount}}.
 asset,assetDetail.payFailed,결제하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't process the payment. Please try again in a moment.
+asset,assetDetail.leftPayFailed,카드 결제를 처리하지 못했어요.,Couldn't process the card payment.
 asset,trade.recordTitle,거래 기록,Trade log
 asset,trade.recordName,거래 기록,trade history
 asset,trade.previewName,거래 후 미리보기,trade preview
@@ -733,6 +734,7 @@ calendar,shareSection.changeTo.READ,읽기 전용으로,Make read only
 calendar,shareSection.nameRequired,캘린더 이름을 입력해주세요.,Please enter a calendar name.
 calendar,shareSection.renameTitle,캘린더 이름,Calendar name
 calendar,shareSection.saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save. Please try again in a moment.
+calendar,shareSection.leftSaveFailed,캘린더를 저장하지 못했어요.,Couldn't save the calendar.
 calendar,shareSection.createFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save. Please try again in a moment.
 calendar,shareSection.create,만들기,Create
 calendar,shareSection.createNamePlaceholder,"예: 가족, 업무, 운동 일정","e.g. Family, Work, Workout"
@@ -741,6 +743,7 @@ calendar,shareSection.codeInvalid,초대 코드를 확인해주세요.,Please ch
 calendar,shareSection.codeRequired,초대 코드를 입력해주세요.,Please enter the invite code.
 calendar,shareSection.codeAlreadyJoined,이미 참여한 캘린더예요.,You have already joined this calendar.
 calendar,shareSection.joinFailed,참여하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't join. Please try again in a moment.
+calendar,shareSection.leftJoinFailed,캘린더에 참여하지 못했어요.,Couldn't join the calendar.
 calendar,shareSection.joinedNamed,"""{{name}}"" 캘린더에 참여했어요.","Joined the ""{{name}}"" calendar."
 calendar,shareSection.toast.deleted,캘린더를 삭제했어요,Calendar deleted
 calendar,shareSection.toast.created,캘린더를 만들었어요,Calendar created
@@ -765,6 +768,7 @@ calendar,labelsSection.deleteTitle,라벨 삭제,Delete label
 calendar,labelsSection.deleteMessage,"""{{name}}"" 라벨을 삭제할까요? 이 라벨이 붙은 일정은 라벨 없이 남아요. 삭제한 라벨은 되돌릴 수 없어요.","Delete the ""{{name}}"" label? Events with this label stay, without a label. This can't be undone."
 calendar,labelsSection.deleteFailed,라벨을 삭제하지 못했어요.,Couldn't delete the label.
 calendar,labelsSection.saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save. Please try again in a moment.
+calendar,labelsSection.leftSaveFailed,라벨을 저장하지 못했어요.,Couldn't save the label.
 calendar,labelsSection.namePlaceholder,"예: 중요, 마감일, 회의","e.g. Important, Deadline, Meeting"
 calendar,labelsSection.nameRequired,라벨 이름을 입력해주세요.,Please enter a label name.
 calendar,labelsSection.nameTooLong,이름은 12자 이내로 입력해주세요.,Name must be 12 characters or fewer.
@@ -820,6 +824,7 @@ memo,modifiedAt,{{time}} 수정,Edited {{time}}
 memo,tags.loadFailed,태그를 불러오지 못했어요,Couldn't load tags
 memo,tags.loadFailedDesc,잠시 뒤 다시 시도해주세요.,Please try again in a moment.
 memo,tags.saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save. Please try again in a moment.
+memo,tags.leftSaveFailed,태그를 저장하지 못했어요.,Couldn't save the tag.
 memo,tags.deleteFailed,태그를 삭제하지 못했어요.,Couldn't delete the tag.
 memo,tags.deleteFailedNoRetry,태그를 삭제하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't delete the tag. Please try again in a moment.
 notification,prefs.title,알림 설정,Notification settings
@@ -877,6 +882,7 @@ user,passwordChangeDescription,현재 비밀번호를 확인한 뒤 새 비밀�
 user,currentPassword,현재 비밀번호,Current password
 user,currentPasswordPlaceholder,현재 비밀번호를 입력해주세요,Enter your current password
 user,currentPasswordInvalid,현재 비밀번호가 맞지 않아요,That current password doesn't match
+user,currentPasswordLeftInvalid,현재 비밀번호가 맞지 않아요.,That current password doesn't match.
 user,newPassword,새 비밀번호,New password
 user,confirmPassword,새 비밀번호 확인,Confirm new password
 user,passwordMismatch,새 비밀번호가 일치하지 않아요,New passwords do not match
@@ -886,6 +892,7 @@ user,passwordRuleSpecial,특수문자 1자 이상,At least 1 special character
 user,passwordSameAsCurrent,현재 비밀번호와 다른 비밀번호를 입력해주세요,New password must be different from the current one
 user,passwordChangeSuccess,비밀번호를 바꿨어요.,Changed your password.
 user,passwordChangeError,비밀번호를 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't change your password. Please try again in a moment.
+user,passwordChangeLeftFailed,비밀번호를 바꾸지 못했어요.,Couldn't change your password.
 user,withdraw.title,그루 담다 이용 해지,Stop using 그루 담다
 user,withdraw.intro,이용을 해지하면 바로 로그인이 막히고 되돌릴 수 없어요.,Stopping 그루 담다 signs you out immediately and cannot be undone.
 user,impact.calendarsOwned_one,내가 만든 캘린더 {{count}}개가 삭제돼요,{{count}} calendar you created will be deleted
@@ -1318,6 +1325,7 @@ expense,txDetail.splitLoadFailed,나눈 내역을 불러오지 못했어요,Coul
 expense,txDetail.refundDateToday,{{date}} · 오늘,{{date}} · Today
 expense,txDetail.refundDateHint,거래한 날({{date}})부터 오늘까지 고를 수 있어요.,You can pick a day from the transaction day ({{date}}) to today.
 expense,txDetail.refundFailed,환불하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't mark it as refunded. Please try again in a moment.
+expense,txDetail.leftRefundFailed,환불로 표시하지 못했어요.,Couldn't mark it as refunded.
 expense,txDetail.refundCancelFailed,환불을 취소하지 못했어요.,Couldn't undo the refund.
 expense,txDetail.deleteFailed,거래를 삭제하지 못했어요.,Couldn't delete the transaction.
 expense,transferDeleteFailed,이체를 삭제하지 못했어요.,Couldn't delete the transfer.
@@ -2353,6 +2361,7 @@ todo,tags.preview,미리보기,Preview
 todo,tags.loadFailed,태그를 불러오지 못했어요,Couldn't load tags
 todo,tags.loadFailedDesc,잠시 뒤 다시 시도해주세요.,Please try again in a moment.
 todo,tags.saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save. Please try again in a moment.
+todo,tags.leftSaveFailed,태그를 저장하지 못했어요.,Couldn't save the tag.
 todo,tags.deleteFailed,태그를 삭제하지 못했어요.,Couldn't delete the tag.
 todo,tags.deleteFailedNoRetry,태그를 삭제하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't delete the tag. Please try again in a moment.
 constellation,strip.title,오늘의 밤하늘 · {{name}},Tonight's sky · {{name}}
@@ -3385,6 +3394,7 @@ expense,preset.categoryRequired,카테고리를 골라주세요.,Choose a catego
 expense,preset.fromRequired,보내는 계좌를 골라주세요.,Choose the sending account.
 expense,preset.toRequired,받는 계좌를 골라주세요.,Choose the receiving account.
 expense,preset.saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save. Please try again in a moment.
+expense,preset.leftSaveFailed,프리셋을 저장하지 못했어요.,Couldn't save the preset.
 expense,preset.amountLabel,금액,Amount
 expense,preset.feeLabel,수수료,Fee
 expense,preset.amountBlank,비워 둠,Left blank
@@ -3422,6 +3432,7 @@ expense,splitStep.removeConfirmTitle,내역 분할을 풀까요?,Remove the spli
 expense,splitStep.removeConfirmBody,나눈 항목이 모두 지워지고 거래 하나로 돌아가요.,All split items are removed and it goes back to one transaction.
 expense,splitStep.removeConfirm,풀기,Remove
 expense,splitStep.removeFailed,내역 분할을 풀지 못했어요.,Couldn't remove the split.
+expense,splitStep.leftSaveFailed,내역 분할을 저장하지 못했어요.,Couldn't save the split.
 dutchPay,fromTx.peopleLabel,참여자 {{count}}명,Participants: {{count}}
 dutchPay,fromTx.removePerson,{{name}} 빼기,Remove {{name}}
 dutchPay,fromTx.addNameLabel,참여자 이름,Participant name
@@ -3480,6 +3491,7 @@ dutchPay,addButton,추가,Add
 dutchPay,pastFriendsLabel,함께 정산했던 사람,People you settled with
 dutchPay,payerLabel,결제한 사람,Paid by
 dutchPay,createFailed,정산을 만들지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't create the settlement. Please try again in a moment.
+dutchPay,leftCreateFailed,정산을 만들지 못했어요.,Couldn't create the settlement.
 dutchPay,deleteFailed,정산을 삭제하지 못했어요.,Couldn't delete the settlement.
 dutchPay,markFailed,받음 처리를 하지 못했어요.,Couldn't mark as received.
 dutchPay,settleFailed,모두 받음 처리를 하지 못했어요.,Couldn't mark all as received.

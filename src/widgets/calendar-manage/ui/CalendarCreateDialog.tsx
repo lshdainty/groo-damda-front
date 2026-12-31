@@ -16,6 +16,7 @@ import { ColorPickerRow } from "@/shared/ui/groo/icon-color-rows";
 import { useCreateUserCalendar } from "@/features/user-calendar";
 import type { UserCalendar } from "@/entities/user-calendar";
 import { nextColorHex } from "../lib/next-color";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
 
 /** 캘린더 이름 상한 — 서버 `FieldLimits.NAME_MAX`(캘린더 · 라벨 50). 화면이 더 줄이지 않는다 */
 export const CALENDAR_NAME_MAX = 50;
@@ -36,6 +37,7 @@ export function CalendarCreateDialog({
   const { t } = useTranslation("calendar");
   const { t: tc } = useTranslation("common");
   const createMut = useCreateUserCalendar({ silent: true });
+  useSaveFailAfterLeave(t("shareSection.leftSaveFailed"), [createMut]);
   const sft = useSaveFailureText();
   const [initialColor] = useState(() =>
     nextColorHex(owned.map((c) => c.color)),

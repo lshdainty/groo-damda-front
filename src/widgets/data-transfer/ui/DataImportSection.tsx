@@ -36,6 +36,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/ds/table";
+import { useIsMounted } from "@/shared/lib/use-is-mounted";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
 import { BusyOverlay } from "@/shared/ui/groo/busy-overlay";
 import { formatDateSmart } from "@/shared/lib/date";
 import {
@@ -159,6 +161,9 @@ export function DataImportSection({ mobile }: { mobile: boolean }) {
   // 실행 실패 글 — 응답을 못 받았으면 실패가 아니라 "저장됐는지 확인하지 못했어요."(만들어졌을 수 있다, 검수 3차 M2)
   const [runFailed, setRunFailed] = useState<string | null>(null);
   const sft = useSaveFailureText();
+  const isMounted = useIsMounted();
+  // 가져오기는 요청 훅이 아니다 — 떠난 뒤의 실패는 runImport 가 직접 알린다
+  const tellLeft = useSaveFailAfterLeave(t("import.runFailed"), []);
   const [analyzing, setAnalyzing] = useState(false);
   const [analysis, setAnalysis] = useState<ImportAnalyzeResult | null>(null);
   const [mapping, setMapping] = useState<ImportMapping>({});
@@ -249,6 +254,10 @@ export function DataImportSection({ mobile }: { mobile: boolean }) {
       setStep("done");
     } catch (error) {
       if (isWriteUnconfirmed(error)) refresh();
+      if (!isMounted()) {
+        tellLeft(error);
+        return;
+      }
       setRunFailed(sft(error, t("import.runFailed")));
     } finally {
       setExecuting(false);

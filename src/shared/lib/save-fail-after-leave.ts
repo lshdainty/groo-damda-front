@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
+import type { WriteKind } from "@/shared/api/base";
 
 /** 저장 요청 훅이 돌려준 것 — 보낸 값의 모양은 폼마다 다르고 여기서는 같은 요청인지 견주기만 한다 */
 export interface SaveMutation {
@@ -12,6 +13,8 @@ export interface LeftForm {
   message: string;
   /** 서버가 거절한 까닭 가운데 폼 없이도 뜻이 통하는 것 */
   reason?: (error: unknown) => string | undefined;
+  /** 응답을 받지 못했을 때의 글 — 저장이 아닌 일(참여 · 결제 · 연결 · 비밀번호)은 제 글이 있다 */
+  kind: WriteKind | "password";
 }
 interface Watcher {
   /** 떠나는 순간 돌던 저장 — 끝을 지켜본다 */
@@ -38,10 +41,11 @@ export function useSaveFailAfterLeave(
   message: string,
   saves: readonly SaveMutation[],
   reason?: LeftForm["reason"],
+  kind: LeftForm["kind"] = "save",
 ): (error: unknown) => void {
-  const latest = useRef({ form: { message, reason }, saves });
+  const latest = useRef({ form: { message, reason, kind }, saves });
   useEffect(() => {
-    latest.current = { form: { message, reason }, saves };
+    latest.current = { form: { message, reason, kind }, saves };
   });
   useEffect(
     () => () => {

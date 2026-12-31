@@ -45,6 +45,7 @@ import { amountText } from "../../lib/amount-text";
 import { exchangeName } from "../../lib/market-name";
 import { LineSkeletons, StockLine } from "./phone-parts";
 import { joinMeta } from "@/shared/ds/i18n";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
 
 /*
  * 관심 탭(I-13 13 ~ 16, 4G-나) — 모든 그룹을 "{그룹} · {개수}" 목록 제목 아래 차례로, 제목 끝 ⋮(이름 바꾸기 · 그룹 삭제),
@@ -260,6 +261,7 @@ export function WatchGroupForm({
   // 저장 실패는 서버 원문 토스트 대신 폼 맨 위 Callout(고정 글) — 요청은 silent, 폼은 열린 채 · 쓴 이름 그대로
   const createMut = useCreateWatchGroup({ silent: true });
   const renameMut = useRenameWatchGroup({ silent: true });
+  useSaveFailAfterLeave(t("watch.groupSaveFail"), [createMut, renameMut]);
   const sft = useSaveFailureText();
   const busy = createMut.isPending || renameMut.isPending;
   const canSave = name.trim().length > 0 && !busy;

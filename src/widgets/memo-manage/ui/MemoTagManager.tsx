@@ -7,6 +7,8 @@ import {
   useUpdateMemoTag,
 } from "@/features/memo-tag";
 import { TagSettings } from "@/shared/ui/groo/tag-settings";
+import { useTranslation } from "react-i18next";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
 
 /**
  * 메모 태그 설정 본문(I-15 20 ~ 24) — 할 일 태그와 한 부품(`TagSettings`)을 쓴다. 글 키만 다르다(`memo:tags.*`).
@@ -16,9 +18,11 @@ import { TagSettings } from "@/shared/ui/groo/tag-settings";
  * 요청은 `silent` — 실패 안내는 서버 글이 아니라 화면의 고정 글이다.
  */
 export function MemoTagManager({ mobile }: { mobile: boolean }) {
+  const { t } = useTranslation("memo");
   const tagsQ = useMemoTags({ silent: true });
   const createMut = useCreateMemoTag({ silent: true });
   const updateMut = useUpdateMemoTag({ silent: true });
+  useSaveFailAfterLeave(t("tags.leftSaveFailed"), [createMut, updateMut]);
   const deleteMut = useDeleteMemoTag({ silent: true });
   return (
     <TagSettings

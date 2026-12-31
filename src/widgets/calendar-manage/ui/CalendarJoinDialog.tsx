@@ -11,6 +11,7 @@ import { useSnackbar } from "@/shared/ds/snackbar";
 import { isEnterSave } from "@/shared/lib/groo/enter-save";
 import { FormFooter } from "@/shared/ui/groo/form-footer";
 import { useJoinCalendar } from "@/features/user-calendar";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
 
 /**
  * 초대 코드 = 대문자 16진 32자(128비트, 서버 `UserCalendar` 가 공유를 켤 때 만든다). 손으로 치기보다 받은 코드를
@@ -55,6 +56,15 @@ export function CalendarJoinDialog({ onClose }: { onClose: () => void }) {
   const { t: tc } = useTranslation("common");
   const snackbar = useSnackbar();
   const joinMut = useJoinCalendar();
+  useSaveFailAfterLeave(
+    t("shareSection.leftJoinFailed"),
+    [joinMut],
+    (error) => {
+      const key = joinErrorKey(error);
+      return key === "joinFailed" ? undefined : t(`shareSection.${key}`);
+    },
+    "action",
+  );
   const [code, setCode] = useState("");
   // 칸 아래 오류 글의 키 — 비운 채 · 틀린 코드(CAL_012) · 이미 참여(CAL_011) · 한도(CAL_017) · 그 밖(5xx · 네트워크). 서버가 보낸 글은 내지 않는다
   const [errorKey, setErrorKey] = useState<JoinErrorKey | null>(null);

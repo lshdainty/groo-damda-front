@@ -14,6 +14,7 @@ import { useSearchExpenses } from "@/features/expense";
 import { formatDay, money } from "@/shared/lib/groo/format";
 import { progressPercentValue } from "@/shared/lib/percent";
 import { useAssetMask } from "../../lib/asset-groups";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
 
 // 결제 회차(청구월) 항목 — 예정 1건 + 과거 결제 완료 이력.
 export type CardStatement = {
@@ -51,6 +52,12 @@ export function useCardDetail(asset: Asset) {
   const billingQ = useCardBilling(asset.rowId, { silent: true });
   const { data: billing, isLoading } = billingQ;
   const payCard = usePayCard();
+  useSaveFailAfterLeave(
+    t("assetDetail.leftPayFailed"),
+    [payCard],
+    undefined,
+    "pay",
+  );
   const [confirmPay, setConfirmPay] = useState(false);
   // 부분 선결제 — 기본값은 남은 청구액 전액. 고치면 그만큼만 내고 나머지는 결제일에 빠진다.
   const [payAmount, setPayAmount] = useState("");
