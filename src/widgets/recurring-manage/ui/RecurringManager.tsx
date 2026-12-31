@@ -12,6 +12,7 @@ import {
 import { Badge } from "@/shared/ds/badge";
 import { Button } from "@/shared/ds/button";
 import { Card } from "@/shared/ds/card";
+import { asOneChunk } from "@/shared/ds/i18n";
 import { List, ListButtonItem, ListHeader, ListTile } from "@/shared/ds/list";
 import { ResultSection } from "@/shared/ds/result-section";
 import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
@@ -245,10 +246,8 @@ export function RecurringManager({
           // 항목 통째로 줄바꿈 — 잘리면 뜻 없는 항목(날짜 · 주기)이라 말줄임 대신 다음 줄로 넘긴다(20-4 CardRow 와 같은 방식)
           <TagGroup size="t3">
             {rowDetailParts(it, t).map((part, i) => (
-              <TagGroupItem key={i} className="whitespace-nowrap">
-                {/* 항목 안 띄어쓰기는 NBSP — 항목은 한 덩어리로 다음 줄에 넘어간다(글 칸이 normal 이라 nowrap 만으로는 안쪽에서 끊긴다) */}
-                {part.replace(/ /g, "\u00a0")}
-              </TagGroupItem>
+              // 항목은 한 덩어리(asOneChunk) — 통째로 다음 줄에 넘어가고, 덩어리 하나가 칸보다 길 때만(320 · 글자 200%) 안의 띄어쓰기에서 바뀐다
+              <TagGroupItem key={i}>{asOneChunk(part)}</TagGroupItem>
             ))}
           </TagGroup>
         }

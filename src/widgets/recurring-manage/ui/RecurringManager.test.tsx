@@ -246,6 +246,31 @@ describe.each([
 
 // 화면 전체 결과는 흰 면의 남은 자리 세로 가운데(groo-design result-section.md) — jsdom 은 배치를 재지 않아 구조를 잠근다:
 // 폰 껍데기가 세로 flex · 남은 높이 채움(flex-1)이고, 결과(ResultSection — grow)가 그 바로 아래 자식이다.
+describe("줄 설명 — 다음 날짜 · 주기", () => {
+  it("항목은 통째로 다음 줄로 가되, 칸보다 길면 안의 띄어쓰기에서 바뀐다 — 구분은 상자 안 끝(320 · 글자 200% 에서 화면 밖으로 나갔다)", () => {
+    state.items = [txOf(9900)];
+    act(() =>
+      root.render(
+        <SwipeActionsProvider>
+          <RecurringManager mobile addRequest={0} />
+        </SwipeActionsProvider>,
+      ),
+    );
+    const group = container.querySelector("[data-slot=tag-group]")!;
+    const items = [...group.querySelectorAll("[data-slot=tag-group-item]")];
+    expect(items.length).toBeGreaterThan(1);
+    const boxes = items.map((it) => it.querySelector("[data-chunk]")!);
+    for (const box of boxes) {
+      expect(box.className).toContain("inline-block");
+      expect(box.className).toContain("max-w-full");
+    }
+    // 띄어쓰기를 NBSP 로 묶지 않는다 — NBSP 는 구분 "\u00a0·" 앞 하나뿐
+    expect(boxes[0]!.textContent!.match(/\u00a0/g)).toEqual(["\u00a0"]);
+    expect(boxes[0]!.textContent!.endsWith("\u00a0·")).toBe(true);
+    expect(boxes[boxes.length - 1]!.textContent).not.toContain("\u00a0");
+  });
+});
+
 describe("폰 — 결과는 남은 자리 가운데, 목록은 그대로", () => {
   const phone = () =>
     container.querySelector<HTMLElement>("[data-slot=recurring-phone]")!;

@@ -184,7 +184,7 @@ export function LedgerMonthNav({
   return (
     <div
       className={cn(
-        "flex items-center [&>button:last-child]:-mr-[11px]",
+        "flex items-start [&>button:last-child]:-mr-[11px]",
         className,
       )}
       {...props}
@@ -192,9 +192,13 @@ export function LedgerMonthNav({
   );
 }
 
-/** 월 이동 · 필터 · 추가 아이콘 단추 — Button ghost medium iconOnly(보이는 40 · 아이콘 18 · 누르는 44). 이름은 aria-label. 걸림은 부르는 쪽이 알림 점으로 알린다. */
+/**
+ * 월 이동 · 필터 · 추가 아이콘 단추 — Button ghost medium iconOnly(보이는 40 · 아이콘 18 · 누르는 44). 이름은 aria-label. 걸림은 부르는 쪽이 알림 점으로 알린다.
+ * 줄지 않고, 달 글(t6 · 최소 44) 첫 줄의 세로 가운데에 선다 — 달 글이 줄을 바꿔도 첫 줄 옆에 남는다(date-picker.md "글자 크기 설정").
+ */
 export function LedgerNavBtn({
   type = "button",
+  className,
   ...props
 }: Omit<React.ComponentProps<typeof Button>, "variant" | "size" | "layout">) {
   return (
@@ -203,6 +207,10 @@ export function LedgerNavBtn({
       variant="ghost"
       size="medium"
       layout="iconOnly"
+      className={cn(
+        "mt-[calc((max(44px,var(--text-t6--line-height))-40px)/2)] shrink-0",
+        className,
+      )}
       {...props}
     />
   );

@@ -50,7 +50,13 @@ describe("폰 달 줄", () => {
       b.textContent?.includes("2026년 10월"),
     )!;
     const group = label.closest("div")!;
-    expect(group.className).toContain("shrink-0");
+    // 칩이 먼저 아래 줄로 내려가고, 달 글 혼자서도 넘치면 화면 밖으로 나가지 않고 낱말 사이에서 줄을 바꾼다(en "September 2026" 320 · 200%)
+    expect(group.className).toContain("max-w-full");
+    expect(group.className).not.toContain("shrink-0");
+    expect(label.className).not.toContain("whitespace-nowrap");
+    expect(
+      label.querySelector('[data-slot="month-title-tail"]')!.textContent,
+    ).toBe("10월");
     expect(group.className).not.toContain("flex-wrap");
     expect(
       group.contains(container.querySelector("[data-testid=source]")),

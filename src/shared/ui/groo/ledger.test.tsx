@@ -333,6 +333,20 @@ describe("월 줄 끝 아이콘 단추", () => {
       "[&>button:last-child]:-mr-[11px]",
     );
   });
+
+  it("단추는 줄지 않고 달 글 첫 줄 옆에 선다 — 달 글이 줄을 바꿔도 가운데로 내려가지 않는다(date-picker.md 글자 크기 설정)", () => {
+    render(
+      <LedgerMonthNav>
+        <LedgerNavBtn aria-label="추가">+</LedgerNavBtn>
+      </LedgerMonthNav>,
+    );
+    expect(container.firstElementChild!.className).toContain("items-start");
+    const btn = container.querySelector("button")!;
+    expect(btn.className).toContain("shrink-0");
+    expect(btn.className).toContain(
+      "mt-[calc((max(44px,var(--text-t6--line-height))-40px)/2)]",
+    );
+  });
 });
 
 describe("칸 · 선", () => {
