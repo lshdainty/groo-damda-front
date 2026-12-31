@@ -1161,7 +1161,7 @@ dutchPay,placePlaceholder,장소 또는 상호명 (선택),Place or venue (optio
 dutchPay,request,요청,Request
 dutchPay,alreadyAdded,"{{name}} 님은 이미 참여자예요","{{name}} is already a participant"
 dutchPay,addMeAlready,나는 항상 참여자예요,You're always a participant
-expense,accountCard,계좌 · 카드,Account · card
+expense,accountCard,계좌 · 카드,Account or card
 expense,paymentMethodLabel,결제 수단,Payment method
 expense,paymentTransferFull,계좌이체,Bank transfer
 expense,memo,메모,Memo

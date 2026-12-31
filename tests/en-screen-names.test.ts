@@ -337,7 +337,7 @@ describe("영어 화면 글은 문장 꼴(Sentence case)", () => {
  * 어디서나 같은 꼴 · ② 문장 꼴) 가운뎃점 뒤 각 칸의 첫 글자가 대문자다. 그 줄은 아래 키 목록으로 거꾸로 지킨다 —
  * 가운뎃점 뒤 칸이 소문자로 시작하면 실패한다. 괄호 안은 그 칸이 따로 쓰이는 이름표 · 까닭.
  * 대문자 경계 줄(이름표 + 값 칸 — "Split total {{sum}}" · "Save {{pct}}%")도 여기 둔다. 반대로 한 덩어리 목록인
- * "Order book · trades" · "Account · card" · "Category · trends · compare" · "Upcoming payments · fixed expenses" 는 B(소문자)다.
+ * "Order book · trades" · "Category · trends · compare" · "Upcoming payments · fixed expenses" 는 B(소문자)다.
  */
 const META_LINE_KEYS = new Set<string>([
   "expense:addTx.interestSplit", // Principal {{p}} · Interest {{i}} — 이름표 + 값 칸(expense:addTx.interest "Interest")
@@ -443,13 +443,22 @@ describe("가운뎃점 목록은 첫 낱말만 대문자", () => {
 
   it("한 덩어리 목록 줄은 B(소문자) 그대로", () => {
     expect(en.get("stocks:quotes.title")).toBe("Order book\u00a0· trades");
-    expect(en.get("expense:accountCard")).toBe("Account\u00a0· card");
     expect(en.get("stats:page.subtitle")).toBe(
       "Category\u00a0· trends\u00a0· compare",
     );
     expect(en.get("asset:upcomingBills")).toBe(
       "Upcoming payments\u00a0· fixed expenses",
     );
+  });
+
+  it("계좌나 카드 하나를 고르는 칸의 이름은 or 로 잇는다 — 거래 추가 · 거르기 · 상세 · 반복 · 프리셋이 같은 이름(앱과 같다)", () => {
+    for (const k of ["expense:accountCard", "expense:addTx.account"])
+      expect(en.get(k), k).toBe("Account or card");
+    for (const k of [
+      "expense:addTx.noAccountOption",
+      "expense:preset.noAccount",
+    ])
+      expect(en.get(k), k).toBe("No account or card");
   });
 
   it("검사기가 가운뎃점 뒤 대문자를 잡고 약어 · 고유명사는 넘긴다", () => {
