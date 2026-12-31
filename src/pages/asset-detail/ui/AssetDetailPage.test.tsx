@@ -11,6 +11,8 @@ declare global {
 
 const st = vi.hoisted(() => ({
   mobile: true,
+  /** true 면 자산 목록을 아직 받지 못했다 */
+  loading: false,
   assets: [] as unknown[],
   updated: [] as unknown[],
   deleted: [] as number[],
@@ -50,8 +52,8 @@ vi.mock("@/features/recurring-transaction", async (importOriginal) => ({
 }));
 vi.mock("@/features/asset", () => ({
   useAssets: () => ({
-    data: { assets: st.assets },
-    isLoading: false,
+    data: st.loading ? undefined : { assets: st.assets },
+    isLoading: st.loading,
     isError: false,
     refetch: () => {},
   }),
@@ -95,7 +97,11 @@ vi.mock("@/features/asset", () => ({
   holdingsOf: () => [],
 }));
 // 본문 · 폼 · 본인 확인 표면은 이 시험의 주장이 아니다 — 껍데기로 바꾼다
-vi.mock("@/widgets/asset-full", () => ({
+vi.mock("@/widgets/asset-full", async () => ({
+  // 기다리는 틀은 진짜를 그린다
+  ...(await vi.importActual<
+    typeof import("@/widgets/asset-full/ui/AssetDetailSkeleton")
+  >("@/widgets/asset-full/ui/AssetDetailSkeleton")),
   useAssetDeleteFailed: () => () => {},
   AssetDetailView: () => <div data-testid="detail-view" />,
   AssetLogo48: () => <span />,
@@ -176,6 +182,7 @@ const byName = (name: string) =>
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   st.mobile = true;
+  st.loading = false;
   st.assets = [asset];
   st.updated = [];
   st.deleted = [];
@@ -356,5 +363,38 @@ describe("저장 실패 알림 — 서버 글 토스트 없이 고정 글 (I-28-
     act(() => st.settles.forEach((f) => f()));
     act(() => st.editProps!.onUpdate({ assetName: "새 이름" }));
     expect(st.updated).toHaveLength(2);
+  });
+});
+
+// 회색 바닥(bg-layer-basement)과 스켈레톤 면(bg-neutral-weak)은 밝은 화면에서 같은 색이다 — 카드 없이 두면 통째로 빈 화면으로 보인다
+describe("자산을 기다리는 동안 — 받은 뒤와 같은 카드 틀", () => {
+  const CARDS = ["asset-card-amount", "asset-card-trend", "asset-card-recent"];
+  const skeletons = () => [
+    ...container.querySelectorAll("[data-slot=skeleton]"),
+  ];
+
+  it("데스크톱: 카드 셋을 먼저 그리고 스켈레톤은 모두 그 안에 둔다", () => {
+    st.mobile = false;
+    st.loading = true;
+    render("/desk/asset/9");
+    for (const slot of CARDS)
+      expect(container.querySelector(`[data-slot=${slot}]`)).not.toBeNull();
+    expect(skeletons().length).toBeGreaterThan(0);
+    for (const el of skeletons())
+      expect(el.closest("[data-slot^=asset-card-]")).not.toBeNull();
+    // 0 ~ 1초에 영역이 제 내용을 감춘다 — 카드가 영역 안에 있으면 카드 면까지 감춰진다
+    for (const slot of CARDS)
+      expect(
+        container
+          .querySelector(`[data-slot=${slot}]`)!
+          .closest("[data-slot=loading-region]"),
+      ).toBeNull();
+  });
+
+  it("폰: 흰 화면이라 카드를 두지 않는다", () => {
+    st.loading = true;
+    render("/desk/asset/9");
+    expect(skeletons().length).toBeGreaterThan(0);
+    expect(container.querySelector("[data-slot^=asset-card-]")).toBeNull();
   });
 });

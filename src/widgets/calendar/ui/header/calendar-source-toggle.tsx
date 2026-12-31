@@ -271,7 +271,8 @@ const CalendarSourceToggle = () => {
           wide
             ? // 1280 이상은 회색 바닥 위 — 면(bg-neutral-weak)이 바닥과 같은 색이라 칩과 같은 안쪽 1px 테두리(skeleton.md 84줄)
               "h-[calc(var(--text-t4--line-height)+13px)] w-[72px] shrink-0 shadow-[inset_0_0_0_1px_var(--color-stroke-neutral-weak)]"
-            : "h-[calc(var(--text-t4--line-height)+17px)] w-[72px] shrink-0"
+            : // 768 ~ 1279 도 회색 바닥 위 — 같은 테두리. 768 미만은 흰 면 위라 두지 않는다
+              "h-[calc(var(--text-t4--line-height)+17px)] w-[72px] shrink-0 md:shadow-[inset_0_0_0_1px_var(--color-stroke-neutral-weak)]"
         }
       />
     );

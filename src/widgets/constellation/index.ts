@@ -1,5 +1,5 @@
 export { ConstellationSVG } from "./ui/ConstellationSVG";
-export { NightSkyHero } from "./ui/NightSkyHero";
+export { NightSkyHero, NightSkyHeroSkeleton } from "./ui/NightSkyHero";
 export { ReportRow, ListRowSkeleton } from "./ui/ReportRow";
 export { MySkySection } from "./ui/MySkySection";
 export { CollectionSection } from "./ui/CollectionSection";

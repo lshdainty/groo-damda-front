@@ -1,6 +1,7 @@
 import { useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, Cloud, Sparkles } from "lucide-react";
+import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
 import { cn } from "@/shared/lib/cn";
 import { SKY_BG } from "../lib/sky";
 import {
@@ -157,6 +158,96 @@ function measurePress(e: PointerEvent<HTMLElement>) {
   );
 }
 
+/** 하늘 면 — 받은 뒤 카드와 기다리는 카드가 함께 쓴다 */
+const HERO_SURFACE = cn(
+  "relative flex w-full min-h-[168px] flex-col overflow-hidden rounded-r4 border-0 p-x5 text-left font-sans text-fg-neutral-inverted",
+  SKY_BG,
+);
+
+/** 장식 — 달빛 · 잔별(aria-hidden, 투명도 남김) */
+function SkyDecor() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0">
+      <div
+        style={{
+          position: "absolute",
+          top: -40,
+          right: -20,
+          width: 180,
+          height: 180,
+          borderRadius: 999,
+          background:
+            "radial-gradient(circle, color-mix(in srgb, var(--color-fg-neutral-inverted) 16%, transparent) 0%, transparent 65%)",
+        }}
+      />
+      {SKY_DIM_STARS.map(([x, y], i) => (
+        <span
+          key={i}
+          style={{
+            position: "absolute",
+            left: `${x}%`,
+            top: `${y}%`,
+            width: i % 3 === 0 ? 2.5 : 1.5,
+            height: i % 3 === 0 ? 2.5 : 1.5,
+            borderRadius: 999,
+            background:
+              "color-mix(in srgb, var(--color-fg-neutral-inverted) 32%, transparent)",
+            transform: "translate(-50%, -50%)",
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+// 짙은 하늘 면 위 스켈레톤 — 글 색 18%(홈 순자산 카드의 채움 위 스켈레톤과 같은 비율). 하늘 면이 어두운 화면에서 밝게 뒤집혀 글 색을 따른다
+const SKY_SKELETON =
+  "!bg-[color-mix(in_srgb,var(--color-fg-neutral-inverted)_18%,transparent)]";
+
+/**
+ * 하늘 카드를 기다리는 동안 — 같은 하늘 면을 먼저 그리고 그 안의 글 · 썸네일 자리만 스켈레톤으로 둔다. 회색 바닥 위에 스켈레톤만 두면
+ * 바닥과 같은 색이라 사라진다(skeleton.md "흰 면 위에만"). 화면의 첫 영역이라 5초 오래 걸림 글을 카드 안에 둔다.
+ */
+export function NightSkyHeroSkeleton({ wide = false }: { wide?: boolean }) {
+  return (
+    <div
+      data-slot="night-sky-hero-skeleton"
+      className={cn(HERO_SURFACE, wide && "p-x6")}
+    >
+      <SkyDecor />
+      <LoadingRegion
+        pending
+        showSlowText
+        className="relative flex grow flex-col"
+        noteClassName="text-fg-neutral-inverted"
+        fallback={
+          <>
+            <div className="flex items-start gap-x3">
+              <div className="min-w-0 flex-1">
+                <Skeleton text="t3" className={cn("w-1/5", SKY_SKELETON)} />
+                <Skeleton
+                  text="t8"
+                  className={cn("mt-x0_5 w-2/5", SKY_SKELETON)}
+                />
+              </div>
+              <Skeleton
+                className={cn(
+                  "-mr-x1 -mt-x1 size-[88px] shrink-0",
+                  SKY_SKELETON,
+                )}
+              />
+            </div>
+            <div className="mt-auto pt-x4">
+              <Skeleton text="t3" className={cn("w-1/2", SKY_SKELETON)} />
+              <Skeleton text="t3" className={cn("mt-x2 w-1/3", SKY_SKELETON)} />
+            </div>
+          </>
+        }
+      />
+    </div>
+  );
+}
+
 export function NightSkyHero({
   today,
   doneToday,
@@ -216,43 +307,13 @@ export function NightSkyHero({
         onPointerDown={measurePress}
         data-slot="night-sky-hero"
         className={cn(
-          "relative flex w-full min-h-[168px] cursor-pointer flex-col overflow-hidden rounded-r4 border-0 p-x5 text-left font-sans text-fg-neutral-inverted",
+          HERO_SURFACE,
+          "cursor-pointer",
           "[transition:scale_var(--motion-duration-pressed-scale)_var(--motion-ease-pressed-scale)] active:[scale:calc(1-2/var(--press-basis,200))] motion-reduce:active:[scale:1]",
           wide && "p-x6",
-          SKY_BG,
         )}
       >
-        {/* 장식 — 달빛 · 잔별(aria-hidden, 투명도 남김) */}
-        <div aria-hidden className="pointer-events-none absolute inset-0">
-          <div
-            style={{
-              position: "absolute",
-              top: -40,
-              right: -20,
-              width: 180,
-              height: 180,
-              borderRadius: 999,
-              background:
-                "radial-gradient(circle, color-mix(in srgb, var(--color-fg-neutral-inverted) 16%, transparent) 0%, transparent 65%)",
-            }}
-          />
-          {SKY_DIM_STARS.map(([x, y], i) => (
-            <span
-              key={i}
-              style={{
-                position: "absolute",
-                left: `${x}%`,
-                top: `${y}%`,
-                width: i % 3 === 0 ? 2.5 : 1.5,
-                height: i % 3 === 0 ? 2.5 : 1.5,
-                borderRadius: 999,
-                background:
-                  "color-mix(in srgb, var(--color-fg-neutral-inverted) 32%, transparent)",
-                transform: "translate(-50%, -50%)",
-              }}
-            />
-          ))}
-        </div>
+        <SkyDecor />
 
         {/* 글 왼쪽 · 썸네일 오른쪽 위(안 여백에서 −4, 글과 12). 글자를 줄이지 않고 낱말 중간에서 끊지 않는다 — 가장 긴 낱말이 글 칸에
             안 들면(글자 크게 · 긴 이름) 썸네일이 글 아래 줄 오른쪽 끝으로 내려가고 글이 카드 안 폭을 다 쓴다(card.md 머리와 같은 판정,

@@ -384,7 +384,7 @@ describe("점이 없는 칩 — 글 앞 여백", () => {
 });
 
 // 1280 이상의 받는 중 스켈레톤은 회색 바닥 위라 면(bg-neutral-weak)이 바닥과 같은 색으로 사라진다(skeleton.md 84줄) — 칩과 같은
-// 테두리(안쪽 1px stroke-neutral-weak, 알약)를 단다. 375 는 흰 면 위라 그대로(판정 #865 이어 고침 2)
+// 테두리(안쪽 1px stroke-neutral-weak, 알약)를 단다. 768 ~ 1279 도 회색 바닥 위라 같다. 375 는 흰 면 위라 그대로(판정 #865 이어 고침 2)
 describe("받는 중 스켈레톤 테두리", () => {
   const STROKE = "shadow-[inset_0_0_0_1px_var(--color-stroke-neutral-weak)]";
   const sk = () =>
@@ -398,8 +398,9 @@ describe("받는 중 스켈레톤 테두리", () => {
     expect(sk()).toContain("rounded-full");
   });
 
-  it("1280 미만 — 테두리 없음(흰 면)", () => {
+  it("1280 미만 — 768 부터만 테두리(회색 바닥), 폰은 없음(흰 면)", () => {
     render([WORK, PRIVATE], { mobile: true, loading: true });
+    expect(sk()).toContain(`md:${STROKE}`);
     expect(sk()).not.toContain(STROKE);
   });
 });

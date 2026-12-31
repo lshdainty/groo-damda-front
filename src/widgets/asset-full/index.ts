@@ -17,6 +17,6 @@ export {
 export { useAssetDeleteFailed } from "./lib/use-asset-delete-failed";
 export { useLiveAssets } from "./lib/use-live-assets";
 export { AssetDetailView } from "./ui/AssetDetailView";
-export { trendHeight } from "./ui/detail/detail-shared";
+export { AssetDetailSkeleton } from "./ui/AssetDetailSkeleton";
 export { AssetLogo48 } from "./ui/detail/AssetHead";
 export { useAssetDescription } from "./ui/detail/use-asset-detail";

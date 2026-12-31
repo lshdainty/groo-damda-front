@@ -16,6 +16,7 @@ import {
   ListRowSkeleton,
   MySkySection,
   NightSkyHero,
+  NightSkyHeroSkeleton,
   ReportRow,
   useNightSkyModel,
   type NightSkyModel,
@@ -165,12 +166,8 @@ function NightSkyDesktop() {
   const hero = today ? (
     <NightSkyHero today={today} doneToday={m.doneToday} wide />
   ) : (
-    // 화면 전체를 대신해 기다리는 첫 영역 — 5초 오래 걸림 글을 화면에 둔다. 리포트 줄 · 나의 밤하늘 · 도감 카드는 부속
-    <LoadingRegion
-      pending
-      showSlowText
-      fallback={<Skeleton radius="16" className="h-[220px] w-full" />}
-    />
+    // 하늘 면을 먼저 그린다 — 회색 바닥 위에 스켈레톤만 두면 사라진다. 리포트 줄 · 나의 밤하늘 · 도감 카드는 부속 영역
+    <NightSkyHeroSkeleton wide />
   );
   const report = (
     <Card body="list">
