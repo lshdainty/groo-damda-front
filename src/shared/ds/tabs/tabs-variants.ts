@@ -1,5 +1,7 @@
 import { cva } from "class-variance-authority";
 
+import { revealInRow } from "@/shared/lib/reveal-in-row";
+
 /*
  * Groo Tabs 의 클래스 · 상수 · 순수 헬퍼 — Line(목록 · 탭 · 막대 · 알림 점) · Chip Tabs(목록 · 알림 점) · 내용 칸. 수치 원본은
  * groo-design specs/components/tabs.yaml · chip-tabs.yaml(값은 src/shared/ds/spec/tabs.json · chip-tabs.json). 무엇이 언제
@@ -110,17 +112,12 @@ export const selectedTabIn = (list: HTMLElement) =>
 export function revealSelected(list: HTMLElement, smooth: boolean) {
   if (list.scrollWidth <= list.clientWidth) return;
   const tab = selectedTabIn(list);
-  if (!tab) return;
-  const pad = parseFloat(getComputedStyle(list).scrollPaddingLeft) || 0;
-  const start = tab.offsetLeft - pad;
-  const end = tab.offsetLeft + tab.offsetWidth + pad - list.clientWidth;
-  const to =
-    list.scrollLeft > start ? start : list.scrollLeft < end ? end : null;
-  if (to === null) return;
-  list.scrollTo({
-    left: to,
-    behavior: smooth && !prefersReducedMotion() ? "smooth" : "auto",
-  });
+  if (tab)
+    revealInRow(
+      list,
+      tab,
+      smooth && !prefersReducedMotion() ? "smooth" : "auto",
+    );
 }
 
 // 막대가 놓인 자리 — 같은 자리면 다시 놓지 않는다

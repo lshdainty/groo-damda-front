@@ -9,6 +9,7 @@ import { useFieldGroup } from "@/shared/ds/field";
 import { ignoreRadioJumpKeys } from "@/shared/ds/radio-group";
 import { useScrollFog } from "@/shared/ds/scroll-fog";
 import { cn } from "@/shared/lib/cn";
+import { revealFocusedInRow } from "@/shared/lib/reveal-in-row";
 
 import {
   CHIP_GROUP_RING,
@@ -308,7 +309,8 @@ const ChipToggle = React.forwardRef<
 ChipToggle.displayName = "ChipToggle";
 
 // ── 묶음 ─────────────────────────────────────────────────────
-// 스크롤 칸 — 양 끝은 늘 흐린다(Scroll Fog row — 좌우 20). 위아래 여백 6 은 흐리지 않는다(가로 마스크다)
+// 스크롤 칸 — 양 끝은 늘 흐린다(Scroll Fog row — 좌우 20). 위아래 여백 6 은 흐리지 않는다(가로 마스크다).
+// 키보드로 칩을 옮겨도 화면 여백 24 안에 멈춘다(chip.yaml scrollRow.scrollPadding)
 function ChipScrollRow({ children }: { children?: React.ReactNode }) {
   const ref = React.useRef<HTMLDivElement>(null);
   useScrollFog(ref, "row");
@@ -318,6 +320,7 @@ function ChipScrollRow({ children }: { children?: React.ReactNode }) {
       data-slot="chip-scroll-row"
       data-scroll-fog="row"
       className={CHIP_SCROLL_ROW}
+      onFocus={revealFocusedInRow}
     >
       {children}
     </div>
