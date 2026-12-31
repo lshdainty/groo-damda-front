@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { formatDateRange } from "@/shared/lib/date";
+import { formatDateRangeParts } from "@/shared/lib/date";
 import {
   Braces,
   Calendar,
@@ -22,7 +22,7 @@ import {
 import { Button } from "@/shared/ds/button";
 import { Checkbox } from "@/shared/ds/checkbox";
 import { Field } from "@/shared/ds/field";
-import { lowerFirst, useDsText } from "@/shared/ds/i18n";
+import { DateRangeText, lowerFirst, useDsText } from "@/shared/ds/i18n";
 import { ListCheckGroup, ListCheckItem, ListDivider } from "@/shared/ds/list";
 import { useWideSurface } from "@/shared/ds/overlay";
 import { RadioSelectBox, RadioSelectBoxGroup } from "@/shared/ds/select-box";
@@ -395,10 +395,14 @@ function ExportPane({ mobile }: { mobile: boolean }) {
           >
             {PERIODS.map((p) => {
               const r = resolveRange(p.v, customFrom, customTo);
-              const sub =
-                p.v === "CUSTOM"
-                  ? t("section.customSelect")
-                  : formatDateRange(r.start, r.end);
+              // 구간은 구간 기호 뒤에서 먼저 줄을 바꾼다(ds DateRangeText — DESIGN.md 2859)
+              const range =
+                p.v === "CUSTOM" ? null : formatDateRangeParts(r.start, r.end);
+              const sub = range ? (
+                <DateRangeText start={range.start} end={range.end} />
+              ) : (
+                t("section.customSelect")
+              );
               return (
                 <RadioSelectBox
                   key={p.v}
