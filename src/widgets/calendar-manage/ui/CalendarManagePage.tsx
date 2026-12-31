@@ -27,6 +27,7 @@ import {
   useChangeCalendarMemberRole,
   useDeleteUserCalendar,
   useLeaveCalendar,
+  useInviteCodeUnchanged,
   useRegenerateCalendarInviteCode,
   useStopCalendarSharing,
   useRemoveCalendarMember,
@@ -208,6 +209,13 @@ function ManageBody({
     snackbar.show({ message: t("shareSection.toast.codeCopied") });
   };
 
+  // 코드 만들기 · 공유 끄기의 [다시 시도] 는 처음 누를 때의 코드 그대로일 때만 보낸다 — 그 뒤 새로 만들어 나눠 준 코드를 묻지
+  // 않고 무효로 만들지 않는다. 바뀌었거나 이미 껐으면 화면만 맞춘다
+  const inviteCodeUnchanged = useInviteCodeUnchanged();
+  const ifCodeUnchanged = (send: () => Promise<void>) => async () => {
+    if (await inviteCodeUnchanged(calendar.rowId, calendar.inviteCode))
+      await send();
+  };
   const regenerate = async () => {
     await regenMut.mutateAsync(calendar.rowId);
     snackbar.show({ message: t("shareSection.toast.codeRegenerated") });
@@ -219,7 +227,7 @@ function ManageBody({
         unconfirmedKind: "action",
         message: t("shareSection.regenFailed"),
         rows: [["calendar", calendar.rowId]],
-        retry: regenerate,
+        retry: ifCodeUnchanged(regenerate),
       }),
     );
 
@@ -235,7 +243,7 @@ function ManageBody({
         unconfirmedKind: "action",
         message: t("shareSection.stopFailed"),
         rows: [["calendar", calendar.rowId]],
-        retry: stopSharing,
+        retry: ifCodeUnchanged(stopSharing),
       }),
     );
 

@@ -54,6 +54,7 @@ vi.mock("@/features/user-calendar", () => {
     isPending: false,
   });
   return {
+    useInviteCodeUnchanged: () => async () => true,
     useUserCalendars: () => ({
       data: state.failList ? undefined : state.cals,
       isSuccess: !state.failList,
