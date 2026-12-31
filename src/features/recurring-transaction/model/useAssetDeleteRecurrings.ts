@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { recurringTransactionKeys } from "@/shared/config";
-import { recurringTransactionApi } from "../api/recurringTransactionApi";
+import {
+  recurringTransactionApi,
+  recurringWritesSettled,
+} from "../api/recurringTransactionApi";
 import { displayTitle } from "../lib/recurring-format";
 
 /** 확인창에 이름을 보이는 반복 수 — 넘으면 "외 N개" */
@@ -22,6 +25,11 @@ export function useAssetDeleteRecurrings(assetId: number | null): {
   sentence: string | null;
   /** 확정 글 — 쓰는 반복이 없으면 undefined(호출처의 "삭제") */
   confirmLabel: string | undefined;
+  /**
+   * 지금 켜 둔 반복이 모두 확인창이 보인 것인가 — 나중에 눌린 [다시 시도] 가 새로 생긴 반복까지 묻지 않고 멈추지 않게 먼저 묻는다.
+   * 도는 반복 저장이 끝난 뒤의 서버 값으로 본다. 확인창이 이름을 못 보였으면 하나라도 있으면 아니다. 받지 못하면 던진다
+   */
+  onlyShown: () => Promise<boolean>;
 } {
   const { t } = useTranslation("recurring");
   const q = useQuery({
@@ -33,22 +41,47 @@ export function useAssetDeleteRecurrings(assetId: number | null): {
     gcTime: 0,
     retry: false,
   });
+  const shown = new Set(q.data?.map((it) => it.rowId));
+  const onlyShown = async () => {
+    if (assetId == null) return true;
+    await recurringWritesSettled();
+    const now = await recurringTransactionApi.getActiveByAsset(assetId, {
+      silent: true,
+    });
+    return now.every((it) => shown.has(it.rowId));
+  };
   if (assetId == null) {
-    return { pending: false, sentence: null, confirmLabel: undefined };
+    return {
+      pending: false,
+      sentence: null,
+      confirmLabel: undefined,
+      onlyShown,
+    };
   }
   if (q.isPending) {
-    return { pending: true, sentence: null, confirmLabel: undefined };
+    return {
+      pending: true,
+      sentence: null,
+      confirmLabel: undefined,
+      onlyShown,
+    };
   }
   if (q.isError) {
     return {
       pending: false,
       sentence: t("assetDelete.unknown"),
       confirmLabel: undefined,
+      onlyShown,
     };
   }
   const items = q.data ?? [];
   if (items.length === 0) {
-    return { pending: false, sentence: null, confirmLabel: undefined };
+    return {
+      pending: false,
+      sentence: null,
+      confirmLabel: undefined,
+      onlyShown,
+    };
   }
   const quoted = items
     .slice(0, NAMES_SHOWN)
@@ -65,5 +98,6 @@ export function useAssetDeleteRecurrings(assetId: number | null): {
     pending: false,
     sentence: t("assetDelete.stop", { count: items.length, names }),
     confirmLabel: t("assetDelete.confirm"),
+    onlyShown,
   };
 }

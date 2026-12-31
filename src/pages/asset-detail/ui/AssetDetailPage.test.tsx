@@ -96,6 +96,7 @@ vi.mock("@/features/asset", () => ({
 }));
 // 본문 · 폼 · 본인 확인 표면은 이 시험의 주장이 아니다 — 껍데기로 바꾼다
 vi.mock("@/widgets/asset-full", () => ({
+  useAssetDeleteFailed: () => () => {},
   AssetDetailView: () => <div data-testid="detail-view" />,
   AssetLogo48: () => <span />,
   useAssetDescription: () => "설명",

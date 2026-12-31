@@ -5,24 +5,31 @@ import type {
   RecurringTransactionFormValues,
 } from "@/entities/recurring-transaction";
 import { whileDeletingRow } from "@/shared/lib/deleted-rows";
+import { runningById } from "@/shared/lib/running-by-id";
 
 /** `silent` — 실패를 호출처가 자기 글로 알린다(서버 원문 전역 토스트를 끈다) */
 type ApiOptions = { silent?: boolean };
 const quiet = (o?: ApiOptions): QuietRequestConfig | undefined =>
   o?.silent ? { silent: true } : undefined;
 
+/** 반복을 켤 수 있는 도는 쓰기(만들기 · 고치기 · 켜기) — 만드는 중인 반복은 번호가 없어 모두 한 칸(0)에 둔다 */
+const writes = runningById();
+/** 그런 쓰기가 모두 끝날 때까지 기다린다 */
+export const recurringWritesSettled = () => writes.settled(0);
+
 export const recurringTransactionApi = {
-  createRecurring: async (
+  createRecurring: (
     data: RecurringTransactionFormValues,
     options?: ApiOptions,
-  ): Promise<RecurringTransaction> => {
-    const resp: ApiResponse<RecurringTransaction> = await apiClient.post(
-      "/v1/recurring-transaction",
-      data,
-      quiet(options),
-    );
-    return resp.data;
-  },
+  ): Promise<RecurringTransaction> =>
+    writes.run([0], async () => {
+      const resp: ApiResponse<RecurringTransaction> = await apiClient.post(
+        "/v1/recurring-transaction",
+        data,
+        quiet(options),
+      );
+      return resp.data;
+    }),
 
   getRecurrings: async (
     params?: {
@@ -55,18 +62,19 @@ export const recurringTransactionApi = {
     return resp.data.recurringTransactions;
   },
 
-  updateRecurring: async (
+  updateRecurring: (
     id: number,
     data: RecurringTransactionFormValues,
     options?: ApiOptions,
-  ): Promise<RecurringTransaction> => {
-    const resp: ApiResponse<RecurringTransaction> = await apiClient.put(
-      `/v1/recurring-transaction/${id}`,
-      data,
-      quiet(options),
-    );
-    return resp.data;
-  },
+  ): Promise<RecurringTransaction> =>
+    writes.run([0], async () => {
+      const resp: ApiResponse<RecurringTransaction> = await apiClient.put(
+        `/v1/recurring-transaction/${id}`,
+        data,
+        quiet(options),
+      );
+      return resp.data;
+    }),
 
   deleteRecurring: (id: number, options?: ApiOptions): Promise<void> =>
     whileDeletingRow(["recurring-transaction", id], async () => {
@@ -77,15 +85,16 @@ export const recurringTransactionApi = {
       return resp.data;
     }),
 
-  toggleActive: async (
+  toggleActive: (
     id: number,
     options?: ApiOptions,
-  ): Promise<RecurringTransaction> => {
-    const resp: ApiResponse<RecurringTransaction> = await apiClient.patch(
-      `/v1/recurring-transaction/${id}/toggle`,
-      undefined,
-      quiet(options),
-    );
-    return resp.data;
-  },
+  ): Promise<RecurringTransaction> =>
+    writes.run([0], async () => {
+      const resp: ApiResponse<RecurringTransaction> = await apiClient.patch(
+        `/v1/recurring-transaction/${id}/toggle`,
+        undefined,
+        quiet(options),
+      );
+      return resp.data;
+    }),
 };
