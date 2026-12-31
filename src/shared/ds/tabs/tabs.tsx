@@ -11,6 +11,7 @@ import {
 } from "@/shared/ds/chip";
 import { useScrollFog } from "@/shared/ds/scroll-fog";
 import { cn } from "@/shared/lib/cn";
+import { revealEnteredInRow } from "@/shared/lib/reveal-in-row";
 
 import {
   EDGE_FOLLOW,
@@ -360,6 +361,10 @@ const TabsList = React.forwardRef<
         data-tabs-prevent-swipe=""
         className={cn(tabsListVariants({ layout: l, size: s }), className)}
         {...props}
+        onFocus={(e) => {
+          props.onFocus?.(e);
+          revealEnteredInRow(e);
+        }}
       >
         <span
           ref={bar}
@@ -492,6 +497,10 @@ const ChipTabsList = React.forwardRef<
         data-tabs-prevent-swipe=""
         className={cn(chipTabsListVariants(), className)}
         {...props}
+        onFocus={(e) => {
+          props.onFocus?.(e);
+          revealEnteredInRow(e);
+        }}
       />
     </ChipTabsListContext.Provider>
   );
