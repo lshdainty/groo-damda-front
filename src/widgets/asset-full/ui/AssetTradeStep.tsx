@@ -1,11 +1,11 @@
 import { useSaveFailureText } from "@/shared/lib/save-failure-text";
 import { loadFailed } from "@/shared/api";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/ds/button";
 import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import { BandFailure } from "@/shared/ui/groo/band-parts";
+import { useMinuteKey } from "@/shared/hooks/use-minute-key";
 import { useScrollToError } from "@/shared/hooks/useScrollToError";
 import { ChipRadio, ChipRadioGroup } from "@/shared/ds/chip";
 import { formatDateValue, parseDayKey } from "@/shared/ds/date-picker";
@@ -143,16 +143,17 @@ export function AssetTradeStep({
   const [quantity, setQuantity] = useState("");
   const [amount, setAmount] = useState("");
   const [fee, setFee] = useState("");
-  // datetime-local 은 타임존 없는 로컬 시각을 받는다 — toISOString() 은 UTC 라
-  // 한국에서 9시간 과거로 표시·저장돼 거래가 소급 입력이 된다.
-  const [openedAt] = useState(() => format(new Date(), "yyyy-MM-dd'T'HH:mm"));
+  // 기기 시계의 벽시계 시각(시간대 없는 글) — toISOString() 은 UTC 라 한국에서 9시간 과거로 표시 · 저장된다
+  const nowAt = useMinuteKey();
   /** 직접 고른 거래일시 — 고른 적이 없으면 null */
   const [pickedAt, setPickedAt] = useState<string | null>(null);
-  /** 칸에 보이는 거래일시 */
-  const tradeDate = pickedAt ?? openedAt;
+  /** 고르개를 연 동안 · 저장하는 동안 멈춰 둔 거래일시 — 아니면 null */
+  const [heldAt, setHeldAt] = useState<string | null>(null);
+  // 칸에 보이는 거래일시 — 고르지 않은 동안은 저장될 때와 맞게 지금을 따라간다(디자인시스템 판정 2026-12-31)
+  const tradeDate = pickedAt ?? heldAt ?? nowAt;
   // 요청 · 미리보기에 싣는 거래일시 — 고른 적이 없으면 비워 서버가 저장한 때를 쓴다(앱 `_tradeDateText` 와 같은 규칙).
-  // 보이는 값은 폼을 연 때 · 분까지라, 그대로 보내면 그 뒤에 고친 예수금보다 앞서 매매가 잔액에서 빠지고, 사이에 들어온
-  // 매매와 순서가 바뀌어 실현손익이 틀어진다(QA 12-31)
+  // 보이는 값은 분까지라, 그대로 보내면 같은 분에 고친 예수금보다 앞서 매매가 잔액에서 빠진다(QA 12-31). 비워 두면
+  // 분이 바뀌어도 몸통이 그대로라 미리보기를 다시 묻지 않는다
   const sentTradeDate = pickedAt != null ? `${pickedAt}:00` : undefined;
   // 거래일은 날짜 고르기(Date Picker) · 시각은 시 칸 — 하나만 골라도 합친 값이 고른 거래일시다
   const dayPart = tradeDate.slice(0, 10);
@@ -335,6 +336,8 @@ export function AssetTradeStep({
     if (saveDateError) createMut.reset();
     setPickedAt(capToTradeNow(liftToTradeFloor(next, floorKey)));
   };
+  // 고르개를 연 동안은 칸을 멈춘다 — "완료" 면 고른 값이고, 닫기만 했으면 다시 지금을 따라간다
+  const holdWhileOpen = (open: boolean) => setHeldAt(open ? tradeDate : null);
   const cashDelta = preview?.cashDelta ?? null;
   const cashAfter = preview?.cashAfter ?? null;
   const realizedPreview = isSell ? (preview?.realizedPl ?? null) : null;
@@ -467,12 +470,15 @@ export function AssetTradeStep({
     const body =
       capped === pickedAt ? payload : { ...payload, tradeDate: `${capped}:00` };
     if (capped !== pickedAt) setPickedAt(capped);
+    // 저장하는 동안 칸의 시각을 멈춘다 — 실패해 폼이 남으면 다시 지금을 따라간다
+    setHeldAt(tradeDate);
     const send = () => {
       // 미리보기에 보낸 것과 같은 몸통을 보낸다(지금으로 내린 거래일시만 다르다) — 보여 준 값과 저장될 값이 다를 수 없다.
       createMut.mutate(body, {
         onSuccess: () => {
           onDone();
         },
+        onError: () => setHeldAt(null),
         onSettled: () => {
           savingRef.current = false;
         },
@@ -482,6 +488,7 @@ export function AssetTradeStep({
       void assetsQ.refetch().then((r) => {
         if (r.isError) {
           setRefFailed(true);
+          setHeldAt(null);
           savingRef.current = false;
         } else send();
       });
@@ -770,6 +777,7 @@ export function AssetTradeStep({
                   // 하한 날을 골랐는데 시각이 하한보다 이르면 하한 시각으로 올린다 — 같은 시각은 된다.
                   // 오늘을 골랐는데 시각이 지금보다 늦으면 지금으로 내린다
                   onConfirm={(day) => changeTradeDate(`${day}T${timePart}`)}
+                  onOpenChange={holdWhileOpen}
                   trigger={({ open, onClick }) => (
                     <InputButton
                       {...pairFieldName(
@@ -793,6 +801,7 @@ export function AssetTradeStep({
                   // 하한 날에 하한보다 이른 시각을 고르면 하한 시각으로 올리고, 오늘 지금보다 늦은 시각을 고르면 지금으로 내린다
                   // (휠에는 상 · 하한이 없다 — "완료" 때 맞춘다)
                   onConfirm={(hhmm) => changeTradeDate(`${dayPart}T${hhmm}`)}
+                  onOpenChange={holdWhileOpen}
                   trigger={({ open, onClick }) => (
                     <InputButton
                       {...pairFieldName(
