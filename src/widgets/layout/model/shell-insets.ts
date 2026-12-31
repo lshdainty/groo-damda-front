@@ -3,7 +3,7 @@
  * 검색 칩 줄 · 전체 탭 검색칸 · 통계 칩 탭)이 `--shell-top` 하나를 읽어 top 을 잡는다. 포커스가 머리 뒤로 가려지지 않게
  * 같은 값을 scroll-padding 으로도 준다. 768 이상은 이 값을 쓰지 않는다(`var(--shell-top, 0px)` — 본문 상자가 머리 아래에서 시작한다).
  */
-import { BOTTOM_NAVIGATION_INSET } from "@/shared/ds/bottom-navigation";
+import { BOTTOM_NAVIGATION_COVER } from "@/shared/ds/bottom-navigation";
 
 /** 상단 바 높이(top-navigation.yaml 56) — 위 안전 영역은 바가 더 얹는다 */
 export const SHELL_HEADER_HEIGHT = 56;
@@ -26,7 +26,12 @@ export type ShellInsets = {
   scrollPaddingBottom: string;
 };
 
-/** `<html>` 에 거는 값 — 탭 바가 있으면 본문 아래 여백만큼 포커스 · scrollIntoView 가 탭 바 위에서 멈춘다 */
+/** 초점 고리가 요소 밖으로 나가는 폭 — 띄움 2 + 굵기 2(DESIGN.md 초점 링) */
+export const FOCUS_RING_OUTSET = 4;
+
+const withRing = (value: string) => `calc(${value} + ${FOCUS_RING_OUTSET}px)`;
+
+/** `<html>` 에 거는 값 — 포커스 · scrollIntoView 가 머리 아래 · 탭 바 위에서 초점 고리까지 보이는 자리에 멈춘다 */
 export function shellInsets({
   money,
   tabBar,
@@ -38,8 +43,8 @@ export function shellInsets({
   return {
     "--shell-head": SHELL_HEAD,
     "--shell-top": top,
-    scrollPaddingTop: top,
-    scrollPaddingBottom: tabBar ? BOTTOM_NAVIGATION_INSET : "0px",
+    scrollPaddingTop: withRing(top),
+    scrollPaddingBottom: withRing(tabBar ? BOTTOM_NAVIGATION_COVER : "0px"),
   };
 }
 
@@ -66,7 +71,7 @@ export function applyShellInsets(
   const set = (head: string, top: string) => {
     root.style.setProperty("--shell-head", head);
     root.style.setProperty("--shell-top", top);
-    root.style.scrollPaddingTop = top;
+    root.style.scrollPaddingTop = withRing(top);
   };
   set(insets["--shell-head"], insets["--shell-top"]);
   root.style.scrollPaddingBottom = insets.scrollPaddingBottom;

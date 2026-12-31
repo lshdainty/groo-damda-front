@@ -4,6 +4,10 @@
  * 임의 값은 스펙 JSON 값과 같은 것이고, 토큰에 없는 숫자(66 · 48 · 480)라 이유를 곁에 적었다.
  */
 
+/** 바가 덮는 높이 — 아래 자리 + 66. 바가 줄어도 펼친 높이다(위로 스크롤하면 다시 펴진다 — DESIGN.md "하단 탭 바에 가린 초점") */
+export const BOTTOM_NAVIGATION_COVER =
+  "calc(max(14px, env(safe-area-inset-bottom) - 6px) + 66px)";
+
 /** 본문 아래 여백 — 바의 아래 자리 + 66 + 24. 바가 줄어도 그대로 둔다(줄 때마다 본문이 밀리지 않게) */
 export const BOTTOM_NAVIGATION_INSET =
   "calc(max(14px, env(safe-area-inset-bottom) - 6px) + 90px)";

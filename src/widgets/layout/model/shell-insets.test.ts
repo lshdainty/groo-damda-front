@@ -76,7 +76,11 @@ describe("shell-insets 측정", () => {
     const stop = apply();
     expect(sums(top(), 56, 47.5)).toBe(true);
     expect(html.style.getPropertyValue("--shell-head")).toBe("56px");
-    expect(sums(html.style.scrollPaddingTop, 56, 47.5)).toBe(true);
+    // 초점 고리 4 를 더한다
+    expect(
+      sums(html.style.scrollPaddingTop, 56, 51.5) ||
+        /47\.5px.*4px/.test(html.style.scrollPaddingTop),
+    ).toBe(true);
     stop();
   });
 
