@@ -552,6 +552,32 @@
   [data-screen-title]:focus-visible {
     outline: none;
   }
+
+  /*
+   * 단추가 아닌 글(구역의 제목 · 이름)의 링 — 두께 2 · 띄움 2 · 모서리 4, 글을 감싼 만큼(디자인시스템 판정). 글이 놓인 자리는
+   * shared/ds/overlay/focus-text-ring.ts 가 초점이 있는 동안만 잰다. 색은 그 글의 outline-color 를 따른다(채움 위는 흰색)
+   */
+  :where([data-focus-text]) {
+    position: relative;
+  }
+  [data-focus-text]:focus-visible {
+    outline-style: none;
+  }
+  [data-focus-text] {
+    @variant focus-keyboard {
+      &::after {
+        content: "";
+        position: absolute;
+        inset: var(--focus-text-top, 0) var(--focus-text-right, 0)
+          var(--focus-text-bottom, 0) var(--focus-text-left, 0);
+        border-radius: var(--radius-r1);
+        outline: 2px solid;
+        outline-color: inherit;
+        outline-offset: 2px;
+        pointer-events: none;
+      }
+    }
+  }
 }
 
 @layer utilities {
