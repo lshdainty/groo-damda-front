@@ -38,6 +38,7 @@ import { chartXTicksOf, type XTickRenderProps } from "./chart-x-axis";
 import type { ChartXGroup } from "./chart-x-group";
 import { withSeriesDefaults } from "./chart-series";
 import { ChartTooltipRow } from "./chart-tooltip-row";
+import { fitTooltipTop, TOOLTIP_EDGE } from "./tooltip-room";
 import { useEscapeFirst } from "./use-escape-first";
 import { useDsText, withCommaBreaks, withJoiners } from "@/shared/ds/i18n";
 
@@ -504,7 +505,11 @@ function ChartTooltipContent({
       ref={surfaceRef}
       data-slot="chart-tooltip"
       // 화면보다 넓어지지 않는다 — 좌우 8 을 남긴 폭에서 줄을 바꿔 받는다(아래 useKeepInScreen)
-      className={cn(TOOLTIP_SURFACE, "max-w-[calc(100vw-16px)]", className)}
+      className={cn(
+        TOOLTIP_SURFACE,
+        "group/tip max-w-[calc(100vw-16px)]",
+        className,
+      )}
     >
       {head != null && head !== "" && (
         <div
@@ -551,12 +556,10 @@ function ChartTooltipContent({
 }
 ChartTooltipContent.displayName = "ChartTooltipContent";
 
-// 툴팁과 화면 끝 사이 — 열지도 툴팁과 같다(chart.md 열지도 "좌우는 화면 끝에서 8 안으로")
-const TOOLTIP_SCREEN_EDGE = 8;
-
 /**
  * 툴팁을 화면 안에 둔다 — recharts 는 오른쪽 끝 자리에서 툴팁을 왼쪽으로 뒤집되 그리는 자리(축 오른쪽)의 왼쪽 끝에서 멈춘다. 툴팁이
  * 그보다 넓으면(375 · 글자 200% · 큰 금액) 화면 밖으로 나가 금액 끝이 잘렸다(QA fix30 #863). 화면 끝에서 8 안으로 밀어 넣는다.
+ * 세로는 고정된 머리와 메뉴 막대 사이에 둔다(tooltip-room). recharts 는 차트 안에서만 자리를 잡아 큰 글자의 툴팁이 막대 밑으로 들어갔다.
  * recharts 가 툴팁 상자를 옮기면(style 의 transform — 이동 애니메이션 중이면 그 끝 자리) 그 목표 자리로 다시 잰다
  */
 function useKeepInScreen(ref: React.RefObject<HTMLDivElement | null>) {
@@ -568,19 +571,19 @@ function useKeepInScreen(ref: React.RefObject<HTMLDivElement | null>) {
     const fit = () => {
       const screen = document.documentElement.clientWidth;
       if (screen <= 0) return;
-      const moved = /translate(?:3d)?\(\s*(-?[\d.]+)px/.exec(
+      const moved = /translate(?:3d)?\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px/.exec(
         box.style.transform,
       );
-      const left =
-        chart.getBoundingClientRect().left +
-        (moved ? Number(moved[1]) : 0) +
-        el.offsetLeft;
+      const origin = chart.getBoundingClientRect();
+      const left = origin.left + (moved ? Number(moved[1]) : 0) + el.offsetLeft;
+      const top = origin.top + (moved ? Number(moved[2]) : 0) + el.offsetTop;
+      const dy = fitTooltipTop(el, chart, () => top) - top;
       const right = left + el.offsetWidth;
       let dx = 0;
-      if (right > screen - TOOLTIP_SCREEN_EDGE)
-        dx = screen - TOOLTIP_SCREEN_EDGE - right;
-      if (left + dx < TOOLTIP_SCREEN_EDGE) dx = TOOLTIP_SCREEN_EDGE - left;
-      el.style.translate = dx ? `${Math.round(dx)}px 0px` : "";
+      if (right > screen - TOOLTIP_EDGE) dx = screen - TOOLTIP_EDGE - right;
+      if (left + dx < TOOLTIP_EDGE) dx = TOOLTIP_EDGE - left;
+      el.style.translate =
+        dx || dy ? `${Math.round(dx)}px ${Math.round(dy)}px` : "";
     };
     fit();
     if (typeof MutationObserver === "undefined") return;

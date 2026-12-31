@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { cn } from "@/shared/lib/cn";
 
 import { ChartTooltipRow } from "./chart-tooltip-row";
+import { fitTooltipTop, TOOLTIP_EDGE } from "./tooltip-room";
 import {
   HEAT_LABEL_COLUMN,
   HEAT_STEP_BG,
@@ -191,7 +192,7 @@ const ChartHeatmap = React.forwardRef<HTMLDivElement, ChartHeatmapProps>(
       };
     }, []);
 
-    // 툴팁 자리 — 칸 위 8(모자라면 아래), 화면 가장자리와 8. 스크롤 · 크기가 바뀌면 따라간다(요소의 style 에 직접 쓴다)
+    // 툴팁 자리 — 칸 위 8(모자라면 아래), 고정된 머리 · 메뉴 막대 · 화면 가장자리와 8(tooltip-room). 스크롤 · 크기가 바뀌면 따라간다(요소의 style 에 직접 쓴다)
     React.useLayoutEffect(() => {
       if (!active) return;
       const place = () => {
@@ -201,15 +202,17 @@ const ChartHeatmap = React.forwardRef<HTMLDivElement, ChartHeatmapProps>(
         const tip = tipRef.current;
         if (!cell || !tip) return;
         const c = cell.getBoundingClientRect();
+        const top = fitTooltipTop(tip, cell, (h, room) => {
+          const above = c.top - 8 - h;
+          return above >= room.top + TOOLTIP_EDGE ? above : c.bottom + 8;
+        });
         const w = tip.offsetWidth;
-        const h = tip.offsetHeight;
         const left = Math.min(
-          Math.max(8, c.left + c.width / 2 - w / 2),
-          window.innerWidth - 8 - w,
+          Math.max(TOOLTIP_EDGE, c.left + c.width / 2 - w / 2),
+          window.innerWidth - TOOLTIP_EDGE - w,
         );
-        const above = c.top - 8 - h;
         tip.style.left = `${left}px`;
-        tip.style.top = `${above >= 8 ? above : c.bottom + 8}px`;
+        tip.style.top = `${top}px`;
         tip.style.visibility = "visible";
       };
       place();
@@ -420,7 +423,7 @@ const ChartHeatmap = React.forwardRef<HTMLDivElement, ChartHeatmapProps>(
               data-slot="chart-heatmap-tooltip"
               className={cn(
                 TOOLTIP_SURFACE,
-                "pointer-events-none fixed z-(--z-floating)",
+                "group/tip pointer-events-none fixed z-(--z-floating)",
               )}
               // 자리를 잡기 전에는 보이지 않는다 — 효과가 style 로 left · top 과 visibility 를 쓴다
               style={{ left: 0, top: 0, visibility: "hidden" }}

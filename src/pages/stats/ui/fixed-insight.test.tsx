@@ -63,3 +63,25 @@ describe("고정 지출 문장", () => {
     expect(container.textContent).not.toContain("미만가");
   });
 });
+
+describe("비율 막대 · 범례 네모", () => {
+  it("막대 안 글자는 글자 크기 설정을 따르지 않는다(-static)", () => {
+    render(332_000);
+    const cells = [
+      ...container.querySelectorAll<HTMLElement>("[role=img] > div"),
+    ];
+    expect(cells.map((c) => c.textContent)).toEqual(["33.2%", "66.8%"]);
+    for (const c of cells)
+      expect(c.className.split(/\s+/)).toContain("text-t2-static");
+  });
+
+  it("네모는 이름 첫 줄의 가운데 — 이름과 줄을 나누지 않는다", () => {
+    render(332_000);
+    const swatch = container.querySelector<HTMLElement>("dt [aria-hidden]")!;
+    expect(swatch.className).toContain("mt-[calc((1lh-10px)/2)]");
+    expect(swatch.parentElement!.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["inline-flex", "items-start"]),
+    );
+    expect(swatch.parentElement!.className).not.toContain("flex-wrap");
+  });
+});
