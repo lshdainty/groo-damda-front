@@ -5,6 +5,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { i18n } from "@/shared/i18n/config";
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
 import { setHiddenCardsLocal } from "@/shared/lib/groo/hide-amounts-core";
 import { MonthNote } from "./home-parts";
 
@@ -40,13 +41,14 @@ const render = (prevExpense: number, savingsPct: number) =>
       />,
     ),
   );
-const text = () => container.querySelector("p")!.textContent;
+const text = () =>
+  stripInvisibleBreaks(container.querySelector("p")!.textContent!);
 /** 굵게(700 · fg-neutral) 그린 글 — 금액 · % 만 */
 const bold = () =>
   Array.from(container.querySelectorAll("p b")).map((b) => {
     expect(b.className).toContain("font-bold");
     expect(b.className).toContain("text-fg-neutral");
-    return b.textContent;
+    return stripInvisibleBreaks(b.textContent!);
   });
 
 const CASES = [

@@ -42,6 +42,7 @@ import {
   dsMoney,
   joinMeta,
   META_SEPARATOR,
+  withCommaBreaks,
   withJoiners,
 } from "@/shared/ds/i18n";
 import { useDashboardSummary } from "@/features/dashboard";
@@ -678,8 +679,8 @@ function PaymentRows({
             </ListTile>
           }
           suffix={
-            <span className="whitespace-nowrap font-bold tabular-nums text-fg-neutral">
-              {withJoiners(m(wonOut(p.amount)))}
+            <span className="font-bold tabular-nums text-fg-neutral">
+              {withCommaBreaks(m(wonOut(p.amount)))}
             </span>
           }
         />
