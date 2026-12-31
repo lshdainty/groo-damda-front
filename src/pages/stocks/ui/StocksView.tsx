@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Search } from "lucide-react";
+import { useIsMounted } from "@/shared/lib/use-is-mounted";
 import { List } from "@/shared/ds/list";
 import { ResultSection } from "@/shared/ds/result-section";
 import {
@@ -420,6 +421,7 @@ export function StocksView({
   const quotes = useWatchQuotes(broker, quoteSymbols);
   const [form, setForm] = useState<{ group: WatchGroup | null } | null>(null);
   const [deleting, setDeleting] = useState<WatchGroup | null>(null);
+  const isMounted = useIsMounted();
 
   const shown =
     filter === "ALL" || !summary.mixed
@@ -606,6 +608,11 @@ export function StocksView({
         <WatchGroupDeleteConfirm
           group={deleting}
           onClose={() => setDeleting(null)}
+          onAskAgain={(g) => {
+            if (!isMounted()) return false;
+            setDeleting(g);
+            return true;
+          }}
         />
       )}
     </>

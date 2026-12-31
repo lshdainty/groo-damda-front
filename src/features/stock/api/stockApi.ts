@@ -8,6 +8,7 @@
 import { apiClient, silentConfig, type SilentOpts } from "@/shared/api";
 import type { ApiResponse } from "@/shared/types";
 import { whileDeletingRow } from "@/shared/lib/deleted-rows";
+import { runningById } from "@/shared/lib/running-by-id";
 
 // ---- 종목 마스터 (서버 stock_master, KIS daily 동기화) ----------------------
 
@@ -125,6 +126,10 @@ export interface WatchGroup {
 
 const BASE = "/v1/toss";
 
+const adding = runningById();
+/** 도는 종목 담기가 끝날 때까지 기다린다 — 그룹을 지우기 전에 담긴 종목을 다시 볼 때 먼저 부른다 */
+export const watchItemAddsSettled = () => adding.settled(0);
+
 export const stockApi = {
   // 종목 마스터 검색 (구독 게이트 없음 — 로그인만 필요)
   searchStocks: async (
@@ -234,19 +239,20 @@ export const stockApi = {
       );
     }),
 
-  addWatchItem: async (
+  addWatchItem: (
     groupId: number,
     symbol: string,
     marketCode?: string,
     opts?: SilentOpts,
-  ): Promise<WatchItem> => {
-    const resp: ApiResponse<WatchItem> = await apiClient.post(
-      `/v1/stock-watch/groups/${groupId}/items`,
-      { symbol, marketCode },
-      silentConfig(opts),
-    );
-    return resp.data;
-  },
+  ): Promise<WatchItem> =>
+    adding.run([0], async () => {
+      const resp: ApiResponse<WatchItem> = await apiClient.post(
+        `/v1/stock-watch/groups/${groupId}/items`,
+        { symbol, marketCode },
+        silentConfig(opts),
+      );
+      return resp.data;
+    }),
 
   removeWatchItem: async (itemId: number, opts?: SilentOpts): Promise<void> => {
     await apiClient.delete(

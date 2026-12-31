@@ -718,6 +718,7 @@ describe("그룹 삭제 확인 · 폼 닫기 · ⋮ 메뉴 (P 절 15 · 16 · �
       <WatchGroupDeleteConfirm
         group={group(1, "반도체", 2)}
         onClose={() => {}}
+        onAskAgain={() => false}
       />,
     );
     await act(async () => {});
@@ -730,6 +731,7 @@ describe("그룹 삭제 확인 · 폼 닫기 · ⋮ 메뉴 (P 절 15 · 16 · �
       <WatchGroupDeleteConfirm
         group={group(2, "빈 그룹", 0)}
         onClose={() => {}}
+        onAskAgain={() => false}
       />,
     );
     await act(async () => {});
@@ -792,6 +794,7 @@ describe("그룹 저장 · 삭제 실패(I-28-5 4)", () => {
       <WatchGroupDeleteConfirm
         group={group(1, "반도체", 2)}
         onClose={() => {}}
+        onAskAgain={() => false}
       />,
     );
     await act(async () => {});
@@ -841,6 +844,7 @@ describe("그룹 저장 · 삭제 실패(I-28-5 4)", () => {
       <WatchGroupDeleteConfirm
         group={group(1, "반도체", 2)}
         onClose={onClose}
+        onAskAgain={() => false}
       />,
     );
     await act(async () => {});
@@ -854,6 +858,10 @@ describe("그룹 저장 · 삭제 실패(I-28-5 4)", () => {
     expect(mocks.snack).toHaveLength(1);
     expect(mocks.snack[0]!.message).toBe("watch.groupDeleteFail");
     mocks.del.mockResolvedValue(undefined);
+    const { stockApi } = await import("../../api/stockApi");
+    vi.spyOn(stockApi, "getWatchGroups").mockResolvedValue([
+      group(1, "반도체", 2),
+    ]);
     await act(async () => mocks.snack[0]!.action!.onClick());
     expect(mocks.del).toHaveBeenCalledTimes(2);
     expect(mocks.del.mock.calls[1]![0]).toBe(1);

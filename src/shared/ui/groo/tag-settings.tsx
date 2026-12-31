@@ -23,8 +23,7 @@ import { Input } from "@/shared/ds/input";
 import { List, ListButtonItem, ListHeader, ListTile } from "@/shared/ds/list";
 import { ResultSection } from "@/shared/ds/result-section";
 import { LoadingRegion, Skeleton } from "@/shared/ds/skeleton";
-import { useSnackbar } from "@/shared/ds/snackbar";
-import { useUnconfirmedSnack } from "@/shared/lib/confirm-fail";
+import { useConfirmFail, type RetryRecheck } from "@/shared/lib/confirm-fail";
 import { SwipeActions } from "@/shared/ds/swipe-actions";
 import {
   CHART_PAIRS,
@@ -36,7 +35,7 @@ import { ConfirmDialog } from "@/shared/ui/groo/dialogs";
 import { FormFooter } from "@/shared/ui/groo/form-footer";
 import { ManagerHead } from "@/shared/ui/groo/manager-layout";
 import { META_SEPARATOR } from "@/shared/ds/i18n";
-import { isRowGone } from "@/shared/lib/deleted-rows";
+import { useIsMounted } from "@/shared/lib/use-is-mounted";
 
 /**
  * 태그 설정 본문 — 메모 태그 · 할 일 태그가 한 부품을 쓴다(I-15 20 ~ 24 · I-10 33 ~ 37 · 열린 질문 Q4 B).
@@ -82,6 +81,7 @@ export function TagSettings<T extends TagLike>({
   create,
   update,
   remove,
+  reread,
 }: {
   ns: Ns;
   mobile: boolean;
@@ -94,6 +94,8 @@ export function TagSettings<T extends TagLike>({
   create: (values: TagValues) => Promise<unknown>;
   update: (id: number, values: TagValues) => Promise<unknown>;
   remove: (id: number) => Promise<unknown>;
+  /** 도는 저장이 끝난 뒤의 태그를 서버에서 새로 받는다 — 삭제의 [다시 시도] 가 쓰는 수를 다시 본다. 못 받으면 던진다 */
+  reread: () => Promise<readonly T[]>;
 }) {
   const { failed, retrying, retry } = loadFailure(query);
   // 처음 받는 중 — 실패에서 다시 받는 동안은 아니다
@@ -102,8 +104,8 @@ export function TagSettings<T extends TagLike>({
   // 태그 목록의 이름은 바로 위 제목(폰 목록 머리말 · 데스크톱 화면 머리) — 같은 글을 aria-label 로 두 번 두지 않는다(list.md ARIA)
   const titleId = useId();
   const { t: tc } = useTranslation("common");
-  const snackbar = useSnackbar();
-  const unconfirmedSnack = useUnconfirmedSnack();
+  const confirmFail = useConfirmFail();
+  const isMounted = useIsMounted();
   const [editing, setEditing] = useState<T | { kind: "new" } | null>(null);
   const [askDelete, setAskDelete] = useState<T | null>(null);
   const [running, setRunning] = useState(false);
@@ -134,22 +136,34 @@ export function TagSettings<T extends TagLike>({
     }
   };
 
-  /** 지운다 — 실패하면 확인창을 닫고 critical 스낵바 + [다시 시도](다시 묻지 않고 같은 삭제를 바로) */
+  /**
+   * 지운다 — 실패하면 확인창을 닫고 critical 스낵바 + [다시 시도](다시 묻지 않고 같은 삭제를 바로).
+   * 그 사이 태그를 쓰는 수가 확인창이 말한 것보다 늘었으면 새 수로 다시 묻는다
+   */
   const doDelete = async (tag: T) => {
     try {
       await remove(tag.rowId);
     } catch (error) {
-      if (unconfirmedSnack(error, "delete")) return;
-      snackbar.show({
-        message: t("tags.deleteFailed"),
-        tone: "critical",
-        action: {
-          label: tc("retry"),
-          onClick: async () => {
-            if (!(await isRowGone([`${ns}-tag`, tag.rowId])))
-              void doDelete(tag);
-          },
+      const recheck: RetryRecheck = {
+        askIfGrown: async () => {
+          const now = (await reread()).find((x) => x.rowId === tag.rowId);
+          if (!now || (now.usageCount ?? 0) <= (tag.usageCount ?? 0))
+            return null;
+          return () => {
+            if (!isMounted()) return false;
+            setAskDelete(now);
+            return true;
+          };
         },
+        leftMessage: t("tags.deleteFailedNoRetry"),
+      };
+      confirmFail({
+        error,
+        unconfirmedKind: "delete",
+        message: t("tags.deleteFailed"),
+        rows: [[`${ns}-tag`, tag.rowId]],
+        recheck,
+        retry: () => remove(tag.rowId),
       });
     }
   };

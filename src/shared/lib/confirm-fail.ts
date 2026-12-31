@@ -5,6 +5,21 @@ import { useUnconfirmedSnackText } from "./write-unconfirmed-text";
 import { isAnyRowGone, type RowRef } from "./deleted-rows";
 
 /**
+ * [다시 시도] 를 누른 때 함께 지워지는 것이 확인창이 말한 것보다 늘었으면 바로 하지 않는다 — 확인창을 새 내용으로 다시 연다.
+ * 그대로거나 줄었으면 묻지 않고 한다. 늘 같은 글인 확인창에는 쓰지 않는다 — 똑같은 창이 다시 뜨면 왜 또 묻는지 알 수 없다
+ * (디자인시스템 판정)
+ */
+export interface RetryRecheck {
+  /**
+   * 지금 값을 받아 확인창이 말한 것보다 늘었으면 확인창을 새 내용으로 다시 여는 일을, 아니면 null 을 준다. 그 일은 화면을 떠나
+   * 열 자리가 없으면 false 다. 받지 못하면 던진다 — 요청하지 않고 같은 띠가 다시 뜬다
+   */
+  askIfGrown: () => Promise<(() => boolean) | null>;
+  /** 화면을 떠났을 때의 글 — [다시 시도] 가 없으니 두 문장이다 */
+  leftMessage: string;
+}
+
+/**
  * 확인창 뒤 요청이 실패했을 때의 표시 — 디자인 확정(alert-dialog.md): **확인창 닫기 + critical Snackbar(6초) +
  * [다시 시도](다시 묻지 않고 같은 요청을 바로)**. Snackbar 는 시트 · 확인창과 겹치지 않게 확인창을 닫은 뒤에 띄운다.
  *
@@ -32,6 +47,8 @@ export interface ConfirmFailOptions {
   message: string;
   /** 다시 시도로 하는 요청 — 묻지 않고 바로 한다. 실패하면 던진다(같은 띠가 다시 뜬다) */
   retry: () => Promise<unknown>;
+  /** 확인창이 함께 지워지는 것의 수를 말했을 때 — [다시 시도] 가 먼저 다시 본다 */
+  recheck?: RetryRecheck;
   /**
    * 요청이 향하는 줄 — 띠가 떠 있는 사이 하나라도 지웠으면 [다시 시도] 는 아무것도 하지 않는다(없는 줄이라 실패할 뿐이다).
    * 줄을 지우거나 고치는 요청이면 꼭 넘긴다
@@ -66,6 +83,7 @@ export function showConfirmFail(
     error,
     unconfirmedKind,
     rows,
+    recheck,
   } = options;
   const unconfirmed = options.unconfirmedText?.(error, unconfirmedKind);
   if (unconfirmed) {
@@ -78,9 +96,25 @@ export function showConfirmFail(
     action: {
       label: retryLabel,
       onClick: () => {
+        /** 요청까지 했으면 true — 다시 묻거나 떠난 화면이면 false */
+        const checked = async () => {
+          if (recheck) {
+            const askAgain = await recheck.askIfGrown();
+            if (askAgain) {
+              if (!askAgain())
+                snackbar.show({
+                  message: recheck.leftMessage,
+                  tone: "critical",
+                });
+              return false;
+            }
+          }
+          await retry();
+          return true;
+        };
         const again = () =>
-          void retry().then(
-            () => onRetried?.(),
+          void checked().then(
+            (done) => done && onRetried?.(),
             (e: unknown) => showConfirmFail(snackbar, { ...options, error: e }),
           );
         if (rows) void isAnyRowGone(rows).then((gone) => gone || again());
