@@ -7,6 +7,7 @@ import type {
   CalendarRole,
 } from "@/entities/user-calendar";
 import { whileDeletingRow } from "@/shared/lib/deleted-rows";
+import { runningById } from "@/shared/lib/running-by-id";
 
 /**
  * 백엔드 API 응답의 UserCalendar를 프론트엔드 타입으로 변환
@@ -20,6 +21,11 @@ function fromApiCalendar(cal: Record<string, unknown>): UserCalendar {
     isVisible: cal.isVisible === "Y" || cal.isVisible === true,
   } as UserCalendar;
 }
+
+/** 캘린더마다 도는 초대 코드 쓰기(만들기 · 끄기) */
+const codeWrites = runningById();
+/** 그 캘린더의 도는 초대 코드 쓰기가 끝날 때까지 기다린다 */
+export const inviteCodeSettled = codeWrites.settled;
 
 export const userCalendarApi = {
   getCalendars: async (opts?: SilentOpts): Promise<UserCalendar[]> => {
@@ -87,26 +93,25 @@ export const userCalendarApi = {
     return resp.data.members;
   },
 
-  regenerateInviteCode: async (
-    id: number,
-    opts?: SilentOpts,
-  ): Promise<string> => {
-    const resp: ApiResponse<{ inviteCode: string }> = await apiClient.patch(
-      `/v1/calendar/calendars/${id}/regenerate-invite-code`,
-      undefined,
-      silentConfig(opts),
-    );
-    return resp.data.inviteCode;
-  },
+  regenerateInviteCode: (id: number, opts?: SilentOpts): Promise<string> =>
+    codeWrites.run([id], async () => {
+      const resp: ApiResponse<{ inviteCode: string }> = await apiClient.patch(
+        `/v1/calendar/calendars/${id}/regenerate-invite-code`,
+        undefined,
+        silentConfig(opts),
+      );
+      return resp.data.inviteCode;
+    }),
 
   /** 공유 끄기 — 초대 코드를 지워 새로 참여할 수 없게 한다. 이미 참여한 멤버는 그대로다. */
-  stopSharing: async (id: number, opts?: SilentOpts): Promise<void> => {
-    const resp: ApiResponse<void> = await apiClient.delete(
-      `/v1/calendar/calendars/${id}/invite-code`,
-      silentConfig(opts),
-    );
-    return resp.data;
-  },
+  stopSharing: (id: number, opts?: SilentOpts): Promise<void> =>
+    codeWrites.run([id], async () => {
+      const resp: ApiResponse<void> = await apiClient.delete(
+        `/v1/calendar/calendars/${id}/invite-code`,
+        silentConfig(opts),
+      );
+      return resp.data;
+    }),
 
   joinByCode: async (inviteCode: string): Promise<UserCalendar> => {
     // 실패는 호출부가 "초대 코드를 확인해 주세요" 로 안내한다 — 전역 토스트까지 겹치면

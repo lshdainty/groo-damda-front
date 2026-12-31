@@ -6,7 +6,7 @@ import {
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { usePendingIds } from "@/shared/lib/groo/use-pending-ids";
 import { invalidateFor, userCalendarKeys } from "@/shared/config";
-import { userCalendarApi } from "../api/userCalendarApi";
+import { inviteCodeSettled, userCalendarApi } from "../api/userCalendarApi";
 import type {
   UserCalendarFormValues,
   CalendarRole,
@@ -24,6 +24,22 @@ export const useUserCalendars = (
     enabled: opts?.enabled,
     ...referenceMeta(opts),
   });
+};
+
+/**
+ * 그 캘린더의 초대 코드가 사용자가 본 그대로인가 — 나중에 눌린 [다시 시도] 가 그 뒤 새로 만든 코드를 무효로 만들지 않게
+ * 먼저 묻는다. 도는 만들기 · 끄기가 끝난 뒤의 서버 목록으로 보고 화면도 그 값으로 맞춘다. 받지 못하면 던진다
+ */
+export const useInviteCodeUnchanged = () => {
+  const queryClient = useQueryClient();
+  return async (id: number, shown: string | null) => {
+    await inviteCodeSettled(id);
+    const calendars = await userCalendarApi.getCalendars({ silent: true });
+    queryClient.setQueryData(userCalendarKeys.list(), calendars);
+    const now = calendars.find((c) => c.rowId === id);
+    // 코드가 없는 것(null · 빈 글)도 하나의 상태다
+    return now !== undefined && (now.inviteCode || null) === (shown || null);
+  };
 };
 
 /** `silent` — 실패를 폼 맨 위 Callout 이 고정 글로 말한다(서버 원문 알림을 끈다) */
