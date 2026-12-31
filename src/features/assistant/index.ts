@@ -19,7 +19,11 @@ export {
 } from "./lib/cost-limit";
 export { keyShapeProblem } from "./lib/key-shape";
 export { assistErrorCode } from "./lib/error-code";
-export { assistErrorText, type AssistAction } from "./lib/error-text";
+export {
+  assistErrorText,
+  assistRetryText,
+  type AssistAction,
+} from "./lib/error-text";
 export { formatAssistantStamp } from "./lib/stamp";
 export { AssistantConsentDialog } from "./ui/AssistantConsentDialog";
 export { AssistantKeyDialog } from "./ui/AssistantKeyDialog";

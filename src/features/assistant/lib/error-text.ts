@@ -33,3 +33,18 @@ export function assistErrorText(
     return t("error.ASSIST_008", { min: dollars(COST_MIN), max: dollars(max) });
   return t(`error.${code}`);
 }
+
+/**
+ * 켜고 끄는 단추가 화면에 있을 때 실패한 글 — [다시 시도] 가 붙는 띠라 한 문장이다(snackbar.md 글). 까닭을 알면 까닭을,
+ * 모르면 무엇이 안 됐는지 말한다. 됐는지 모르면 null — [다시 시도] 를 두지 않는다.
+ */
+export function assistRetryText(
+  t: TFunction<"assistant">,
+  code: ReturnType<typeof assistErrorCode>,
+  { max, action }: { max: string; action: "turnOn" | "turnOff" },
+): string | null {
+  if (code === "unconfirmed") return null;
+  if (code === "offline" || code === "network" || code === "unknown")
+    return t(`failRetry.${code === "unknown" ? action : code}`);
+  return assistErrorText(t, code, { max, action });
+}

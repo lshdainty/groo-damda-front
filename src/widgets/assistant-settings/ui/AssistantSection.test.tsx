@@ -8,6 +8,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { WriteUnconfirmedError } from "@/shared/api";
 import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 declare global {
@@ -16,6 +17,11 @@ declare global {
 
 const KEY = "sk-ant-api03-SECRETSECRETSECRET_0123456789";
 
+type Toast = {
+  message: string;
+  tone?: string;
+  action?: { label: string; onClick: () => void };
+};
 const state = vi.hoisted(() => ({
   status: null as Record<string, unknown> | null,
   statusError: false,
@@ -30,7 +36,7 @@ const state = vi.hoisted(() => ({
   gate: null as Promise<void> | null,
   deleteFail: null as unknown,
   statusReads: 0,
-  toasts: [] as { message: string; tone?: string }[],
+  toasts: [] as Toast[],
 }));
 
 vi.mock("react-i18next", () => ({
@@ -43,7 +49,7 @@ vi.mock("react-i18next", () => ({
 vi.mock("@/shared/ds/snackbar", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/shared/ds/snackbar")>()),
   useSnackbar: () => ({
-    show: (o: { message: string; tone?: string }) => state.toasts.push(o),
+    show: (o: Toast) => state.toasts.push(o),
     dismiss: () => {},
   }),
 }));
@@ -626,7 +632,7 @@ describe("바꾸다 실패하면 무엇이 안 됐는지 말한다", () => {
     act: () => Promise<void> | void,
     key: string,
   ][] = [
-    ["켜기", { ...ON, enabled: false }, () => click(sw()!), "fail.turnOn"],
+    ["켜기", { ...ON, enabled: false }, () => click(sw()!), "failRetry.turnOn"],
     [
       "동의하고 켜기",
       {},
@@ -635,9 +641,9 @@ describe("바꾸다 실패하면 무엇이 안 됐는지 말한다", () => {
         await tick();
         click(buttonNamed("consent.agree")!);
       },
-      "fail.turnOn",
+      "failRetry.turnOn",
     ],
-    ["끄기", ON, () => click(sw()!), "fail.turnOff"],
+    ["끄기", ON, () => click(sw()!), "failRetry.turnOff"],
     [
       "다시 동의",
       { ...ON, consentRequired: true },
@@ -725,6 +731,10 @@ describe("바꾸다 실패하면 무엇이 안 됐는지 말한다", () => {
     failWith({ response: { status: 500, data: { code: "COMMON_500" } } });
     await act_();
     await until(() => state.toasts.length > 0 || text().includes("fail."));
+    // [다시 시도] 는 켜기 · 끄기에만
+    expect(state.toasts.some((t) => t.action != null)).toBe(
+      key.startsWith("failRetry."),
+    );
     expect([...state.toasts.map((t) => t.message), text()].join()).toContain(
       key,
     );
@@ -745,22 +755,25 @@ describe("바꾸다 실패하면 무엇이 안 됐는지 말한다", () => {
         await render(status);
         failWith(error);
         await failAfterLeaving(act_);
-        expect(state.toasts).toEqual([{ message: key, tone: "critical" }]);
+        expect(state.toasts).toEqual([
+          { message: key.replace("failRetry", "fail"), tone: "critical" },
+        ]);
       }
     },
   );
 
   it.each(cases)(
-    "%s — 502 · 504 는 됐는지 모른다고 말하고 상태를 다시 받는다",
+    "%s — 응답 없이 끊기면 됐는지 모른다고 말하고 상태를 다시 받는다, [다시 시도] 없이",
     async (_n, status, act_) => {
       await render(status);
-      failWith({ response: { status: 504, data: "" } });
+      failWith(new WriteUnconfirmedError(0));
       const reads = state.statusReads;
       await act_();
       const said = () => [...state.toasts.map((t) => t.message), text()].join();
       await until(() => said().includes("error.unconfirmed"));
       expect(said()).toContain("error.unconfirmed");
-      expect(said()).not.toContain("fail.");
+      expect(said()).not.toMatch(/fail(Retry)?\./);
+      expect(state.toasts.every((t) => t.action == null)).toBe(true);
       await until(() => state.statusReads > reads);
       expect(state.statusReads).toBeGreaterThan(reads);
     },
@@ -768,7 +781,7 @@ describe("바꾸다 실패하면 무엇이 안 됐는지 말한다", () => {
 
   it("떠난 뒤 됐는지 모르면 실패로 말하지 않는다", async () => {
     await render(ON);
-    failWith({ response: { status: 502, data: "" } });
+    failWith(new WriteUnconfirmedError(0));
     await failAfterLeaving(() => click(sw()!));
     expect(state.toasts).toEqual([
       { message: "error.unconfirmed", tone: "critical" },
@@ -777,15 +790,89 @@ describe("바꾸다 실패하면 무엇이 안 됐는지 말한다", () => {
 
   it("화면에 있으면 연결 없음과 서버가 준 까닭은 그대로다", async () => {
     await render(ON);
-    failWith({ request: {}, response: undefined });
-    click(sw()!);
-    await until(() => state.toasts.length === 1);
-    failWith({ response: { status: 403, data: { code: "ASSIST_002" } } });
-    click(sw()!);
-    await until(() => state.toasts.length === 2);
-    expect(state.toasts.map((t) => t.message)).toEqual([
-      "error.network",
-      "error.ASSIST_002",
+    for (const error of [
+      { request: {}, response: undefined },
+      { response: { status: 403, data: { code: "ASSIST_002" } } },
+    ]) {
+      failWith(error);
+      type(limitInput()!, "0.50");
+      click(buttonNamed("limit.save")!);
+      await tick(20);
+    }
+    for (const error of [
+      { request: {}, response: undefined },
+      { response: { status: 403, data: { code: "ASSIST_002" } } },
+    ]) {
+      failWith(error);
+      click(sw()!);
+      await tick(20);
+    }
+    expect(state.toasts.map((t) => [t.message, t.action?.label])).toEqual([
+      ["error.network", undefined],
+      ["error.ASSIST_002", undefined],
+      // 켜기 · 끄기는 [다시 시도] 가 붙어 한 문장이다
+      ["failRetry.network", "retry"],
+      ["error.ASSIST_002", "retry"],
     ]);
+  });
+
+  describe("켜기 · 끄기의 [다시 시도]", () => {
+    const again = () => act(() => state.toasts.slice(-1)[0]!.action!.onClick());
+    const failedOnce = async (
+      status: Record<string, unknown>,
+      act_: () => Promise<void> | void,
+    ) => {
+      await render(status);
+      failWith({ response: { status: 500, data: {} } });
+      await act_();
+      await until(() => state.toasts.length === 1);
+    };
+
+    it("누르면 같은 요청을 다시 보내고 되면 됐다고 말한다", async () => {
+      await failedOnce(ON, () => click(sw()!));
+      expect(sw()!.getAttribute("aria-checked")).toBe("true");
+      failWith(null);
+      again();
+      await until(() => sw()!.getAttribute("aria-checked") === "false");
+      expect(state.settings).toEqual([{ enabled: false }, { enabled: false }]);
+      expect(state.toasts.slice(-1)[0]!.message).toBe("settings.turnedOff");
+    });
+
+    it("동의하고 켜다 실패하면 알림을 닫고, 다시 시도는 동의까지 다시 보낸다", async () => {
+      await failedOnce({}, async () => {
+        click(sw()!);
+        await tick();
+        click(buttonNamed("consent.agree")!);
+      });
+      await until(() => !text().includes("consent.b1"));
+      expect(text()).not.toContain("consent.b1");
+      failWith(null);
+      again();
+      await until(() => sw()!.getAttribute("aria-checked") === "true");
+      expect(state.settings.slice(-1)[0]).toEqual({
+        enabled: true,
+        consent: true,
+      });
+    });
+
+    it("그사이 동의의 판이 바뀌었으면 켜지 않고 알림을 다시 띄운다", async () => {
+      await failedOnce({ ...ON, enabled: false }, () => click(sw()!));
+      failWith({ response: { status: 400, data: { code: "ASSIST_004" } } });
+      again();
+      await until(() => text().includes("consent.b1"));
+      expect(text()).toContain("consent.b1");
+      expect(state.toasts).toHaveLength(1);
+    });
+
+    it("그사이 화면을 떠났고 또 실패하면 [다시 시도] 없이 말한다", async () => {
+      await failedOnce(ON, () => click(sw()!));
+      act(() => root.render(<div />));
+      again();
+      await until(() => state.toasts.length === 2);
+      expect(state.toasts[1]).toEqual({
+        message: "fail.turnOff",
+        tone: "critical",
+      });
+    });
   });
 });

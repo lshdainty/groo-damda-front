@@ -2,13 +2,11 @@
  * 담다 챗봇 설정 API — 백엔드 약속 `groo-damda-back/docs/assistant-api.md` §1 · §2.
  *
  * 실패는 화면이 `code` 로 고른 고정 글로 알린다 — 서버 원문 알림은 끈다(silent).
+ * 보낸 뒤 응답 없이 끊긴 쓰기는 공용 판정(`WriteUnconfirmedError`)이 "됐는지 모름" 으로 가른다 — 다시 해도 같은 쓰기라도
+ * 실제로는 바뀌었을 수 있어 실패로 말하지 않는다(callout.md "쓰기를 확인하지 못했을 때").
  * 키 원문은 `putKey` 의 본문 한 칸으로만 나간다. 응답 · 상태에는 등록 여부와 시각만 온다.
  */
-import {
-  apiClient,
-  SAFE_TO_RETRY,
-  type QuietRequestConfig,
-} from "@/shared/api";
+import { apiClient, type QuietRequestConfig } from "@/shared/api";
 import type { ApiResponse } from "@/shared/types";
 
 /** `GET /users/me/assistant` 의 상태. 시각은 오프셋 없는 `[UTC]` — `parseServerUtc` 로 읽는다. 금액은 글자("0.30"). */
@@ -48,11 +46,10 @@ export const assistantApi = {
   updateSettings: async (
     body: AssistantSettingsBody,
   ): Promise<AssistantStatus> => {
-    // 같은 값을 다시 보내도 같은 결과(켜기 · 끄기 · 상한) — 연결이 끊긴 것은 실패로 둔다. 게이트웨이가 답을 잃은 것(502 · 504)은 assistErrorCode 가 가른다
     const resp: ApiResponse<AssistantStatus> = await apiClient.put(
       "/v1/users/me/assistant/settings",
       body,
-      { ...QUIET, ...SAFE_TO_RETRY },
+      QUIET,
     );
     return resp.data;
   },
@@ -73,7 +70,7 @@ export const assistantApi = {
   deleteKey: async (): Promise<AssistantStatus> => {
     const resp: ApiResponse<AssistantStatus> = await apiClient.delete(
       "/v1/users/me/assistant/key",
-      { ...QUIET, ...SAFE_TO_RETRY },
+      QUIET,
     );
     return resp.data;
   },
