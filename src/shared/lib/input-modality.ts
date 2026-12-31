@@ -7,6 +7,7 @@
  * 글을 넣는 칸(input · textarea · select · contenteditable)은 그대로 둔다 — 브라우저가 누름에도 링을 주는 자리다.
  *
  * 잡는 단계에서 듣는다 — 다른 처리가 초점을 옮기기 전에 값이 바뀌어 있어야 한다. 수정 키 조합(⌘ · Ctrl · Alt)은 단축키라 세지 않는다.
+ * Option(Alt)+Tab 만은 센다 — Safari 는 기본 설정에서 버튼 · 링크로 옮길 때 이 키를 쓴다.
  */
 export type InputModality = "keyboard" | "pointer";
 
@@ -22,7 +23,8 @@ export function trackInputModality(doc: Document = document) {
   doc.addEventListener(
     "keydown",
     (e) => {
-      if (!e.metaKey && !e.ctrlKey && !e.altKey) set("keyboard");
+      if (e.metaKey || e.ctrlKey) return;
+      if (!e.altKey || e.key === "Tab") set("keyboard");
     },
     true,
   );

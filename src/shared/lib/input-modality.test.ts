@@ -40,9 +40,25 @@ describe("trackInputModality — <html data-input>", () => {
     pointerdown();
     keydown({ key: "c", metaKey: true });
     keydown({ key: "r", ctrlKey: true });
-    keydown({ key: "Tab", altKey: true });
+    keydown({ key: "Alt", altKey: true });
+    keydown({ key: "ArrowLeft", altKey: true });
+    keydown({ key: "Tab", metaKey: true });
+    keydown({ key: "Tab", ctrlKey: true });
+    keydown({ key: "Tab", metaKey: true, altKey: true });
+    keydown({ key: "Tab", ctrlKey: true, altKey: true });
     expect(root().dataset.input).toBe("pointer");
   });
+
+  // Safari 는 기본 설정에서 Tab 이 글을 넣는 칸만 돌고, 버튼 · 링크로는 Option+Tab 이 옮긴다
+  it.each([false, true])(
+    "Option(Alt)+Tab 은 초점을 옮기는 키라 키보드다(Shift %s)",
+    (shiftKey) => {
+      trackInputModality();
+      pointerdown();
+      keydown({ key: "Tab", altKey: true, shiftKey });
+      expect(root().dataset.input).toBe("keyboard");
+    },
+  );
 
   it("다른 처리보다 먼저 — 잡는 단계에서 바뀐다(누름이 초점을 옮기는 처리 안에서 이미 pointer)", () => {
     trackInputModality();
