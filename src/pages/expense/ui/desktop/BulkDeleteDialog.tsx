@@ -57,7 +57,9 @@ export function BulkDeleteDialog({
       <AlertDialogContent>
         <AlertDialogTitle>{t("bulk.deleteTitle", { count })}</AlertDialogTitle>
         <AlertDialogDescription>
-          {withJoiners(t("bulk.deleteMessage", { amount, month: monthLabel }))}
+          {withJoiners(
+            t("bulk.deleteMessage", { count, amount, month: monthLabel }),
+          )}
           <ClosedCycleNote span={closedSpan} />
         </AlertDialogDescription>
         <AlertDialogFooter>
