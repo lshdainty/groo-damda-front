@@ -37,6 +37,7 @@ import { AmountInput } from "@/shared/ui/groo/amount-input";
 import { FormFooter } from "@/shared/ui/groo/form-footer";
 import { BandFailure } from "@/shared/ui/groo/band-parts";
 import { PickList } from "@/shared/ui/groo/pick-list";
+import { pendingValue } from "@/shared/ui/groo/pending-value";
 import { PickLoadGate } from "@/shared/ui/groo/pick-load";
 import { PickerRow } from "@/shared/ui/groo/picker-row";
 import { StepDoneButton } from "@/shared/ui/groo/step-parts";
@@ -701,6 +702,7 @@ export function PresetEditDialog({
                             ? assetLabel(assetById(assetRowId)!)
                             : null
                         }
+                        pending={pendingValue(assetRowId, assetsQ)}
                         placeholder={t("preset.fromAccountPick")}
                         surfaceTitle={t("preset.fromAccount")}
                         errorMessage={fromErr}
@@ -729,6 +731,7 @@ export function PresetEditDialog({
                             ? assetLabel(assetById(toAssetRowId)!)
                             : null
                         }
+                        pending={pendingValue(toAssetRowId, assetsQ)}
                         placeholder={t("preset.toAccountPick")}
                         surfaceTitle={t("preset.toAccount")}
                         errorMessage={toErr}
@@ -779,6 +782,7 @@ export function PresetEditDialog({
                             ? getPaletteByColor(selectedCategory.color).color
                             : undefined
                         }
+                        pending={pendingValue(categoryRowId, categoriesQ)}
                         placeholder={t("preset.categoryPick")}
                         surfaceTitle={t("category")}
                         errorMessage={categoryErr}
@@ -881,6 +885,7 @@ export function PresetEditDialog({
                               ? t("addTx.noDepositAccount")
                               : t("preset.noAccount")
                         }
+                        pending={pendingValue(assetRowId, assetsQ)}
                         surfaceTitle={accountName}
                       >
                         {({ close }) =>

@@ -1684,8 +1684,6 @@ export function useTxForm({
     markSmsLowAnnounced: () => setSmsLowAnnounced(true),
     smsLoading,
     setSmsLoading,
-    assetsLoaded,
-    categoriesLoaded,
     setSmsLow,
     togglePreset,
     changeType,

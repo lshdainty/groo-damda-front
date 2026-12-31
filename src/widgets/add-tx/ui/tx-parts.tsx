@@ -4,6 +4,11 @@ import { withCommaBreaks, withJoiners } from "@/shared/ds/i18n";
 
 import { cn } from "@/shared/lib/cn";
 import {
+  usePendingSpoken,
+  type PendingValue,
+} from "@/shared/ui/groo/pending-value";
+import { PendingValueText } from "@/shared/ui/groo/pending-value-text";
+import {
   BottomSheet,
   BottomSheetBody,
   BottomSheetContent,
@@ -77,10 +82,13 @@ export function LockedRow({
   title,
   prefix,
   value,
+  pending,
 }: {
   title: string;
   prefix?: React.ReactNode;
   value: React.ReactNode;
+  /** 값은 있는데 이름을 아직 모른다 */
+  pending?: PendingValue;
 }) {
   return (
     <List>
@@ -97,7 +105,11 @@ export function LockedRow({
             </span>
           ) : undefined
         }
-        suffix={<RowValue className="text-fg-neutral-muted">{value}</RowValue>}
+        suffix={
+          <RowValue className="text-fg-neutral-muted">
+            {pending ? <PendingValueText pending={pending} /> : value}
+          </RowValue>
+        }
         suffixText
         aria-label={title}
       />
@@ -173,6 +185,8 @@ export const PickRow = React.forwardRef<
     title: string;
     prefix?: React.ReactNode;
     value?: string | null;
+    /** 값은 있는데 이름을 아직 모른다 — "…" 로 보이고 까닭을 읽는다 */
+    pending?: PendingValue;
     placeholder?: string;
     dot?: string;
     surfaceTitle?: string;
@@ -185,6 +199,7 @@ export const PickRow = React.forwardRef<
       title,
       prefix,
       value,
+      pending,
       placeholder,
       dot,
       surfaceTitle,
@@ -197,7 +212,8 @@ export const PickRow = React.forwardRef<
     const errId = React.useId();
     const titleId = React.useId();
     const [open, setOpen] = React.useState(false);
-    const has = value != null && value !== "";
+    const spoken = usePendingSpoken();
+    const has = pending != null || (value != null && value !== "");
     const close = () => setOpen(false);
     const row = (
       <ListButtonItem
@@ -212,18 +228,24 @@ export const PickRow = React.forwardRef<
         }
         suffix={
           <RowValue empty={!has}>
-            {has && dot && (
+            {has && !pending && dot && (
               <span
                 aria-hidden
                 className="mr-x2 inline-block size-x2 rounded-full align-middle"
                 style={{ background: dot }}
               />
             )}
-            {has ? withJoiners(value) : placeholder}
+            {pending ? (
+              <PendingValueText pending={pending} />
+            ) : has ? (
+              withJoiners(value)
+            ) : (
+              placeholder
+            )}
           </RowValue>
         }
         suffixText
-        aria-label={`${title}, ${has ? value : (placeholder ?? "")}`}
+        aria-label={`${title}, ${pending ? spoken(pending) : has ? value : (placeholder ?? "")}`}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-invalid={errorMessage ? true : undefined}

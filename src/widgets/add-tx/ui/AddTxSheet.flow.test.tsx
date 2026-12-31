@@ -63,6 +63,8 @@ const state = vi.hoisted(() => ({
   refetchFails: false,
   /** 자산 조회가 받은 목록 없이 실패한 상태 */
   assetsFailed: false,
+  /** 카테고리 조회가 받은 목록 없이 실패한 상태 */
+  categoriesFailed: false,
   /** 문자 해석 결과 — 없으면 못 알아본 문자 */
   parsed: null as Record<string, unknown> | null,
   /** 거래 고치기의 지난 실패(없으면 실패 아님) */
@@ -104,9 +106,10 @@ vi.mock("@/features/expense", () => ({
     };
   },
   useExpenseCategories: () => ({
-    data: state.listsLate ? undefined : state.categories,
+    data:
+      state.listsLate || state.categoriesFailed ? undefined : state.categories,
     isPending: state.listsLate,
-    isError: false,
+    isError: state.categoriesFailed,
     refetch: async () => {
       if (!state.refetchFails) state.listsLate = false;
       return { data: state.refetchFails ? undefined : state.categories };
@@ -345,6 +348,7 @@ beforeEach(() => {
   state.listsLate = false;
   state.refetchFails = false;
   state.assetsFailed = false;
+  state.categoriesFailed = false;
   state.parsed = null;
   state.updateError = null;
   state.assets = [];
@@ -1694,6 +1698,50 @@ describe("자산 · 카테고리 목록을 받기 전 · 실패한 채 수정해
     await tick();
     await tick();
   };
+
+  it.each([
+    ["받는 중", "common.loading"],
+    ["못 받음", "common.loadFailed"],
+  ])(
+    "%s — 저장된 카테고리 · 계좌는 '…' 로 보이고 까닭을 읽는다",
+    async (how, spoken) => {
+      if (how === "받는 중") state.listsLate = true;
+      else state.assetsFailed = state.categoriesFailed = true;
+      const check = (titles: string[]) => {
+        for (const title of titles) {
+          const button = [
+            ...document.body.querySelectorAll("[data-slot=list-body]"),
+          ].find((b) =>
+            b.getAttribute("aria-label")?.startsWith(`${title}, `),
+          )!;
+          expect(button.getAttribute("aria-label")).toBe(`${title}, ${spoken}`);
+          expect(
+            button
+              .closest("[data-slot=list-item]")!
+              .querySelector("[data-slot=list-suffix] [aria-hidden]")
+              ?.textContent,
+          ).toBe("…");
+        }
+      };
+      await open({ expense: { ...expense, assetRowId: 9 } as Expense });
+      check(["addTx.category", "addTx.account"]);
+      await act(async () => root.unmount());
+      root = createRoot(container);
+      await open({
+        editTransfer: {
+          rowId: 7,
+          fromAssetRowId: 1,
+          toAssetRowId: 2,
+          amount: 300000,
+          fee: 0,
+          interestAmount: 0,
+          description: null,
+          transferDate: "2026-10-28T12:00:00",
+        } as never,
+      });
+      check(["addTx.fromAccountRow", "addTx.toAccount"]);
+    },
+  );
 
   it("목록이 오기 전에 메모만 고쳐 저장하면 본문에 installmentMonths 12 · 카테고리 · 계좌가 그대로 실린다", async () => {
     state.assets = [card];
