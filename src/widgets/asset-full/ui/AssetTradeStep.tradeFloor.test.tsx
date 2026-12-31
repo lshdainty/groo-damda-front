@@ -262,6 +262,113 @@ describe("거래일시는 직접 골랐을 때만 보낸다", () => {
   });
 });
 
+// 칸에 보이는 시각이 저장될 때와 맞도록, 고르지 않은 동안 지금을 따라간다(디자인시스템 판정 2026-12-31)
+describe("고르지 않은 거래일시는 지금을 따라간다", () => {
+  /** 탭으로 돌아왔다 — 분 타이머를 기다리지 않고 바로 맞춘다 */
+  const comeBack = () =>
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+  const at = (d: number, h: number, m: number) =>
+    vi.setSystemTime(new Date(2026, 11, d, h, m));
+  const dateText = () => valueOf(dateButton());
+
+  it("분이 바뀌면 칸의 시각도 바뀐다 — 미리보기는 다시 묻지 않는다", () => {
+    vi.useRealTimers();
+    vi.useFakeTimers({
+      toFake: ["Date", "setTimeout", "clearTimeout"],
+      now: new Date(2026, 11, 3, 20, 30, 40),
+    });
+    mount();
+    fill();
+    act(() => vi.advanceTimersByTime(1000)); // 20:30:41 — 미리보기(350ms)가 나갔다
+    const asked = lastPreview();
+    expect(asked).toBeTruthy();
+    expect(timeText()).toBe("오후 8:30");
+    act(() => vi.advanceTimersByTime(19_000)); // 20:31:00
+    expect(timeText()).toBe("오후 8:31");
+    act(() => vi.advanceTimersByTime(120_000));
+    expect(timeText()).toBe("오후 8:33");
+    // 같은 몸통(같은 참조)이라 쿼리 키가 그대로다
+    expect(lastPreview()).toBe(asked);
+  });
+
+  it("자정을 넘기면 날짜 칸도 같이 바뀐다", () => {
+    at(3, 23, 59);
+    mount();
+    at(4, 0, 0);
+    comeBack();
+    expect(dateText()).toBe(formatDateValue(new Date(2026, 11, 4), new Date()));
+    expect(timeText()).toBe("오전 12:00");
+  });
+
+  it("다른 창에 갔다가 돌아와도 바로 맞춘다", () => {
+    mount();
+    at(3, 20, 45);
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    expect(timeText()).toBe("오후 8:45");
+  });
+
+  it("고르면 멈춘다 — 바꾸지 않고 '완료' 를 눌러도", () => {
+    mount();
+    openTime();
+    done();
+    at(3, 20, 45);
+    comeBack();
+    expect(timeText()).toBe("오후 8:30");
+  });
+
+  it("고르개를 연 동안 멈추고, '완료' 면 그때 보이던 값 · 닫기만 하면 다시 따라간다", () => {
+    mount();
+    openTime();
+    at(3, 20, 45);
+    comeBack();
+    expect(timeText()).toBe("오후 8:30");
+    act(() => {
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+    });
+    expect(timeText()).toBe("오후 8:45");
+    openDate();
+    at(3, 20, 50);
+    comeBack();
+    expect(timeText()).toBe("오후 8:45");
+    click(day("2026-12-02"));
+    done();
+    expect(timeText()).toBe("오후 8:45");
+    expect(dateText()).toBe(formatDateValue(new Date(2026, 11, 2), new Date()));
+  });
+
+  it("[저장] 을 누르면 멈추고, 실패해 폼이 남으면 다시 따라간다", () => {
+    mount();
+    fill();
+    click(lastButton("trade.actionBuy"));
+    at(3, 20, 45);
+    comeBack();
+    expect(timeText()).toBe("오후 8:30");
+    const opts = st.mutate.mock.calls[0]![1] as {
+      onError: () => void;
+      onSettled: () => void;
+    };
+    act(() => {
+      opts.onError();
+      opts.onSettled();
+    });
+    expect(timeText()).toBe("오후 8:45");
+  });
+
+  it("바뀔 때 화면 읽기 프로그램이 저절로 읽지 않는다 — live 영역이 아니다", () => {
+    mount();
+    expect(
+      pair()!.closest("[aria-live], [role=status], [role=alert]"),
+    ).toBeNull();
+    expect(pair()!.querySelector("[aria-live], [role=status]")).toBeNull();
+  });
+});
+
 describe("매매 하한 — 날짜 · 시각 고르기", () => {
   it("폼을 열면 하한만 묻는 첫 미리보기를 부른다 — 거래일시 없이(서버의 지금)", () => {
     mount();

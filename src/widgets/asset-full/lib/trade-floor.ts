@@ -6,8 +6,9 @@
  * 같은 시각은 된다. 시각은 모두 사용자 시계 `yyyy-MM-ddTHH:mm` 라 글자 그대로 견준다(자산의 `createAt` 은 UTC 라 쓰지 않는다).
  */
 
-import { format, parseISO } from "date-fns";
+import { parseISO } from "date-fns";
 import type { TFunction } from "i18next";
+import { minuteKey } from "@/shared/hooks/use-minute-key";
 import { formatDateDowTime } from "@/shared/lib/date";
 
 /** 자산을 만든 시각보다 이른 매매 — 코드로만 가른다. 서버 문구(`message`)는 화면에 쓰지 않는다(시각이 "2026-12-22 14:00" 꼴이다) */
@@ -42,7 +43,7 @@ export function capToTradeNow(
   tradeDate: string,
   now: Date = new Date(),
 ): string {
-  const nowKey = format(now, "yyyy-MM-dd'T'HH:mm");
+  const nowKey = minuteKey(now);
   return tradeDate > nowKey ? nowKey : tradeDate;
 }
 

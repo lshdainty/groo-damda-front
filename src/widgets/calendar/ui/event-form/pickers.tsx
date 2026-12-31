@@ -40,6 +40,7 @@ export function DayPickSurface({
   title,
   value,
   onConfirm,
+  onOpenChange,
   min,
   max,
 }: {
@@ -48,6 +49,8 @@ export function DayPickSurface({
   /** yyyy-MM-dd */
   value: string;
   onConfirm: (day: string) => void;
+  /** 고르개가 열리고 닫힐 때 — "완료" 로 닫히면 `onConfirm` 다음이다 */
+  onOpenChange?: (open: boolean) => void;
   /** 고를 수 있는 가장 이른 날(그날은 된다) — 없으면 제한 없음 */
   min?: Date;
   /** 고를 수 있는 가장 늦은 날(그날은 된다) — 없으면 제한 없음 */
@@ -55,7 +58,11 @@ export function DayPickSurface({
 }) {
   const { t: tc } = useTranslation("common");
   const surface = useInputButtonSurface();
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(false);
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
   const current = value ? parseDayKey(value) : undefined;
   const [draft, setDraft] = useState<Date | undefined>(current);
   const sheet = surface === "sheet";
@@ -115,16 +122,23 @@ export function TimePickSurface({
   title,
   value,
   onConfirm,
+  onOpenChange,
 }: {
   trigger: (api: TriggerApi) => ReactNode;
   title: string;
   /** HH:mm */
   value: string;
   onConfirm: (hhmm: string) => void;
+  /** 고르개가 열리고 닫힐 때 — "완료" 로 닫히면 `onConfirm` 다음이다 */
+  onOpenChange?: (open: boolean) => void;
 }) {
   const { t: tc } = useTranslation("common");
   const surface = useInputButtonSurface();
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(false);
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
   const current: TimeValue | undefined = /^\d{2}:\d{2}$/.test(value)
     ? { hour: Number(value.slice(0, 2)), minute: Number(value.slice(3, 5)) }
     : undefined;
