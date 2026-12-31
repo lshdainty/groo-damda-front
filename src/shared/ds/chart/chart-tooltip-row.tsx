@@ -33,7 +33,8 @@ export function ChartTooltipRow({
         aria-hidden
         data-slot="chart-tooltip-swatch"
         data-marker={outline ? "outline" : undefined}
-        className="size-[8px] shrink-0 rounded-[2px]"
+        // 이름이 여러 줄이면 첫 줄의 가운데(한 줄이면 줄 가운데와 같다)
+        className="mt-[calc((1lh-8px)/2)] size-[8px] shrink-0 self-start rounded-[2px]"
         style={{
           background: swatch,
           ...(outline ? outlineMarkerStyle(outline) : null),
@@ -41,7 +42,8 @@ export function ChartTooltipRow({
       />
       <span
         data-slot="chart-tooltip-label"
-        className="flex-[1_1_0] text-fg-neutral-subtle"
+        // 놓일 자리가 모자란 툴팁(tooltip-room 의 data-one-line)은 이름을 한 줄로 줄인다 — 줄 나눔 판정은 그대로 가장 긴 낱말로
+        className="flex-[1_1_0] text-fg-neutral-subtle group-data-one-line/tip:line-clamp-1 group-data-one-line/tip:min-w-min group-data-one-line/tip:max-w-full"
       >
         {name}
       </span>

@@ -911,6 +911,10 @@ describe("ChartTooltip · ChartTooltipContent", () => {
     expect(swatch.style.background).toBe("rgb(9, 9, 9)");
     expect(swatch.className).toContain("size-[8px]");
     expect(swatch.className).toContain("rounded-[2px]");
+    // 이름이 여러 줄이면 첫 줄의 가운데
+    expect(swatch.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["self-start", "mt-[calc((1lh-8px)/2)]"]),
+    );
   });
 
   it("머리 · 값 가공자 — headFormatter · valueFormatter", async () => {

@@ -74,7 +74,8 @@ function Swatch({ fixed }: { fixed: boolean }) {
   return (
     <span
       aria-hidden
-      className="inline-block size-[10px] shrink-0 rounded-[2px]"
+      // 이름이 여러 줄이면 첫 줄의 가운데(한 줄이면 줄 가운데와 같다)
+      className="mt-[calc((1lh-10px)/2)] inline-block size-[10px] shrink-0 rounded-[2px]"
       style={{ background: swatchColor(fixed) }}
     />
   );
@@ -90,13 +91,14 @@ function RatioBar({
 }) {
   const fixedPct = split.total === 0 ? 0 : (split.fixed / split.total) * 100;
   const shares = fixedShareTexts(split);
+  // 차트 그림 안의 글 — 글자 크기 설정을 따르지 않는다(chart.md "글자 크기"). 크게 읽는 값은 아래 범례다
   const cell =
-    "flex h-full items-center justify-center overflow-hidden whitespace-nowrap text-t2 font-bold text-fg-neutral-inverted";
+    "flex h-full items-center justify-center overflow-hidden whitespace-nowrap text-t2-static font-bold text-fg-neutral-inverted";
   return (
     <div
       role="img"
       aria-label={ariaLabel}
-      className="flex min-h-[28px] overflow-hidden rounded-r2 bg-bg-neutral-weak"
+      className="flex h-[28px] overflow-hidden rounded-r2 bg-bg-neutral-weak"
     >
       {split.fixed > 0 && (
         <div
@@ -176,12 +178,8 @@ export function FixedOverviewSection({
             className="contents"
             fallback={
               <>
-                {/* 비율 막대는 안에 % 글(t2)이 있다 — 글 줄 높이(t2)를 따르되 막대 최소 28 은 지킨다(실제 막대 min-h 28 과 같은 셈) */}
-                <Skeleton
-                  text="t2"
-                  className="min-h-[28px] w-full"
-                  radius="8"
-                />
+                {/* 비율 막대 — 28 고정(안의 % 글이 static 이라 글자를 키워도 커지지 않는다) */}
+                <Skeleton className="h-[28px] w-full" radius="8" />
                 <Skeleton text="t5" className="mt-x4 w-1/2" />
                 <Skeleton text="t5" className="mt-x2 w-2/3" />
               </>
@@ -231,10 +229,12 @@ export function FixedOverviewSection({
     },
   ];
   const label = (f: (typeof figures)[number]) => (
-    <span className="inline-flex flex-wrap items-center gap-x1_5">
+    <span className="inline-flex items-start gap-x1_5">
       {f.swatch != null && <Swatch fixed={f.swatch} />}
-      <span>{f.label}</span>
-      {f.sub && <span className="text-fg-neutral-subtle">{f.sub}</span>}
+      <span className="flex min-w-0 flex-wrap items-center gap-x1_5">
+        <span>{f.label}</span>
+        {f.sub && <span className="text-fg-neutral-subtle">{f.sub}</span>}
+      </span>
     </span>
   );
   return (
