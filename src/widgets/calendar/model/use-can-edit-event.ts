@@ -1,9 +1,7 @@
 import { useUserCalendars } from "@/features/user-calendar";
 
-import type { CalendarRole } from "@/entities/user-calendar";
+import { canWriteCalendar, type CalendarRole } from "@/entities/user-calendar";
 import type { IEvent } from "@/widgets/calendar/model/interfaces";
-
-const EDIT_ROLES: CalendarRole[] = ["OWNER", "EDIT"];
 
 /**
  * 이 일정을 고치고 지울 수 있는가 (I-09b 7) — 서버 규칙 그대로다(`CalendarEventServiceImpl.validateEventOwnership`):
@@ -21,7 +19,7 @@ export function canEditEvent(
   if (event.sourceType !== "calendar") return false;
   const role =
     event.calendarRowId != null ? roleOf(event.calendarRowId) : undefined;
-  return role != null && EDIT_ROLES.includes(role);
+  return canWriteCalendar(role);
 }
 
 /** `canEditEvent` 에 내 캘린더 권한을 채워 돌려준다 */

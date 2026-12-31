@@ -77,6 +77,19 @@ vi.mock("@/widgets/calendar/model/useCalendarEvents", () => ({
   }),
 }));
 
+const MINE = calendars[0]!;
+/** 공유받은 상대의 기본 캘린더 — 먼저 만든 사람의 것이라 목록에서 앞이다 */
+const theirs = (myRole: string) => ({
+  ...MINE,
+  rowId: 12,
+  ownerRowId: 7,
+  ownerName: "민지",
+  calendarName: "민지 캘린더",
+  isShared: true,
+  isOwner: false,
+  myRole,
+});
+
 const { CalendarEventFormHost } = await import("./CalendarEventFormHost");
 
 let container: HTMLDivElement;
@@ -85,6 +98,7 @@ let root: Root;
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   created.length = 0;
+  calendars.splice(0, calendars.length, MINE);
   updated.length = 0;
   closed = 0;
   fail.create = false;
@@ -168,6 +182,29 @@ describe("빠른 추가 → 자세히", () => {
       rrule: null,
       reminderMinutes: [],
     });
+  });
+
+  it.each(["EDIT", "READ"])(
+    "상대의 기본 캘린더(%s)가 앞이어도 빠른 추가는 내 기본 캘린더로 저장한다",
+    (role) => {
+      calendars.splice(0, calendars.length, theirs(role), MINE);
+      setupFormDom(true);
+      show(true);
+      setValue(quickTitle()!, "치과 예약");
+      click(lastButton("save"));
+      expect(created[0]!.data).toMatchObject({ calendarRowId: 1 });
+    },
+  );
+
+  it('"자세히" 로 넘어가도 내 기본 캘린더가 이어진다', async () => {
+    calendars.splice(0, calendars.length, theirs("EDIT"), MINE);
+    setupFormDom(true);
+    show(true);
+    setValue(quickTitle()!, "치과 예약");
+    click(lastButton("quickAdd.detail"));
+    click(lastButton("save"));
+    await act(async () => {});
+    expect(created[0]!.data).toMatchObject({ calendarRowId: 1 });
   });
 
   it("여러 날이 해를 넘으면 날짜 칸의 두 끝 모두 연도가 붙는다 — 어느 해에 보든", () => {

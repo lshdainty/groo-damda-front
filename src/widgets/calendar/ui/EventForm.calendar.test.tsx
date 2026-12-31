@@ -183,6 +183,35 @@ describe("새로 만들 때 — 숨긴 캘린더는 목록에 없다", () => {
   });
 });
 
+describe("새로 만들 때 — 공유받은 상대의 기본 캘린더가 목록에서 앞이다", () => {
+  // 서버 목록은 순서 값 · 번호 차례라 먼저 만든 사람의 것이 앞에 온다
+  const theirs = (myRole: "EDIT" | "READ") =>
+    calendar(12, "민지 캘린더", {
+      isDefault: true,
+      isShared: true,
+      isOwner: false,
+      myRole,
+    });
+
+  it.each(["EDIT", "READ"] as const)(
+    "내 권한이 %s 여도 내 기본 캘린더가 골라져 있고 거기에 저장한다",
+    async (role) => {
+      mocks.calendars = [theirs(role), PRIVATE, WORK];
+      render(null);
+      expect(triggerText()).toContain("업무");
+      typeTitle("치과 예약");
+      expect((await save()).calendarRowId).toBe(1);
+    },
+  );
+
+  it("상대 캘린더에 든 일정을 고치면 그 캘린더 그대로다", async () => {
+    mocks.calendars = [WORK, theirs("EDIT")];
+    render({ ...eventInHidden, calendarRowId: 12 });
+    expect(triggerText()).toContain("민지 캘린더");
+    expect((await save()).calendarRowId).toBe(12);
+  });
+});
+
 describe("편집할 때 — 그 일정이 든 숨긴 캘린더 하나는 남는다", () => {
   it("숨긴 캘린더의 일정을 열면 그 캘린더가 목록에 남고 선택돼 있다", () => {
     mocks.calendars = [WORK, HIDDEN, PRIVATE];

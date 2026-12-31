@@ -26,7 +26,7 @@ import { InputButton } from "@/shared/ds/input-button";
 import { Select, SelectItem } from "@/shared/ds/select";
 import { Switch } from "@/shared/ds/switch";
 import { useUserCalendars } from "@/features/user-calendar";
-import { isCalendarShown } from "@/entities/user-calendar";
+import { isCalendarShown, pickDefaultCalendar } from "@/entities/user-calendar";
 import { TITLE_MAX } from "@/widgets/calendar/model/use-event-form";
 import { DayPickSurface } from "./pickers";
 
@@ -75,7 +75,7 @@ export function QuickAddDialog({
   const sft = useSaveFailureText();
   const { data: userCalendars = [] } = useUserCalendars({ reference: true });
   const calendars = userCalendars.filter(isCalendarShown);
-  const defaultCalendar = calendars.find((c) => c.isDefault) ?? calendars[0];
+  const defaultCalendar = pickDefaultCalendar(calendars);
 
   const [title, setTitle] = useState("");
   const [day, setDay] = useState({ start, end });
