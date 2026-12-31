@@ -78,9 +78,18 @@ const { ExportStalledError } = await import("@/features/export/api/exportApi");
 
 let container: HTMLDivElement;
 let root: Root;
+/** 화면을 옮긴 자리 — jsdom 에는 scrollIntoView 가 없다 */
+const seen: { el: Element; opts: ScrollIntoViewOptions }[] = [];
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  seen.length = 0;
+  Element.prototype.scrollIntoView = function (
+    this: Element,
+    opts?: boolean | ScrollIntoViewOptions,
+  ) {
+    seen.push({ el: this, opts: opts as ScrollIntoViewOptions });
+  };
   state.countsFail = false;
   state.previewFail = false;
   state.previewBodies = [];
@@ -481,6 +490,89 @@ describe("내보내기 결과 알림 (I-05 47)", () => {
       b.textContent?.includes("다시 시도"),
     );
     expect(retry).toBeTruthy();
+  });
+
+  // QA fix30g — 폰 맨 위에서 바닥의 [미리보기] 를 누르면 결과 · 실패가 화면 아래에 서서 아무 일도 없는 것처럼 보였다
+  describe("[미리보기] 를 누른 결과를 보여 준다", () => {
+    const table = {
+      type: "expense",
+      columns: [{ key: "amount", kind: "text" }],
+      rows: [["12000"]],
+      totalCount: 1,
+    };
+    const retry = () =>
+      [...container.querySelectorAll("button")].find((b) =>
+        b.textContent?.includes("다시 시도"),
+      )!;
+
+    for (const mobile of [true, false]) {
+      for (const fail of [true, false]) {
+        it(`${mobile ? "폰" : "데스크톱"} · ${fail ? "실패" : "성공"} — 그 구역으로 한 번 옮긴다`, async () => {
+          state.previewFail = fail;
+          state.preview = [table];
+          await render(mobile);
+          expect(seen).toHaveLength(0);
+          await click(btnExact("preview"));
+          expect(seen).toHaveLength(1);
+          expect(shown(seen[0]!.el)).toContain(
+            fail ? "section.previewFailed" : "12000",
+          );
+          expect(seen[0]!.opts).toEqual({ block: "start", behavior: "smooth" });
+        });
+      }
+    }
+
+    it("[다시 시도] 로 또 실패해도 실패 자리는 그대로이고, 답이 온 뒤에만 옮긴다", async () => {
+      state.previewFail = true;
+      await render(true);
+      await click(btnExact("preview"));
+      const place = seen[0]!.el;
+      let open = () => {};
+      state.previewGate = new Promise<void>((r) => (open = r));
+      await click(retry());
+      expect(place.isConnected).toBe(true);
+      expect(seen).toHaveLength(1);
+      await act(async () => open());
+      expect(place.isConnected).toBe(true);
+      expect(seen.map((x) => x.el)).toEqual([place, place]);
+    });
+
+    it("결과나 실패가 있을 때 가리기만 바꾸면 옮기지 않는다", async () => {
+      state.previewFail = true;
+      state.preview = [table];
+      await render(true);
+      await click(btnExact("preview"));
+      await click(maskBox());
+      state.previewFail = false;
+      await click(maskBox());
+      await click(maskBox());
+      expect(state.previewBodies).toHaveLength(4);
+      expect(seen).toHaveLength(1);
+    });
+
+    it("처음 받는 중에 가리기를 바꿔 다시 받아도 받은 뒤 옮긴다", async () => {
+      state.preview = [table];
+      let open = () => {};
+      state.previewGate = new Promise<void>((r) => (open = r));
+      await render(true);
+      await click(btnExact("preview"));
+      await click(maskBox());
+      await act(async () => open());
+      expect(state.previewBodies).toHaveLength(2);
+      expect(seen).toHaveLength(1);
+    });
+
+    it("모션 줄이기면 미끄러지지 않고 바로 간다", async () => {
+      window.matchMedia = ((q: string) => ({
+        matches: q.includes("prefers-reduced-motion"),
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      })) as unknown as typeof window.matchMedia;
+      state.previewFail = true;
+      await render(true);
+      await click(btnExact("preview"));
+      expect(seen[0]!.opts.behavior).toBe("auto");
+    });
   });
 
   it("미리보기 [다시 시도] — 받는 동안 실패 그대로, 성공하면 초점은 새로 나타난 '미리보기' 제목", async () => {
