@@ -1,4 +1,5 @@
 // 일정을 눌렀을 때의 화면 상태 (I-09b 15 · 16) — 칩은 그 날을 고르고 상세를 열며, 공휴일 칩은 날만 고른다. 지운 일정의 상세는 닫힌다
+import { mutateAsyncOf } from "@/shared/lib/mutate-async.test-util";
 import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -25,7 +26,10 @@ vi.mock("@/widgets/calendar/model/calendar-context", () => ({
   }),
 }));
 vi.mock("@/widgets/calendar/model/useCalendarEvents", () => ({
-  useDeleteEvent: () => ({ mutate: mocks.mutate, isPending: false }),
+  useDeleteEvent: () => ({
+    mutateAsync: mutateAsyncOf(mocks.mutate),
+    isPending: false,
+  }),
 }));
 
 const { useCalendarScreen } = await import("./use-calendar-screen");
@@ -180,7 +184,7 @@ describe("삭제", () => {
     expect(mocks.mutate.mock.calls[0]![0]).toEqual({ id: 3, silent: true });
   });
 
-  it("삭제가 실패하면 확인창을 닫고 호출처 알림을 부른다 — 상세는 그대로", () => {
+  it("삭제가 실패하면 확인창을 닫고 호출처 알림을 부른다 — 상세는 그대로", async () => {
     mocks.mutate.mockImplementation((_v: unknown, o: { onError: () => void }) =>
       o.onError(),
     );
@@ -188,18 +192,20 @@ describe("삭제", () => {
     act(() => screen().openDetail(event(3)));
     act(() => screen().requestDelete(event(3)));
     act(() => screen().handleConfirmDelete(failed));
+    await act(async () => {});
     expect(failed).toHaveBeenCalledTimes(1);
     expect(screen().deleting).toBeNull();
     expect(screen().detail?.ref.id).toBe(3);
   });
 
-  it("지운 일정의 상세는 닫힌다 — 다른 일정의 상세는 그대로", () => {
+  it("지운 일정의 상세는 닫힌다 — 다른 일정의 상세는 그대로", async () => {
     mocks.mutate.mockImplementation(
       (_id: number, o: { onSuccess: () => void }) => o.onSuccess(),
     );
     act(() => screen().openDetail(event(3)));
     act(() => screen().requestDelete(event(3)));
     act(() => screen().handleConfirmDelete());
+    await act(async () => {});
     expect(screen().deleting).toBeNull();
     expect(screen().detail).toBeNull();
 

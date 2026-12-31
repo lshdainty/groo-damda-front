@@ -6,6 +6,7 @@
 // - 이체면 받는 계좌·수수료·이자가 실린다.
 // - 이체에는 카테고리·거래처·결제수단이 없다 — 서버가 실려 오면 400 으로 거절한다.
 // - 종류를 지출로 되돌리면 이체 칸이 빠진다 — 남겨 두면 같은 이유로 거절당한다.
+import { mutateAsyncOf } from "@/shared/lib/mutate-async.test-util";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -41,15 +42,15 @@ vi.mock("@/features/asset", () => ({
 }));
 vi.mock("@/features/recurring-transaction", () => ({
   useCreateRecurringTransaction: () => ({
-    mutate: (data: Record<string, unknown>) => {
+    mutateAsync: mutateAsyncOf((data: Record<string, unknown>) => {
       sent.create = data;
-    },
+    }),
     isPending: false,
   }),
   useUpdateRecurringTransaction: () => ({
-    mutate: (arg: { data: Record<string, unknown> }) => {
+    mutateAsync: mutateAsyncOf((arg: { data: Record<string, unknown> }) => {
       sent.update = arg.data;
-    },
+    }),
     isPending: false,
   }),
 }));

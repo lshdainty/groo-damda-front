@@ -108,7 +108,7 @@ export function AppearanceSection({ mobile }: { mobile: boolean }) {
   const saveFailed = (error: unknown) =>
     toggleFail(error, t("prefs.saveFailed"));
   const savePref = (patch: Record<string, string>) =>
-    updatePrefs.mutate(patch, { onError: saveFailed });
+    void updatePrefs.mutateAsync(patch).catch(saveFailed);
 
   const prefsBusy = !prefs || updatePrefs.isPending;
   const prefsState = {

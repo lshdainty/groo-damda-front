@@ -13,6 +13,7 @@
 //   (5) 저장 응답에 미리 낸 돈의 환급이 실리면 토스트 훅으로 넘긴다(D4)
 //   (6) 시트 제목이 빈 채로 그려지지 않는다(a262255 회귀)
 //   (7) 할부 줄 영어 글 — 돈은 ₩ 를 붙이고 개월 수는 한 번만("3 months · About ₩1,833 a month", 앱 txfInstallmentValue 와 같은 꼴)
+import { mutateAsyncOf } from "@/shared/lib/mutate-async.test-util";
 import { readFileSync } from "node:fs";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -109,33 +110,41 @@ vi.mock("@/features/expense", () => ({
     refetch: () => {},
   }),
   useCreateExpense: () => ({
-    mutate: (data: Record<string, unknown>) => {
+    mutateAsync: mutateAsyncOf((data: Record<string, unknown>) => {
       st.create = data;
-    },
+    }),
     isPending: false,
     isError: false,
   }),
   useUpdateExpense: () => ({
-    mutate: (
-      { data }: { id: number; data: Record<string, unknown> },
-      opts?: {
-        onSuccess?: (r: unknown) => void;
-        onSettled?: () => void;
+    mutateAsync: mutateAsyncOf(
+      (
+        { data }: { id: number; data: Record<string, unknown> },
+        opts?: {
+          onSuccess?: (r: unknown) => void;
+          onError?: (e: unknown) => void;
+        },
+      ) => {
+        st.update = data;
+        st.updates += 1;
+        if (st.updateFail) opts?.onError?.(new Error("fail"));
+        else opts?.onSuccess?.(st.updateReply);
       },
-    ) => {
-      st.update = data;
-      st.updates += 1;
-      if (!st.updateFail) opts?.onSuccess?.(st.updateReply);
-      opts?.onSettled?.();
-    },
+    ),
     isPending: false,
   }),
-  useReplaceExpense: () => ({ mutate: () => {}, isPending: false }),
+  useReplaceExpense: () => ({
+    mutateAsync: mutateAsyncOf(() => {}),
+    isPending: false,
+  }),
   useLedgerResultToast:
     () =>
     (result: unknown, context: unknown = {}) =>
       st.notified.push({ result, context }),
-  useCreateExpenseTemplate: () => ({ mutate: () => {}, isPending: false }),
+  useCreateExpenseTemplate: () => ({
+    mutateAsync: mutateAsyncOf(() => {}),
+    isPending: false,
+  }),
   useTouchExpenseTemplate: () => ({ mutate: () => {}, isPending: false }),
 }));
 vi.mock("@/features/asset", () => ({
@@ -151,7 +160,10 @@ vi.mock("@/features/asset", () => ({
     isError: false,
     refetch: () => {},
   }),
-  useCreateTransfer: () => ({ mutate: () => {}, isPending: false }),
+  useCreateTransfer: () => ({
+    mutateAsync: mutateAsyncOf(() => {}),
+    isPending: false,
+  }),
   useUpdateTransfer: () => ({ mutate: () => {}, isPending: false }),
 }));
 vi.mock("@/features/sms", () => ({
@@ -645,6 +657,7 @@ describe("확인창을 거친 저장이 실패하면 (M1)", () => {
     await click(dialogSave());
 
     expect(st.updates).toBe(1);
+    await act(async () => {});
     expect(bodyText()).not.toContain("closedCycle.note");
     expect(bodyText()).toContain("addTx.editTitle");
   });

@@ -38,6 +38,7 @@ import {
   TxDetailSkeleton,
 } from "./tx-detail-parts";
 import { isRowGone } from "@/shared/lib/deleted-rows";
+import { useIsMounted } from "@/shared/lib/use-is-mounted";
 
 /** 계좌 한 줄 — 앞 Logo Tile 40(그 자산의 기관) · 이름 · 설명 "보내는 계좌" / "받는 계좌". 누르지 않는다 */
 function AccountRow({
@@ -85,6 +86,7 @@ export function TransferDetailDialog({
   const { t } = useTranslation("expense");
   const { t: tc } = useTranslation("common");
   const snackbar = useSnackbar();
+  const isMounted = useIsMounted();
   const unconfirmedSnack = useUnconfirmedSnack();
   const [step, setStep] = useState<"detail" | "edit">("detail");
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -140,22 +142,20 @@ export function TransferDetailDialog({
 
   const runDelete = () => {
     // 실패는 서버 글 대신 고정 글 — 확인창을 닫고 스낵바 + [다시 시도](28-3)
-    deleteMut.mutate(
-      { id: transfer.rowId, silent: true },
-      {
-        onSuccess: () => {
-          setConfirmDelete(false);
-          onClose();
-        },
-        onError: (error) => {
-          setConfirmDelete(false);
-          if (unconfirmedSnack(error, "delete")) return;
-          snackbar.show({
-            message: t("transferDeleteFailed"),
-            tone: "critical",
-            action: { label: tc("retry"), onClick: retryDelete },
-          });
-        },
+    // 상세를 닫은 뒤 누른 [다시 시도] 의 실패도 알린다 — 상세를 닫는 일만 떠 있을 때 한다
+    deleteMut.mutateAsync({ id: transfer.rowId, silent: true }).then(
+      () => {
+        setConfirmDelete(false);
+        if (isMounted()) onClose();
+      },
+      (error: unknown) => {
+        setConfirmDelete(false);
+        if (unconfirmedSnack(error, "delete")) return;
+        snackbar.show({
+          message: t("transferDeleteFailed"),
+          tone: "critical",
+          action: { label: tc("retry"), onClick: retryDelete },
+        });
       },
     );
   };

@@ -4,6 +4,7 @@
 // **기본 캘린더는 늘 보이는 것으로 친다.** 목록(소스 드롭다운)에선 켠 것으로 보이는데
 // 필터만 예전 값을 따라 숨기면, 켜진 캘린더의 일정이 화면에서 빠지는 상태가 된다.
 // 두 자리가 같은 규칙(`entities/user-calendar` 의 `isCalendarShown`)을 보게 잠근다.
+import { mutateAsyncOf } from "@/shared/lib/mutate-async.test-util";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -24,7 +25,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/features/user-calendar", () => ({
   useUserCalendars: () => ({ data: mocks.calendars }),
   useToggleCalendarVisibility: () => ({
-    mutate: (id: number, o: { onError: () => void }) => mocks.toggle?.(id, o),
+    mutateAsync: mutateAsyncOf((id: number, o: { onError: () => void }) =>
+      mocks.toggle?.(id, o),
+    ),
     pendingIds: new Set<number>(),
   }),
 }));
@@ -133,7 +136,7 @@ describe("그리드 필터의 보임 판정", () => {
 });
 
 describe("가시성 토글 실패", () => {
-  it("실패하면 값은 그대로(서버 목록) · critical 스낵바 한 문장 · 다시 시도 없음", () => {
+  it("실패하면 값은 그대로(서버 목록) · critical 스낵바 한 문장 · 다시 시도 없음", async () => {
     mocks.calendars = [calendar(2, "업무")];
     mocks.toggle = (_id, o) => o.onError();
     render([2]);
@@ -141,6 +144,7 @@ describe("가시성 토글 실패", () => {
       container.querySelector<HTMLElement>("[data-toggle='2']")!.click(),
     );
     expect(verdict(2)).toBe("보임");
+    await act(async () => {});
     expect(mocks.snack).toEqual([
       { message: "calendar:filter.visibilityFailed", tone: "critical" },
     ]);

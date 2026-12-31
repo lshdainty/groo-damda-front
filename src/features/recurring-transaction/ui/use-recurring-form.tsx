@@ -69,6 +69,7 @@ import {
   type RepeatDraft,
 } from "../lib/recurring-steps-model";
 import { joinMeta, lowerFirst } from "@/shared/ds/i18n";
+import { useIsMounted } from "@/shared/lib/use-is-mounted";
 
 const PAYMENT_METHODS: { v: string; lKey: string }[] = [
   { v: "CASH", lKey: "form.paymentMethod.CASH" },
@@ -238,6 +239,7 @@ export function useRecurringForm({
   const { t: te } = useTranslation("expense");
   const { t: tc } = useTranslation("common");
   const createMut = useCreateRecurringTransaction({ silent: true });
+  const isMounted = useIsMounted();
   const updateMut = useUpdateRecurringTransaction({ silent: true });
   const sft = useSaveFailureText();
   const isEdit = recurring != null;
@@ -525,25 +527,16 @@ export function useRecurringForm({
     };
     if (recurring) {
       // 다음 실행분부터 이 값으로 만들어진다 — 이미 만들어진 거래는 그대로.
-      updateMut.mutate(
-        { id: recurring.rowId, data },
-        {
-          onSuccess: () => {
-            onSaved?.();
-            onClose();
-          },
-          onError: failed,
-        },
-      );
+      updateMut.mutateAsync({ id: recurring.rowId, data }).then(() => {
+        onSaved?.();
+        if (isMounted()) onClose();
+      }, failed);
       return;
     }
-    createMut.mutate(data, {
-      onSuccess: (created) => {
-        onCreated?.(created.rowId);
-        onClose();
-      },
-      onError: failed,
-    });
+    createMut.mutateAsync(data).then((created) => {
+      onCreated?.(created.rowId);
+      if (isMounted()) onClose();
+    }, failed);
   };
 
   // ── 한 단계 들어가기 ──

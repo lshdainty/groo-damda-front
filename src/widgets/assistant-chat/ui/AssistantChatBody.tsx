@@ -25,6 +25,7 @@ import {
 } from "@/features/assistant";
 import { ChatView, QUESTION_MAX, type ChatFrame } from "./ChatView";
 import { HistoryView } from "./HistoryView";
+import { useIsMounted } from "@/shared/lib/use-is-mounted";
 
 /*
  * 패널 · 시트 본문 — 상태(켜짐 · 키)로 문을 나누고, 그 안에서 대화 ↔ 대화 목록을 줄 누르기로 오간다(← 없음).
@@ -67,6 +68,7 @@ export function AssistantChatBody({
   const [keyOpen, setKeyOpen] = useState(false);
   const [askDelete, setAskDelete] = useState<string | null>(null);
 
+  const isMounted = useIsMounted();
   const chat = useAssistantChat({
     onRequeue: (question, code) => {
       // 모델을 부르기 전 거절 — 요금이 들지 않았다. 질문을 칸으로 되돌리고 알맞은 길로
@@ -81,23 +83,25 @@ export function AssistantChatBody({
   const agree = () => {
     if (!consent || !s) return;
     const then = consent.then;
-    update.mutate(
-      consent.again ? { consent: true } : { enabled: true, consent: true },
-      {
-        onSuccess: () => {
+    update
+      .mutateAsync(
+        consent.again ? { consent: true } : { enabled: true, consent: true },
+      )
+      .then(
+        () => {
           setConsent(null);
-          if (then) {
+          // 그 사이 챗봇을 닫았으면 묻지 않는다 — 답을 볼 자리가 없는데 요금만 든다
+          if (then && isMounted()) {
             setInput("");
             void chat.ask(then);
           }
         },
-        onError: (e) =>
+        (e: unknown) =>
           snackbar.show({
             message: assistErrorText(t, tc, assistErrorCode(e), s.dailyCostMax),
             tone: "critical",
           }),
-      },
-    );
+      );
   };
 
   const send = () => {

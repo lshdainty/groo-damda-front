@@ -75,6 +75,7 @@ import {
   type MoreRow,
 } from "./tx-detail-parts";
 import { joinMeta } from "@/shared/ds/i18n";
+import { useIsMounted } from "@/shared/lib/use-is-mounted";
 
 type Step = "detail" | "refund" | "edit" | "split" | "recurring" | "dutch";
 
@@ -98,6 +99,7 @@ export function TxDetailDialog({
   const { t: tc } = useTranslation("common");
   const navigate = useNavigate();
   const snackbar = useSnackbar();
+  const isMounted = useIsMounted();
   const notifyResult = useLedgerResultToast();
   // 실패일 때는 제목이 없는 두 묶음 — [다시 시도] 가 성공하면 초점이 새로 나타난 제목으로 간다
   const uid = useId();
@@ -353,6 +355,7 @@ export function TxDetailDialog({
     expense.categoryName ??
     t("transaction");
 
+  // 결과는 이 상세를 닫은 뒤에도 알린다([다시 시도] 는 상세가 닫힌 뒤에 눌릴 수 있다) — 상세를 닫는 일만 떠 있을 때 한다.
   // 실패 띠가 떠 있는 사이 이 거래를 지웠으면 [다시 시도] 는 요청하지 않는다 — 없는 거래라 실패할 뿐이다
   const retry = (run: () => void) => async () => {
     if (!(await isExpenseGone(expense.rowId))) run();
@@ -360,69 +363,62 @@ export function TxDetailDialog({
 
   const runDelete = () => {
     // 실패는 서버 글 대신 고정 글 — 확인창을 닫고 스낵바 + [다시 시도](같은 요청을 바로, 28-3)
-    deleteMut.mutate(
-      { id: expense.rowId, silent: true },
-      {
-        onSuccess: (result) => {
-          // 미리 낸 돈이 돌아왔으면 그 금액을, 닫힌 회차였으면 [잔액 고치기]를(D4·D9).
-          notifyResult(result, resultContext);
-          setConfirmDelete(false);
-          onClose();
-        },
-        onError: (error) => {
-          setConfirmDelete(false);
-          if (unconfirmedSnack(error, "delete")) return;
-          snackbar.show({
-            message: t("txDetail.deleteFailed"),
-            tone: "critical",
-            action: { label: tc("retry"), onClick: retry(runDelete) },
-          });
-        },
+    deleteMut.mutateAsync({ id: expense.rowId, silent: true }).then(
+      (result) => {
+        // 미리 낸 돈이 돌아왔으면 그 금액을, 닫힌 회차였으면 [잔액 고치기]를(D4·D9).
+        notifyResult(result, resultContext);
+        setConfirmDelete(false);
+        if (isMounted()) onClose();
+      },
+      (error: unknown) => {
+        setConfirmDelete(false);
+        if (unconfirmedSnack(error, "delete")) return;
+        snackbar.show({
+          message: t("txDetail.deleteFailed"),
+          tone: "critical",
+          action: { label: tc("retry"), onClick: retry(runDelete) },
+        });
       },
     );
   };
 
   const runCancelRefund = () => {
-    cancelRefundMut.mutate(
-      { id: expense.rowId, silent: true },
-      {
-        onSuccess: (updated) => {
-          setMarked(updated);
-          setConfirmCancelRefund(false);
-        },
-        onError: (error) => {
-          setConfirmCancelRefund(false);
-          // 결과를 확인하지 못했으면 실패라 하지 않고 [다시 시도] 도 두지 않는다(두 번 될 수 있다) — 환불 취소는 "처리"
-          if (unconfirmedSnack(error, "action")) return;
-          snackbar.show({
-            message: t("txDetail.refundCancelFailed"),
-            tone: "critical",
-            action: { label: tc("retry"), onClick: retry(runCancelRefund) },
-          });
-        },
+    cancelRefundMut.mutateAsync({ id: expense.rowId, silent: true }).then(
+      (updated) => {
+        setMarked(updated);
+        setConfirmCancelRefund(false);
+      },
+      (error: unknown) => {
+        setConfirmCancelRefund(false);
+        // 결과를 확인하지 못했으면 실패라 하지 않고 [다시 시도] 도 두지 않는다(두 번 될 수 있다) — 환불 취소는 "처리"
+        if (unconfirmedSnack(error, "action")) return;
+        snackbar.show({
+          message: t("txDetail.refundCancelFailed"),
+          tone: "critical",
+          action: { label: tc("retry"), onClick: retry(runCancelRefund) },
+        });
       },
     );
   };
 
   const runRefund = () => {
     setRefundFailed(false);
-    refundMut.mutate(
-      {
+    refundMut
+      .mutateAsync({
         id: expense.rowId,
         // 날짜만 고르므로 시각은 정오로 둔다 — 자정으로 보내면 그날 앞에 찍힌 거래보다 과거가 되어 카드 회차 판정이 하루 밀린다.
         refundedAt: refundDate ? `${refundDate}T12:00:00` : undefined,
         silent: true,
-      },
-      {
+      })
+      .then(
         // 응답은 목록을 다시 받은 뒤에 온다 — 상세로 돌아오면 새 값(환불됨 Callout)이 바로 보인다
-        onSuccess: (updated) => {
+        (updated) => {
           setMarked(updated);
           setStep("detail");
           notifyResult(updated, resultContext);
         },
-        onError: () => setRefundFailed(true),
-      },
-    );
+        () => setRefundFailed(true),
+      );
   };
 
   const canRefund =

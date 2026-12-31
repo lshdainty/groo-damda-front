@@ -1,5 +1,6 @@
 // 이체 상세 (I-21 21-1 C 15 ~ 18) — 거래 상세와 한 벌: 제목 "이체 상세" · 보내는 / 받는 계좌 Logo Tile 줄 · 값 줄 · "더 하기" 반복 설정 · [삭제][수정].
 // 실제 상세를 띄운다(ds 시트까지). `t` 는 키를 그대로 돌려주므로 줄 · 버튼은 키로 집는다.
+import { mutateAsyncOf } from "@/shared/lib/mutate-async.test-util";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -121,14 +122,16 @@ vi.mock("@/features/recurring-transaction/ui/RecurringAddDialog", () => ({
 vi.mock("@/features/asset", () => ({
   useAssets: () => ({ data: { assets: api.assets }, isLoading: false }),
   useDeleteTransfer: () => ({
-    mutate: (
-      vars: { id: number; silent?: boolean },
-      opts?: { onSuccess?: () => void; onError?: () => void },
-    ) => {
-      api.deleteCalls.push(vars);
-      if (api.deleteFail) opts?.onError?.();
-      else opts?.onSuccess?.();
-    },
+    mutateAsync: mutateAsyncOf(
+      (
+        vars: { id: number; silent?: boolean },
+        opts?: { onSuccess?: () => void; onError?: () => void },
+      ) => {
+        api.deleteCalls.push(vars);
+        if (api.deleteFail) opts?.onError?.();
+        else opts?.onSuccess?.();
+      },
+    ),
     isPending: false,
   }),
 }));
@@ -343,7 +346,7 @@ describe("C 17 · 18 — 반복 설정은 '더 하기' 줄 하나", () => {
 });
 
 describe("J 49 — 이체 삭제 확인 · 실패는 호출처가 알린다", () => {
-  it("critical 확인창 — 요청은 silent 로 나가고 성공하면 닫힌다", () => {
+  it("critical 확인창 — 요청은 silent 로 나가고 성공하면 닫힌다", async () => {
     render();
     click(lastButton("delete"));
     expect(api.confirms.slice(-1)[0]).toMatchObject({
@@ -352,6 +355,7 @@ describe("J 49 — 이체 삭제 확인 · 실패는 호출처가 알린다", ()
     });
     click(document.querySelector("[data-testid=confirm-ok]")!);
     expect(api.deleteCalls).toEqual([{ id: 7, silent: true }]);
+    await act(async () => {});
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -368,6 +372,7 @@ describe("J 49 — 이체 삭제 확인 · 실패는 호출처가 알린다", ()
     render();
     click(lastButton("delete"));
     click(document.querySelector("[data-testid=confirm-ok]")!);
+    await act(async () => {});
     expect(document.querySelector("[data-testid=confirm]")).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
     expect(api.snacks[0]).toMatchObject({
@@ -390,6 +395,7 @@ describe("J 49 — 이체 삭제 확인 · 실패는 호출처가 알린다", ()
       ["asset-transfer", 701],
       () => new Promise<void>((resolve) => (done = resolve)),
     );
+    await act(async () => {});
     await act(async () => {
       // 지우기가 끝나기를 기다리므로 여기서 기다리지 않는다
       void api.snacks[0]!.action!.onClick();

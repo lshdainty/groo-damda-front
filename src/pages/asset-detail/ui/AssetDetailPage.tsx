@@ -52,6 +52,7 @@ import {
 import { AssetEditDialog } from "@/widgets/asset-full/ui/AssetEditDialog";
 import { HideAmountsUnlockSurface } from "@/widgets/account-settings/ui/HideAmountsUnlockSurface";
 import type { Asset, AssetUpdateFormValues } from "@/entities/asset";
+import { useIsMounted } from "@/shared/lib/use-is-mounted";
 
 const ASSET_LIST = "/desk/asset";
 /** 화면 제목 — 실패 틀과 자산 화면이 제목을 따로 그려, [다시 시도] 뒤 초점이 새 제목을 이 id 로 찾는다 */
@@ -191,6 +192,7 @@ function Loaded({
   const updateAsset = useUpdateAsset({ silent: true });
   const hideAsset = useUpdateAsset({ silent: true });
   const snackbar = useSnackbar();
+  const isMounted = useIsMounted();
   // 이중 제출 가드 — 같은 프레임의 두 번째 누름은 렌더 전 클로저라 isPending 이 아직 false 다. 누르는 순간 켜고 끝나면(성공 · 실패) 끈다
   const savingRef = useRef(false);
   const deleteAsset = useDeleteAsset();
@@ -221,8 +223,8 @@ function Loaded({
   // 이 자산만 가렸는지를 켜고 끈다 — 켜는 건 바로, 푸는 건 본인 확인을 거친다(카드 가리기와 같은 규칙)
   // 실패하면 값은 서버 것 그대로(Toggle 은 asset 에서 읽는다 = 되돌림) + critical 스낵바 한 문장, [다시 시도] 없음
   const applyHidden = (next: "Y" | "N") =>
-    hideAsset.mutate(
-      {
+    void hideAsset
+      .mutateAsync({
         id: asset.rowId,
         // 이름 · 종류를 함께 싣는 건 폼 타입이 필수로 요구해서다. 서버 PUT 은 "키가 없으면 유지" 라 지금 값 그대로다
         data: {
@@ -230,15 +232,14 @@ function Loaded({
           assetType: asset.assetType,
           isAmountHidden: next,
         },
-      },
-      {
-        onError: () =>
-          snackbar.show({
-            message: t("assetDetail.hideFailed"),
-            tone: "critical",
-          }),
-      },
-    );
+      })
+      // 요청 중에 화면을 떠나도 알린다
+      .catch(() =>
+        snackbar.show({
+          message: t("assetDetail.hideFailed"),
+          tone: "critical",
+        }),
+      );
 
   const saveEdit = (values: AssetUpdateFormValues) => {
     if (savingRef.current) return;
@@ -389,7 +390,7 @@ function Loaded({
               // 지우면 ← 와 같은 길로 돌아간다 — 돌아간 목록에서 그 줄이 사라진 모습
               () => {
                 setConfirmDelete(false);
-                leave();
+                if (isMounted()) leave();
               },
               // 실패 — 확인창을 닫고 critical 스낵바. [다시 시도] 는 묻지 않고 바로 재요청(새 반복이 생겼으면 다시 묻는다)
               (error: unknown) => {

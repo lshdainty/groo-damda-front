@@ -3,6 +3,7 @@
 //
 // 실제 상세를 띄운다(ds 시트까지). 공용 부품만 검사해 통과시키지 않는다. `t` 는 키를 그대로 돌려주므로 줄 · 버튼은 키로 집는다.
 // 날짜를 재는 시험은 데이터가 거래일(과거 고정)과 오늘(`todayLocalKey`)뿐이라 시계를 고정하지 않아도 어제 · 내일에 안 깨진다.
+import { mutateAsyncOf } from "@/shared/lib/mutate-async.test-util";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -179,11 +180,11 @@ vi.mock("@/features/expense", () => ({
     refetch: () => Promise.resolve(),
   }),
   useDeleteExpense: () => ({
-    mutate: ((vars, opts) => {
+    mutateAsync: mutateAsyncOf(((vars, opts) => {
       api.deleteCalls.push(vars as { id: number; silent?: boolean });
       if (api.deleteFail) opts?.onError?.();
       else opts?.onSuccess?.(api.deleteReply as never);
-    }) as Mut,
+    }) as Mut),
     isPending: false,
   }),
   useLedgerResultToast:
@@ -191,20 +192,20 @@ vi.mock("@/features/expense", () => ({
     (result: unknown, context: unknown = {}) =>
       api.notified.push({ result, context }),
   useRefundExpense: () => ({
-    mutate: ((vars, opts) => {
+    mutateAsync: mutateAsyncOf(((vars, opts) => {
       api.refundCalls.push(vars as (typeof api.refundCalls)[number]);
       if (api.refundFail) opts?.onError?.();
       else if (api.refundReply) opts?.onSuccess?.(api.refundReply as never);
-    }) as Mut,
+    }) as Mut),
     reset: () => {},
     isPending: false,
   }),
   useCancelRefund: () => ({
-    mutate: ((vars, opts) => {
+    mutateAsync: mutateAsyncOf(((vars, opts) => {
       api.cancelCalls.push(vars as (typeof api.cancelCalls)[number]);
       if (api.cancelFail) opts?.onError?.();
       else if (api.cancelReply) opts?.onSuccess?.(api.cancelReply as never);
-    }) as Mut,
+    }) as Mut),
     isPending: false,
   }),
 }));
@@ -860,7 +861,7 @@ describe("B 7 · J 49 — 삭제는 확인창을 거치고 실패는 호출처�
     expect(api.deleteCalls).toHaveLength(0);
   });
 
-  it("확인창은 지우는 확정이라 critical — 요청은 silent 로 나가고 성공하면 닫힌다", () => {
+  it("확인창은 지우는 확정이라 critical — 요청은 silent 로 나가고 성공하면 닫힌다", async () => {
     render();
     click(lastButton("delete"));
     expect(api.confirms.slice(-1)[0]).toMatchObject({
@@ -869,6 +870,7 @@ describe("B 7 · J 49 — 삭제는 확인창을 거치고 실패는 호출처�
     });
     click(confirmOk());
     expect(api.deleteCalls).toEqual([{ id: 77, silent: true }]);
+    await act(async () => {});
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -877,6 +879,7 @@ describe("B 7 · J 49 — 삭제는 확인창을 거치고 실패는 호출처�
     render();
     click(lastButton("delete"));
     click(confirmOk());
+    await act(async () => {});
     expect(document.querySelector("[data-testid=confirm]")).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
     expect(api.snacks).toHaveLength(1);
@@ -899,10 +902,12 @@ describe("B 7 · J 49 — 삭제는 확인창을 거치고 실패는 호출처�
     render(gone);
     click(lastButton("delete"));
     click(confirmOk());
+    await act(async () => {});
     api.cancelFail = true;
     render({ ...gone, refundedAt: "2026-09-10T12:00:00" });
     click(lastButton("txDetail.refundCancel"));
     click(confirmOk());
+    await act(async () => {});
     expect(api.snacks.map((s) => s.message)).toEqual([
       "txDetail.deleteFailed",
       "txDetail.refundCancelFailed",
@@ -931,12 +936,13 @@ describe("B 7 · J 49 — 삭제는 확인창을 거치고 실패는 호출처�
     ).toBeNull();
   });
 
-  it("삭제 — 응답과 함께 닫힌 회차 여부 · 결제계좌를 알림 훅에 넘긴다(D4 · D9)", () => {
+  it("삭제 — 응답과 함께 닫힌 회차 여부 · 결제계좌를 알림 훅에 넘긴다(D4 · D9)", async () => {
     api.assets = [card({ cardClosedThrough: "2026-09-30" })];
     api.deleteReply = { refundedAmount: null };
     render();
     click(lastButton("delete"));
     click(confirmOk());
+    await act(async () => {});
     expect(api.notified).toHaveLength(1);
     expect(api.notified[0]!.context).toEqual({
       closed: true,
@@ -978,7 +984,7 @@ describe("I 46 — 환불은 같은 표면 안 한 단계다", () => {
     );
   });
 
-  it("[환불 처리] — 오늘 정오로 silent 요청하고 응답으로 상세로 돌아와 환불됨이 보인다", () => {
+  it("[환불 처리] — 오늘 정오로 silent 요청하고 응답으로 상세로 돌아와 환불됨이 보인다", async () => {
     api.refundReply = refunded;
     render();
     openRefund();
@@ -986,6 +992,7 @@ describe("I 46 — 환불은 같은 표면 안 한 단계다", () => {
     expect(api.refundCalls).toEqual([
       { id: 77, refundedAt: `${todayLocalKey()}T12:00:00`, silent: true },
     ]);
+    await act(async () => {});
     expect(document.querySelector("[data-testid=refund-step]")).toBeNull();
     expect(title()).toBe("txDetail.expenseTitle");
     expect(shown(document.body)).toContain("txDetail.refundedAt");
@@ -1005,12 +1012,13 @@ describe("I 46 — 환불은 같은 표면 안 한 단계다", () => {
     expect(shown(document.body)).not.toContain("txDetail.refundedAt");
   });
 
-  it("실패하면 단계에 남고 고정 글 Callout 이 뜬다 — 서버 글은 없다", () => {
+  it("실패하면 단계에 남고 고정 글 Callout 이 뜬다 — 서버 글은 없다", async () => {
     api.refundFail = true;
     render();
     openRefund();
     click(lastButton("txDetail.refundConfirm"));
     expect(document.querySelector("[data-testid=refund-step]")).not.toBeNull();
+    await act(async () => {});
     expect(shown(document.body)).toContain("txDetail.refundFailed");
     expect(api.refundCalls[0]!.silent).toBe(true);
   });
@@ -1097,12 +1105,13 @@ describe("J 49 — 환불 취소 확인창", () => {
     expect(api.confirms.slice(-1)[0]!.danger).toBeFalsy();
   });
 
-  it("확정하면 silent 로 취소하고 응답으로 환불됨이 걷힌다", () => {
+  it("확정하면 silent 로 취소하고 응답으로 환불됨이 걷힌다", async () => {
     api.cancelReply = baseExpense;
     render(refunded);
     click(lastButton("txDetail.refundCancel"));
     click(confirmOk());
     expect(api.cancelCalls).toEqual([{ id: 77, silent: true }]);
+    await act(async () => {});
     expect(shown(document.body)).not.toContain("txDetail.refundedAt");
     expect(moreRow("refund")).not.toBeNull();
   });
@@ -1123,11 +1132,12 @@ describe("J 49 — 환불 취소 확인창", () => {
     expect(confirmText()).toContain("closedCycle.note");
   });
 
-  it("취소 실패는 확인창을 닫고 스낵바 + 다시 시도", () => {
+  it("취소 실패는 확인창을 닫고 스낵바 + 다시 시도", async () => {
     api.cancelFail = true;
     render(refunded);
     click(lastButton("txDetail.refundCancel"));
     click(confirmOk());
+    await act(async () => {});
     expect(document.querySelector("[data-testid=confirm]")).toBeNull();
     expect(api.snacks[0]).toMatchObject({
       message: "txDetail.refundCancelFailed",

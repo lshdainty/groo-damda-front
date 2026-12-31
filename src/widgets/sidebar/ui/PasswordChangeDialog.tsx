@@ -1,6 +1,7 @@
 import { useSaveFailureText } from "@/shared/lib/save-failure-text";
 import { useRef, useState } from "react";
 import { Check, X } from "lucide-react";
+import { useIsMounted } from "@/shared/lib/use-is-mounted";
 import { useSnackbar } from "@/shared/ds/snackbar";
 import { useTranslation } from "react-i18next";
 import {
@@ -41,6 +42,7 @@ export const PasswordChangeDialog = ({
   const changePasswordMutation = useChangePasswordMutation();
   const sft = useSaveFailureText();
   const snackbar = useSnackbar();
+  const isMounted = useIsMounted();
 
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -70,19 +72,23 @@ export const PasswordChangeDialog = ({
     setFailed(false);
     // 다시 제출하면 지난 판정(현재 비밀번호 틀림)은 걷는다 — 서버 장애로 실패하면 현재 칸 오류와 Callout 이 함께 보이지 않게
     setCurrentWrong(false);
-    changePasswordMutation.mutate(
-      { currentPassword: current, newPassword: next, confirmPassword: confirm },
-      {
-        onSuccess: () => {
+    changePasswordMutation
+      .mutateAsync({
+        currentPassword: current,
+        newPassword: next,
+        confirmPassword: confirm,
+      })
+      .then(
+        () => {
           // 대화상자를 닫은 뒤 neutral 스낵바 한 문장
-          onOpenChange(false);
+          if (isMounted()) onOpenChange(false);
           snackbar.show({
             message: t("passwordChangeSuccess"),
             tone: "neutral",
           });
         },
         // 실패 문구는 여기서 정한다 — 요청이 `silent` 라 전역 토스트를 안 탄다(QA #128). 서버 글은 어디에도 내지 않는다.
-        onError: (e) => {
+        (e: unknown) => {
           if (passwordChangeErrorKey(e) === "currentPasswordInvalid") {
             setCurrentWrong(true);
             currentRef.current?.focus();
@@ -91,8 +97,7 @@ export const PasswordChangeDialog = ({
           setFailed(true);
           setFailedAt((n) => n + 1);
         },
-      },
-    );
+      );
   };
 
   return (

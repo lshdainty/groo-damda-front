@@ -2,6 +2,7 @@
 //
 // 종전엔 폼이 지운 계좌를 조용히 비워 "선택…" 만 보였다 — 왜 비었는지 몰랐다. 그 계좌는 서버 목록(/assets)에 없다.
 // 지운 계좌 id 는 처음부터 싣지 않는다 — 목록을 받기 전에 저장해도 서버가 404 로 거절하지 않게.
+import { mutateAsyncOf } from "@/shared/lib/mutate-async.test-util";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -38,15 +39,15 @@ vi.mock("@/features/asset", () => ({
 }));
 vi.mock("@/features/recurring-transaction", () => ({
   useCreateRecurringTransaction: () => ({
-    mutate: (data: Record<string, unknown>) => {
+    mutateAsync: mutateAsyncOf((data: Record<string, unknown>) => {
       sent.create = data;
-    },
+    }),
     isPending: false,
   }),
   useUpdateRecurringTransaction: () => ({
-    mutate: (arg: { data: Record<string, unknown> }) => {
+    mutateAsync: mutateAsyncOf((arg: { data: Record<string, unknown> }) => {
       sent.update = arg.data;
-    },
+    }),
     isPending: false,
   }),
 }));
