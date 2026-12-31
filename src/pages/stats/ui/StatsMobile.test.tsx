@@ -294,6 +294,27 @@ describe("열지도 칸 글 — 칸 폭 112 규칙(I-08 34)", () => {
   });
 });
 
+describe("TOP 5 순위 칸 — 큰 글자에서 숫자가 이름에 붙지 않는다", () => {
+  // 폭 = 16 과 숫자 폭(1ch) 중 큰 쪽. 1ch 는 그 칸의 글자로 재므로 글자 역할(t4 · 700)이 같은 칸에 있어야 한다
+  const RANK = ["w-[max(var(--spacing-x4),1ch)]", "text-t4", "font-bold"];
+  const section = () =>
+    container.querySelector("[data-section=merchants]") as HTMLElement;
+
+  it("칸이 숫자를 따라 넓어지고, 기다리는 동안의 칸도 같은 폭이다", () => {
+    render();
+    const rank = section().querySelector("ol > li > span")!;
+    expect(rank.textContent).toBe("1");
+    expect(rank.className.split(/\s+/)).toEqual(expect.arrayContaining(RANK));
+
+    state.merchants = q(undefined, { isLoading: true });
+    render();
+    const waiting = section().querySelector("[data-slot=skeleton]")!;
+    expect(waiting.parentElement!.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(RANK),
+    );
+  });
+});
+
 describe("구역별 실패 · 원문 없음(I-08 41)", () => {
   it("가맹점 질의만 실패 — 그 구역에만 실패 상자, 다른 구역은 그대로", () => {
     state.merchants = q(undefined, { isError: true });

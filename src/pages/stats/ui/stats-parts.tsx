@@ -446,6 +446,13 @@ export function DonutChartBody({
 }
 
 // ── 많이 쓴 가맹점 TOP 5 ──────────────────────────────────────────
+/**
+ * 순위 칸 — 폭 16. 큰 글자에서 숫자가 16 을 넘으면 숫자 폭(1ch)을 따른다(16 으로 묶으면 숫자가 이름과의 사이 10 을 먹는다).
+ * 기다리는 동안의 칸도 같은 폭이라 이름 자리가 밀리지 않는다
+ */
+const MERCHANT_RANK =
+  "w-[max(var(--spacing-x4),1ch)] shrink-0 text-t4 font-bold tabular-nums";
+
 /** TOP 5(33) — 순위 + 본문(이름 줄바꿈 · n회 · 금액 한 줄) + 아래 막대(카테고리 색 그대로, 장식) */
 export function MerchantsSection({
   m,
@@ -493,7 +500,9 @@ export function MerchantsSection({
                     key={i}
                     className="flex items-start gap-x2_5 px-x6 py-x2"
                   >
-                    <Skeleton text="t4" className="w-x4 shrink-0" />
+                    <span className={MERCHANT_RANK}>
+                      <Skeleton text="t4" className="w-full" />
+                    </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-x3">
                         <Skeleton text="t5" className="w-1/3" />
@@ -532,9 +541,7 @@ export function MerchantsSection({
       >
         {m.topMerchants.map((mc, i) => (
           <li key={`${mc.merchant}-${i}`} className="flex gap-x2_5 px-x6 py-x2">
-            <span className="w-x4 shrink-0 text-t4 font-bold tabular-nums text-fg-brand">
-              {i + 1}
-            </span>
+            <span className={cn(MERCHANT_RANK, "text-fg-brand")}>{i + 1}</span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline justify-between gap-x-x3">
                 <span className="min-w-[8rem] flex-1 text-t5 text-fg-neutral [overflow-wrap:anywhere]">
