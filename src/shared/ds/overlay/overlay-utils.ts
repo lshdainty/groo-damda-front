@@ -427,7 +427,7 @@ export function focusKeepingPlace(el: HTMLElement): boolean {
  * `titleId` 는 구역이 일러둔 제 제목이다 — 실패일 때는 제목이 없고 성공하면 내용과 함께 제목이 나타나는 구역은 사라지기 전에 앞에서
  * 찾으면 다른 구역의 제목을 집는다. id 를 주면 바뀐 뒤에 그 제목을 찾고(내용이 비어 제목이 없으면 다음 자리), null 이면 제목이 없는
  * 구역이라 바로 다음 자리(표면 · main)로 간다. 주지 않으면 앞에 있는 제목이다. 실패 자리가 줄 하나면 그 줄이 곧 구역이라, 성공한 뒤
- * 그 자리에 서는 누르는 줄의 id 를 준다(표시 설정 "기준 지역").
+ * 그 자리에 서는 누르는 줄의 id 를 준다(표시 설정의 값 줄).
  */
 export function keepFocusWhenGone(
   el: HTMLElement,
