@@ -851,7 +851,7 @@ export function DailyBand({
           {Array.from({ length: 5 }, (_, i) => (
             <ListItem
               key={i}
-              title={<Skeleton text="t5" className="w-1/4" />}
+              title={<Skeleton text="t5" className="w-x16" />}
               detail={<Skeleton text="t3" className="mt-x0_5 w-1/3" />}
               suffix={<Skeleton text="t5" className="w-[80px]" />}
             />
@@ -1058,7 +1058,7 @@ export function InvestorBand({ q }: { q: InvestorQuery }) {
           {Array.from({ length: 5 }, (_, i) => (
             <ListItem
               key={i}
-              title={<Skeleton text="t5" className="w-1/4" />}
+              title={<Skeleton text="t5" className="w-x16" />}
               // 값 칸은 개인 · 외국인 · 기관 세 줄(t3) — 글 자리마다 t3 줄 높이
               suffix={
                 <span className="flex flex-col items-end gap-x0_5">

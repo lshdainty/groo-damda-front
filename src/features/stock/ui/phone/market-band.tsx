@@ -155,7 +155,7 @@ export function MarketBand({
               ? [0, 1].map((i) => (
                   <ListItem
                     key={i}
-                    title={<Skeleton text="t5" className="w-1/4" />}
+                    title={<Skeleton text="t5" className="w-x10" />}
                     className="[&_[data-slot=list-content]]:py-x2_5"
                     suffix={<Skeleton text="t5" className="w-[80px]" />}
                   />

@@ -35,3 +35,6 @@ export function describeAsset(
       : [asset.institution, kind, asset.memo];
   return joinMeta(parts);
 }
+
+/** 잔액 추이 차트 높이 — 폰 140 · 데스크톱 180. 상세를 기다리는 스켈레톤의 차트 자리도 같은 값이다 */
+export const trendHeight = (desk: boolean): number => (desk ? 180 : 140);
