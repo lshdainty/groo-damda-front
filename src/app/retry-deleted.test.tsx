@@ -1,6 +1,6 @@
 // 삭제 실패 띠가 떠 있는 사이 다른 길로 그 줄을 이미 지웠으면 [다시 시도] 는 요청하지 않고 띠도 다시 띄우지 않는다 —
 // 전에는 없는 줄을 또 지우려다 404 를 받고 "못했어요" 를 거짓으로 또 띄웠다. 화면마다 실제 요청 · 확인창 · 스낵바로 본다
-import { act, type ReactNode } from "react";
+import { act, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -13,6 +13,7 @@ import {
 import type { DutchPay } from "@/entities/dutch-pay";
 import type { Notification } from "@/entities/notification";
 import type { Asset } from "@/entities/asset";
+import type { CardDetail } from "@/widgets/asset-full/ui/detail/use-card-detail";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -78,6 +79,12 @@ const { todoTagApi } = await import("@/features/todo-tag/api/todoTagApi");
 const { MemoTagManager } =
   await import("@/widgets/memo-manage/ui/MemoTagManager");
 const { memoTagApi } = await import("@/features/memo-tag/api/memoTagApi");
+const { SavingGoalAddDialog } =
+  await import("@/widgets/asset-full/ui/SavingGoalAddDialog");
+const { CardOverlays } =
+  await import("@/widgets/asset-full/ui/detail/CardOverlays");
+const { useCancelCardPayment } = await import("@/features/asset");
+const { useMarkRead } = await import("@/features/notification");
 const { MemoPage } = await import("@/pages/memo/ui/MemoPage");
 const { memoApi } = await import("@/features/memo/api/memoApi");
 
@@ -264,7 +271,21 @@ const gets = (): [RegExp, unknown][] => [
       labels: [{ ...base(), labelName: "일", color: "#111111", sortOrder: 0 }],
     },
   ],
-  [/calendars\/\d+\/members/, { members: [] }],
+  [
+    /calendars\/\d+\/members/,
+    {
+      members: shared
+        ? ["OWNER", "EDIT"].map((permission, i) => ({
+            rowId: row + 3 + i,
+            userRowId: 1 + i,
+            userName: `m${i}`,
+            userEmail: "",
+            permission,
+            joinedAt: AT,
+          }))
+        : [],
+    },
+  ],
   [
     /calendar\/calendars/,
     {
@@ -279,10 +300,10 @@ const gets = (): [RegExp, unknown][] => [
           isDefault: "N",
           isVisible: "Y",
           inviteCode: null,
-          isShared: "N",
-          isOwner: true,
-          myRole: "OWNER",
-          memberCount: 1,
+          isShared: shared ? "Y" : "N",
+          isOwner: shared !== "member",
+          myRole: shared === "member" ? "EDIT" : "OWNER",
+          memberCount: shared ? 2 : 1,
         },
       ],
     },
@@ -348,6 +369,8 @@ let writes: string[];
 /** 지운 주소 — 그 뒤의 쓰기는 모두 404 다 */
 let gone: boolean;
 let failing: boolean;
+/** 다른 멤버가 있는 캘린더 — 내가 소유자인가 멤버인가. null 이면 혼자 쓴다 */
+let shared: "owner" | "member" | null;
 
 const respond = (
   config: InternalAxiosRequestConfig,
@@ -368,6 +391,7 @@ beforeEach(() => {
   writes = [];
   gone = false;
   failing = true;
+  shared = null;
   globalThis.ResizeObserver = class {
     observe() {}
     unobserve() {}
@@ -394,6 +418,11 @@ beforeEach(() => {
     const url = (config.url ?? "").split("?")[0]!;
     if (config.method === "get")
       return respond(config, gets().find(([re]) => re.test(url))?.[1] ?? {});
+    // 저축 목표 만들기 · 캘린더 다시 참여는 늘 된다
+    if (config.method === "post" && /saving-goal$|calendars\/join$/.test(url)) {
+      gone = false;
+      return respond(config, { ...base(), title: "여행" });
+    }
     writes.push(`${config.method} ${url}`);
     const status = gone ? 404 : failing ? 500 : 200;
     if (status !== 200)
@@ -438,6 +467,56 @@ const starts = (text: string) => () =>
     (b.getAttribute("aria-label") ?? b.textContent ?? "").startsWith(text),
   );
 const confirm = () => document.querySelector("[data-slot=alert-dialog-action]");
+
+/** 칸에 친다 */
+const typed = (index: number, text: string) => () => {
+  const input = document.querySelectorAll<HTMLInputElement>(
+    "[data-slot=text-input-value]",
+  )[index];
+  if (input && input.value !== text) {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )!.set!.call(input, text);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  return input;
+};
+
+/** 결제 취소 확인창이 열린 카드 상세 */
+function CancelPayment() {
+  const cancelPayment = useCancelCardPayment();
+  const [open, setOpen] = useState(true);
+  const c = {
+    confirmCancelPay: open,
+    setConfirmCancelPay: setOpen,
+    cancelPayment,
+    lastPayment: { rowId: row, paymentDate: "2026-12-01", billingAmount: 1000 },
+    installmentPayoff: { isPending: false },
+    payCard: { isPending: false },
+  } as unknown as CardDetail;
+  return <CardOverlays asset={{ ...asset(), rowId: row + 1 }} c={c} />;
+}
+function ReadButton() {
+  const markRead = useMarkRead();
+  return <button onClick={() => markRead.mutate(row)}>읽음</button>;
+}
+const calendarOf = (as: "owner" | "member") => () => {
+  shared = as;
+  return plain(<CalendarManagePage mobile calendarId={row} />);
+};
+const removeMember = [
+  button("shareSection.manageOf"),
+  button("shareSection.removeMemberAction"),
+  confirm,
+];
+const transfer = [
+  button("shareSection.transferAndLeave"),
+  starts("m1"),
+  confirm,
+];
+const leave = [button("shareSection.leaveCalendar"), confirm];
+const cancelPaid = [confirm];
 
 const at = (path: string, route: string, node: ReactNode) => (
   <MemoryRouter initialEntries={[path]}>
@@ -486,6 +565,60 @@ const cases: Case[] = [
     () => plain(<CalendarManagePage mobile calendarId={row} />),
     [button("deleteCalendar"), confirm],
     () => userCalendarApi.deleteCalendar(row),
+  ],
+  [
+    "멤버 내보내기",
+    calendarOf("owner"),
+    removeMember,
+    () => userCalendarApi.removeMember(row, row + 4),
+  ],
+  [
+    "지운 캘린더의 멤버 내보내기",
+    calendarOf("owner"),
+    removeMember,
+    () => userCalendarApi.deleteCalendar(row),
+  ],
+  [
+    "넘기고 나가기",
+    calendarOf("owner"),
+    transfer,
+    () => userCalendarApi.transferOwnership(row, row + 4),
+  ],
+  [
+    "지운 캘린더의 넘기고 나가기",
+    calendarOf("owner"),
+    transfer,
+    () => userCalendarApi.deleteCalendar(row),
+  ],
+  [
+    "캘린더 나가기",
+    calendarOf("member"),
+    leave,
+    () => userCalendarApi.leaveCalendar(row),
+  ],
+  [
+    "카드 결제 취소",
+    () => plain(<CancelPayment />),
+    cancelPaid,
+    () => assetApi.cancelCardPayment(row),
+  ],
+  [
+    "지운 카드의 결제 취소",
+    () => plain(<CancelPayment />),
+    cancelPaid,
+    () => assetApi.deleteAsset(row + 1),
+  ],
+  [
+    "지운 저축 목표의 첫 납입",
+    () => plain(<SavingGoalAddDialog goal={null} onClose={() => {}} />),
+    [typed(0, "목돈"), typed(1, "5000"), typed(2, "100"), button("add")],
+    () => savingGoalApi.deleteSavingGoal(row),
+  ],
+  [
+    "지운 알림의 읽음",
+    () => plain(<ReadButton />),
+    [button("읽음")],
+    () => notificationApi.deleteNotification(row),
   ],
   [
     "자산(목록)",
@@ -621,4 +754,15 @@ it.each(cases)("%s — 지우지 않았으면 다시 요청한다", async (...c)
   writes = [];
   await press(strip);
   await vi.waitFor(() => expect(writes).toEqual(first));
+});
+
+it("나갔다가 다시 참여한 캘린더의 나가기는 다시 보낸다", async () => {
+  await run(["", calendarOf("member"), leave, async () => {}]);
+  await act(async () => {
+    await userCalendarApi.leaveCalendar(row);
+    await userCalendarApi.joinByCode("CODE");
+  });
+  writes = [];
+  await press(strip);
+  await vi.waitFor(() => expect(writes).toHaveLength(1));
 });
