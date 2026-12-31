@@ -426,7 +426,8 @@ export function focusKeepingPlace(el: HTMLElement): boolean {
  *
  * `titleId` 는 구역이 일러둔 제 제목이다 — 실패일 때는 제목이 없고 성공하면 내용과 함께 제목이 나타나는 구역은 사라지기 전에 앞에서
  * 찾으면 다른 구역의 제목을 집는다. id 를 주면 바뀐 뒤에 그 제목을 찾고(내용이 비어 제목이 없으면 다음 자리), null 이면 제목이 없는
- * 구역이라 바로 다음 자리(표면 · main)로 간다. 주지 않으면 앞에 있는 제목이다.
+ * 구역이라 바로 다음 자리(표면 · main)로 간다. 주지 않으면 앞에 있는 제목이다. 실패 자리가 줄 하나면 그 줄이 곧 구역이라, 성공한 뒤
+ * 그 자리에 서는 누르는 줄의 id 를 준다(표시 설정 "기준 지역").
  */
 export function keepFocusWhenGone(
   el: HTMLElement,
@@ -487,9 +488,44 @@ function keepFocusPlaced(el: HTMLElement, anchor: FocusAnchor) {
   const timer = setTimeout(stop, KEEP_FOCUS_MS);
 }
 
+/** 목록의 줄 — 하위 목록 · 줄 안의 줄은 세지 않는다 */
+export function listRows(list: Element | null): Element[] {
+  if (!list) return [];
+  return Array.from(list.querySelectorAll(ROW_SELECTOR)).filter((row) => {
+    const outer = row.parentElement?.closest(ROW_SELECTOR);
+    return !outer || !list.contains(outer);
+  });
+}
+
+/**
+ * 목록 끝의 [다시 시도] 가 성공해 사라진 뒤 — 새로 받은 첫 줄(`before` 에 없던 첫 줄), 새 줄 없이 끝났으면 받아 둔 마지막 줄. 줄이
+ * 초점을 받지 않는 목록이면 목록의 제목이다(디자인시스템 판정 2026-12-31 — infinite-list). 제목도 없으면 그 표면 · main
+ */
+export function focusReceivedRow(
+  list: Element,
+  before: readonly Element[],
+): void {
+  const rows = listRows(list);
+  const row =
+    rows.find((r) => !before.includes(r)) ?? rows[rows.length - 1] ?? null;
+  if (row && focusInRow(row)) return;
+  const labelId = list.getAttribute("aria-labelledby")?.split(/\s+/)[0];
+  const title = labelId ? document.getElementById(labelId) : null;
+  if (focusPlace(title ?? (row && findHead(row)))) return;
+  focusPlace(
+    list.closest(SURFACE_SELECTOR) ??
+      document.querySelector("main,[role=main]"),
+  );
+}
+
 /** 줄 — 안의 첫 초점 가능한 곳, 없으면 줄 자체 */
 function focusRow(row: Element | null): boolean {
   if (!row?.isConnected) return false;
+  return focusInRow(row) || focusPlace(row);
+}
+
+/** 줄 안의 첫 초점 가능한 곳 */
+function focusInRow(row: Element): boolean {
   // 숨긴 단추(닫힌 밀기 트레이의 [수정] · [삭제])는 건너뛴다 — 줄의 보이는 첫 곳
   const inner = Array.from(
     row.querySelectorAll<HTMLElement>(
@@ -498,9 +534,9 @@ function focusRow(row: Element | null): boolean {
   ).find(usable);
   if (inner) {
     inner.focus({ preventScroll: true });
-    if (document.activeElement === inner) return true;
+    return document.activeElement === inner;
   }
-  return focusPlace(row);
+  return false;
 }
 
 /**

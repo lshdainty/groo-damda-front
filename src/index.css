@@ -543,7 +543,7 @@
 
   /*
    * 프로그램 초점만 받는 제목(tabindex -1)은 위 전역 링 · 브라우저 기본 링을 그리지 않는다 — 키보드로 왔을 때의 링은 그 부품이
-   * focus-keyboard 변형으로 단다(화면 제목 = 상자 안쪽 2px, top-navigation-variants FOCUS_TITLE). 부품 링이 없는 제목
+   * focus-keyboard 변형으로 단다(화면 제목 = 글을 감싼 바깥 2, top-navigation-variants FOCUS_TITLE). 부품 링이 없는 제목
    * (목록 머리 h2)은 키보드로 왔을 때 위 전역 링을 그대로 쓴다
    */
   :is(h1, h2, h3, h4, h5, h6)[tabindex="-1"]:focus-visible:not(

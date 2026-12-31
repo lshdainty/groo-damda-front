@@ -262,3 +262,69 @@ describe("InfiniteListEnd — 받는 시점(300)", () => {
     expect(first.disconnected).toBe(true);
   });
 });
+
+describe("InfiniteListEnd — [다시 시도] 의 초점", () => {
+  type Props = Partial<Parameters<typeof InfiniteListEnd>[0]>;
+  const show = (
+    rows: string[],
+    props: Props,
+    { press = true }: { press?: boolean } = {},
+  ) =>
+    render(
+      <main tabIndex={-1}>
+        <h2 id="list-title">카드 3개</h2>
+        <button type="button">다른 곳</button>
+        <ul aria-labelledby="list-title">
+          {rows.map((name) => (
+            <li key={name}>
+              {press ? <button type="button">{name}</button> : name}
+            </li>
+          ))}
+        </ul>
+        <InfiniteListEnd status="loading" {...props} />
+      </main>,
+    );
+  const focused = () => document.activeElement?.textContent;
+  const focusRetry = () => act(() => slot("infinite-list-end-retry")!.focus());
+
+  it("다시 받는 동안 · 또 실패한 때는 그 단추에 그대로 있다", () => {
+    show(["가", "나"], { status: "error" });
+    focusRetry();
+    const retry = slot("infinite-list-end-retry");
+    show(["가", "나"], { status: "error", retrying: true });
+    expect(document.activeElement).toBe(retry);
+    show(["가", "나"], { status: "error" });
+    expect(document.activeElement).toBe(retry);
+  });
+
+  it("받으면 새로 받은 첫 줄로 옮긴다", () => {
+    show(["가", "나"], { status: "error" });
+    focusRetry();
+    show(["가", "나", "다", "라"], { status: "loading" });
+    expect(focused()).toBe("다");
+  });
+
+  it("새 줄 없이 끝났으면 받아 둔 마지막 줄이다", () => {
+    show(["가", "나"], { status: "error" });
+    focusRetry();
+    show(["가", "나"], { status: "end", endText: "모두 봤어요." });
+    expect(focused()).toBe("나");
+  });
+
+  it("줄이 초점을 받지 않는 목록이면 목록의 제목이다", () => {
+    show(["가", "나"], { status: "error" }, { press: false });
+    focusRetry();
+    show(["가", "나", "다"], { status: "end" }, { press: false });
+    expect(document.activeElement?.id).toBe("list-title");
+  });
+
+  it("그사이 초점이 다른 곳으로 갔으면 옮기지 않는다", () => {
+    show(["가", "나"], { status: "error" });
+    focusRetry();
+    show(["가", "나"], { status: "error", retrying: true });
+    const other = container.querySelector("button")!;
+    act(() => other.focus());
+    show(["가", "나", "다"], { status: "loading" });
+    expect(document.activeElement).toBe(other);
+  });
+});

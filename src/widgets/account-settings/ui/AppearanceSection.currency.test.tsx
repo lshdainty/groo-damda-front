@@ -228,6 +228,26 @@ describe("기본 통화는 서버에 저장한다 (QA #124)", () => {
     expect(state.patched).toEqual([]);
   });
 
+  it.each([0, 1])(
+    "[다시 시도](%i번째)가 성공하면 두 줄이 한 번에 돌아온다 — 초점은 앞의 줄(기준 지역)로",
+    async (nth) => {
+      state.prefs = undefined;
+      render();
+      const retry = [...document.body.querySelectorAll("button")].filter(
+        (b) => b.textContent?.trim() === "common.retry",
+      )[nth]!;
+      act(() => retry.focus());
+      state.prefs = { timezone: "Asia/Seoul", defaultCurrency: "KRW" };
+      render();
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 60));
+      });
+      expect(document.activeElement?.getAttribute("aria-label")).toBe(
+        "region.label",
+      );
+    },
+  );
+
   it("지역 고르기만 끝 흐림을 켜고 통화 고르기는 켜지 않는다", () => {
     render();
     const open = (label: string) => {

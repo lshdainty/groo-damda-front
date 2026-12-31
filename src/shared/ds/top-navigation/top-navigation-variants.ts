@@ -37,14 +37,15 @@ export const FOCUS_INSIDE =
 /**
  * 화면 제목(h1 tabindex -1)의 링 — 셸이 화면을 옮기면 프로그램으로 초점을 둔다. 링은 직전 입력이 키보드일 때만(focus-keyboard —
  * index.css). :focus-visible 만으로는 입력 기록이 없을 때(스크립트 click · 보조 기술의 누름) 손가락으로 옮긴 화면에도 링이 남았다
- * (QA 2026-12-10). 모양은 버튼과 같은 상자 안쪽 2px
+ * (QA 2026-12-10). 상자가 없는 글이라 글을 감싼다 — 두께 2 · 바깥 2 · 모서리 r1(DESIGN.md "글에 그리는 링"). 상자가
+ * 글 폭이라(칸을 다 차지하지 않는다) "…"로 줄면 보이는 글까지만 두른다. 모서리는 초점이 있을 때만 — 말줄임 상자가 글 귀퉁이를 깎지 않게
  */
 export const FOCUS_TITLE =
-  "focus-keyboard:outline-2 focus-keyboard:-outline-offset-2 focus-keyboard:outline-stroke-focus-ring";
+  "focus-keyboard:rounded-r1 focus-keyboard:outline-2 focus-keyboard:outline-offset-2 focus-keyboard:outline-stroke-focus-ring";
 
-// 제목 — 한 줄 말줄임 · 700, 오른쪽 자리 앞 8 은 TopNavigationActions 가 비운다. 화면을 옮기면 초점을 받는다(링은 키보드로 왔을 때만)
+// 제목 — 한 줄 말줄임 · 700, 폭은 글만큼이고 mr-auto 로 오른쪽 자리를 끝에 둔다(그 앞 8 은 TopNavigationActions 가 비운다). 화면을 옮기면 초점을 받는다(링은 키보드로 왔을 때만)
 export const TITLE = [
-  "m-0 min-w-0 flex-1 truncate font-bold text-fg-neutral",
+  "m-0 mr-auto min-w-0 truncate font-bold text-fg-neutral",
   FOCUS_TITLE,
 ].join(" ");
 // root — 화면 끝에서 16(바의 6 + 10). standard — ← 다음 6 = 화면 끝에서 56
@@ -115,7 +116,7 @@ export function measurePress(el: HTMLElement) {
 
 // ── 데스크톱 본문 제목 ───────────────────────────────────────
 export const SCREEN_TITLE = cn(
-  "m-0 mt-nav-to-title font-sans text-screen-title font-bold text-fg-neutral",
+  "m-0 mt-nav-to-title w-fit max-w-full font-sans text-screen-title font-bold text-fg-neutral",
   FOCUS_TITLE,
 );
 

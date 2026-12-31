@@ -145,7 +145,9 @@ describe("TopNavigationTitle — 화면의 h1", () => {
     const standard = (slot("top-navigation-title") as HTMLElement).className;
     expect(standard).toContain("truncate");
     expect(standard).toContain("font-bold");
-    expect(standard).toContain("min-w-0 flex-1");
+    // 폭은 글만큼 — 링이 글을 감싼다. 오른쪽 자리는 mr-auto 로 끝에 선다
+    expect(standard).toContain("mr-auto min-w-0");
+    expect(standard).not.toContain("flex-1");
     // t6 18 / 24 — 고정 값(-static), 설정을 따르는 값, 고정 값 × 1.2
     expect(standard).toContain(
       "clamp(var(--text-t6-static),var(--text-t6),calc(var(--text-t6-static)*1.2))",
@@ -426,7 +428,9 @@ describe("화면을 옮길 때", () => {
       slot("screen-title"),
     ] as HTMLElement[]) {
       expect(title.className).toContain("focus-keyboard:outline-2");
-      expect(title.className).toContain("focus-keyboard:-outline-offset-2");
+      expect(title.className).toContain("focus-keyboard:outline-offset-2");
+      expect(title.className).not.toContain("focus-keyboard:-outline-offset-2");
+      expect(title.className).toContain("focus-keyboard:rounded-r1");
       expect(title.className).toContain(
         "focus-keyboard:outline-stroke-focus-ring",
       );
@@ -453,6 +457,8 @@ describe("화면을 옮길 때", () => {
     expect(title.className).toContain("text-screen-title");
     expect(title.className).toContain("font-bold");
     expect(title.className).toContain("mt-nav-to-title");
+    // 폭은 글만큼 — 링이 글을 감싼다
+    expect(title.className).toContain("w-fit max-w-full");
   });
 
   it("ScreenTitle — description · actions 를 주면 한 줄 제목 줄(제목 덩어리 왼쪽 · 버튼 오른쪽 아래 끝)", () => {
