@@ -206,7 +206,7 @@ export interface AssetTradeFormValues {
   /** 원화 거래대금 — 외화 결제(`settlementCurrency`)면 싣지 않는다(서버가 fxAmount × 환율로 정한다) */
   amount?: number;
   fee?: number;
-  /** 사용자 시계 `yyyy-MM-ddTHH:mm:ss`. 생략하면 서버의 지금 — 폼을 열 때 하한만 묻는 미리보기가 쓴다 */
+  /** 사용자 시계 `yyyy-MM-ddTHH:mm:ss`. 생략하면 서버의 지금 — 거래일시를 고르지 않은 매매와, 폼을 열 때 하한만 묻는 미리보기 */
   tradeDate?: string;
   description?: string;
   settlementAssetRowId?: number | null;

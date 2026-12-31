@@ -65,8 +65,8 @@ vi.mock("@/features/asset", () => ({
   useTradePreview: (data: AssetTradeFormValues | null) => {
     st.previewArgs.push(data);
     if (data == null) return { data: undefined, isError: false, error: null };
-    // 하한만 묻는 첫 미리보기 — 거래일시가 없다
-    if (data.tradeDate == null)
+    // 하한만 묻는 첫 미리보기 — 수량 0(거래일시는 고르기 전이면 본 미리보기에도 없다)
+    if (data.quantity === "0")
       return {
         data: { cashDelta: 0, cashAfter: 0, earliestTradeAt: st.earliest },
         isError: false,
@@ -182,6 +182,85 @@ const pickDay = (key: string) => {
 const dateError = () =>
   document.body.querySelector("[data-slot=trade-date-error]")?.textContent ??
   null;
+
+const fill = () => {
+  const inputs = [
+    ...document.body.querySelectorAll<HTMLInputElement>(
+      "[data-slot=text-input-value]",
+    ),
+  ];
+  setInput(inputs[0]!, "3");
+  setInput(inputs[1]!, "30000");
+};
+/** 수량 · 금액까지 채운 미리보기 — 하한만 묻는 첫 미리보기(수량 0)는 뺀다 */
+const lastPreview = () =>
+  (st.previewArgs as (AssetTradeFormValues | null)[])
+    .filter((a) => a != null && a.quantity !== "0")
+    .slice(-1)[0];
+const saved = () => {
+  expect(st.mutate).toHaveBeenCalledTimes(1);
+  return st.mutate.mock.calls[0]![0] as AssetTradeFormValues;
+};
+
+// 보이는 시각은 폼을 연 때 · 분까지라, 그대로 보내면 그 뒤(같은 분의 몇 초 뒤라도)에 고친 예수금보다 앞서 매매가 잔액에서 빠지고
+// 사이에 들어온 매매와 순서가 바뀐다(QA 12-31). 건드리지 않았으면 비워 서버가 저장한 때를 쓴다 — 앱 `_tradeDateText` 와 같은 규칙.
+describe("거래일시는 직접 골랐을 때만 보낸다", () => {
+  it("건드리지 않으면 저장 · 미리보기 모두 거래일시가 없다 — 칸에는 시각이 보인다", async () => {
+    mount();
+    expect(timeText()).toBe("오후 8:30");
+    fill();
+    await waitUntil(() => lastPreview() != null);
+    expect(lastPreview()!.tradeDate).toBeUndefined();
+    vi.setSystemTime(new Date(2026, 11, 3, 20, 50));
+    click(lastButton("trade.actionBuy"));
+    expect(JSON.parse(JSON.stringify(saved()))).not.toHaveProperty("tradeDate");
+  });
+
+  it("건드리지 않았으면 기기 시계가 뒤로 가도 비워 보낸다", () => {
+    mount();
+    fill();
+    vi.setSystemTime(new Date(2026, 11, 3, 20, 25));
+    click(lastButton("trade.actionBuy"));
+    expect(saved().tradeDate).toBeUndefined();
+  });
+
+  it("날짜만 고르면 그 날짜와 보이던 시각을 보낸다 — 미리보기도 같은 값", async () => {
+    mount();
+    pickDay("2026-12-02");
+    fill();
+    await waitUntil(() => lastPreview() != null);
+    expect(lastPreview()!.tradeDate).toBe("2026-12-02T20:30:00");
+    click(lastButton("trade.actionBuy"));
+    expect(saved().tradeDate).toBe("2026-12-02T20:30:00");
+  });
+
+  it("골랐다가 다시 바꾸면 마지막에 고른 값 — 처음 값으로 되돌려도 고른 값이다", async () => {
+    mount();
+    openTime();
+    await wheel("hour", "ArrowUp", "7"); // 19:30
+    done();
+    openTime();
+    await wheel("hour", "ArrowDown", "8"); // 다시 20:30
+    done();
+    fill();
+    vi.setSystemTime(new Date(2026, 11, 3, 20, 50));
+    click(lastButton("trade.actionBuy"));
+    expect(saved().tradeDate).toBe("2026-12-03T20:30:00");
+  });
+
+  it("고르개를 열었다 닫기만 하면 건드리지 않은 것이다", () => {
+    mount();
+    openTime();
+    act(() => {
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+    });
+    fill();
+    click(lastButton("trade.actionBuy"));
+    expect(saved().tradeDate).toBeUndefined();
+  });
+});
 
 describe("매매 하한 — 날짜 · 시각 고르기", () => {
   it("폼을 열면 하한만 묻는 첫 미리보기를 부른다 — 거래일시 없이(서버의 지금)", () => {
@@ -329,14 +408,10 @@ describe("지금 뒤 막기 — 매매 일시는 지금까지만(QA 12-30 1번)"
   });
 
   it("저장 직전에 지금을 넘으면(기기 시계가 뒤로 감) 지금으로 바꿔 보낸다", () => {
-    mount(); // 거래일시 = 20:30
-    const inputs = [
-      ...document.body.querySelectorAll<HTMLInputElement>(
-        "[data-slot=text-input-value]",
-      ),
-    ];
-    setInput(inputs[0]!, "3");
-    setInput(inputs[1]!, "30000");
+    mount();
+    openTime();
+    done(); // 직접 고른 거래일시 = 20:30
+    fill();
     vi.setSystemTime(new Date(2026, 11, 3, 20, 25)); // 시계가 5분 뒤로
     click(lastButton("trade.actionBuy"));
     expect(st.mutate).toHaveBeenCalledTimes(1);
@@ -348,13 +423,9 @@ describe("지금 뒤 막기 — 매매 일시는 지금까지만(QA 12-30 1번)"
 
   it("지금 이하면 고른 그대로 보낸다", () => {
     mount();
-    const inputs = [
-      ...document.body.querySelectorAll<HTMLInputElement>(
-        "[data-slot=text-input-value]",
-      ),
-    ];
-    setInput(inputs[0]!, "3");
-    setInput(inputs[1]!, "30000");
+    openTime();
+    done(); // 바꾸지 않고 "완료" 를 눌러도 고른 값이다
+    fill();
     vi.setSystemTime(new Date(2026, 11, 3, 20, 50)); // 폼을 연 채 20분 흐름
     click(lastButton("trade.actionBuy"));
     expect(
