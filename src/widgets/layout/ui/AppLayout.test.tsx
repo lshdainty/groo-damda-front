@@ -619,7 +619,8 @@ describe("폰 셸은 문서 스크롤이다", () => {
     renderPage(); // /desk/expense — 가계부 묶음
     expect(html.style.getPropertyValue("--shell-top")).toContain("44px");
     expect(html.style.scrollPaddingTop).toContain("44px");
-    expect(html.style.scrollPaddingBottom).toContain("90px");
+    // 펼친 탭 바 높이(66 + 아래 자리) + 초점 고리 4
+    expect(html.style.scrollPaddingBottom).toMatch(/4px.*66px|70px/);
     act(() => root.render(<div />)); // 셸을 걷는다
     expect(html.style.getPropertyValue("--shell-top")).toBe("");
     expect(html.style.scrollPaddingTop).toBe("");

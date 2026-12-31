@@ -99,6 +99,7 @@ export function LedgerBar({
     <div
       ref={ref}
       data-ledger-bar=""
+      data-shell-pinned=""
       className={cn(
         "sticky z-3 -mx-global-gutter bg-bg-layer-default px-global-gutter pt-x2",
         className,

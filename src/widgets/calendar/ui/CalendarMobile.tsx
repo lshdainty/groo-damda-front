@@ -43,6 +43,7 @@ const CalendarMobile = ({
       {/* 달 줄 · 요일 줄은 고정 — 격자만 스크롤한다(처음부터 그린다, 불러오는 중에도) */}
       <div
         data-slot="calendar-month-head"
+        data-shell-pinned=""
         className="sticky top-[var(--shell-top,0px)] z-30 bg-bg-layer-default"
       >
         {/* 일정을 못 받았으면 캘린더 고르기 칩을 걷는다 — 받는 중(스켈레톤)에는 둔다 */}

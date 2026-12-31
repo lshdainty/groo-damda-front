@@ -37,6 +37,7 @@ import {
   isMoneyPath,
   documentTitleKey,
 } from "../model/shell";
+import { useFocusClearOfBars } from "../lib/use-focus-clear-of-bars";
 import { applyShellInsets, shellInsets } from "../model/shell-insets";
 import { subScreenHead } from "../model/sub-screen-head";
 import { SubScreenHead } from "./SubScreenHead";
@@ -169,6 +170,7 @@ const Shell = () => {
       shellInsets({ money, tabBar: pageShell }),
     );
   }, [mobile, money, pageShell, location.pathname]);
+  useFocusClearOfBars(mobile);
 
   return (
     <TooltipProvider>
