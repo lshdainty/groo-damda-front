@@ -80,7 +80,7 @@ const SHAPES: Record<string, string[]> = {
   "src/pages/asset/ui/asset-parts.tsx": ["h-[8px]"],
   "src/pages/budget/ui/budget-parts.tsx": ["h-[8px]", "h-[180px]"], // 막대 · 차트
   "src/pages/dashboard/ui/home-parts.tsx": ["h-[8px]"],
-  "src/pages/stats/ui/fixed-parts.tsx": ["h-[8px]"],
+  "src/pages/stats/ui/fixed-parts.tsx": ["h-[8px]", "h-[28px]"], // 막대 8 · 비율 막대 28(안의 글이 static)
   "src/pages/stats/ui/stats-compare-parts.tsx": ["h-[8px]"],
   "src/pages/stats/ui/stats-parts.tsx": ["h-[8px]"],
   "src/pages/stats/ui/stats-trend-parts.tsx": ["h-[8px]"],
@@ -304,7 +304,7 @@ describe("블록 스켈레톤 — 틀은 실제 부품, 데이터 줄은 실제 
     ).not.toMatch(/gap-x/);
   });
 
-  it("칩 · 비율 막대 — 100% 에서 실제와 같은 높이, 300% 에서 함께 커진다", () => {
+  it("칩 · 비율 막대 — 실제와 같은 높이(칩은 300% 에서 함께 커지고 막대는 28 그대로)", () => {
     // 칩 medium — 실제: 글 줄(t4) + 위아래 8.5(최소 36). 스켈레톤: text t4 + box-content py-[8.5px]
     const chip = slice(
       "src/widgets/add-tx/ui/TxStep1.tsx",
@@ -319,15 +319,15 @@ describe("블록 스켈레톤 — 틀은 실제 부품, 데이터 줄은 실제 
     const chipSkeleton = (scale: number) => lineHeight("t4", scale) + 8.5 * 2;
     expect(chipSkeleton(1)).toBe(chipHeight(1));
     expect(chipSkeleton(3)).toBe(chipHeight(3));
-    // 비율 막대 — 실제: min-h 28 안에 % 글(t2). 스켈레톤: text t2 + min-h-[28px]
+    // 비율 막대 — 실제 · 스켈레톤 모두 28 고정. 안의 % 글이 -static 이라 글자를 키워도 막대가 커지지 않는다. 최소 높이(min-h)로 두면
+    // 안쪽 h-full 이 먹지 않아 색이 글 줄(16)만큼만 칠해진다
     const bar = read("src/pages/stats/ui/fixed-parts.tsx");
     expect(bar).toMatch(
-      /<Skeleton\s+text="t2"\s+className="min-h-\[28px\] w-full"/,
+      /<Skeleton className="h-\[28px\] w-full" radius="8" \/>/,
     );
-    expect(bar).toMatch(/className="flex min-h-\[28px\]/);
-    const barHeight = (scale: number) => Math.max(28, lineHeight("t2", scale));
-    expect(barHeight(1)).toBe(28);
-    expect(barHeight(3)).toBe(48);
+    expect(bar).toMatch(/className="flex h-\[28px\]/);
+    expect(bar).toMatch(/h-full[^"]*text-t2-static/);
+    expect(bar).not.toContain("min-h-[28px]");
   });
 });
 
