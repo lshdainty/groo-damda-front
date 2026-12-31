@@ -5,7 +5,7 @@ import { ChevronLeft, X } from "lucide-react";
 import { cn } from "@/shared/lib/cn";
 import { useBeforeUnloadWhile } from "@/shared/lib/before-unload";
 import { useHoldReferenceNotice } from "@/shared/api";
-import { Button, type ButtonProps } from "@/shared/ds/button";
+import { Button, useVisualOrder, type ButtonProps } from "@/shared/ds/button";
 import { useLeaveConfirm } from "@/shared/ds/alert-dialog";
 import {
   BottomSheet,
@@ -484,16 +484,20 @@ DialogBody.displayName = "DialogBody";
 const DialogFooter = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
->(({ className, children, ...props }, ref) => (
-  <div
-    ref={ref}
-    data-slot="dialog-footer"
-    className={cn(DIALOG_FOOTER, className)}
-    {...props}
-  >
-    {withButtonSize(children, "small")}
-  </div>
-));
+>(({ className, children, ...props }, ref) => {
+  // 큰 글자로 쌓이면 Tab · 낭독 차례도 보이는 차례를 따른다 — ResponsivePair 와 같다
+  const visual = useVisualOrder(withButtonSize(children, "small"));
+  return (
+    <div
+      ref={mergeRefs(ref, visual.ref)}
+      data-slot="dialog-footer"
+      className={cn(DIALOG_FOOTER, className)}
+      {...props}
+    >
+      {visual.children}
+    </div>
+  );
+});
 DialogFooter.displayName = "DialogFooter";
 
 // 바닥 [취소] — neutralWeak. Radix 의 닫기라 Dialog 가 받아 닫기를 청한다(바뀐 값이 있으면 먼저 묻는다)
