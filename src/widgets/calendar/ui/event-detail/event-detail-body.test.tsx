@@ -273,6 +273,19 @@ describe("D-day 배지", () => {
     expect(cls("2026-10-28T10:00:00")).not.toContain("warning");
     expect(badge().textContent).toContain("detail.ddayPast");
   });
+
+  it("끝난 여러 날 일정은 종료일부터 센다 — 반복은 연 회차의 시작 · 종료로", () => {
+    render(
+      event({
+        startDate: "2026-10-24T10:00:00",
+        endDate: "2026-10-27T10:00:00",
+        rrule: "FREQ=WEEKLY",
+      }),
+    );
+    expect(stripInvisibleBreaks(badge().textContent ?? "")).toContain(
+      'detail.ddayPast:{"n":2}',
+    );
+  });
 });
 
 describe("긴 값 · 설명", () => {
