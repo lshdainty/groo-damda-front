@@ -818,6 +818,7 @@ memo,tags.loadFailed,태그를 불러오지 못했어요,Couldn't load tags
 memo,tags.loadFailedDesc,잠시 뒤 다시 시도해주세요.,Please try again in a moment.
 memo,tags.saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save. Please try again in a moment.
 memo,tags.deleteFailed,태그를 삭제하지 못했어요.,Couldn't delete the tag.
+memo,tags.deleteFailedNoRetry,태그를 삭제하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't delete the tag. Please try again in a moment.
 notification,prefs.title,알림 설정,Notification settings
 notification,prefs.description,결제 · 예산 · 일정 등 어떤 알림을 어떻게 받을지 정해요.,Choose which notifications to receive and how.
 notification,push.title,푸시 알림,Push notifications
@@ -1807,6 +1808,7 @@ stocks,watch.groupDeleteConfirm_other,"""{{name}}"" 그룹과 담긴 종목 {{co
 stocks,watch.groupDeleteConfirmEmpty,"""{{name}}"" 그룹을 삭제해요. 삭제한 그룹은 되돌릴 수 없어요.","The ""{{name}}"" group will be deleted. This can't be undone."
 stocks,watch.groupSaveFail,그룹을 저장하지 못했어요.,Couldn't save the group.
 stocks,watch.groupDeleteFail,그룹을 삭제하지 못했어요.,Couldn't delete the group.
+stocks,watch.groupDeleteFailNoRetry,그룹을 삭제하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't delete the group. Please try again in a moment.
 stocks,watch.removeFail,관심 종목에서 빼지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't remove it from your watchlist. Please try again in a moment.
 stocks,watch.addFail,관심 종목에 넣지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't add it to your watchlist. Please try again in a moment.
 stocks,warning.LIQUIDATION_TRADING,정리매매,Liquidation trading
@@ -2347,6 +2349,7 @@ todo,tags.loadFailed,태그를 불러오지 못했어요,Couldn't load tags
 todo,tags.loadFailedDesc,잠시 뒤 다시 시도해주세요.,Please try again in a moment.
 todo,tags.saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save. Please try again in a moment.
 todo,tags.deleteFailed,태그를 삭제하지 못했어요.,Couldn't delete the tag.
+todo,tags.deleteFailedNoRetry,태그를 삭제하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't delete the tag. Please try again in a moment.
 constellation,strip.title,오늘의 밤하늘 · {{name}},Tonight's sky · {{name}}
 constellation,strip.done,{{name}} 수집 완료!,{{name}} collected!
 constellation,nightSky.title,밤하늘,Night sky

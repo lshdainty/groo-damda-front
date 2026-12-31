@@ -1,4 +1,4 @@
-export { memoApi } from "./api/memoApi";
+export { memoApi, memoWritesSettled } from "./api/memoApi";
 export type { MemoListParams, MemoRequestOptions } from "./api/memoApi";
 export {
   useMemos,

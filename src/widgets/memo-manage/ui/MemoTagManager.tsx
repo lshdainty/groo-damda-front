@@ -1,4 +1,6 @@
+import { memoWritesSettled } from "@/features/memo";
 import {
+  memoTagApi,
   useCreateMemoTag,
   useDeleteMemoTag,
   useMemoTags,
@@ -26,6 +28,10 @@ export function MemoTagManager({ mobile }: { mobile: boolean }) {
       query={tagsQ}
       create={(values) => createMut.mutateAsync(values)}
       update={(id, values) => updateMut.mutateAsync({ id, data: values })}
+      reread={async () => {
+        await memoWritesSettled();
+        return memoTagApi.getTags({ silent: true });
+      }}
       remove={(id) => deleteMut.mutateAsync(id)}
     />
   );

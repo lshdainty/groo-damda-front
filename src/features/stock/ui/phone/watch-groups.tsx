@@ -26,11 +26,15 @@ import {
 import { ResultSection } from "@/shared/ds/result-section";
 import { useScrollToError } from "@/shared/hooks/useScrollToError";
 import { cn } from "@/shared/lib/cn";
-import { useConfirmFail } from "@/shared/lib/confirm-fail";
+import { useConfirmFail, type RetryRecheck } from "@/shared/lib/confirm-fail";
 import { AlertConfirm } from "@/shared/ui/groo/alert-confirm";
 import type { RetryableQuery } from "@/shared/api";
 import { BandFailure } from "@/shared/ui/groo/band-parts";
-import type { WatchGroup } from "../../api/stockApi";
+import {
+  stockApi,
+  watchItemAddsSettled,
+  type WatchGroup,
+} from "../../api/stockApi";
 import {
   useCreateWatchGroup,
   useDeleteWatchGroup,
@@ -346,14 +350,29 @@ export function WatchGroupForm({
 export function WatchGroupDeleteConfirm({
   group,
   onClose,
+  onAskAgain,
 }: {
   group: WatchGroup;
   onClose: () => void;
+  /** [다시 시도] 를 누른 때 확인창에 없던 종목이 담겨 있다 — 이 그룹으로 확인창을 다시 연다. 화면을 떠났으면 false */
+  onAskAgain: (group: WatchGroup) => boolean;
 }) {
   const { t } = useTranslation("stocks");
   const deleteMut = useDeleteWatchGroup({ silent: true });
   const confirmFail = useConfirmFail();
   const count = group.items.length;
+  const shown = new Set(group.items.map((i) => i.rowId));
+  const recheck: RetryRecheck = {
+    askIfGrown: async () => {
+      await watchItemAddsSettled();
+      const groups = await stockApi.getWatchGroups();
+      const now = groups.find((g) => g.rowId === group.rowId);
+      return now?.items.some((i) => !shown.has(i.rowId))
+        ? () => onAskAgain(now)
+        : null;
+    },
+    leftMessage: t("watch.groupDeleteFailNoRetry"),
+  };
   return (
     <AlertConfirm
       title={t("watch.groupDelete")}
@@ -369,6 +388,7 @@ export function WatchGroupDeleteConfirm({
           error,
           message: t("watch.groupDeleteFail"),
           rows: [["watch-group", group.rowId]],
+          recheck,
           retry: () => deleteMut.mutateAsync(group.rowId),
         })
       }

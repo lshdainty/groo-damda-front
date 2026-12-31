@@ -287,6 +287,7 @@ const gets = (): [RegExp, unknown][] => [
       ],
     },
   ],
+  [/stock-watch\/groups/, []],
   [/(todo|memo)-tags/, { tags: [{ ...base(), tagName: "태그", color: null }] }],
   [
     /\/todos$/,
@@ -576,6 +577,7 @@ const cases: Case[] = [
         <WatchGroupDeleteConfirm
           group={{ rowId: row, groupName: "그룹", sortOrder: 0, items: [] }}
           onClose={() => {}}
+          onAskAgain={() => false}
         />,
       ),
     [confirm],

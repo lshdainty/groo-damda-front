@@ -2,6 +2,7 @@ import { apiClient, type QuietRequestConfig } from "@/shared/api";
 import type { ApiResponse } from "@/shared/types";
 import type { Memo, MemoFormValues } from "@/entities/memo";
 import { whileDeletingRow } from "@/shared/lib/deleted-rows";
+import { runningById } from "@/shared/lib/running-by-id";
 
 export interface MemoListParams {
   search?: string;
@@ -23,18 +24,23 @@ export type MemoRequestOptions = { silent?: boolean };
 const quiet = (options?: MemoRequestOptions): QuietRequestConfig | undefined =>
   options?.silent ? { silent: true } : undefined;
 
+const writes = runningById();
+/** 도는 저장이 끝날 때까지 기다린다 — 태그를 지우기 전에 그 태그를 쓰는 수를 다시 볼 때 먼저 부른다 */
+export const memoWritesSettled = () => writes.settled(0);
+
 export const memoApi = {
-  createMemo: async (
+  createMemo: (
     data: MemoFormValues,
     options?: MemoRequestOptions,
-  ): Promise<Memo> => {
-    const resp: ApiResponse<Memo> = await apiClient.post(
-      "/v1/memo",
-      data,
-      quiet(options),
-    );
-    return mapMemo(resp.data);
-  },
+  ): Promise<Memo> =>
+    writes.run([0], async () => {
+      const resp: ApiResponse<Memo> = await apiClient.post(
+        "/v1/memo",
+        data,
+        quiet(options),
+      );
+      return mapMemo(resp.data);
+    }),
 
   getMemos: async (
     params?: MemoListParams,
@@ -52,18 +58,19 @@ export const memoApi = {
     return mapMemo(resp.data);
   },
 
-  updateMemo: async (
+  updateMemo: (
     id: number,
     data: MemoFormValues,
     options?: MemoRequestOptions,
-  ): Promise<Memo> => {
-    const resp: ApiResponse<Memo> = await apiClient.put(
-      `/v1/memo/${id}`,
-      data,
-      quiet(options),
-    );
-    return mapMemo(resp.data);
-  },
+  ): Promise<Memo> =>
+    writes.run([0], async () => {
+      const resp: ApiResponse<Memo> = await apiClient.put(
+        `/v1/memo/${id}`,
+        data,
+        quiet(options),
+      );
+      return mapMemo(resp.data);
+    }),
 
   togglePin: async (
     id: number,

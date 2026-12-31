@@ -1,4 +1,6 @@
+import { todoWritesSettled } from "@/features/todo";
 import {
+  todoTagApi,
   useCreateTodoTag,
   useDeleteTodoTag,
   useTodoTags,
@@ -23,6 +25,10 @@ export function TodoTagManager({ mobile }: { mobile: boolean }) {
       query={tagsQ}
       create={(values) => createMut.mutateAsync(values)}
       update={(id, values) => updateMut.mutateAsync({ id, data: values })}
+      reread={async () => {
+        await todoWritesSettled();
+        return todoTagApi.getTags({ silent: true });
+      }}
       remove={(id) => deleteMut.mutateAsync(id)}
     />
   );

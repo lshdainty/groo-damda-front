@@ -1,4 +1,4 @@
-export { todoApi } from "./api/todoApi";
+export { todoApi, todoWritesSettled } from "./api/todoApi";
 export type { TodoListParams } from "./api/todoApi";
 export {
   useTodos,

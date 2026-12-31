@@ -66,6 +66,7 @@ const render = (
             create={noop}
             update={noop}
             remove={noop}
+            reread={async () => tags}
             {...extra}
           />
         </SnackbarProvider>
