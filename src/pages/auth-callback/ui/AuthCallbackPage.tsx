@@ -13,6 +13,7 @@ import { startSsoLogin } from "@/features/auth/lib/sso-redirect";
 import { Button } from "@/shared/ds/button";
 import { ProgressCircle } from "@/shared/ds/progress-circle";
 import { ResultSection } from "@/shared/ds/result-section";
+import { PageFooter } from "@/shared/ui/groo/page-footer";
 import { useWaitPhase } from "@/shared/ds/skeleton";
 import { useDsText } from "@/shared/ds/i18n";
 import { takeLoginRedirect } from "@/shared/lib/groo/login-redirect";
@@ -141,7 +142,7 @@ export const AuthCallbackPage = () => {
             description={t("callback.exchangeFailed")}
             className="md:grow-0"
           />
-          <div className="flex justify-center px-x6 pb-[calc(var(--spacing-x6)+env(safe-area-inset-bottom))] md:pb-x6">
+          <PageFooter className="flex justify-center pt-0 pb-[calc(var(--spacing-x6)+env(safe-area-inset-bottom))] md:pb-x6">
             <Button
               type="button"
               variant="neutralSolid"
@@ -152,7 +153,7 @@ export const AuthCallbackPage = () => {
             >
               {t("callback.retry")}
             </Button>
-          </div>
+          </PageFooter>
         </div>
       </div>
     );

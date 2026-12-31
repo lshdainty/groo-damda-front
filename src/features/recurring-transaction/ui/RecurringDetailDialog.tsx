@@ -11,8 +11,6 @@ import { Trans, useTranslation } from "react-i18next";
 
 import { Badge } from "@/shared/ds/badge";
 import { Button } from "@/shared/ds/button";
-import { useWideSurface } from "@/shared/ds/overlay";
-import { SnackbarAvoidOverlap } from "@/shared/ds/snackbar";
 import {
   ResponsiveDialog,
   ResponsiveDialogBody,
@@ -87,7 +85,6 @@ export function RecurringDetailDialog({
   // 값 줄 목록의 이름은 표면 제목 — 같은 글을 목록에 aria-label 로 두 번 두지 않는다(list.md ARIA)
   const titleId = useId();
 
-  const wide = useWideSurface();
   const tone = recurringAmountTone(item);
   const isTransfer = item.expenseType === "TRANSFER";
   const finished = isFinished(item);
@@ -367,8 +364,7 @@ export function RecurringDetailDialog({
             )}
           </div>
         </ResponsiveDialogBody>
-        {/* 시트(1280 미만)는 바닥에 붙어 있어 스낵바가 [다시 켜기] 를 덮는다 — 띠가 바닥 버튼 위 8 에 서게 한다(snackbar.md 피할 자리). 대화상자는 화면 가운데라 겹치지 않는다 */}
-        {wide ? footer : <SnackbarAvoidOverlap>{footer}</SnackbarAvoidOverlap>}
+        {footer}
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );
