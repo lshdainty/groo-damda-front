@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/shared/ds/button";
 import { ResultSection } from "@/shared/ds/result-section";
+import { PageFooter } from "@/shared/ui/groo/page-footer";
 
 /**
  * 해지 안내 화면.
@@ -39,7 +40,7 @@ export const WithdrawnPage = () => {
           }
           className="md:grow-0"
         />
-        <div className="flex justify-center px-x6 pb-[calc(var(--spacing-x6)+env(safe-area-inset-bottom))] md:pb-x6">
+        <PageFooter className="flex justify-center pt-0 pb-[calc(var(--spacing-x6)+env(safe-area-inset-bottom))] md:pb-x6">
           <Button
             type="button"
             variant="neutralSolid"
@@ -49,7 +50,7 @@ export const WithdrawnPage = () => {
           >
             {t("withdrawn.toLogin")}
           </Button>
-        </div>
+        </PageFooter>
       </div>
     </div>
   );

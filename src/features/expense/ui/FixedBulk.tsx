@@ -29,6 +29,7 @@ import {
 } from "@/shared/ds/top-navigation";
 import { BandFailure } from "@/shared/ui/groo/band-parts";
 import { ParentLink } from "@/shared/ui/groo/parent-link";
+import { PageFooter } from "@/shared/ui/groo/page-footer";
 import { PageHead } from "@/shared/ui/groo/page-head";
 import { useRegisterLeaveGuard } from "@/shared/ui/groo/leave-guard-context";
 import { won, useMasked } from "@/shared/lib/groo/money-text";
@@ -154,11 +155,11 @@ export function FixedBulk({
   }
 
   const footer = (
-    <div
+    <PageFooter
       className={cn(
-        "sticky bottom-0 mt-auto shrink-0 pb-[max(var(--spacing-x4),env(safe-area-inset-bottom))] pt-x3",
+        "sticky bottom-0 mt-auto pb-[max(var(--spacing-x4),env(safe-area-inset-bottom))]",
         // 폰은 흰 면 위, 768 ~ 1279 는 바닥(basement) 위다 — 머리 · 본문과 같은 가장자리
-        mobile ? "bg-bg-layer-default px-x6" : "bg-bg-layer-basement",
+        mobile ? "bg-bg-layer-default" : "bg-bg-layer-basement px-0",
       )}
     >
       <Button
@@ -171,7 +172,7 @@ export function FixedBulk({
       >
         {applyLabel}
       </Button>
-    </div>
+    </PageFooter>
   );
 
   // 적용 중에는 본문이 입력을 받지 않는다(대화상자의 busy 와 같게) — 고른 것이 응답 중에 바뀌어 다시 시도가 다른 묶음을 보내는 일이 없다

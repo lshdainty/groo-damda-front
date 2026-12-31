@@ -472,6 +472,152 @@ describe("Snackbar", () => {
     expect(region()!.style.getPropertyValue("--snackbar-avoid")).toBe("0px");
   });
 
+  it("화면 중간에 놓인 버튼(내용이 짧은 화면)은 띠와 겹치지 않으므로 피하지 않는다 — 떠 있는 동안 아래로 내려오면 피한다", () => {
+    vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(
+      800,
+    );
+    let top = 400;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        return (
+          this.id === "apply"
+            ? { top, width: 360, height: 48 }
+            : { top: 748, width: 360, height: 44 }
+        ) as DOMRect;
+      },
+    );
+    const api = mount(
+      <SnackbarAvoidOverlap>
+        <button id="apply" type="button" />
+      </SnackbarAvoidOverlap>,
+    );
+    const avoid = () => region()!.style.getPropertyValue("--snackbar-avoid");
+    act(() => api.show({ message: "저장했어요." }));
+    expect(avoid()).toBe("0px");
+    const scroll = (to: number) => {
+      top = to;
+      act(() => {
+        document.dispatchEvent(new Event("scroll"));
+        vi.advanceTimersByTime(20);
+      });
+    };
+    scroll(692);
+    expect(avoid()).toBe("0px"); // 692 + 48 = 740 = 748 - 8
+    scroll(693);
+    expect(avoid()).toBe("107px");
+    scroll(736);
+    expect(avoid()).toBe("64px");
+  });
+
+  it("띠가 뜬 채 시트가 열리면 다 올라온 뒤(animationend) 바닥 버튼 위로 간다 — 피할 자리가 없는 대화상자가 열릴 때는 재지 않는다", () => {
+    vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(
+      800,
+    );
+    // 올라오는 동안 버튼은 화면 밖(아래)이다
+    let top = 900;
+    const rect = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(() => ({ top, width: 360, height: 48 }) as DOMRect);
+    const api = mount(
+      <>
+        <div id="sheet">
+          <SnackbarAvoidOverlap>
+            <button type="button" />
+          </SnackbarAvoidOverlap>
+        </div>
+        <div id="dialog" />
+      </>,
+    );
+    const avoid = () => region()!.style.getPropertyValue("--snackbar-avoid");
+    const end = (id: string) =>
+      act(
+        () =>
+          void document
+            .getElementById(id)!
+            .dispatchEvent(new Event("animationend", { bubbles: true })),
+      );
+    act(() => api.show({ message: "저장했어요." }));
+    expect(avoid()).toBe("0px");
+    top = 736;
+    rect.mockClear();
+    end("dialog");
+    expect(rect).not.toHaveBeenCalled();
+    end("sheet");
+    expect(avoid()).toBe("64px");
+  });
+
+  it("내용이 뒤늦게 차 버튼이 밀려 내려가면(버튼 크기는 그대로) 다시 잰다 — 버튼을 품은 상자의 크기를 본다", () => {
+    const seen = new Map<Element, () => void>();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        cb: () => void;
+        constructor(cb: () => void) {
+          this.cb = cb;
+        }
+        observe(el: Element) {
+          seen.set(el, this.cb);
+        }
+        unobserve(el: Element) {
+          seen.delete(el);
+        }
+        disconnect() {
+          for (const [el, cb] of seen) if (cb === this.cb) seen.delete(el);
+        }
+      },
+    );
+    vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(
+      800,
+    );
+    let top = 400;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      () => ({ top, width: 360, height: 48 }) as DOMRect,
+    );
+    mount(
+      <div id="page">
+        <div>
+          <SnackbarAvoidOverlap>
+            <button type="button" />
+          </SnackbarAvoidOverlap>
+        </div>
+      </div>,
+    );
+    const avoid = () => region()!.style.getPropertyValue("--snackbar-avoid");
+    expect(avoid()).toBe("0px");
+    top = 736;
+    const page = document.getElementById("page")!;
+    act(() => seen.get(page)?.());
+    expect(avoid()).toBe("64px");
+    act(() => root.render(null));
+    expect(seen.has(page)).toBe(false);
+  });
+
+  it("탭 바 위로 올라선 띠가 그 위 버튼과 겹치면 그 버튼 위로 간다", () => {
+    vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(
+      800,
+    );
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        return (
+          this.id === "fab"
+            ? { top: 670, width: 56, height: 56 }
+            : { top: 744, width: 360, height: 56 }
+        ) as DOMRect;
+      },
+    );
+    mount(
+      <>
+        <SnackbarAvoidOverlap>
+          <button id="fab" type="button" />
+        </SnackbarAvoidOverlap>
+        <SnackbarAvoidOverlap>
+          <nav />
+        </SnackbarAvoidOverlap>
+      </>,
+    );
+    expect(region()!.style.getPropertyValue("--snackbar-avoid")).toBe("130px");
+  });
+
   it("대화상자가 닫혀 뒤 시트의 바닥 버튼이 다시 드러나면 그 위로 돌아온다 — 가려지는 때는 다시 재지 않는다", async () => {
     vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(
       800,

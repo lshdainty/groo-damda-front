@@ -1,10 +1,5 @@
 import { useState, type ReactNode, type Ref } from "react";
-import {
-  differenceInCalendarDays,
-  differenceInMinutes,
-  isSameDay,
-  parseISO,
-} from "date-fns";
+import { differenceInMinutes, isSameDay, parseISO } from "date-fns";
 import {
   Bell,
   Calendar,
@@ -24,6 +19,7 @@ import { List, ListItem } from "@/shared/ds/list";
 import { formatTimeValue } from "@/shared/ds/time-picker";
 import { cn } from "@/shared/lib/cn";
 import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
+import { eventDday } from "@/widgets/calendar/lib/event-dday";
 import { eventDayRange } from "@/widgets/calendar/lib/event-line";
 import { DotValue } from "@/widgets/calendar/ui/dot-value";
 import { reminderKey } from "@/widgets/calendar/ui/event-form/types";
@@ -106,8 +102,8 @@ export function EventDetailBody({
   const dayText = (d: Date) => formatDateValue(d, today);
   const timeText = (d: Date) => formatTimeValue(d);
 
-  // D-day — 시작일 기준 · 오늘 0. 오늘 · 1 ~ 3일 남음은 곧 닥친 일이라 warning, 그 밖(4일 이상 · 지남)은 neutral
-  const dd = differenceInCalendarDays(start, today);
+  // D-day — 오늘 0. 오늘 · 1 ~ 3일 남음은 곧 닥친 일이라 warning, 그 밖(4일 이상 · 지남)은 neutral
+  const dd = eventDday(event, today);
   const ddLabel =
     dd === 0
       ? t("detail.dday")

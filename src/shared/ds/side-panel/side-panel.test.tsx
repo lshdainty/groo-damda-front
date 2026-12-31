@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Button } from "@/shared/ds/button";
+import { SnackbarProvider } from "@/shared/ds/snackbar";
 
 import {
   SidePanel,
@@ -496,5 +497,27 @@ describe("바닥 위 16 나누기(본문 아래 안쪽 4 + 바닥 12)", () => {
     await tick();
     expect(applies(body()!, "pb-x1")).toBe(false);
     expect(applies(footer(), "pt-x3")).toBe(false);
+  });
+
+  it("바닥은 스낵바가 피할 자리다 — 띠가 바닥 버튼 윗변 위 8 에 선다(시트 바닥과 같다)", async () => {
+    vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(
+      800,
+    );
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      top: 740,
+      width: 360,
+      height: 36,
+    } as DOMRect);
+    render(
+      <SnackbarProvider>
+        <Split />
+      </SnackbarProvider>,
+    );
+    await tick();
+    const region = document.querySelector<HTMLElement>(
+      "[data-slot=snackbar-region]",
+    )!;
+    expect(region.style.getPropertyValue("--snackbar-avoid")).toBe("60px");
+    vi.restoreAllMocks();
   });
 });

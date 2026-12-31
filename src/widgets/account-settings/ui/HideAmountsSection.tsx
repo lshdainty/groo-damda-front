@@ -10,7 +10,8 @@ import {
 } from "@/shared/ds/help-bubble";
 import { ListCheckGroup, ListCheckItem, ListHeader } from "@/shared/ds/list";
 import { Callout } from "@/shared/ds/callout";
-import { SnackbarAvoidOverlap, useSnackbar } from "@/shared/ds/snackbar";
+import { useSnackbar } from "@/shared/ds/snackbar";
+import { PageFooter } from "@/shared/ui/groo/page-footer";
 import { useScrollToError } from "@/shared/hooks/useScrollToError";
 import { Tabs, TabsList, TabsTrigger } from "@/shared/ds/tabs";
 import {
@@ -379,20 +380,18 @@ export function HideAmountsSection({
           {body}
         </div>
         {/* 저장 — 고르는 동안에는 아무것도 반영되지 않으므로 여기까지 와야 끝난다. 위 끝까지 선 · 좌우 24 · 위 12 · 아래 16 + 안전 영역 */}
-        <SnackbarAvoidOverlap>
-          <div className="shrink-0 border-t border-stroke-neutral-subtle px-global-gutter pt-x3 pb-[calc(var(--spacing-x4)+env(safe-area-inset-bottom))]">
-            <Button
-              variant="neutralSolid"
-              size="large"
-              className="w-full"
-              disabled={!dirty}
-              loading={saving}
-              onClick={save}
-            >
-              {tc("save")}
-            </Button>
-          </div>
-        </SnackbarAvoidOverlap>
+        <PageFooter divided>
+          <Button
+            variant="neutralSolid"
+            size="large"
+            className="w-full"
+            disabled={!dirty}
+            loading={saving}
+            onClick={save}
+          >
+            {tc("save")}
+          </Button>
+        </PageFooter>
         {dialogs}
       </div>
     );
