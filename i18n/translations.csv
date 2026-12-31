@@ -1385,7 +1385,7 @@ export,section.previewFailed,미리보기를 불러오지 못했어요.,Couldn't
 export,section.exportStalled,파일을 받는 중에 멈췄어요.,The download stopped.
 export,section.tabsLabel,데이터 내보내기 · 가져오기,Export and import data
 export,section.periodSelect,기간 선택,Select period
-export,section.customSelect,직접 선택,Custom
+export,section.customSelect,직접 선택,Choose dates
 export,section.rangeIncomplete,시작일과 종료일을 골라주세요.,Choose a start and end date.
 export,section.customRangeLabel,직접 고른 기간,Custom range
 export,section.dataTypeTitle,데이터 종류 — {{count}}개 선택됨,Data types — {{count}} selected
@@ -1605,10 +1605,10 @@ settings,devices.lastUsed,마지막 사용 {{when}},Last used {{when}}
 settings,devices.empty,로그인된 기기가 없어요,No devices are signed in
 settings,devices.loadError,기기 목록을 불러오지 못했어요,Couldn't load your devices
 settings,devices.logout,로그아웃,Log out
-settings,devices.logoutTitle,{{device}}에서 로그아웃할까요?,Log out of {{device}}?
+settings,devices.logoutTitle,{{device}} 로그아웃,Log out of {{device}}
 settings,devices.logoutConfirm,그 기기는 다시 로그인해야 해요.,That device will need to sign in again.
 settings,devices.logoutAll,모든 기기에서 로그아웃,Log out all devices
-settings,devices.logoutAllTitle,모든 기기에서 로그아웃할까요?,Log out of all devices?
+settings,devices.logoutAllTitle,모든 기기 로그아웃,Log out of all devices
 settings,devices.logoutAllConfirm,지금 쓰는 기기도 로그아웃돼요. 다시 로그인해야 해요.,This device will be logged out too. You'll need to sign in again.
 settings,devices.logoutLabel,{{device}} 로그아웃,Log out {{device}}
 settings,devices.loadErrorHint,잠시 뒤 다시 시도해주세요.,Please try again in a moment.
@@ -2028,7 +2028,7 @@ subscription,toast.subscribed,담다 Pro 구독이 시작됐어요.,Your Pro sub
 subscription,toast.subscribeFailed,구독을 시작하지 못했어요.,Couldn't start the subscription.
 subscription,toast.canceled,구독을 해지했어요.,Canceled the subscription.
 subscription,toast.cancelFailed,구독을 해지하지 못했어요.,Couldn't cancel the subscription.
-subscription,cancelConfirmTitle,구독 해지,Cancel subscription
+subscription,cancelConfirmTitle,구독 해지,Cancel Pro plan
 subscription,cancelConfirmDesc,해지하면 {{date}}부터 Free 플랜으로 전환되고 증권 탭이 잠겨요. 그 전까지는 Pro 기능을 계속 쓸 수 있어요.,After canceling you switch to the Free plan on {{date}} and the Stocks tab locks. You keep Pro features until then.
 subscription,expiryDate,만료일,expiry date
 subscription,keepSub,유지하기,Keep
@@ -3312,9 +3312,10 @@ expense,bulk.delete,삭제,Delete
 expense,bulk.limit,한 번에 500건까지 할 수 있어요,Up to 500 at a time
 expense,bulk.fixedDone,{{count}}건을 고정으로 바꿨어요.,Marked {{count}} as fixed.
 expense,bulk.fixedFailed,고정으로 표시하지 못했어요.,Couldn't mark them as fixed.
-expense,bulk.deleteTitle_one,거래 {{count}}건을 삭제할까요?,Delete {{count}} transaction?
-expense,bulk.deleteTitle_other,거래 {{count}}건을 삭제할까요?,Delete {{count}} transactions?
-expense,bulk.deleteMessage,삭제한 거래는 되돌릴 수 없어요. 합계 {{amount}}이 {{month}}에서 빠져요.,The total {{amount}} will be removed from {{month}}. This can't be undone.
+expense,bulk.deleteTitle_one,거래 {{count}}건을 삭제할까요?,Delete {{count}} item
+expense,bulk.deleteTitle_other,거래 {{count}}건을 삭제할까요?,Delete {{count}} items
+expense,bulk.deleteMessage_one,삭제한 거래는 되돌릴 수 없어요. 합계 {{amount}}이 {{month}}에서 빠져요.,This transaction's {{amount}} will be removed from {{month}}. This can't be undone.
+expense,bulk.deleteMessage_other,삭제한 거래는 되돌릴 수 없어요. 합계 {{amount}}이 {{month}}에서 빠져요.,"These transactions total {{amount}}, which will be removed from {{month}}. This can't be undone."
 expense,bulk.deleted_one,{{count}}건을 삭제했어요.,Deleted {{count}} transaction.
 expense,bulk.deleted_other,{{count}}건을 삭제했어요.,Deleted {{count}} transactions.
 expense,bulk.deleteFailed,거래를 삭제하지 못했어요.,Couldn't delete the transactions.
