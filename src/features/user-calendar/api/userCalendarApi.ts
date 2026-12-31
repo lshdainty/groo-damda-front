@@ -6,7 +6,7 @@ import type {
   CalendarMember,
   CalendarRole,
 } from "@/entities/user-calendar";
-import { whileDeletingRow } from "@/shared/lib/deleted-rows";
+import { restoreRow, whileDeletingRow } from "@/shared/lib/deleted-rows";
 import { runningById } from "@/shared/lib/running-by-id";
 
 /**
@@ -123,6 +123,8 @@ export const userCalendarApi = {
         silent?: boolean;
       },
     );
+    // 나갔던 캘린더면 다시 쓸 수 있다
+    restoreRow(["calendar", resp.data.rowId]);
     return fromApiCalendar(resp.data as unknown as Record<string, unknown>);
   },
 
@@ -141,30 +143,32 @@ export const userCalendarApi = {
 
   /**
    * 소유자 넘기기 — 받는 사람은 멤버 행 id(`CalendarMember.rowId`, 내보내기 · 권한 변경과 같은 id).
-   * 넘기면 바로 넘어가고(수락 없음) 나는 이 캘린더에서 빠진다. 받을 수 없는 멤버면 `CAL_020`.
+   * 넘기면 바로 넘어가고(수락 없음) 나는 이 캘린더에서 빠진다 — 내게는 지운 것과 같다. 받을 수 없는 멤버면 `CAL_020`.
    */
-  transferOwnership: async (
+  transferOwnership: (
     id: number,
     memberId: number,
     opts?: SilentOpts,
-  ): Promise<void> => {
-    const resp: ApiResponse<void> = await apiClient.post(
-      `/v1/calendar/calendars/${id}/transfer-ownership`,
-      { memberId },
-      silentConfig(opts),
-    );
-    return resp.data;
-  },
+  ): Promise<void> =>
+    whileDeletingRow(["calendar", id], async () => {
+      const resp: ApiResponse<void> = await apiClient.post(
+        `/v1/calendar/calendars/${id}/transfer-ownership`,
+        { memberId },
+        silentConfig(opts),
+      );
+      return resp.data;
+    }),
 
   /** 공유받은 캘린더에서 스스로 나가기 — 소유자는 `CAL_013`(넘기기로 나간다) */
-  leaveCalendar: async (id: number, opts?: SilentOpts): Promise<void> => {
-    const resp: ApiResponse<void> = await apiClient.post(
-      `/v1/calendar/calendars/${id}/leave`,
-      undefined,
-      silentConfig(opts),
-    );
-    return resp.data;
-  },
+  leaveCalendar: (id: number, opts?: SilentOpts): Promise<void> =>
+    whileDeletingRow(["calendar", id], async () => {
+      const resp: ApiResponse<void> = await apiClient.post(
+        `/v1/calendar/calendars/${id}/leave`,
+        undefined,
+        silentConfig(opts),
+      );
+      return resp.data;
+    }),
 
   changeMemberRole: async (
     id: number,
