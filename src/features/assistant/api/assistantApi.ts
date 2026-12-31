@@ -48,7 +48,7 @@ export const assistantApi = {
   updateSettings: async (
     body: AssistantSettingsBody,
   ): Promise<AssistantStatus> => {
-    // 같은 값을 다시 보내도 같은 결과(켜기 · 끄기 · 상한) — 확인 못 함 없이 실패 + 다시 시도
+    // 같은 값을 다시 보내도 같은 결과(켜기 · 끄기 · 상한) — 연결이 끊긴 것은 실패로 둔다. 게이트웨이가 답을 잃은 것(502 · 504)은 assistErrorCode 가 가른다
     const resp: ApiResponse<AssistantStatus> = await apiClient.put(
       "/v1/users/me/assistant/settings",
       body,

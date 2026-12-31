@@ -3578,6 +3578,14 @@ assistant,error.ASSIST_012,안내가 바뀌었어요. 다시 읽고 동의해주
 assistant,error.offline,인터넷에 연결돼 있지 않아요. 연결을 확인하고 다시 시도해주세요.,You're offline. Check your connection and try again.
 assistant,error.network,서버에 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't connect to the server. Please try again in a moment.
 assistant,error.unknown,문제가 생겼어요. 잠시 뒤 다시 시도해주세요.,Something went wrong. Please try again in a moment.
+assistant,error.unconfirmed,담다 챗봇 설정이 바뀌었는지 확인하지 못했어요.,We couldn't confirm your Damda chatbot settings changed.
+assistant,fail.turnOn,담다 챗봇을 켜지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't turn on Damda chatbot. Please try again in a moment.
+assistant,fail.turnOff,담다 챗봇을 끄지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't turn off Damda chatbot. Please try again in a moment.
+assistant,fail.keyAdd,Anthropic 키를 넣지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't add your Anthropic key. Please try again in a moment.
+assistant,fail.keyReplace,Anthropic 키를 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't replace your Anthropic key. Please try again in a moment.
+assistant,fail.keyDelete,Anthropic 키를 지우지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't delete your Anthropic key. Please try again in a moment.
+assistant,fail.limit,담다 챗봇의 하루 요금 상한을 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't change Damda chatbot's daily cost limit. Please try again in a moment.
+assistant,fail.consent,담다 챗봇 동의를 저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save your Damda chatbot agreement. Please try again in a moment.
 assistant,consent.review,안내 보기,Review notice
 assistant,entry.searchTx,'{{q}}' 거래 찾기,Find transactions for '{{q}}'
 assistant,entry.searchTxHint,Enter,Enter
