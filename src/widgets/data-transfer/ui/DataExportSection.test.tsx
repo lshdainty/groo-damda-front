@@ -149,6 +149,22 @@ const groups = () => [
 ];
 
 describe("내보내기 · 가져오기 전환 (I-05 40)", () => {
+  it("기간 카드의 날짜 구간은 구간 기호 뒤에서 먼저 줄을 바꾼다(ds DateRangeText — DESIGN.md 2859), 이름은 원문 한 벌", async () => {
+    await render(true);
+    const cards = [
+      ...groups()[0]!.querySelectorAll('[data-slot="select-box-description"]'),
+    ];
+    const ranges = groups()[0]!.querySelectorAll("[data-slot=date-range-text]");
+    // 이번 달 · 지난 달 · 최근 3개월 · 올해 — "직접"만 글이다
+    expect(ranges.length).toBe(cards.length - 1);
+    for (const r of ranges) {
+      expect(r.querySelector("[data-range-break]")).not.toBeNull();
+      expect(r.querySelector("[data-readable-text]")!.textContent).toMatch(
+        /^[^~]+~[^~]+$/,
+      );
+    }
+  });
+
   it("ds Tabs Line 두 칸이고 목록 이름이 있다", async () => {
     await render(false);
     const list = container.querySelector('[role="tablist"]')!;
