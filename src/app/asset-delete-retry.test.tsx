@@ -17,6 +17,7 @@ import {
   type AxiosResponse,
   type InternalAxiosRequestConfig,
 } from "axios";
+import { waitUntil } from "@/shared/lib/wait-until.test-utils";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -151,7 +152,8 @@ const settle = () => act(() => new Promise((r) => setTimeout(r, 100)));
 const strip = () =>
   document.querySelector("[data-state=open] [data-slot=snackbar-action]");
 const press = async (find: () => Element | null | undefined) => {
-  await vi.waitFor(() => expect(find()).toBeTruthy());
+  await waitUntil(() => !!find());
+  expect(find()).toBeTruthy();
   await act(async () => (find() as HTMLElement).click());
   await settle();
 };
@@ -223,7 +225,8 @@ const fail = async (name: keyof typeof screens) => {
   await settle();
   for (const step of screens[name].open) await press(step);
   await press(confirm);
-  await vi.waitFor(() => expect(strip()).not.toBeNull());
+  await waitUntil(() => strip() !== null);
+  expect(strip()).not.toBeNull();
   expect(deletes).toBe(1);
   failing = false;
 };
@@ -234,6 +237,7 @@ it.each(names)(
     active = ["구독"];
     await fail(name);
     await press(strip);
+    await waitUntil(() => deletes === 2);
     expect(deletes).toBe(2);
     expect(active).toEqual([]);
     expect(dialog()).toBeNull();
@@ -248,12 +252,14 @@ it.each(names)(
     await press(strip);
     expect(deletes).toBe(1);
     expect(active).toEqual(["새 구독"]);
-    await vi.waitFor(() =>
-      expect(dialog()?.textContent).toContain("assetDelete.stop"),
+    await waitUntil(
+      () => !!dialog()?.textContent?.includes("assetDelete.stop"),
     );
+    expect(dialog()?.textContent).toContain("assetDelete.stop");
     expect(strip()).toBeNull();
     // 새 내용을 보고 누르면 지운다
     await press(confirm);
+    await waitUntil(() => deletes === 2 && dialog() === null);
     expect(deletes).toBe(2);
     expect(dialog()).toBeNull();
   },
@@ -264,6 +270,7 @@ it.each(names)("%s — 보인 반복이 줄었으면 바로 지운다", async (n
   await fail(name);
   active = ["보험"];
   await press(strip);
+  await waitUntil(() => deletes === 2);
   expect(deletes).toBe(2);
 });
 
@@ -273,7 +280,8 @@ it.each(names)(
     await fail(name);
     refuseRecurrings = true;
     await press(strip);
-    await vi.waitFor(() => expect(strip()).not.toBeNull());
+    await waitUntil(() => strip() !== null);
+    expect(strip()).not.toBeNull();
     expect(deletes).toBe(1);
   },
 );
@@ -298,9 +306,13 @@ it.each(names)(
     await act(async () => void go("/elsewhere"));
     active = ["새 구독"];
     await press(strip);
+    await waitUntil(
+      () =>
+        !!document.body.textContent?.includes("deleteConfirm.failedNoRetry"),
+    );
     expect(deletes).toBe(1);
     expect(dialog()).toBeNull();
-    expect(document.body.textContent).toContain("deleteConfirm.failed");
+    expect(document.body.textContent).toContain("deleteConfirm.failedNoRetry");
     expect(strip()).toBeNull();
   },
 );
