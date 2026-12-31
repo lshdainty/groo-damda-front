@@ -3587,6 +3587,10 @@ assistant,fail.keyReplace,Anthropic 키를 바꾸지 못했어요. 잠시 뒤 �
 assistant,fail.keyDelete,Anthropic 키를 지우지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't delete your Anthropic key. Please try again in a moment.
 assistant,fail.limit,담다 챗봇의 하루 요금 상한을 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't change Damda chatbot's daily cost limit. Please try again in a moment.
 assistant,fail.consent,담다 챗봇 동의를 저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save your Damda chatbot agreement. Please try again in a moment.
+assistant,failRetry.turnOn,담다 챗봇을 켜지 못했어요.,Couldn't turn on Damda chatbot.
+assistant,failRetry.turnOff,담다 챗봇을 끄지 못했어요.,Couldn't turn off Damda chatbot.
+assistant,failRetry.offline,인터넷에 연결돼 있지 않아요.,You're offline.
+assistant,failRetry.network,서버에 연결하지 못했어요.,Couldn't connect to the server.
 assistant,consent.review,안내 보기,Review notice
 assistant,entry.searchTx,'{{q}}' 거래 찾기,Find transactions for '{{q}}'
 assistant,entry.searchTxHint,Enter,Enter

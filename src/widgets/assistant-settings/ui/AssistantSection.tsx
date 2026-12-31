@@ -37,6 +37,7 @@ import {
   COST_MIN,
   assistErrorCode,
   assistErrorText,
+  assistRetryText,
   checkCost,
   dollars,
   formatAssistantStamp,
@@ -194,7 +195,28 @@ function Body({
           setConsent({ mode: "turnOn" });
           return;
         }
-        fail(error, action);
+        // 켜기 · 끄기는 화면에 있으면 [다시 시도] 를 둔다 — 동의 알림은 닫고 띠에서 다시 한다
+        const message =
+          isMounted() && (action === "turnOn" || action === "turnOff")
+            ? assistRetryText(t, assistErrorCode(error), {
+                max: status.dailyCostMax,
+                action,
+              })
+            : null;
+        if (action === "turnOn") setConsent(null);
+        if (message == null) {
+          fail(error, action);
+          return;
+        }
+        // 다시 시도도 이 길로 온다 — 그사이 화면을 떠났으면 [다시 시도] 없이 말하고, 동의의 판이 바뀌었으면 알림을 띄운다
+        snackbar.show({
+          message,
+          tone: "critical",
+          action: {
+            label: tc("retry"),
+            onClick: () => void send(action, body, done, after),
+          },
+        });
       },
     );
 
