@@ -14,7 +14,7 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { useLeaveConfirm } from "@/shared/ds/alert-dialog";
-import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import { ChipRadio, ChipRadioGroup } from "@/shared/ds/chip";
 import {
   ResponsiveDialog,
@@ -636,14 +636,14 @@ export function PresetEditDialog({
               <>
                 {(saveError || refFailed) && (
                   <div ref={errorRef}>
-                    <Callout tone="critical" role="alert" className="mb-x4">
+                    <SaveFailCallout className="mb-x4">
                       {saveError
                         ? sft(
                             createMut.error ?? updateMut.error,
                             t("preset.saveFailed"),
                           )
                         : tc("query.referenceSaveFailed")}
-                    </Callout>
+                    </SaveFailCallout>
                   </div>
                 )}
                 <div className="pb-x2">

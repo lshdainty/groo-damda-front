@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { useLeaveConfirm } from "@/shared/ds/alert-dialog";
 import { Button } from "@/shared/ds/button";
-import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import { useScrollToError } from "@/shared/hooks/useScrollToError";
 import { firstUnusedColor } from "@/shared/ds/color-swatch";
 import {
@@ -299,9 +299,9 @@ export function CategoryEditDialog({
         <ResponsiveDialogBody>
           {saveFailed && (
             <div ref={errorRef}>
-              <Callout tone="critical" role="alert" className="mb-x4">
+              <SaveFailCallout className="mb-x4">
                 {sft(saveError, t("saveFailed"))}
-              </Callout>
+              </SaveFailCallout>
             </div>
           )}
           <div className="mb-x2 flex items-start gap-x3">

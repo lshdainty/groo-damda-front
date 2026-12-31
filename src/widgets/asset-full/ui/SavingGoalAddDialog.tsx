@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { MAX_AMOUNT, parseAmount } from "@/shared/lib/groo/amount";
 import { nameIssue } from "@/shared/lib/groo/name-policy";
 import { Button } from "@/shared/ds/button";
-import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import { useConfirmFail } from "@/shared/lib/confirm-fail";
 import { useScrollToError } from "@/shared/hooks/useScrollToError";
 import {
@@ -264,11 +264,11 @@ export function SavingGoalAddDialog({
         <ResponsiveDialogBody>
           {(saveFailed || refFailed) && (
             <div ref={errorRef}>
-              <Callout tone="critical" role="alert" className="mb-x4">
+              <SaveFailCallout className="mb-x4">
                 {saveFailed
                   ? sft(saveError, t("savingGoal.saveFailed"))
                   : tc("query.referenceSaveFailed")}
-              </Callout>
+              </SaveFailCallout>
             </div>
           )}
           <div className="flex flex-col gap-x6">

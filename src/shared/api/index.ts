@@ -1,5 +1,6 @@
 export {
   apiClient,
+  askTabAccount,
   isHttpStatus,
   isDeviceOffline,
   networkFailure,
@@ -12,10 +13,18 @@ export {
   getToken,
   removeToken,
   hasToken,
-  setAuthenticated,
+} from "./base";
+export {
+  AccountChangedError,
+  beginLogin,
+  cancelLogin,
   clearAuthenticated,
   isAuthenticated,
-} from "./base";
+  isTabAccountChanged,
+  onLoginChanged,
+  onTabAccountChanged,
+  setAuthenticated,
+} from "./tab-account";
 export type { NetworkFailure, QuietRequestConfig, WriteKind } from "./base";
 export { silentConfig, type SilentOpts } from "./silent-config";
 export {

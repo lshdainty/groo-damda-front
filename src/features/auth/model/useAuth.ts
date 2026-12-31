@@ -1,6 +1,11 @@
 import { useState, useCallback } from "react";
 import { authApi } from "../api/authApi";
-import { setAuthenticated, clearAuthenticated } from "@/shared/api";
+import {
+  beginLogin,
+  cancelLogin,
+  clearAuthenticated,
+  setAuthenticated,
+} from "@/shared/api";
 import { rememberCurrentPath } from "@/shared/lib/groo/login-redirect";
 import { isWithdrawnAccountError } from "../lib/withdrawn-error";
 import { isReloginRequiredError } from "../lib/relogin-required-error";
@@ -47,6 +52,7 @@ export const useAuth = () => {
     }) => {
       setIsLoading(true);
       setError(null);
+      beginLogin();
       try {
         const response = await authApi.exchangeCode(params);
         setAuthenticated();
@@ -54,6 +60,7 @@ export const useAuth = () => {
         clearSignedOut();
         return { ok: true as const, data: response };
       } catch (err) {
+        cancelLogin();
         const message =
           err instanceof Error ? err.message : "Code exchange failed";
         setError(message);

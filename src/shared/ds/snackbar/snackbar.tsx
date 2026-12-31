@@ -94,19 +94,24 @@ type State = {
   entry: Entry | null;
   pending: SnackbarOptions | null;
   nextId: number;
+  muted: boolean;
 };
 type Action =
   | { type: "show"; options: SnackbarOptions }
   | { type: "close"; id: number }
   | { type: "dismiss" }
+  | { type: "dropActions" }
+  | { type: "mute"; on: boolean }
   | { type: "exited"; id: number };
 
 function reducer(state: State, action: Action): State {
   const { entry } = state;
   switch (action.type) {
     case "show":
+      if (state.muted) return state;
       if (!entry)
         return {
+          ...state,
           entry: { id: state.nextId, options: action.options, open: true },
           pending: null,
           nextId: state.nextId + 1,
@@ -132,10 +137,27 @@ function reducer(state: State, action: Action): State {
         entry: entry?.open ? { ...entry, open: false } : entry,
         pending: null,
       };
+    case "mute":
+      return {
+        ...state,
+        muted: action.on,
+        entry: action.on ? null : entry,
+        pending: action.on ? null : state.pending,
+      };
+    case "dropActions":
+      return {
+        ...state,
+        entry:
+          entry?.open && entry.options.action
+            ? { ...entry, open: false }
+            : entry,
+        pending: state.pending?.action ? null : state.pending,
+      };
     case "exited":
       if (entry?.id !== action.id || entry.open) return state;
       if (!state.pending) return { ...state, entry: null };
       return {
+        ...state,
         entry: { id: state.nextId, options: state.pending, open: true },
         pending: null,
         nextId: state.nextId + 1,
@@ -143,7 +165,12 @@ function reducer(state: State, action: Action): State {
   }
 }
 
-const INITIAL_STATE: State = { entry: null, pending: null, nextId: 1 };
+const INITIAL_STATE: State = {
+  entry: null,
+  pending: null,
+  nextId: 1,
+  muted: false,
+};
 
 const useIsoLayoutEffect =
   typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
@@ -484,6 +511,8 @@ function SnackbarProvider({ children }: { children?: React.ReactNode }) {
     api: {
       show: (options) => dispatch({ type: "show", options }),
       dismiss: () => dispatch({ type: "dismiss" }),
+      dropActions: () => dispatch({ type: "dropActions" }),
+      mute: (on) => dispatch({ type: "mute", on }),
     },
     avoid: avoidance.avoid,
   }));

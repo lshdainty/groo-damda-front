@@ -17,7 +17,7 @@ import {
   Zap,
 } from "lucide-react";
 import { MAX_AMOUNT, parseAmount } from "@/shared/lib/groo/amount";
-import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import { ChipRadio, ChipRadioGroup } from "@/shared/ds/chip";
 import { Field } from "@/shared/ds/field";
 import { List, ListSwitchItem } from "@/shared/ds/list";
@@ -651,15 +651,15 @@ export function useRecurringForm({
   const body = (
     <>
       {step === "list" && assetsFailed && (
-        <Callout tone="critical" role="alert" className="mb-x4">
+        <SaveFailCallout className="mb-x4">
           {tc("query.referenceSaveFailed")}
-        </Callout>
+        </SaveFailCallout>
       )}
       {step === "list" && saveError && (
         <div ref={errorRef}>
-          <Callout tone="critical" role="alert" className="mb-x4">
+          <SaveFailCallout className="mb-x4">
             {sft(createMut.error ?? updateMut.error, t("saveFailed"))}
-          </Callout>
+          </SaveFailCallout>
         </div>
       )}
 

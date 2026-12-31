@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { pickHoldingName } from "@/entities/asset";
 import { EllipsisVertical, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/shared/ds/button";
-import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import {
   ResponsiveDialog,
   ResponsiveDialogBody,
@@ -308,12 +308,12 @@ export function WatchGroupForm({
         <ResponsiveDialogBody>
           {saveFailed && (
             <div ref={errorRef}>
-              <Callout tone="critical" role="alert" className="mb-x4">
+              <SaveFailCallout className="mb-x4">
                 {sft(
                   createMut.error ?? renameMut.error,
                   t("watch.groupSaveFail"),
                 )}
-              </Callout>
+              </SaveFailCallout>
             </div>
           )}
           <Field label={t("watch.groupNameLabel")}>

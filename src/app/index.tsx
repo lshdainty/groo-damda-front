@@ -1,4 +1,5 @@
 import {
+  AccountChangeGuard,
   QueryProvider,
   ReferenceFailureNotice,
   RefreshFailureNotice,
@@ -21,6 +22,7 @@ export const AppRoot = () => {
           <SnackbarProvider>
             {/* 불러오는 중 상태 글 — 앱 맨 위에 한 번(skeleton.md). 스켈레톤이 마운트하며 여기에 알린다 */}
             <LoadingAnnouncer>
+              <AccountChangeGuard />
               <ReferenceFailureNotice />
               <RefreshFailureNotice />
               <AppRouter />

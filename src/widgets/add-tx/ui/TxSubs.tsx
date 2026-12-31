@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { MAX_AMOUNT } from "@/shared/lib/groo/amount";
 import { AmountInput } from "@/shared/ui/groo/amount-input";
-import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import { Field } from "@/shared/ds/field";
 import { Input } from "@/shared/ds/input";
 import { List, ListButtonItem, ListItem, ListTile } from "@/shared/ds/list";
@@ -348,9 +348,9 @@ export function PresetSaveSub({ f }: { f: TxForm }) {
     <>
       {f.presetFailed && (
         <div className="px-global-gutter pb-x5">
-          <Callout tone="critical" role="alert">
+          <SaveFailCallout>
             {sft(f.presetError, t("addTx.saveFailed"))}
-          </Callout>
+          </SaveFailCallout>
         </div>
       )}
       <List>

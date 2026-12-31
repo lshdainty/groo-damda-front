@@ -9,7 +9,7 @@ import {
   HelpBubbleTrigger,
 } from "@/shared/ds/help-bubble";
 import { ListCheckGroup, ListCheckItem, ListHeader } from "@/shared/ds/list";
-import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import { useSnackbar } from "@/shared/ds/snackbar";
 import { PageFooter } from "@/shared/ui/groo/page-footer";
 import { useScrollToError } from "@/shared/hooks/useScrollToError";
@@ -313,9 +313,7 @@ export function HideAmountsSection({
   // 폼 실패 Callout — 본문 맨 위(모바일은 소개 글보다 위). 앱과 같은 자리
   const failure = saveFailed && (
     <div ref={errorRef} className="px-global-gutter pt-x3">
-      <Callout tone="critical" role="alert">
-        {t("hideAmounts.saveFailed")}
-      </Callout>
+      <SaveFailCallout>{t("hideAmounts.saveFailed")}</SaveFailCallout>
     </div>
   );
 

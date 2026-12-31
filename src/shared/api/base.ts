@@ -8,14 +8,14 @@ import type {
 import { rememberCurrentPath } from "@/shared/lib/groo/login-redirect";
 import { allowUnload } from "@/shared/lib/before-unload";
 import { beginAttempt, endChain } from "./request-budget";
-
-const AUTH_FLAG_KEY = "authenticated";
-
-export const setAuthenticated = () =>
-  localStorage.setItem(AUTH_FLAG_KEY, "true");
-export const clearAuthenticated = () => localStorage.removeItem(AUTH_FLAG_KEY);
-export const isAuthenticated = (): boolean =>
-  localStorage.getItem(AUTH_FLAG_KEY) === "true";
+import {
+  AccountChangedError,
+  checkTabAccount,
+  clearAuthenticated,
+  isAuthenticated,
+  rememberTabAccount,
+  setAuthenticated,
+} from "./tab-account";
 
 // 하위 호환
 export const setToken = (_token: string) => setAuthenticated();
@@ -189,8 +189,34 @@ export const apiClient: AxiosInstance = axios.create({
   withCredentials: true,
 });
 
+const AUTH_CHECK = "/v1/auth/check";
+/** 계정을 묻는 요청 자신 — 막지 않고, 그 답으로 이 탭의 주인을 적지도 않는다 */
+type AccountProbeConfig = QuietRequestConfig & { accountProbe?: boolean };
+const PROBE: AccountProbeConfig = { silent: true, accountProbe: true };
+const askAccount = async (): Promise<number | undefined> => {
+  const answer: { data?: { rowId?: number } } = await apiClient.get(
+    AUTH_CHECK,
+    PROBE,
+  );
+  return answer.data?.rowId;
+};
+/** 지금 쿠키의 주인이 이 탭의 주인인가(tab-account.ts) */
+export const askTabAccount = () => checkTabAccount(askAccount);
+/** 로그인 · 로그아웃 단계 자신과 계정을 묻는 요청은 막지 않는다 */
+const guarded = (config?: AccountProbeConfig) =>
+  !!config && !config.accountProbe && !config.unauthorizedIsAnswer;
+const isRead = (config: AxiosRequestConfig) =>
+  (config.method ?? "get").toLowerCase() === "get";
+
 apiClient.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
+  async (config: InternalAxiosRequestConfig) => {
+    // 다른 탭에서 계정이 바뀌었으면 보내지 않는다(tab-account.ts). 물어보지 못했으면 받기만 보낸다
+    if (guarded(config)) {
+      const account = await askTabAccount();
+      if (account === "other") throw new AccountChangedError();
+      if (account === "unknown" && !isRead(config))
+        throw new Error("계정을 확인하지 못해 보내지 않았다");
+    }
     const lang = localStorage.getItem("i18nextLng") || "ko";
     config.headers["Accept-Language"] = lang;
     // 보내는 순간의 망 상태 — 응답 전에 끊겼을 때 "보내지도 못했다"(실패)와 "보냈는데 응답이 없다"(확인 못 함)를 가른다(검수 3차 M1)
@@ -216,8 +242,20 @@ let isRedirectingToLogin = false;
 export const LOGIN_REDIRECT_SETTLE_MS = 3_000;
 
 apiClient.interceptors.response.use(
-  (response: AxiosResponse) => {
+  async (response: AxiosResponse) => {
+    // 바뀌기 전에 떠난 요청의 답 — 받은 값은 버리고, 끝난 저장은 끝났다고 둔다(띠는 막혀 있다 — AccountChangeGuard)
+    if (
+      guarded(response.config) &&
+      (await askTabAccount()) === "other" &&
+      isRead(response.config)
+    )
+      throw new AccountChangedError();
     endChain(response.config);
+    if (
+      response.config.url === AUTH_CHECK &&
+      !(response.config as AccountProbeConfig).accountProbe
+    )
+      rememberTabAccount(response.data?.data?.rowId);
     // 쓰기는 응답 모양을 확인한다 — 못 읽으면 성공도 실패도 아닌 PARSE
     if (
       confirmsWrite(response.config as QuietRequestConfig) &&
@@ -234,7 +272,10 @@ apiClient.interceptors.response.use(
       );
     return response.data;
   },
-  (error) => {
+  async (error) => {
+    // 다른 사람이 됐으면 실패의 까닭은 이것 하나다 — 401 이어도 로그인 화면으로 보내지 않는다(새 사람은 로그인돼 있다)
+    if (guarded(error?.config) && (await askTabAccount()) === "other")
+      return Promise.reject(new AccountChangedError());
     // 응답 없이 실패한 순간 기기가 오프라인이었다 — 망이 돌아온 뒤에도 연결 없음으로 판정하도록 적어 둔다(networkFailure)
     if (
       error?.config &&

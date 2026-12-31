@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { MAX_AMOUNT, parseAmount } from "@/shared/lib/groo/amount";
 import { formatMonthShort } from "@/shared/lib/date";
 import { Button } from "@/shared/ds/button";
-import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import { useScrollToError } from "@/shared/hooks/useScrollToError";
 import { Chip, ChipGroup } from "@/shared/ds/chip";
 import {
@@ -177,9 +177,9 @@ export function BudgetFormDialog({
         <ResponsiveDialogBody>
           {saveFailed && (
             <div ref={errorRef}>
-              <Callout tone="critical" role="alert" className="mb-x4">
+              <SaveFailCallout className="mb-x4">
                 {sft(saveError, t("edit.saveFailed"))}
-              </Callout>
+              </SaveFailCallout>
             </div>
           )}
           {!isTotal && (

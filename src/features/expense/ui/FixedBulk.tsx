@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { ReceiptText } from "lucide-react";
 import { Button } from "@/shared/ds/button";
-import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import {
   ResponsiveDialog,
   ResponsiveDialogBody,
@@ -383,9 +383,7 @@ function FixedBulkBody({
       {mut.isError && (
         // 적용이 실패했다 — 폼 맨 위 critical Callout(고정 문구), 폼은 열린 채 · 고른 것 그대로. 본문이 스크롤되므로 맨 위로 올린다
         <div ref={errorRef} className={`${px} pt-x2 pb-x2`}>
-          <Callout tone="critical" role="alert">
-            {errorText}
-          </Callout>
+          <SaveFailCallout>{errorText}</SaveFailCallout>
         </div>
       )}
       <p

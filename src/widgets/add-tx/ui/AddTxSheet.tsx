@@ -8,7 +8,7 @@ import {
   ResponsiveDialogFooter,
 } from "@/shared/ds/dialog";
 import { Button } from "@/shared/ds/button";
-import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import { StepDoneButton } from "@/shared/ui/groo/step-parts";
 
 export function AddTxSheet(props: TxFormProps) {
@@ -110,13 +110,13 @@ function AddTxSheetBody(props: TxFormProps) {
           >
             {f.saveFailed && !sub && f.main === "2" && (
               <div className="pb-x3">
-                <Callout tone="critical" role="alert">
+                <SaveFailCallout>
                   {f.listsFailed
                     ? tc("query.referenceSaveFailed")
                     : f.saveUnconfirmed
                       ? tc("query.saveUnconfirmed")
                       : t("addTx.saveFailed")}
-                </Callout>
+                </SaveFailCallout>
               </div>
             )}
             <div
