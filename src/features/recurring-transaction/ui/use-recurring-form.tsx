@@ -70,6 +70,7 @@ import {
 } from "../lib/recurring-steps-model";
 import { joinMeta, lowerFirst } from "@/shared/ds/i18n";
 import { useIsMounted } from "@/shared/lib/use-is-mounted";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
 
 const PAYMENT_METHODS: { v: string; lKey: string }[] = [
   { v: "CASH", lKey: "form.paymentMethod.CASH" },
@@ -242,6 +243,7 @@ export function useRecurringForm({
   const isMounted = useIsMounted();
   const updateMut = useUpdateRecurringTransaction({ silent: true });
   const sft = useSaveFailureText();
+  useSaveFailAfterLeave(t("leftSaveFailed"), [createMut, updateMut]);
   const isEdit = recurring != null;
   const categoriesQ = useExpenseCategories({ silent: true });
   const assetsQ = useAssets({ silent: true });

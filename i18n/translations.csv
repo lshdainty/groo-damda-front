@@ -12,6 +12,7 @@ common,query.payUnconfirmed,결제됐는지 확인하지 못했어요. 청구 �
 common,query.withdrawUnconfirmedRefresh,해지됐는지 확인하지 못했어요. 화면을 새로 고쳐 확인해주세요.,We couldn't confirm the cancellation. Please refresh the page to check.
 common,query.passwordUnconfirmed,비밀번호가 바뀌었는지 확인하지 못했어요. 새 비밀번호로 로그인해 확인해주세요.,We couldn't confirm your password was changed. Please sign in with the new password to check.
 common,query.unconfirmedSave,저장됐는지 확인하지 못했어요.,We couldn't confirm it was saved.
+common,query.retryLater,잠시 뒤 다시 시도해주세요.,Please try again in a moment.
 common,query.unconfirmedDelete,삭제됐는지 확인하지 못했어요.,We couldn't confirm it was deleted.
 common,query.unconfirmedAction,처리됐는지 확인하지 못했어요.,We couldn't confirm it went through.
 common,query.unconfirmedToggle,바뀌었는지 확인하지 못했어요.,We couldn't confirm it changed.
@@ -1252,6 +1253,8 @@ expense,addTx.errInterest,이자는 금액보다 클 수 없어요.,Interest can
 expense,addTx.splitsLoading,나눈 내역을 불러오는 중이에요. 잠시 뒤 다시 눌러주세요.,Loading the split items. Please try again in a moment.
 expense,addTx.rewriteNeedsSplits,나눈 내역을 불러온 뒤에 고쳐 쓸 수 있어요,You can rewrite once the split items are loaded
 expense,addTx.saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save. Please try again in a moment.
+expense,addTx.leftExpense,거래를 저장하지 못했어요.,Couldn't save the transaction.
+expense,addTx.leftTransfer,이체를 저장하지 못했어요.,Couldn't save the transfer.
 expense,addTx.categoryLoadFailed,카테고리를 불러오지 못했어요,Couldn't load categories
 expense,addTx.assetLoadFailed,계좌 · 카드를 불러오지 못했어요,Couldn't load accounts and cards
 expense,addTx.noCategoryOfType,이 종류의 카테고리가 없어요.,There are no categories of this kind.
@@ -2474,6 +2477,7 @@ asset,trade.feeKrwInline,수수료 {{amount}},Fee {{amount}}
 asset,trade.fxLineCreated,저장하면 {{name}} 줄이 새로 생겨요.,Saving creates a new {{name}} line.
 asset,trade.insufficientFx,{{name}}이 마이너스가 돼요. 그대로 기록돼요.,{{name}} will go negative. It is recorded as is.
 asset,trade.saveFxFailed,달러 결제를 처리하지 못했어요. 금액과 환율을 확인해주세요.,Couldn't process the USD payment. Check the amount and rate.
+asset,trade.leftSaveFailed,매매 기록을 저장하지 못했어요.,Couldn't save the trade.
 asset,trade.settledWith,결제,Paid with
 asset,holdings.totalCost,매수원가,Cost basis
 asset,holdings.detailValuation,평가액,Valuation
@@ -2689,6 +2693,7 @@ recurring,errEndBeforeStart,끝나는 날이 시작일보다 빨라요.,The end 
 recurring,errCountMax,{{max}}번까지 입력할 수 있어요.,You can enter up to {{max}} times.
 recurring,errCountMin,1번 이상 입력해주세요.,Enter 1 or more.
 recurring,saveFailed,저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save. Please try again in a moment.
+recurring,leftSaveFailed,반복 거래를 저장하지 못했어요.,Couldn't save the recurring transaction.
 recurring,errInterestOver,이자는 금액보다 클 수 없어요.,Interest can't be more than the amount.
 recurring,pickValue,{{name}} 선택,Select {{name}}
 recurring,noValue,{{name}} 없음,No {{name}}
@@ -3356,6 +3361,7 @@ calendar,form.rows,일정 정보,Event details
 calendar,form.rowsMore,반복 · 알림 · 장소 · 설명,"Repeat, reminder, location and description"
 calendar,quickAdd.detail,자세히,Details
 calendar,form.saveFailed,일정을 저장하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't save the event. Please try again in a moment.
+calendar,form.leftSaveFailed,일정을 저장하지 못했어요.,Couldn't save the event.
 expense,presets,프리셋 관리,Presets
 expense,preset.manageDesc,자주 쓰는 내역을 저장해 두고 내역을 추가할 때 한 번 눌러 채워요.,Save frequent entries and fill them in with one tap when adding an entry.
 expense,preset.listTitle_one,프리셋 {{count}}개,{{count}} preset

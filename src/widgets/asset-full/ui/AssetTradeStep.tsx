@@ -78,6 +78,8 @@ import {
   tradeDateErrorText,
   tradeFloorKey,
 } from "../lib/trade-floor";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
+import { errorCodeOf } from "./asset-form/save-reason";
 
 /**
  * 매수·매도 입력 — 보유 상세(groo-design #328 bottom-sheet.md "보유 상세 — 바닥 [매도] · [매수]") 표면 안의 다음 단계.
@@ -425,9 +427,12 @@ export function AssetTradeStep({
   );
   // 서버 글은 내지 않는다 — 고쳐 다시 할 수 있는 보유 수량 부족만 오류 코드(ASSET_012)로 가려 고정 글을 준다
   const sft = useSaveFailureText();
-  const failCode = (
-    createMut.error as { response?: { data?: { code?: unknown } } } | null
-  )?.response?.data?.code;
+  const failCode = errorCodeOf(createMut.error);
+  useSaveFailAfterLeave(t("trade.leftSaveFailed"), [createMut], (error) =>
+    errorCodeOf(error) === "ASSET_012"
+      ? t("trade.saveInsufficientQty")
+      : (tradeDateErrorText(error, floorKey, t) ?? undefined),
+  );
   const saveFailedText = sft(
     createMut.error,
     failCode === "ASSET_012"

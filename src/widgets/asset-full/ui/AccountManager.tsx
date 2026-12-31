@@ -35,6 +35,8 @@ import { groupAssets, useAssetMask } from "../lib/asset-groups";
 import { useLiveAssets } from "../lib/use-live-assets";
 import { AssetEditDialog } from "./AssetEditDialog";
 import { AssetRow, GroupRowsSkeleton } from "./AssetRow";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
+import { assetSaveReason } from "./asset-form/save-reason";
 
 /*
  * 빈 배열 상수 — `data ?? []` 는 로딩 중 매 렌더 **새 배열**이 되어, 이걸 의존성으로
@@ -142,6 +144,11 @@ export function AccountManager({
   } = useLiveAssets(assets);
   const groups = useMemo(() => groupAssets(liveAssets), [liveAssets]);
 
+  useSaveFailAfterLeave(
+    t("editDialog.saveFailed"),
+    [createAsset, updateAsset],
+    (error) => assetSaveReason(t, error),
+  );
   const saveFailed = createAsset.isError || updateAsset.isError;
   const saveError = createAsset.error ?? updateAsset.error;
   const clearSaveError = () => {

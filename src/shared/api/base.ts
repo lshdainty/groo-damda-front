@@ -177,6 +177,21 @@ export const isHttpStatus = (error: unknown, status: number): boolean =>
   (error as { response?: { status?: number } } | null | undefined)?.response
     ?.status === status;
 
+/**
+ * 서버가 쓰기를 거절했나 — 같은 것을 다시 보내도 같은 답이다(4xx). 시간 초과(408) · 잦은 요청(429)은 잠시 뒤 될 수 있다
+ */
+export const isRefusedWrite = (error: unknown): boolean => {
+  const status = (error as { response?: { status?: number } } | null)?.response
+    ?.status;
+  return (
+    status != null &&
+    status >= 400 &&
+    status < 500 &&
+    status !== 408 &&
+    status !== 429
+  );
+};
+
 const apiBaseUrl = `${import.meta.env.VITE_BASE_URL}${import.meta.env.VITE_API_URL}`;
 
 // Content-Type 기본값을 고정하지 않는다 — axios 가 바디 타입으로 자동 결정한다

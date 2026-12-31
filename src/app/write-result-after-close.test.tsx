@@ -5,7 +5,7 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AxiosError,
   type AxiosResponse,
@@ -27,6 +27,7 @@ vi.mock("react-i18next", async (importOriginal) => {
 
 const { apiClient } = await import("@/shared/api");
 const { SnackbarProvider } = await import("@/shared/ds/snackbar");
+const { LeftSaveNotice } = await import("./providers");
 const { TxDetailDialog } =
   await import("@/widgets/expense-detail/ui/TxDetailDialog");
 const { TransferDetailDialog } =
@@ -41,6 +42,19 @@ const { AssetDetailPage } =
   await import("@/pages/asset-detail/ui/AssetDetailPage");
 const { SavingGoalAddDialog } =
   await import("@/widgets/asset-full/ui/SavingGoalAddDialog");
+
+const { AddTxSheet } = await import("@/widgets/add-tx/ui/AddTxSheet");
+const { RecurringAddDialog } =
+  await import("@/features/recurring-transaction/ui/RecurringAddDialog");
+const { MemoPage } = await import("@/pages/memo/ui/MemoPage");
+const { BudgetManager } =
+  await import("@/widgets/budget-manage/ui/BudgetManager");
+const { CategoryManager } =
+  await import("@/widgets/category-manage/ui/CategoryManager");
+const { CalendarEventFormHost } =
+  await import("@/widgets/calendar/ui/CalendarEventFormHost");
+const { TradeStepHost } =
+  await import("@/widgets/asset-full/ui/trade-step.test-utils");
 
 const AT = "2026-12-30T10:00:00";
 /** 시험마다 새 번호 — 지운 표시는 화면이 떠 있는 동안 남는다 */
@@ -238,13 +252,17 @@ let writes: string[];
 /** 기다리는 쓰기 — 부르면 그 답이 온다 */
 let pending: ((status: number, data?: unknown) => void)[];
 
+/** 이 시험만 다르게 받는 GET — 앞에서 먼저 맞춘다 */
+let extraGets: [RegExp, unknown][];
+
 const respond = (
   config: InternalAxiosRequestConfig,
   data: unknown,
   status = 200,
+  code = "X",
 ) =>
   ({
-    data: { success: status === 200, code: "X", message: "", data },
+    data: { success: status === 200, code, message: "", data },
     status,
     statusText: "",
     headers: { "content-type": "application/json" },
@@ -276,6 +294,7 @@ beforeEach(() => {
   row += 10;
   writes = [];
   pending = [];
+  extraGets = [];
   globalThis.ResizeObserver = class {
     observe() {}
     unobserve() {}
@@ -285,7 +304,11 @@ beforeEach(() => {
   apiClient.defaults.adapter = async (config) => {
     const url = (config.url ?? "").split("?")[0]!;
     if (config.method === "get")
-      return respond(config, gets().find(([re]) => re.test(url))?.[1] ?? {});
+      return respond(
+        config,
+        [...extraGets, ...gets()].find(([re]) => re.test(url))?.[1] ?? {},
+      );
+    if (url.endsWith("/preview")) return respond(config, {});
     writes.push(`${config.method} ${url}`);
     return new Promise((resolve, reject) =>
       pending.push((status, data = null) =>
@@ -297,7 +320,7 @@ beforeEach(() => {
                 "ERR",
                 config,
                 null,
-                respond(config, null, status),
+                respond(config, null, status, String(data ?? "X")),
               ),
             ),
       ),
@@ -339,7 +362,7 @@ const starts = (text: string) => () =>
 const swipeDelete = () =>
   document.querySelector("[data-slot=swipe-action][data-kind=destructive]");
 const confirm = () => document.querySelector("[data-slot=alert-dialog-action]");
-/** 가장 오래 기다린 쓰기에 답한다 */
+/** 가장 오래 기다린 쓰기에 답한다 — 실패면 `data` 가 오류 코드다 */
 const answer = async (status: number, data?: unknown) => {
   await vi.waitFor(() => expect(pending.length).toBeGreaterThan(0));
   await act(async () => pending.shift()!(status, data));
@@ -353,6 +376,7 @@ const show = async (node: ReactNode, path = "/", mobile = true) => {
     root.render(
       <QueryClientProvider client={client}>
         <SnackbarProvider>
+          <LeftSaveNotice />
           <MemoryRouter initialEntries={["/before", path]}>
             <Routes>
               <Route element={<Outlet context={{ mobile }} />}>
@@ -560,6 +584,322 @@ it("저축 목표 수정 — 목표를 저장하는 사이 화면을 떠나도 �
   await answer(200, goal());
   await vi.waitFor(() => expect(writes).toHaveLength(2));
   expect(writes[1]).toContain("contribute");
+});
+
+// 저장하는 사이 폼을 떠났다(1280 이상에서 브라우저 뒤로 가기) — 폼 맨 위 Callout 을 그릴 자리가 없으니 띠로 알린다
+const category = () => ({
+  ...base(row + 2),
+  categoryName: "식비",
+  icon: null,
+  color: null,
+  expenseType: "EXPENSE",
+  sortOrder: 0,
+  parentRowId: null,
+  hasChildren: false,
+});
+const memo = () => ({
+  ...base(),
+  title: "장 볼 것",
+  content: "우유",
+  tag: null,
+  color: null,
+  isPinned: false,
+});
+const now = new Date();
+const budget = () => ({
+  ...base(),
+  categoryRowId: row + 2,
+  categoryName: "식비",
+  budgetAmount: 1000,
+  budgetYear: now.getFullYear(),
+  budgetMonth: now.getMonth() + 1,
+});
+const event = () => ({
+  ...base(),
+  title: "회의",
+  description: null,
+  eventType: "PERSONAL",
+  color: "#2c70bf",
+  startDate: AT,
+  endDate: "2026-12-30T11:00:00",
+  isAllDay: false,
+  labelRowId: null,
+  labelName: null,
+  labelColor: null,
+  location: null,
+  rrule: null,
+  recurrenceId: null,
+  isException: false,
+  reminders: [],
+  calendarRowId: null,
+  calendarName: null,
+  calendarColor: null,
+});
+const type = (find: () => HTMLInputElement | null | undefined, v: string) => {
+  const el = find();
+  if (!el) throw new Error("칸이 없다");
+  act(() => {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )!.set!.call(el, v);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+};
+const inputOf = (label: string) => () => {
+  const found = [...document.querySelectorAll("label")].find((l) =>
+    (l.textContent ?? "").startsWith(label),
+  );
+  return document.getElementById(
+    found?.htmlFor ?? "",
+  ) as HTMLInputElement | null;
+};
+
+const forms: [name: string, open: () => Promise<void>, message: string][] = [
+  [
+    "거래",
+    async () => {
+      extraGets.push([/\/splits$/, { splits: [] }]);
+      await show(
+        <AddTxSheet
+          mobile
+          expense={expense({ assetRowId: row, assetName: "통장" })}
+          onClose={close}
+        />,
+      );
+      await press(button("save"));
+    },
+    "addTx.leftExpense",
+  ],
+  [
+    "이체",
+    async () => {
+      extraGets.push([
+        /assets$/,
+        {
+          assets: [
+            { ...asset(), rowId: 1, assetName: "가" },
+            { ...asset(), rowId: 2, assetName: "나" },
+          ],
+        },
+      ]);
+      await show(
+        <AddTxSheet mobile editTransfer={transfer()} onClose={close} />,
+      );
+      await press(button("save"));
+    },
+    "addTx.leftTransfer",
+  ],
+  [
+    "반복 거래",
+    async () => {
+      const recurring = (
+        gets().find(([re]) => re.source === "recurring-transactions")![1] as {
+          recurringTransactions: never[];
+        }
+      ).recurringTransactions[0];
+      await show(<RecurringAddDialog recurring={recurring} onClose={close} />);
+      await press(button("save"));
+    },
+    "leftSaveFailed",
+  ],
+  [
+    "할 일",
+    async () => {
+      await show(<TodoPage />);
+      await press(starts("빨래"));
+      await press(button("edit"));
+      await press(button("save"));
+    },
+    "saveFailed",
+  ],
+  [
+    "예산",
+    async () => {
+      extraGets.push([/budgets$/, { budgets: [budget()] }]);
+      await show(<BudgetManager mobile />);
+      await press(starts("식비"));
+      await press(button("save"));
+    },
+    "edit.saveFailed",
+  ],
+  [
+    "저축 목표",
+    async () => {
+      await show(
+        <SavingGoalAddDialog goal={goal() as never} onClose={close} />,
+      );
+      await press(button("save"));
+    },
+    "savingGoal.saveFailed",
+  ],
+  [
+    "일정",
+    async () => {
+      await show(
+        <CalendarEventFormHost event={event() as never} onClose={close} />,
+      );
+      await press(button("save"));
+    },
+    "form.leftSaveFailed",
+  ],
+  [
+    "카테고리",
+    async () => {
+      await show(<CategoryManager mobile />);
+      await press(starts("식비"));
+      await press(button("save"));
+    },
+    "saveFailed",
+  ],
+  [
+    "자산",
+    async () => {
+      await show(<AssetDetailPage />, `/desk/asset/${row}`);
+      await press(button("edit"));
+      await press(button("save"));
+    },
+    "editDialog.saveFailed",
+  ],
+  [
+    "매매 기록",
+    async () => {
+      await show(
+        <TradeStepHost
+          asset={{ ...asset(), assetType: "INVESTMENT" } as never}
+          holding={
+            {
+              rowId: 1,
+              linked: true,
+              tossSymbol: "AAPL",
+              holdingType: "STOCK",
+              quantity: "20",
+              avgPrice: "200000",
+              nameKr: "애플",
+            } as never
+          }
+          onClose={close}
+        />,
+      );
+      type(inputOf("trade.quantity"), "1");
+      type(inputOf("trade.amount"), "1000");
+      await press(button("trade.actionBuy"));
+    },
+    "trade.leftSaveFailed",
+  ],
+];
+const saveMemo = async () => {
+  extraGets.push([/\/memos$/, { memos: [memo()] }]);
+  await show(<MemoPage />);
+  await press(starts("장 볼 것"));
+  await press(button("edit"));
+  await press(button("save"));
+};
+const callout = () => document.querySelector("[data-slot=callout]");
+const alone = () =>
+  document.querySelector("[data-slot=snackbar][data-state=open]");
+
+describe.each(forms)("%s — 저장하는 사이", (_name, open, message) => {
+  beforeEach(() => {
+    extraGets.push([/expense\/categories/, { categories: [category()] }]);
+  });
+  it.each([
+    [500, `${message} query.retryLater`],
+    [400, message],
+    [504, "query.unconfirmedSave"],
+  ])(
+    "폼을 떠난 뒤 %i 이면 단추 없는 띠 하나로 알린다",
+    async (status, text) => {
+      await open();
+      expect(writes).toHaveLength(1);
+      await show(null);
+      await answer(status);
+      await vi.waitFor(() => expect(snack()).toBe(text));
+      expect(strip()).toBeNull();
+    },
+  );
+  it("폼이 떠 있으면 폼의 글만 — 띠는 없다. 그 뒤 떠나도 다시 알리지 않는다", async () => {
+    await open();
+    await answer(500);
+    await vi.waitFor(() => expect(callout()).not.toBeNull());
+    expect(alone()).toBeNull();
+    await show(null);
+    expect(alone()).toBeNull();
+  });
+  it("폼을 떠난 뒤 저장되면 실패를 말하지 않는다", async () => {
+    await open();
+    await show(null);
+    await answer(200, {});
+    expect(snack()).not.toContain(message);
+    expect(snack()).not.toContain("query.");
+  });
+});
+
+it.each([
+  ["자산", "AST_037", "editDialog.saveFailed editDialog.saveCardForeign"],
+  ["자산", "AST_036", "editDialog.saveFailed editDialog.saveRateRequired"],
+  ["자산", "AST_040", "editDialog.saveFailed"],
+  ["매매 기록", "ASSET_012", "trade.leftSaveFailed trade.saveInsufficientQty"],
+  ["매매 기록", "AST_043", "trade.leftSaveFailed"],
+])(
+  "%s — 떠난 뒤 거절(%s)은 폼 없이도 뜻이 통하는 까닭만 잇는다",
+  async (name, code, text) => {
+    await forms.find((f) => f[0] === name)![1]();
+    await show(null);
+    await answer(400, code);
+    await vi.waitFor(() => expect(snack()).toBe(text));
+  },
+);
+
+it("저축 목표 — 떠난 뒤 이어서 보낸 모은 금액이 실패해도 한 번 알린다", async () => {
+  await show(<SavingGoalAddDialog goal={goal() as never} onClose={close} />);
+  type(
+    () =>
+      [...document.querySelectorAll("input")].find(
+        (i) => i.value === "0" || i.value === "",
+      ),
+    "300",
+  );
+  await press(button("save"));
+  await show(null);
+  await answer(200, goal());
+  expect(snack()).toBe("");
+  await answer(500);
+  await vi.waitFor(() =>
+    expect(snack()).toBe("savingGoal.saveFailed query.retryLater"),
+  );
+});
+
+describe("메모 — 저장하는 사이 폼을 떠난 뒤", () => {
+  it("다시 하면 될 실패는 [다시 시도] 로 같은 메모를 다시 보내고, 또 실패하면 띠가 또 뜬다", async () => {
+    await saveMemo();
+    await show(null);
+    for (let again = 1; again <= 3; again++) {
+      await answer(500);
+      await vi.waitFor(() => expect(strip()).not.toBeNull());
+      expect(snack()).toContain("saveFailedSnack");
+      expect(snack()).not.toContain("query.retryLater");
+      if (again < 3) await press(strip);
+    }
+    expect(new Set(writes).size).toBe(1);
+    expect(writes).toHaveLength(3);
+  });
+  it.each([
+    [400, "saveFailedSnack"],
+    [504, "query.unconfirmedSave"],
+  ])("%i 이면 단추 없이 한 문장", async (status, text) => {
+    await saveMemo();
+    await show(null);
+    await answer(status);
+    await vi.waitFor(() => expect(snack()).toBe(text));
+    expect(strip()).toBeNull();
+  });
+  it("폼이 떠 있으면 폼의 글만 — 띠는 없다", async () => {
+    await saveMemo();
+    await answer(500);
+    await vi.waitFor(() => expect(callout()).not.toBeNull());
+    expect(alone()).toBeNull();
+  });
 });
 
 // `mutate(값, { … })` 의 콜백은 그 컴포넌트 안의 상태만 만진다. 화면 밖에 알리거나 이어지는 요청을 보내는 일은 mutateAsync().then 에 둔다

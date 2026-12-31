@@ -44,6 +44,7 @@ import { EventDetailBody } from "./event-detail-body";
 
 import type { CalendarEvent } from "@/entities/calendar";
 import type { IEvent } from "@/widgets/calendar/model/interfaces";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
 
 type Step = { kind: "list" } | { kind: "detail" | "edit"; ref: EventRef };
 
@@ -93,6 +94,7 @@ export function EventDetailSurface({
   const labelsQ = useEventLabels({ reference: true });
   const labels = labelsQ.data ?? [];
   const updateEvent = useUpdateEvent();
+  useSaveFailAfterLeave(t("form.leftSaveFailed"), [updateEvent]);
 
   const [step, setStep] = useState<Step>(
     start ? { kind: "detail", ref: start } : { kind: "list" },

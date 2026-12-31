@@ -15,6 +15,8 @@ import {
 } from "@/widgets/calendar/ui/event-form/quick-add";
 
 import type { CalendarEvent } from "@/entities/calendar";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
+import { useTranslation } from "react-i18next";
 
 /**
  * 일정 폼을 여는 자리 하나 (I-09 36) — 일정 추가(셸 + · 그날 시트/패널/제목 줄 · 끌어 고른 기간)와 수정이
@@ -45,8 +47,10 @@ export function CalendarEventFormHost({
   const wide = useWideSurface();
   const labelsQ = useEventLabels({ reference: true });
   const labels = labelsQ.data ?? [];
+  const { t } = useTranslation("calendar");
   const createEvent = useCreateEvent();
   const updateEvent = useUpdateEvent();
+  useSaveFailAfterLeave(t("form.leftSaveFailed"), [createEvent, updateEvent]);
   // "자세히" 를 눌렀으면 그 값을 들고 있다 — 없으면 빠른 추가 단계
   const [draft, setDraft] = useState<QuickAddDraft | null>(null);
 

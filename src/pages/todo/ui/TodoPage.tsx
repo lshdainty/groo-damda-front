@@ -32,6 +32,7 @@ import {
   TopNavigationBackButton,
   TopNavigationTitle,
 } from "@/shared/ds/top-navigation";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
 
 type OutletCtx = { onAddTx: () => void; mobile: boolean };
 
@@ -141,6 +142,7 @@ const TodoPageInner = ({
     );
   };
 
+  useSaveFailAfterLeave(t("saveFailed"), [createTodo, updateTodo]);
   const saveFailed = createTodo.isError || updateTodo.isError;
   const saveError = createTodo.error ?? updateTodo.error ?? undefined;
   const clearSaveError = () => {

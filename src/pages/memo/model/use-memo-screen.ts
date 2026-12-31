@@ -1,4 +1,4 @@
-import { loadFailed } from "@/shared/api";
+import { isRefusedWrite, loadFailed } from "@/shared/api";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -14,6 +14,7 @@ import { useToggleFail, useUnconfirmedSnack } from "@/shared/lib/confirm-fail";
 import type { Memo, MemoFormValues } from "@/entities/memo";
 import { filterMemos, memoTagChips } from "./memo-list";
 import { isRowGone } from "@/shared/lib/deleted-rows";
+import { useIsMounted } from "@/shared/lib/use-is-mounted";
 
 /** 열린 편집 — 있는 메모(편집) · `{ _new: true }`(새 메모) · null(닫힘) */
 export type MemoEditing = Memo | { _new: true } | null;
@@ -31,6 +32,7 @@ export function useMemoScreen() {
   const snackbar = useSnackbar();
   const toggleFail = useToggleFail();
   const unconfirmedSnack = useUnconfirmedSnack();
+  const isMounted = useIsMounted();
   const memosQ = useMemos(undefined, { silent: true });
   const memoTagsQ = useMemoTags({ reference: true });
   const createMemo = useCreateMemo({ silent: true });
@@ -138,7 +140,8 @@ export function useMemoScreen() {
   ): Promise<void> => {
     // 닫힌 폼의 저장(다시 시도)은 지금 열린 폼을 건드리지 않는다 — 성공 · 실패 모두 스낵바로만(N2)
     const mine = detached ? -1 : session.current;
-    const formIsMine = () => !detached && session.current === mine;
+    const formIsMine = () =>
+      !detached && isMounted() && session.current === mine;
     if (formIsMine()) setSaveError(false);
     let saved: Memo;
     // 새 시도마다 지난 오류를 비운다 — 지난 만들기의 확인 못 함이 이번 수정 실패 글을 바꾸지 않게(검수 3차 L6)
@@ -157,10 +160,13 @@ export function useMemoScreen() {
         snackbar.show({
           message: t("saveFailedSnack"),
           tone: "critical",
-          action: {
-            label: tc("retry"),
-            onClick: () => void submit(values, id, pin, wasPinned, true),
-          },
+          // 거절은 다시 해도 같다 — 단추를 두지 않는다
+          action: isRefusedWrite(error)
+            ? undefined
+            : {
+                label: tc("retry"),
+                onClick: () => void submit(values, id, pin, wasPinned, true),
+              },
         });
       }
       return;
