@@ -3,6 +3,7 @@ import * as React from "react";
 import { cn } from "@/shared/lib/cn";
 import { Button } from "@/shared/ds/button";
 import { useDsText } from "@/shared/ds/i18n";
+import { focusReceivedRow, listRows } from "@/shared/ds/overlay/overlay-utils";
 import { ProgressCircle } from "@/shared/ds/progress-circle";
 import { useWaitPhase } from "@/shared/ds/skeleton";
 
@@ -36,6 +37,10 @@ import {
  *     endText     끝 글 — 목록마다 "카드를 모두 봤어요." 처럼
  *     onReachEnd  이 자리가 가장 가까운 스크롤 상자(없으면 화면) 아래 끝에서 300 안으로 오면 부른다 — loading 일 때만
  *
+ * 초점 — [다시 시도] 에 초점이 있으면 다시 받는 동안 · 또 실패한 때는 그 단추에 그대로 있다(단추가 남아 로딩만 걸린다). 성공해 단추가
+ *   사라지면 새로 받은 첫 줄로, 새 줄 없이 끝났으면 받아 둔 마지막 줄로 옮긴다(줄이 초점을 받지 않는 목록이면 목록의 제목). 망이 돌아와
+ *   저절로 받은 때도 같다. 그사이 초점이 다른 곳으로 갔으면 건드리지 않는다. 목록은 이 자리 바로 앞 형제다.
+ *
  * 못 불러옴 · 끝 글은 상태 글(role="status")로 한 번 읽힌다. 받는 동안 목록에 aria-busy 를 거는 것은 목록(쓰는 쪽)의 몫이다.
  * onReachEnd — 한 번 부르면 목록이 자라거나(바로 앞 목록 · 부모의 크기가 바뀜) 300 밖으로 나갔다 올 때까지 다시 부르지 않는다 —
  *   받는 동안 거듭 부르지 않게. error 에서 돌아온 loading 은 바로 무장한다 — 다시 받기가 끝나 줄이 붙었거나(retrying 동안은 error 다)
@@ -60,6 +65,25 @@ export interface InfiniteListEndProps extends Omit<
   onReachEnd?: () => void;
 }
 
+/** "다시 시도" — 초점을 가진 채 지워지면 알린다(지워지는 중이라 초점이 아직 단추에 있다) */
+function RetryButton({
+  onGoneFocused,
+  ...props
+}: React.ComponentProps<typeof Button> & { onGoneFocused: () => void }) {
+  const ref = React.useRef<HTMLButtonElement>(null);
+  const goneRef = React.useRef(onGoneFocused);
+  React.useLayoutEffect(() => {
+    goneRef.current = onGoneFocused;
+  });
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    return () => {
+      if (el && el.ownerDocument.activeElement === el) goneRef.current();
+    };
+  }, []);
+  return <Button ref={ref} {...props} />;
+}
+
 const InfiniteListEnd = React.forwardRef<HTMLDivElement, InfiniteListEndProps>(
   (
     {
@@ -80,6 +104,17 @@ const InfiniteListEnd = React.forwardRef<HTMLDivElement, InfiniteListEndProps>(
     const onReachEndRef = React.useRef(onReachEnd);
     React.useEffect(() => {
       onReachEndRef.current = onReachEnd;
+    });
+
+    // 못 받은 채일 때의 줄들 — 다시 받아 붙은 줄이 어느 것인지 가린다. 초점은 새 줄이 문서에 붙은 뒤(이 이펙트) 옮긴다
+    const rowsRef = React.useRef<Element[]>([]);
+    const retryFocusedRef = React.useRef(false);
+    React.useLayoutEffect(() => {
+      const list = own.current?.previousElementSibling ?? null;
+      if (status === "error") rowsRef.current = listRows(list);
+      else if (retryFocusedRef.current && list)
+        focusReceivedRow(list, rowsRef.current);
+      retryFocusedRef.current = false;
     });
 
     React.useEffect(() => {
@@ -172,7 +207,10 @@ const InfiniteListEnd = React.forwardRef<HTMLDivElement, InfiniteListEndProps>(
           )}
         </div>
         {status === "error" && (
-          <Button
+          <RetryButton
+            onGoneFocused={() => {
+              retryFocusedRef.current = true;
+            }}
             variant="neutralWeak"
             size="small"
             data-slot="infinite-list-end-retry"
@@ -181,7 +219,7 @@ const InfiniteListEnd = React.forwardRef<HTMLDivElement, InfiniteListEndProps>(
             onClick={() => onRetry?.()}
           >
             {dsT("common.retry")}
-          </Button>
+          </RetryButton>
         )}
       </div>
     );

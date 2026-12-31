@@ -1,5 +1,5 @@
 import { loadFailed, retryingFailure } from "@/shared/api";
-import { useId, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ChevronDown,
@@ -19,6 +19,7 @@ import {
 } from "@/shared/ds/bottom-sheet";
 import { Button } from "@/shared/ds/button";
 import { Card } from "@/shared/ds/card";
+import { keepFocusWhenGone } from "@/shared/ds/overlay/overlay-utils";
 import { InputButton, useInputButtonSurface } from "@/shared/ds/input-button";
 import {
   List,
@@ -110,6 +111,8 @@ export function AppearanceSection({ mobile }: { mobile: boolean }) {
   const savePref = (patch: Record<string, string>) =>
     updatePrefs.mutate(patch, { onError: saveFailed });
 
+  // 다시 받으면 기준 지역 · 기본 통화가 한 번에 돌아온다 — 초점은 앞의 줄(기준 지역)로(디자인시스템 판정 2026-12-31)
+  const regionId = useId();
   const prefsBusy = !prefs || updatePrefs.isPending;
   const prefsState = {
     loading: isLoading,
@@ -117,6 +120,7 @@ export function AppearanceSection({ mobile }: { mobile: boolean }) {
     failed: loadFailed(prefsQ),
     retrying: retryingFailure(prefsQ),
     onRetry: () => void refetch(),
+    focusAfterRetry: regionId,
   };
 
   const rows = [
@@ -176,6 +180,7 @@ export function AppearanceSection({ mobile }: { mobile: boolean }) {
     </ChoiceRow>,
     <ChoiceRow
       key="region"
+      pressId={regionId}
       mobile={mobile}
       icon={<MapPin aria-hidden />}
       title={t("region.label")}
@@ -275,6 +280,39 @@ export function AppearanceSection({ mobile }: { mobile: boolean }) {
 /** 고르는 묶음의 이름 — 시트 제목을 잇거나(aria-labelledby) 팝오버에서 이름을 단다(aria-label) */
 type ChoiceName = { "aria-label": string } | { "aria-labelledby": string };
 
+/** 실패한 줄의 [다시 시도] — 초점이 있는 채 성공해 줄째 바뀌면 그 자리에 선 누르는 줄로 초점을 옮긴다 */
+function RowRetryButton({
+  loading,
+  onClick,
+  focusAfter,
+}: {
+  loading?: boolean;
+  onClick?: () => void;
+  focusAfter?: string;
+}) {
+  const { t } = useTranslation("ds");
+  const ref = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    return () => {
+      const row = el?.closest("li");
+      if (el && row) keepFocusWhenGone(el, row, focusAfter);
+    };
+  }, [focusAfter]);
+  return (
+    <Button
+      ref={ref}
+      variant="neutralWeak"
+      size="small"
+      className="-my-[7px]"
+      loading={loading}
+      onClick={onClick}
+    >
+      {t("common.retry")}
+    </Button>
+  );
+}
+
 function ChoiceRow({
   mobile,
   icon,
@@ -289,6 +327,8 @@ function ChoiceRow({
   failedText,
   retrying,
   onRetry,
+  pressId,
+  focusAfterRetry,
   children,
 }: {
   mobile: boolean;
@@ -303,6 +343,10 @@ function ChoiceRow({
   failedText?: string;
   retrying?: boolean;
   onRetry?: () => void;
+  /** 누르는 자리(폰은 줄 · 768 이상은 줄 뒤 칸)의 id */
+  pressId?: string;
+  /** [다시 시도] 가 성공해 실패 줄이 사라진 뒤 초점이 갈 누르는 자리의 id */
+  focusAfterRetry?: string;
   /** 목록이 길어 스크롤되는 고르기(지역 18개)만 끝 흐림을 켠다 — 위 20 · 아래 80(스펙 overlayBody) */
   scrollFog?: boolean;
   /**
@@ -311,7 +355,6 @@ function ChoiceRow({
    */
   children: (close: () => void, name: ChoiceName) => React.ReactNode;
 }) {
-  const { t: tDs } = useTranslation("ds");
   const wide = useInputButtonSurface() === "popover";
   const [open, setOpen] = useState(false);
   const titleId = useId();
@@ -331,15 +374,11 @@ function ChoiceRow({
         title={title}
         detail={text}
         suffix={
-          <Button
-            variant="neutralWeak"
-            size="small"
-            className="-my-[7px]"
+          <RowRetryButton
             loading={retrying}
             onClick={onRetry}
-          >
-            {tDs("common.retry")}
-          </Button>
+            focusAfter={focusAfterRetry}
+          />
         }
       />
     );
@@ -355,6 +394,7 @@ function ChoiceRow({
     return (
       <>
         <ListButtonItem
+          id={pressId}
           align={align}
           prefix={icon}
           title={title}
@@ -377,6 +417,7 @@ function ChoiceRow({
 
   const trigger = (
     <InputButton
+      id={pressId}
       size="responsive"
       aria-label={title}
       value={showValue && !loading ? value : undefined}
