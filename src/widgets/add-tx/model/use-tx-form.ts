@@ -47,6 +47,7 @@ import {
 import { money } from "@/shared/lib/groo/format";
 import { dsLocale, joinMeta } from "@/shared/ds/i18n";
 import { isLoanTarget, transferPartiesReady } from "@/features/asset-transfer";
+import { useIsMounted } from "@/shared/lib/use-is-mounted";
 
 /** 카드사 공통 할부 개월 — 2~12, 18, 24. */
 export const INSTALLMENT_MONTHS = [
@@ -879,23 +880,28 @@ export function useTxForm({
     return `${body} ${t("addTx.rewriteOpenNote", { date: formatDay(date).md })}`;
   };
 
+  // 결과를 알리는 일 · 프리셋 사용 기록은 저장 중에 화면을 떠나도 한다. 폼을 닫는 일만 떠 있을 때 한다
+  const isMounted = useIsMounted();
+
   /** 편집 PUT — 미리 낸 돈이 돌아왔으면 저장 뒤 알린다(D4). */
   const saveEdit = (data: ExpenseFormValues) => {
     if (!expense) return;
-    updateMut.mutate(
-      { id: expense.rowId, data },
-      {
-        onSuccess: (updated) => {
+    updateMut
+      .mutateAsync({ id: expense.rowId, data })
+      .then(
+        (updated) => {
           notifyResult(updated);
+          if (!isMounted()) return;
           setSaveConfirm(null);
           onSaved?.(updated);
           onClose();
-          // 금액이 바뀌었고 이 거래로 만든 더치페이 총액이 새 금액과 다르면 묻는다(사용자 결정 5)
+          // 금액이 바뀌었고 이 거래로 만든 더치페이 총액이 새 금액과 다르면 묻는다(사용자 결정 5).
+          // 화면을 이미 떠났으면 묻지 않는다 — 떠난 화면 위에 확인창을 갑자기 띄우지 않는다
           void askDutchFollow(expense, updated);
         },
-        onSettled: unlock,
-      },
-    );
+        () => {},
+      )
+      .finally(unlock);
   };
 
   /**
@@ -906,10 +912,10 @@ export function useTxForm({
   const saveRewrite = (data: ExpenseFormValues) => {
     if (!rewriteOf) return;
     const originalCard = assets.find((a) => a.rowId === rewriteOf.assetRowId);
-    replaceMut.mutate(
-      { id: rewriteOf.rowId, data },
-      {
-        onSuccess: (created) => {
+    replaceMut
+      .mutateAsync({ id: rewriteOf.rowId, data })
+      .then(
+        (created) => {
           notifyResult(created, {
             closed: true,
             paymentAssetRowId:
@@ -917,6 +923,7 @@ export function useTxForm({
                 ? (originalCard.paymentAssetRowId ?? null)
                 : null,
           });
+          if (!isMounted()) return;
           setSaveConfirm(null);
           onReplaced?.();
           onClose();
@@ -927,15 +934,14 @@ export function useTxForm({
         // 끝났다(다른 기기에서 지웠어도 같다). 붙들고 있으면 사라진 거래를 또 고치려 들고
         // 목록엔 옛 행이 남아 보인다. 목록은 훅이 비우고(`useReplaceExpense`) 여기선 닫는다.
         // 그 밖의 실패는 시트를 둔다 — 고친 값을 잃지 않고 다시 시도할 수 있다(QA 26차 5).
-        onError: (err) => {
-          if (!isHttpStatus(err, 404)) return;
+        (err: unknown) => {
+          if (!isHttpStatus(err, 404) || !isMounted()) return;
           setSaveConfirm(null);
           onReplaced?.();
           onClose();
         },
-        onSettled: unlock,
-      },
-    );
+      )
+      .finally(unlock);
   };
 
   // 더블클릭 방어 — isPending 은 다음 렌더에야 바뀌므로 동기 잠금을 따로 둔다.
@@ -1091,17 +1097,20 @@ export function useTxForm({
         return;
       }
       const transferPresetId = activePresetId;
-      createTransferMut.mutate(payload, {
-        onSuccess: () => {
-          // 이체도 프리셋으로 채웠으면 사용 기록을 올린다 — 지출·수입(:710)과 같은 규칙.
-          // 종전엔 이 분기에만 빠져 있어 "사용 많은 순" 에서 이체 프리셋만 영영 0 이었다.
-          if (transferPresetId != null) {
-            touchPresetMut.mutate(transferPresetId);
-          }
-          onClose();
-        },
-        onSettled: unlock,
-      });
+      createTransferMut
+        .mutateAsync(payload)
+        .then(
+          () => {
+            // 이체도 프리셋으로 채웠으면 사용 기록을 올린다 — 지출·수입과 같은 규칙.
+            // 종전엔 이 분기에만 빠져 있어 "사용 많은 순" 에서 이체 프리셋만 영영 0 이었다.
+            if (transferPresetId != null) {
+              touchPresetMut.mutate(transferPresetId);
+            }
+            if (isMounted()) onClose();
+          },
+          () => {},
+        )
+        .finally(unlock);
       return;
     }
     // 분할이 있는 거래의 금액을 바꿔 합과 어긋나면 → 저장 전에 분할을 먼저 맞춘다.
@@ -1195,19 +1204,22 @@ export function useTxForm({
     } else {
       const presetIdAtSubmit = activePresetId;
       confirmThen(t("addTx.saveConfirmTitle"), closedNotes, () =>
-        createMut.mutate(data, {
-          onSettled: unlock,
-          onSuccess: (created) => {
-            // 카드 수입이 열린 회차에서 미리 낸 돈을 넘기면 그만큼 돌아온다(D3·D4).
-            notifyResult(created);
-            // 거래 저장 성공 후 적용된 프리셋이 있으면 useCount/lastUsedAt 갱신.
-            // 실패해도 거래는 성공했으니 무시(Best-effort).
-            if (presetIdAtSubmit != null) {
-              touchPresetMut.mutate(presetIdAtSubmit);
-            }
-            onClose();
-          },
-        }),
+        createMut
+          .mutateAsync(data)
+          .then(
+            (created) => {
+              // 카드 수입이 열린 회차에서 미리 낸 돈을 넘기면 그만큼 돌아온다(D3·D4).
+              notifyResult(created);
+              // 거래 저장 성공 후 적용된 프리셋이 있으면 useCount/lastUsedAt 갱신.
+              // 실패해도 거래는 성공했으니 무시(Best-effort).
+              if (presetIdAtSubmit != null) {
+                touchPresetMut.mutate(presetIdAtSubmit);
+              }
+              if (isMounted()) onClose();
+            },
+            () => {},
+          )
+          .finally(unlock),
       );
     }
   };
@@ -1456,8 +1468,8 @@ export function useTxForm({
     const transfer = type === "TRANSFER";
     const amt = parseAmount(presetAmount);
     const locked = amt > 0;
-    createPresetMut.mutate(
-      {
+    createPresetMut
+      .mutateAsync({
         templateName: name,
         categoryRowId: transfer ? null : categoryRowId,
         assetRowId: (transfer ? fromAssetRowId : assetRowId) ?? undefined,
@@ -1473,14 +1485,14 @@ export function useTxForm({
         paymentMethod: transfer ? undefined : paymentMethod || undefined,
         lockAmount: locked ? "Y" : "N",
         isFixed: transfer ? false : isFixed,
-      },
-      {
-        onSuccess: () => {
+      })
+      .then(
+        () => {
           setSub(null);
           onDone(name);
         },
-      },
-    );
+        () => {},
+      );
   };
   const presetFailed = createPresetMut.isError;
   /** 프리셋 이름 — 비었거나 이미 있는 이름이면 칸 오류로 먼저 막는다(서버 EXPENSE_TEMPLATE_DUPLICATE_NAME) */

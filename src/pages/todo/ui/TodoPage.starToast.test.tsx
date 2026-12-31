@@ -1,5 +1,6 @@
 // 별빛 알림 — 손 토스트(useState + setTimeout + .star-toast)가 아니라 ds 스낵바(positive)가 알린다(I-wrap-b1 δ 2).
 // 글은 결과 한 문장 + 마침표(snackbar v106). 서버가 돌려준 실제 적립량으로만 띄운다(0 이면 안 띄운다)
+import { mutateAsyncOf } from "@/shared/lib/mutate-async.test-util";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -40,10 +41,12 @@ vi.mock("@/features/todo", () => ({
     reset: () => {},
   }),
   useToggleTodoStatus: () => ({
-    mutate: (
-      _id: number,
-      o: { onSuccess: (u: { earnedStarlight: number }) => void },
-    ) => o.onSuccess({ earnedStarlight: h.earned }),
+    mutateAsync: mutateAsyncOf(
+      (
+        _id: number,
+        o: { onSuccess: (u: { earnedStarlight: number }) => void },
+      ) => o.onSuccess({ earnedStarlight: h.earned }),
+    ),
     pendingIds: new Set<number>(),
     holdIds: new Set<number>(),
   }),
@@ -106,17 +109,19 @@ afterEach(() => {
 const complete = () => act(() => h.onToggle!({ rowId: id++ }));
 
 describe("별빛 알림", () => {
-  it("수집까지 남았으면 positive 스낵바로 알린다 — 손 토스트는 없다", () => {
+  it("수집까지 남았으면 positive 스낵바로 알린다 — 손 토스트는 없다", async () => {
     complete();
+    await act(async () => {});
     expect(h.snacks).toEqual([
       { tone: "positive", message: 'starToast.progress{"gain":3,"left":1}' },
     ]);
     expect(document.querySelector(".star-toast")).toBeNull();
   });
 
-  it("그날 별자리를 채우면 수집 글", () => {
+  it("그날 별자리를 채우면 수집 글", async () => {
     h.earned = 4;
     complete();
+    await act(async () => {});
     expect(h.snacks[0]?.message).toBe('starToast.collected{"gain":4}');
   });
 

@@ -12,6 +12,7 @@
 //      실패를 원화로 보이게 하면 서버에 다른 통화가 저장돼 있어도 모르고 지나간다.
 //
 // 줄은 값 줄이고 고르기 표면은 누르면 열린다(1280 미만은 시트) — 먼저 줄 뒤 칸을 눌러 연다.
+import { mutateAsyncOf } from "@/shared/lib/mutate-async.test-util";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -50,9 +51,11 @@ vi.mock("@/features/user", () => ({
     isRefetching: false,
   }),
   useUpdateUserPreferences: () => ({
-    mutate: (data: Record<string, unknown>, _opts?: unknown) => {
-      state.patched.push(data);
-    },
+    mutateAsync: mutateAsyncOf(
+      (data: Record<string, unknown>, _opts?: unknown) => {
+        state.patched.push(data);
+      },
+    ),
     isPending: false,
   }),
 }));

@@ -32,6 +32,7 @@ import {
   groupCategoriesForPick,
   type ExpenseCategory,
 } from "@/entities/expense";
+import { useIsMounted } from "@/shared/lib/use-is-mounted";
 
 /** 새 하위 이름 상한 — 카테고리 이름 칸과 같은 12자(I-20 B 11) */
 const CHILD_NAME_MAX = 12;
@@ -71,11 +72,7 @@ export function CategoryMoveTxDialog({
   );
   // 이중 제출 가드 — 같은 프레임의 두 번째 누름은 렌더 전 클로저라 isPending 이 아직 false 다. 누르는 순간 켜고 끝나면 끈다
   const submittingRef = useRef(false);
-  const settle = {
-    onSettled: () => {
-      submittingRef.current = false;
-    },
-  };
+  const isMounted = useIsMounted();
 
   // 하위가 없는 최상위만 "새 하위 만들기" 대상 — 거래가 있어 하위를 못 만드는 교착이
   // 생기는 자리가 정확히 여기다. 하위 카테고리엔 또 하위를 만들 수 없다(최대 2단계).
@@ -107,7 +104,10 @@ export function CategoryMoveTxDialog({
       message: t("moveTx.done", { count: r.expenses + r.recurring + r.splits }),
       tone: "neutral",
     });
-    onClose();
+    if (isMounted()) onClose();
+  };
+  const settle = () => {
+    submittingRef.current = false;
   };
 
   const nameTrim = childName.trim();
@@ -125,15 +125,15 @@ export function CategoryMoveTxDialog({
       submittingRef.current = true;
       moveMut.reset();
       splitMut.reset();
-      splitMut.mutate(
-        {
+      splitMut
+        .mutateAsync({
           id: source.rowId,
           childName: nameTrim,
           icon: source.icon ?? "tag",
           color: source.color ?? "#9E9E9E",
-        },
-        { ...settle, onSuccess: done },
-      );
+        })
+        .then(done, () => {})
+        .finally(settle);
       return;
     }
     if (targetRowId == null) {
@@ -144,10 +144,11 @@ export function CategoryMoveTxDialog({
     submittingRef.current = true;
     moveMut.reset();
     splitMut.reset();
-    moveMut.mutate(
-      { id: source.rowId, targetCategoryRowId: targetRowId },
-      { ...settle, onSuccess: done },
-    );
+    // 실패는 폼 Callout 이 말한다(splitMut · moveMut 의 error)
+    moveMut
+      .mutateAsync({ id: source.rowId, targetCategoryRowId: targetRowId })
+      .then(done, () => {})
+      .finally(settle);
   };
 
   return (

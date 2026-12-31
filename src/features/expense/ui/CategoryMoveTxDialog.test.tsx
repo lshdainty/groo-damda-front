@@ -1,4 +1,5 @@
 // 거래 옮기기 시트(D22) — 갈래 · 빈 채 [옮기기] 오류 · 12자 · 요청 본문(I-20 B 11 · M 표)
+import { mutateAsyncOf } from "@/shared/lib/mutate-async.test-util";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -31,7 +32,7 @@ vi.mock("@/features/expense", () => ({
   useMoveCategoryTransactions: (o?: unknown) => {
     hook.opts.push(o);
     return {
-      mutate: move,
+      mutateAsync: mutateAsyncOf(move),
       reset: () => {},
       isPending: false,
       isError: hook.failed,
@@ -41,7 +42,7 @@ vi.mock("@/features/expense", () => ({
   useSplitCategoryIntoChild: (o?: unknown) => {
     hook.opts.push(o);
     return {
-      mutate: split,
+      mutateAsync: mutateAsyncOf(split),
       reset: () => {},
       isPending: false,
       isError: false,
@@ -273,7 +274,7 @@ describe("거래 옮기기 실패(I-28-5 5)", () => {
     expect(document.body.textContent).not.toContain("서버 원문 오류");
   });
 
-  it("성공하면 neutral 스낵바 한 문장 · 같은 틱 두 번 눌러도 요청은 한 번", () => {
+  it("성공하면 neutral 스낵바 한 문장 · 같은 틱 두 번 눌러도 요청은 한 번", async () => {
     mount(food, [food, traffic]);
     type(input(), "점심");
     act(() => {
@@ -290,6 +291,7 @@ describe("거래 옮기기 실패(I-28-5 5)", () => {
       onSettled: () => void;
     };
     act(() => cbs.onSuccess({ expenses: 2, recurring: 1, splits: 0 }));
+    await act(async () => {});
     expect(snack).toEqual([
       { message: 'moveTx.done{"count":3}', tone: "neutral" },
     ]);

@@ -6,6 +6,7 @@
 // 서버는 못 고친다(SSO 문구는 HR·SSO 화면도 함께 쓴다). 그래서 desk 가 **코드로**
 // 자기 문구를 고르고, 그 문구를 고칠 칸 밑에 붙인다 — 토스트로 띄우면 어느 칸을
 // 고쳐야 하는지 안 보인다.
+import { mutateAsyncOf } from "@/shared/lib/mutate-async.test-util";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -40,15 +41,17 @@ vi.mock("@/features/user", async (importOriginal) => ({
     isPending: false,
     // 실패 뒤 다시 그린 화면이 읽는 오류(확인 못 함 글을 고른다)
     error: next.shown,
-    mutate: (
-      _v: unknown,
-      cb: { onSuccess?: () => void; onError?: (e: unknown) => void },
-    ) => {
-      if (next.error) {
-        next.shown = next.error;
-        cb.onError?.(next.error);
-      } else cb.onSuccess?.();
-    },
+    mutateAsync: mutateAsyncOf(
+      (
+        _v: unknown,
+        cb: { onSuccess?: () => void; onError?: (e: unknown) => void },
+      ) => {
+        if (next.error) {
+          next.shown = next.error;
+          cb.onError?.(next.error);
+        } else cb.onSuccess?.();
+      },
+    ),
   }),
 }));
 

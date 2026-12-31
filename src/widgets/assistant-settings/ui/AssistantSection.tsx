@@ -179,12 +179,12 @@ function Body({
     done: string,
     after?: () => void,
   ) =>
-    update.mutate(body, {
-      onSuccess: () => {
+    update.mutateAsync(body).then(
+      () => {
         after?.();
         snackbar.show({ message: done, tone: "positive" });
       },
-      onError: (error) => {
+      (error: unknown) => {
         // 켜려면 동의가 같이 와야 한다 — 알림을 띄운다(판이 바뀐 사이에도 이 길로 온다)
         if (assistErrorCode(error) === "ASSIST_004") {
           setConsent({ mode: "turnOn" });
@@ -192,7 +192,7 @@ function Body({
         }
         fail(error);
       },
-    });
+    );
 
   const toggle = (next: boolean) => {
     if (update.isPending) return;
@@ -331,8 +331,8 @@ function Body({
               variant="criticalSolid"
               loading={deleteKey.isPending}
               onClick={() =>
-                deleteKey.mutate(undefined, {
-                  onSuccess: () => {
+                deleteKey.mutateAsync(undefined).then(
+                  () => {
                     setDeleteAsk(false);
                     // 지웠으면 수정 화면도 닫는다 — 지운 키의 수정 화면이 남지 않게
                     setKeyOpen(false);
@@ -341,11 +341,11 @@ function Body({
                       tone: "neutral",
                     });
                   },
-                  onError: (error) => {
+                  (error: unknown) => {
                     setDeleteAsk(false);
                     fail(error);
                   },
-                })
+                )
               }
             >
               {t("key.delete")}

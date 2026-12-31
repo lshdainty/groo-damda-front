@@ -122,8 +122,9 @@ const TodoPageInner = ({
     if (now - (lastToggleAt.current.get(td.rowId) ?? 0) < REPEAT_TAP_GUARD_MS)
       return;
     lastToggleAt.current.set(td.rowId, now);
-    toggleStatus.mutate(td.rowId, {
-      onSuccess: (updated) => {
+    // 실패는 훅이 되돌리고 알린다. mutate 의 콜백은 잇달아 누르면 마지막 것만, 화면을 떠나면 하나도 불리지 않는다
+    toggleStatus.mutateAsync(td.rowId).then(
+      (updated) => {
         const gain = updated.earnedStarlight ?? 0;
         const sky = constellationTodayQ.data;
         if (gain <= 0 || !sky || sky.collected) return;
@@ -136,7 +137,8 @@ const TodoPageInner = ({
               : t("starToast.progress", { gain, left }),
         });
       },
-    });
+      () => {},
+    );
   };
 
   const saveFailed = createTodo.isError || updateTodo.isError;

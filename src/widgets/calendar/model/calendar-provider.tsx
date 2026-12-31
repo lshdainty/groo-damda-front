@@ -108,10 +108,11 @@ export const CalendarProvider = ({
     (calendarRowId: number) => {
       // 바로 바뀌는 값 — 실패하면 서버 값 그대로(되돌림) + critical 스낵바 한 문장, 다시 시도 없음.
       // 응답을 못 받았으면 다시 받은 서버 값 + "바뀌었는지 확인하지 못했어요."(판단 ②)
-      toggleVisibilityMutation.mutate(calendarRowId, {
-        onError: (error) =>
+      void toggleVisibilityMutation
+        .mutateAsync(calendarRowId)
+        .catch((error: unknown) =>
           toggleFail(error, i18n.t("calendar:filter.visibilityFailed")),
-      });
+        );
     },
     [toggleVisibilityMutation, toggleFail],
   );

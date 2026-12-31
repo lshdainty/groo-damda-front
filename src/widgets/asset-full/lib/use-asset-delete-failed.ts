@@ -1,9 +1,9 @@
-import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { Asset } from "@/entities/asset";
 import { useDeleteAsset } from "@/features/asset";
 import { useSnackbar } from "@/shared/ds/snackbar";
 import { useConfirmFail } from "@/shared/lib/confirm-fail";
+import { useIsMounted } from "@/shared/lib/use-is-mounted";
 
 /**
  * 자산 삭제가 실패했을 때 — critical 스낵바 + [다시 시도]. 목록 · 상세의 확인창이 같이 쓴다.
@@ -16,13 +16,7 @@ export function useAssetDeleteFailed() {
   const deleteAsset = useDeleteAsset();
   const confirmFail = useConfirmFail();
   const snackbar = useSnackbar();
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
+  const isMounted = useIsMounted();
 
   return ({
     asset,
@@ -51,12 +45,12 @@ export function useAssetDeleteFailed() {
       rows: [["asset", asset.rowId]],
       retry: async () => {
         if (!(await onlyShown())) {
-          if (mounted.current) askAgain();
+          if (isMounted()) askAgain();
           else tellFailed();
           return;
         }
         await deleteAsset.mutateAsync(asset.rowId);
-        if (mounted.current) onDeleted?.();
+        if (isMounted()) onDeleted?.();
       },
     });
   };

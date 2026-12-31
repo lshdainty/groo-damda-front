@@ -1,4 +1,5 @@
 // 저축 목표 폼 — 치는 값은 칸 · 고르는 값은 줄 · 누를 때 검증 · 처음 색 · 팔레트 밖 색 보존(I-19 D · M 표)
+import { mutateAsyncOf } from "@/shared/lib/mutate-async.test-util";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -38,7 +39,7 @@ vi.mock("@/features/savingGoal", () => ({
   useCreateSavingGoal: (o?: unknown) => {
     state.opts.push(o);
     return {
-      mutate: state.create,
+      mutateAsync: mutateAsyncOf(state.create),
       reset: () => {},
       isPending: false,
       isError: state.failed,
@@ -48,7 +49,7 @@ vi.mock("@/features/savingGoal", () => ({
   useUpdateSavingGoal: (o?: unknown) => {
     state.opts.push(o);
     return {
-      mutate: state.update,
+      mutateAsync: mutateAsyncOf(state.update),
       reset: () => {},
       isPending: false,
       isError: false,
@@ -324,7 +325,7 @@ describe("저장 실패(I-28-5 3b)", () => {
     expect(document.querySelector('[role="alert"]')).toBeNull();
   });
 
-  it("같은 틱에 두 번 눌러도 요청은 한 번 — onError 로 끝나면 다시 된다", () => {
+  it("같은 틱에 두 번 눌러도 요청은 한 번 — onError 로 끝나면 다시 된다", async () => {
     mount();
     type(inputs()[0]!, "유럽 여행");
     type(inputs()[1]!, "5000000");
@@ -334,7 +335,7 @@ describe("저장 실패(I-28-5 3b)", () => {
     });
     expect(state.create).toHaveBeenCalledTimes(1);
     const cbs = state.create.mock.calls[0]![1] as { onError: () => void };
-    act(() => cbs.onError());
+    await act(async () => cbs.onError());
     click(byText("add"));
     expect(state.create).toHaveBeenCalledTimes(2);
   });

@@ -9,6 +9,7 @@
 //   · 수정의 금액 단계는 "완료" 에 넣고 ← 는 버린다
 //   · 프리셋 저장 단계의 금액은 줄 하나 — 0 이어도 저장되고 `lockAmount` 는 금액 유무로 정한다
 // 시험은 작성만 한다(UI 이관이 끝날 때까지 돌리지 않는다 — 10-30 사용자).
+import { mutateAsyncOf } from "@/shared/lib/mutate-async.test-util";
 import * as React from "react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -96,7 +97,7 @@ vi.mock("@/features/expense", () => ({
   useReplaceExpense: (o: unknown) => {
     sent.opts.replace = o;
     return {
-      mutate: () => {},
+      mutateAsync: mutateAsyncOf(() => {}),
       isPending: false,
       isError: false,
       reset: () => {},
@@ -120,10 +121,10 @@ vi.mock("@/features/expense", () => ({
   useCreateExpense: (o: unknown) => {
     sent.opts.create = o;
     return {
-      mutate: (data: Record<string, unknown>) => {
+      mutateAsync: mutateAsyncOf((data: Record<string, unknown>) => {
         sent.create = data;
         sent.calls += 1;
-      },
+      }),
       isPending: false,
       isError: false,
       reset: () => {},
@@ -132,10 +133,12 @@ vi.mock("@/features/expense", () => ({
   useUpdateExpense: (o: unknown) => {
     sent.opts.update = o;
     return {
-      mutate: ({ data }: { id: number; data: Record<string, unknown> }) => {
-        sent.update = data;
-        sent.calls += 1;
-      },
+      mutateAsync: mutateAsyncOf(
+        ({ data }: { id: number; data: Record<string, unknown> }) => {
+          sent.update = data;
+          sent.calls += 1;
+        },
+      ),
       isPending: false,
       isError: state.updateError != null,
       error: state.updateError,
@@ -145,13 +148,12 @@ vi.mock("@/features/expense", () => ({
   useCreateExpenseTemplate: (o: unknown) => {
     sent.opts.preset = o;
     return {
-      mutate: (
-        data: Record<string, unknown>,
-        cb?: { onSuccess?: () => void },
-      ) => {
-        sent.preset = data;
-        cb?.onSuccess?.();
-      },
+      mutateAsync: mutateAsyncOf(
+        (data: Record<string, unknown>, cb?: { onSuccess?: () => void }) => {
+          sent.preset = data;
+          cb?.onSuccess?.();
+        },
+      ),
       isPending: false,
       isError: false,
       reset: () => {},
@@ -179,14 +181,13 @@ vi.mock("@/features/asset", () => ({
     },
   }),
   useCreateTransfer: () => ({
-    mutate: (
-      data: Record<string, unknown>,
-      opts?: { onSuccess?: () => void },
-    ) => {
-      sent.transfer = data;
-      sent.calls += 1;
-      opts?.onSuccess?.();
-    },
+    mutateAsync: mutateAsyncOf(
+      (data: Record<string, unknown>, opts?: { onSuccess?: () => void }) => {
+        sent.transfer = data;
+        sent.calls += 1;
+        opts?.onSuccess?.();
+      },
+    ),
     isPending: false,
     isError: false,
     reset: () => {},

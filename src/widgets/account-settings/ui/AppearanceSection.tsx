@@ -109,7 +109,7 @@ export function AppearanceSection({ mobile }: { mobile: boolean }) {
   const saveFailed = (error: unknown) =>
     toggleFail(error, t("prefs.saveFailed"));
   const savePref = (patch: Record<string, string>) =>
-    updatePrefs.mutate(patch, { onError: saveFailed });
+    void updatePrefs.mutateAsync(patch).catch(saveFailed);
 
   // 다시 받으면 기준 지역 · 기본 통화가 한 번에 돌아온다 — 초점은 앞의 줄(기준 지역)로(디자인시스템 판정 2026-12-31)
   const regionId = useId();

@@ -126,18 +126,15 @@ export function useCalendarScreen(events: IEvent[]) {
   const handleConfirmDelete = useCallback(
     (onFailed?: () => void) => {
       if (deleting === null) return;
-      deleteEvent.mutate(
-        { id: deleting.id, silent: true },
-        {
-          onSuccess: () => {
-            setDeleting(null);
-            // 지운 일정을 보던 상세는 닫는다 — 그날 패널은 목록으로, 480 시트 · 대화상자는 닫힘
-            setDetail((d) => (d?.ref.id === deleting.id ? null : d));
-          },
-          onError: () => {
-            setDeleting(null);
-            onFailed?.();
-          },
+      deleteEvent.mutateAsync({ id: deleting.id, silent: true }).then(
+        () => {
+          setDeleting(null);
+          // 지운 일정을 보던 상세는 닫는다 — 그날 패널은 목록으로, 480 시트 · 대화상자는 닫힘
+          setDetail((d) => (d?.ref.id === deleting.id ? null : d));
+        },
+        () => {
+          setDeleting(null);
+          onFailed?.();
         },
       );
     },

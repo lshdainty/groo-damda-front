@@ -269,10 +269,11 @@ export function CategoryManager({
       };
     });
     // 훅이 이전 순서로 되돌린다 — 되돌린 자리에서 고정 글로 알린다(다시 시도 없음)
-    reorderMut.mutate(items, {
-      onError: () =>
+    void reorderMut
+      .mutateAsync(items)
+      .catch(() =>
         snackbar.show({ message: t("reorderFailed"), tone: "critical" }),
-    });
+      );
   };
 
   const recurringUsing = (c: ExpenseCategory) =>

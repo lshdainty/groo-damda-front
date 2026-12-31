@@ -32,6 +32,7 @@ import {
   GoalDeadlineRow,
   GoalIconRow,
 } from "./SavingGoalPickers";
+import { useIsMounted } from "@/shared/lib/use-is-mounted";
 
 /** 목표 이름 상한 — 카테고리·라벨·태그와 같은 12자. 카드 한 줄에 들어가는 길이다. */
 const GOAL_NAME_MAX = 12;
@@ -132,6 +133,7 @@ export function SavingGoalAddDialog({
   // 누르는 순간 켜고, 요청이 끝나는 갈래(성공 · 실패 · 납입까지 이어지는 뒤 요청)마다 끈다
   const confirmFail = useConfirmFail();
   const savingRef = useRef(false);
+  const isMounted = useIsMounted();
   const release = () => {
     savingRef.current = false;
   };
@@ -181,8 +183,11 @@ export function SavingGoalAddDialog({
     const currentNum = parseAmount(current);
 
     if (isEdit && goal) {
-      updateMut.mutate(
-        {
+      const diff = currentNum - goal.currentAmount;
+      // 모은 금액은 따로 보낸다 — 목표를 저장하는 사이 화면을 떠나도 이어서 보내게 약속으로 잇는다.
+      // 실패는 폼 맨 위 Callout 이 말한다(updateMut · contributeMut 의 isError)
+      updateMut
+        .mutateAsync({
           id: goal.rowId,
           data: {
             title: trimmed,
@@ -191,58 +196,49 @@ export function SavingGoalAddDialog({
             icon,
             color,
           },
-        },
-        {
-          onError: release,
-          onSuccess: () => {
-            const diff = currentNum - goal.currentAmount;
-            if (diff !== 0) {
-              contributeMut.mutate(
-                { id: goal.rowId, data: { amount: diff } },
-                { onSuccess: () => onClose(), onSettled: release },
-              );
-            } else {
-              release();
-              onClose();
-            }
-          },
-        },
-      );
+        })
+        .then(async () => {
+          if (diff !== 0)
+            await contributeMut.mutateAsync({
+              id: goal.rowId,
+              data: { amount: diff },
+            });
+        })
+        .then(() => {
+          release();
+          if (isMounted()) onClose();
+        }, release);
     } else {
-      createMut.mutate(
-        {
+      createMut
+        .mutateAsync({
           title: trimmed,
           targetAmount: targetNum,
           deadlineDate: deadline || null,
           icon,
           color,
           currency: "KRW",
-        },
-        {
-          onError: release,
+        })
+        .then((created) => {
           // 만들기가 성공하면 목표는 있는 것 — 폼을 닫는다. 첫 납입이 실패해도 폼은 열지 않고(다시 누르면 같은 목표가 또 만들어진다)
           // 스낵바 [다시 시도] 가 만든 목표 id 로 납입만 다시 보낸다
-          onSuccess: (created) => {
-            release();
-            onClose();
-            if (currentNum > 0) {
-              const pay = () =>
-                contributeMut.mutateAsync({
-                  id: created.rowId,
-                  data: { amount: currentNum },
-                });
-              pay().catch((error: unknown) =>
-                confirmFail({
-                  error,
-                  message: t("savingGoal.firstContributeFailed"),
-                  rows: [["saving-goal", created.rowId]],
-                  retry: pay,
-                }),
-              );
-            }
-          },
-        },
-      );
+          release();
+          if (isMounted()) onClose();
+          if (currentNum > 0) {
+            const pay = () =>
+              contributeMut.mutateAsync({
+                id: created.rowId,
+                data: { amount: currentNum },
+              });
+            pay().catch((error: unknown) =>
+              confirmFail({
+                error,
+                message: t("savingGoal.firstContributeFailed"),
+                rows: [["saving-goal", created.rowId]],
+                retry: pay,
+              }),
+            );
+          }
+        }, release);
     }
   };
 

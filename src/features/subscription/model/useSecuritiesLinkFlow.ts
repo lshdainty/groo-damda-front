@@ -127,14 +127,14 @@ export function useSecuritiesLinkFlow(
       return;
     connectingRef.current = true;
     register.reset();
-    register.mutate(
-      {
+    register
+      .mutateAsync({
         broker: connection.broker,
         apiKey: d.key.trim(),
         apiSecret: d.secret.trim(),
-      },
-      {
-        onSuccess: () => {
+      })
+      .then(
+        () => {
           snackbar.show({
             message: t("broker.toastConnected", {
               broker: connection.displayName,
@@ -143,11 +143,12 @@ export function useSecuritiesLinkFlow(
           });
           clearDraft(connection.broker);
         },
-        onSettled: () => {
-          connectingRef.current = false;
-        },
-      },
-    );
+        // 실패는 화면의 Callout 이 말한다(register.error)
+        () => {},
+      )
+      .finally(() => {
+        connectingRef.current = false;
+      });
   };
 
   // 자격증명 문제(4xx)와 서버 문제를 글로 나눈다. 응답을 못 받았으면 실패가 아니다 — 연결됐을 수 있다

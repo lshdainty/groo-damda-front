@@ -17,6 +17,7 @@
 //   (7) 결제일 변경이 대기 중인 카드는 확인창이 서버가 준 실제 결제일을 말한다(26차 4)
 //   (8) 교체가 404 면(옛 거래가 이미 없다) 시트를 닫고, 그 밖의 실패면 둔다(26차 5)
 //   (9) 분할을 다 불러오기 전엔 [고쳐 쓰기]를 못 연다 — 분할이 빠진 교체가 나가지 않는다
+import { mutateAsyncOf } from "@/shared/lib/mutate-async.test-util";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -83,33 +84,37 @@ vi.mock("@/features/expense", () => ({
     refetch: () => {},
   }),
   useCreateExpense: () => ({
-    mutate: () => {},
+    mutateAsync: mutateAsyncOf(() => {}),
     isPending: false,
     isError: false,
   }),
   useUpdateExpense: () => ({
-    mutate: (
-      { data }: { id: number; data: Record<string, unknown> },
-      opts?: { onSuccess?: (r: unknown) => void },
-    ) => {
-      st.update = data;
-      opts?.onSuccess?.({ refundedAmount: null });
-    },
+    mutateAsync: mutateAsyncOf(
+      (
+        { data }: { id: number; data: Record<string, unknown> },
+        opts?: { onSuccess?: (r: unknown) => void },
+      ) => {
+        st.update = data;
+        opts?.onSuccess?.({ refundedAmount: null });
+      },
+    ),
     isPending: false,
     isError: false,
   }),
   useReplaceExpense: () => ({
-    mutate: (
-      vars: { id: number; data: Record<string, unknown> },
-      opts?: {
-        onSuccess?: (r: unknown) => void;
-        onError?: (e: unknown) => void;
+    mutateAsync: mutateAsyncOf(
+      (
+        vars: { id: number; data: Record<string, unknown> },
+        opts?: {
+          onSuccess?: (r: unknown) => void;
+          onError?: (e: unknown) => void;
+        },
+      ) => {
+        st.replace = vars;
+        if (st.replaceError != null) opts?.onError?.(st.replaceError);
+        else opts?.onSuccess?.(st.replaceReply);
       },
-    ) => {
-      st.replace = vars;
-      if (st.replaceError != null) opts?.onError?.(st.replaceError);
-      else opts?.onSuccess?.(st.replaceReply);
-    },
+    ),
     isPending: false,
     isError: false,
   }),
@@ -117,7 +122,10 @@ vi.mock("@/features/expense", () => ({
     () =>
     (result: unknown, context: unknown = {}) =>
       st.notified.push({ result, context }),
-  useCreateExpenseTemplate: () => ({ mutate: () => {}, isPending: false }),
+  useCreateExpenseTemplate: () => ({
+    mutateAsync: mutateAsyncOf(() => {}),
+    isPending: false,
+  }),
   useTouchExpenseTemplate: () => ({ mutate: () => {}, isPending: false }),
 }));
 vi.mock("@/features/asset", () => ({
@@ -127,7 +135,10 @@ vi.mock("@/features/asset", () => ({
     isError: false,
     refetch: () => {},
   }),
-  useCreateTransfer: () => ({ mutate: () => {}, isPending: false }),
+  useCreateTransfer: () => ({
+    mutateAsync: mutateAsyncOf(() => {}),
+    isPending: false,
+  }),
   useUpdateTransfer: () => ({ mutate: () => {}, isPending: false }),
 }));
 vi.mock("@/features/sms", () => ({

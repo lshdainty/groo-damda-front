@@ -1,4 +1,5 @@
 // 자산 상세 페이지 틀(I-17 34 ~ 43 · 52) — 없는 id · 폰 상단 바 · 데스크톱 "‹ {부모}" · 금액 가리기 Toggle · 지우기
+import { mutateAsyncOf } from "@/shared/lib/mutate-async.test-util";
 import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -59,26 +60,28 @@ vi.mock("@/features/asset", () => ({
   }),
   useUpdateAsset: (opts?: unknown) => {
     st.hookOpts.push(opts);
-    return {
-      mutate: (
-        v: unknown,
-        o?: {
-          onSuccess?: () => void;
-          onError?: () => void;
-          onSettled?: () => void;
-        },
-      ) => {
-        st.updated.push(v);
-        if (st.hang) {
-          if (o?.onSettled) st.settles.push(o.onSettled);
-          return;
-        }
-        if (st.fail) {
-          st.failedOnce = true;
-          o?.onError?.();
-        } else o?.onSuccess?.();
-        o?.onSettled?.();
+    const save = (
+      v: unknown,
+      o?: {
+        onSuccess?: () => void;
+        onError?: () => void;
+        onSettled?: () => void;
       },
+    ) => {
+      st.updated.push(v);
+      if (st.hang) {
+        if (o?.onSettled) st.settles.push(o.onSettled);
+        return;
+      }
+      if (st.fail) {
+        st.failedOnce = true;
+        o?.onError?.();
+      } else o?.onSuccess?.();
+      o?.onSettled?.();
+    };
+    return {
+      mutate: save,
+      mutateAsync: mutateAsyncOf(save),
       reset: () => {
         st.failedOnce = false;
       },
@@ -313,11 +316,12 @@ describe("저장 실패 알림 — 서버 글 토스트 없이 고정 글 (I-28-
     for (const o of st.hookOpts) expect(o).toEqual({ silent: true });
   });
 
-  it("숨김 토글이 실패하면 값은 그대로(되돌림) + critical 스낵바 한 문장, [다시 시도] 없음", () => {
+  it("숨김 토글이 실패하면 값은 그대로(되돌림) + critical 스낵바 한 문장, [다시 시도] 없음", async () => {
     st.fail = true;
     render("/desk/asset/9");
     const toggle = byName("assetDetail.hideAmounts")!;
     click(toggle);
+    await act(async () => {});
     expect(st.snacks).toEqual([
       { message: "assetDetail.hideFailed", tone: "critical" },
     ]);

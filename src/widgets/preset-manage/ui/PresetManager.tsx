@@ -126,17 +126,17 @@ export function PresetManager({
   const onDelete = () => {
     if (!confirmDelete) return;
     const target = confirmDelete;
-    deleteMut.mutate(target.rowId, {
-      onSuccess: () => {
+    deleteMut.mutateAsync(target.rowId).then(
+      () => {
         setConfirmDelete(null);
         // 지운 프리셋의 상세가 열려 있었으면 함께 닫는다
         setDetail((d) => (d?.rowId === target.rowId ? null : d));
       },
-      onError: (error) => {
+      (error: unknown) => {
         setConfirmDelete(null);
         deleteFailed(target, error);
       },
-    });
+    );
   };
 
   const sortControl = (

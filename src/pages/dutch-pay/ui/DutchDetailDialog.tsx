@@ -25,6 +25,7 @@ import {
 import { wonText } from "../model/dutch-format";
 import { MaskedText, PerPersonText, Won } from "./dutch-parts";
 import { joinMetaNodes } from "@/shared/ds/i18n";
+import { useIsMounted } from "@/shared/lib/use-is-mounted";
 
 /**
  * 정산 상세(I-15 38 · 39, 7-2B) — 읽기 시트 · 1280 이상 Dialog 480. 머리 제목 = 정산 이름. 본문: "{날짜 (요일)} · {장소}" → 총액(t9 700) →
@@ -58,6 +59,7 @@ export function DutchDetailDialog({
   const info = perPersonOfSession(d);
   const minShare = Math.min(...d.participants.map((p) => p.amount));
   const reasonId = useId();
+  const isMounted = useIsMounted();
   // 받음 · 모두 받음은 누르는 동안 그 단추만 진행 중이고 다시 눌리지 않는다
   const [pending, setPending] = useState<Set<number | "all">>(new Set());
   const guard = async (key: number | "all", run: () => Promise<void>) => {
@@ -79,7 +81,7 @@ export function DutchDetailDialog({
     try {
       await remove();
       setAskDelete(false);
-      onClose();
+      if (isMounted()) onClose();
     } catch (error) {
       setAskDelete(false);
       confirmFail({
@@ -88,7 +90,8 @@ export function DutchDetailDialog({
         message: t("deleteFailed"),
         rows: [["dutch-pay", d.rowId]],
         retry: () => remove(),
-        onRetried: onClose,
+        // 띠가 떠 있는 사이 이 상세를 닫고 다른 상세를 열었으면 그것을 닫지 않는다
+        onRetried: () => isMounted() && onClose(),
       });
     } finally {
       setRunning(false);

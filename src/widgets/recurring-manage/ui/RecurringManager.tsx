@@ -114,12 +114,12 @@ export function RecurringManager({
           ? t("toastPaused", { name })
           : t("toastResumed", { name }),
       });
-    toggleMut.mutate(it.rowId, {
-      onSuccess: done,
+    toggleMut.mutateAsync(it.rowId).then(
+      done,
       // 응답을 못 받았으면(뒤집혔을 수 있다) [다시 시도] 없이 다시 받은 서버 값 + "바뀌었는지 확인하지 못했어요."(판단 ②).
       // 그 밖의 실패는 [다시 시도] 를 남긴다 — 앱(recurring_actions.dart _toggleBody)과 같게 다시 시도는 먼저 서버 상태를 받아
       // 이미 목표 상태면 보내지 않는다(뒤집기 API 라도 두 번 뒤집히지 않는다)
-      onError: (error) => {
+      (error: unknown) => {
         // 지운 계좌를 쓰는 반복(서버 400 EXP_052)은 다시 해도 같은 400 이다 — [다시 시도] 대신 해결법 글 + [수정](앱과 같다).
         // 액션은 동작 이름 한 마디(snackbar.md ⓔ) — 같은 일을 할 다른 길(상세의 [수정])도 있다
         if (!wasActive && isRecurringDeletedAssetError(error)) {
@@ -150,7 +150,7 @@ export function RecurringManager({
           onRetried: done,
         });
       },
-    });
+    );
   };
 
   const deleteFailed = (it: RecurringTransaction, error: unknown) =>
@@ -419,8 +419,8 @@ export function RecurringManager({
           danger
           loading={deleteMut.isPending}
           onConfirm={() =>
-            deleteMut.mutate(confirmDelete.rowId, {
-              onSuccess: () => {
+            deleteMut.mutateAsync(confirmDelete.rowId).then(
+              () => {
                 snackbar.show({
                   message: t("toastDeleted", {
                     name: displayTitle(confirmDelete, t),
@@ -430,12 +430,11 @@ export function RecurringManager({
                 setDetailId(null);
               },
               // 실패는 확인창을 닫은 뒤 스낵바(고정 글 + 다시 시도)로 — 창 위에는 겹치지 않는다
-              onError: (error) => {
-                const failed = confirmDelete;
+              (error: unknown) => {
                 setConfirmDelete(null);
-                deleteFailed(failed, error);
+                deleteFailed(confirmDelete, error);
               },
-            })
+            )
           }
           onCancel={() => !deleteMut.isPending && setConfirmDelete(null)}
         />
