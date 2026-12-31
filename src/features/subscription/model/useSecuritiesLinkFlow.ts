@@ -17,6 +17,7 @@ import {
   useRevokeApiToken,
   useSetPrimaryBroker,
 } from "@/features/subscription/model/useSubscription";
+import { registeredTimes } from "@/features/subscription/model/broker-registrations";
 
 /** 서버가 받는 이름 길이 상한(`ApiTokenServiceImpl.NAME_MAX_LENGTH`). */
 export const TOKEN_NAME_MAX_LENGTH = 50;
@@ -167,20 +168,20 @@ export function useSecuritiesLinkFlow(
     message: string,
     unconfirmed: string,
     retry: () => Promise<unknown>,
-    onRetried: () => void,
   ) => {
     if (isWriteUnconfirmed(error)) {
       snackbar.show({ message: unconfirmed, tone: "critical" });
       invalidateFor(queryClient, "broker-connection");
       return;
     }
-    confirmFail({ error, message, retry, onRetried });
+    confirmFail({ error, message, retry });
   };
 
   const runDisconnect = (connection: BrokerConnection) => {
     if (disconnectingRef.current) return Promise.resolve();
     disconnectingRef.current = true;
     const run = () => disconnect.mutateAsync(connection.broker);
+    const registered = registeredTimes(connection.broker);
     // 해제가 끝나면 첫 단계로 — 이 증권사의 조회 화면은 더 보일 게 없다
     const done = () => {
       clearDraft(connection.broker);
@@ -190,14 +191,20 @@ export function useSecuritiesLinkFlow(
         tone: "neutral",
       });
     };
+    // 띠가 떠 있는 사이 키를 다시 넣었으면 그 새 연결은 끊지 않는다 — 아무것도 하지 않는다
+    const retry = async () => {
+      if ((await registeredTimes(connection.broker)) !== (await registered))
+        return;
+      await run();
+      done();
+    };
     return run()
       .then(done, (error: unknown) =>
         failOrUnconfirmed(
           error,
           t("broker.toastDisconnectFailed"),
           t("broker.disconnectUnconfirmed"),
-          run,
-          done,
+          retry,
         ),
       )
       .finally(() => {
@@ -222,8 +229,7 @@ export function useSecuritiesLinkFlow(
           error,
           t("broker.toastPrimaryFailed"),
           tc("query.unconfirmedToggle"),
-          run,
-          done,
+          () => run().then(done),
         ),
       )
       .finally(() => {

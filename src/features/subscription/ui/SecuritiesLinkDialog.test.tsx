@@ -32,7 +32,11 @@ const state = vi.hoisted(() => ({
   primaried: [] as string[],
   revoked: [] as number[],
   issuedNames: [] as string[],
-  toasts: [] as { message: string; tone?: string }[],
+  toasts: [] as {
+    message: string;
+    tone?: string;
+    action?: { onClick: () => void };
+  }[],
   closed: 0,
 }));
 
@@ -46,7 +50,7 @@ vi.mock("react-i18next", () => ({
 vi.mock("@/shared/ds/snackbar", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/shared/ds/snackbar")>()),
   useSnackbar: () => ({
-    show: (o: { message: string; tone?: string }) => state.toasts.push(o),
+    show: (o: (typeof state.toasts)[number]) => state.toasts.push(o),
     dismiss: () => {},
   }),
 }));
@@ -421,6 +425,85 @@ describe("다음 단계 — 증권사", () => {
     });
     // [다시 시도] 를 두지 않는다 — 다시 하면 두 번 될 수 있다
     expect(state.toasts[state.toasts.length - 1]).not.toHaveProperty("action");
+  });
+
+  describe("해제가 실패한 띠의 [다시 시도]", () => {
+    /** 토스 해제가 실패한 띠를 띄우고, 화면은 연결 전(키 넣기)으로 둔다 */
+    const failDisconnect = async () => {
+      await open();
+      click(rowNamed("토스증권")!);
+      await wait();
+      click(buttonNamed("broker.disconnect")!);
+      state.fail = new Error("x");
+      click(lastButtonNamed("broker.disconnect")!);
+      await until(() => toasted("broker.toastDisconnectFailed"));
+      state.fail = null;
+      state.connections = [{ ...TOSS, connected: false }, NAMU];
+      await act(() => qc.invalidateQueries());
+      await until(() => inputs().length === 2);
+      const { action } = state.toasts[state.toasts.length - 1]!;
+      state.disconnected = [];
+      state.toasts = [];
+      return () => act(async () => action!.onClick());
+    };
+    const putKeys = () => {
+      type(inputs()[0]!, "key");
+      type(inputs()[1]!, "secret");
+      click(buttonNamed("broker.connect")!);
+    };
+
+    it("그대로면 다시 해제하고 알린다", async () => {
+      const retry = await failDisconnect();
+      await retry();
+      await until(() => toasted("broker.toastDisconnected"));
+      expect(state.disconnected).toEqual(["TOSS"]);
+    });
+
+    it("그사이 키를 다시 넣어 연결했으면 끊지 않고 해제했다고 말하지도 않는다", async () => {
+      const retry = await failDisconnect();
+      putKeys();
+      await until(() => toasted("broker.toastConnected(토스증권)"));
+      await retry();
+      await wait(100);
+      expect(state.disconnected).toEqual([]);
+      expect(toasted("broker.toastDisconnected")).toBe(false);
+    });
+
+    it("연결하는 중이면 끝난 뒤에 본다", async () => {
+      const retry = await failDisconnect();
+      let release!: () => void;
+      state.hold = new Promise((r) => (release = r));
+      putKeys();
+      await until(() => state.registered.length === 1);
+      await retry();
+      await act(async () => release());
+      await until(() => toasted("broker.toastConnected(토스증권)"));
+      await wait(100);
+      expect(state.disconnected).toEqual([]);
+      expect(toasted("broker.toastDisconnected")).toBe(false);
+    });
+
+    it("연결 응답을 못 받았으면 연결된 것으로 본다", async () => {
+      const retry = await failDisconnect();
+      state.fail = new WriteUnconfirmedError(0, "save");
+      putKeys();
+      await until(() => alertText().includes("query.unconfirmedConnect"));
+      state.fail = null;
+      await retry();
+      await wait(100);
+      expect(state.disconnected).toEqual([]);
+    });
+
+    it("연결이 거절됐으면 다시 해제한다", async () => {
+      const retry = await failDisconnect();
+      state.fail = { response: { status: 400 } };
+      putKeys();
+      await until(() => alertText().includes("broker.toastInvalid"));
+      state.fail = null;
+      await retry();
+      await until(() => toasted("broker.toastDisconnected"));
+      expect(state.disconnected).toEqual(["TOSS"]);
+    });
   });
 
   it("이미 기본이면 [기본으로 쓰기] 버튼이 없다", async () => {

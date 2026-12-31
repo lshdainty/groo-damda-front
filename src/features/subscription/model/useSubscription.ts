@@ -6,6 +6,7 @@ import {
 } from "@/shared/api";
 import { invalidateFor, subscriptionKeys } from "@/shared/config";
 import { subscriptionApi } from "../api/subscriptionApi";
+import { whileRegisteringBroker } from "./broker-registrations";
 
 const SECURITIES = "SECURITIES";
 
@@ -83,7 +84,10 @@ export const useRegisterBrokerCredential = () => {
       broker: string;
       apiKey: string;
       apiSecret: string;
-    }) => subscriptionApi.registerBrokerCredential(broker, apiKey, apiSecret),
+    }) =>
+      whileRegisteringBroker(broker, () =>
+        subscriptionApi.registerBrokerCredential(broker, apiKey, apiSecret),
+      ),
     // 입력한 키 · 시크릿이 변수로 담긴다 — 시트를 닫은 뒤 뮤테이션 캐시(기본 5분)에 평문으로 남지 않게 바로 버린다
     gcTime: 0,
     // 새 연결 상태가 캐시에 들어온 뒤에 성공 콜백이 불린다 — 연결 화면이 "안 연결됨" 빈 폼으로 한 번 깜빡이지 않게
