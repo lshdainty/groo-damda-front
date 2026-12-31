@@ -1,3 +1,4 @@
+import { fitFocusText } from "./focus-text-ring";
 import * as React from "react";
 
 /*
@@ -347,7 +348,10 @@ function focusPlace(el: Element | null): boolean {
     el.setAttribute("tabindex", "-1");
   }
   el.focus({ preventScroll: true });
-  return document.activeElement === el;
+  const focused = document.activeElement === el;
+  // 글(제목 · 이름)이면 링을 글에 맞춘다
+  if (focused) fitFocusText(el);
+  return focused;
 }
 
 /**
