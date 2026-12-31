@@ -23,17 +23,13 @@ export function assistErrorCode(
   error: unknown,
 ): AssistCode | "unconfirmed" | "offline" | "network" | "unknown" {
   if (isWriteUnconfirmed(error)) return "unconfirmed";
-  const e = error as {
-    response?: { status?: number; data?: { code?: unknown } };
-  } | null;
+  const e = error as { response?: { data?: { code?: unknown } } } | null;
   const code = e?.response?.data?.code;
   if (
     typeof code === "string" &&
     (ASSIST_CODES as readonly string[]).includes(code)
   )
     return code as AssistCode;
-  const status = e?.response?.status;
-  if (status === 502 || status === 504) return "unconfirmed";
   const net = networkFailure(error);
   if (net != null) return net === "offline" ? "offline" : "network";
   return "unknown";

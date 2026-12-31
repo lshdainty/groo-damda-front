@@ -118,7 +118,10 @@ describe("밀기 — 줄 끝 ⋮ 는 없다(10-24 사용자 결정), 수정 · �
     ).toBeNull();
     const suffix = container.querySelector("[data-slot=list-suffix]")!;
     expect(suffix.querySelectorAll("button")).toHaveLength(0);
-    expect(suffix.querySelector("[aria-hidden]")).toBeNull();
+    // 쉼표 뒤 끊을 자리(보이지 않는 글자)는 빈자리가 아니다
+    expect(
+      suffix.querySelector("[aria-hidden]:not([data-comma-break])"),
+    ).toBeNull();
     expect(suffix.textContent).toMatch(/\d/);
   });
 

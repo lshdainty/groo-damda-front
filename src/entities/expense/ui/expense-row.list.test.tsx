@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
 import type { Expense } from "../model/types";
 
 declare global {
@@ -87,7 +88,9 @@ describe("거래 줄 — 읽는 이름(DW-17)", () => {
   it("금액은 버튼 밖 뒤 붙이개라 줄 버튼 다음에 따로 읽힌다(list.md ARIA — 웹은 값이 버튼 밖)", () => {
     render({ ...base, amount: 9_000 }, { onClick: () => {} });
     expect(spoken(q("button")!)).not.toContain("9,000");
-    expect(q("[data-slot=list-suffix]")?.textContent).toContain("9,000");
+    expect(
+      stripInvisibleBreaks(q("[data-slot=list-suffix]")!.textContent!),
+    ).toContain("9,000");
   });
 });
 
@@ -108,7 +111,9 @@ describe("거래 줄 — ds List", () => {
   it("값은 금액 길이와 상관없이 늘 뒤 붙이개(오른쪽)에 둔다 — 값 길이로 내리지 않는다(list.md:136 · :146)", () => {
     render(base);
     const suffix = q("[data-slot=list-suffix]");
-    expect(suffix?.textContent).toContain("1,234,567,890");
+    expect(stripInvisibleBreaks(suffix!.textContent!)).toContain(
+      "1,234,567,890",
+    );
     expect(q("[data-slot=list-detail]")?.textContent).not.toContain(
       "1,234,567,890",
     );

@@ -1,4 +1,10 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Children,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Pie, PieChart } from "recharts";
 import { Eye, EyeOff, Wallet } from "lucide-react";
@@ -24,6 +30,7 @@ import {
 } from "@/shared/ds/chart";
 import { Checkmark } from "@/shared/ds/checkbox";
 import {
+  asOneChunk,
   dsMoney,
   withJoiners,
   useDsText,
@@ -386,6 +393,15 @@ export function NetWorthFailure({
 }
 
 // ── 이번 달 안내 ───────────────────────────────────────────────
+/** 안내 문장 속 금액 — 낱말째 다음 줄로 가고, 한 줄보다 길 때만 쉼표 뒤에서 바뀐다 */
+function NoteAmount({ children }: { children?: ReactNode }) {
+  return (
+    <b className="font-bold tabular-nums text-fg-neutral">
+      {asOneChunk(Children.toArray(children).join(""))}
+    </b>
+  );
+}
+
 /** 안내 한 줄 — R9(t3 · 400 · fg-neutral-subtle), 금액 · 비율만 700 · fg-neutral. 색으로 좋고 나쁨을 말하지 않는다 */
 export function MonthNote({
   prefix,
@@ -413,7 +429,7 @@ export function MonthNote({
         t={t}
         i18nKey="avg.daily"
         values={{ amount: m(won(dailyAvg)) }}
-        components={{ b: strong }}
+        components={{ b: <NoteAmount /> }}
       />
       {prevExpense > 0 && (
         <>
@@ -452,19 +468,19 @@ export function MonthRows({
         suffix={
           <span
             className={cn(
-              "whitespace-nowrap font-bold tabular-nums",
+              "font-bold tabular-nums",
               amountToneClass("income", income),
             )}
           >
-            {withJoiners(mIn(wonIn(income)))}
+            {withCommaBreaks(mIn(wonIn(income)))}
           </span>
         }
       />
       <ListItem
         title={t("chart.expense")}
         suffix={
-          <span className="whitespace-nowrap font-bold tabular-nums text-fg-neutral">
-            {withJoiners(mOut(wonOut(expense)))}
+          <span className="font-bold tabular-nums text-fg-neutral">
+            {withCommaBreaks(mOut(wonOut(expense)))}
           </span>
         }
       />
