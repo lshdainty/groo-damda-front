@@ -23,6 +23,8 @@ import { DutchDetailDialog } from "./DutchDetailDialog";
 import { DutchMobile } from "./DutchMobile";
 import type { TabKey } from "./DutchLists";
 import type { DutchView } from "./dutch-view";
+import { useTranslation } from "react-i18next";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
 
 type OutletCtx = { onAddTx: () => void; mobile: boolean };
 
@@ -32,8 +34,10 @@ type OutletCtx = { onAddTx: () => void; mobile: boolean };
  */
 export const DutchPayPage = () => {
   const { mobile } = useOutletContext<OutletCtx>();
+  const { t } = useTranslation("dutchPay");
   const q = useDutchPays({ silent: true });
   const create = useCreateDutchPay({ silent: true });
+  useSaveFailAfterLeave(t("leftCreateFailed"), [create]);
   const markPaid = useMarkParticipantPaid({ silent: true });
   const settleAll = useSettleAll({ silent: true });
   const del = useDeleteDutchPay({ silent: true });

@@ -991,6 +991,7 @@ export function useTxForm({
       commitSmsMut,
     ],
   );
+  useSaveFailAfterLeave(t("preset.leftSaveFailed"), [createPresetMut]);
 
   /** 저장 요청이 실패했다 — 폼 맨 위 Callout(고정 문구). 다시 누르면 요청이 시작되며 사라진다 */
   const saveFailed =

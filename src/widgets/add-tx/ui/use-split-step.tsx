@@ -63,6 +63,7 @@ import { Won } from "@/shared/ui/groo/won-text";
 import { PickSkeleton } from "@/shared/ui/groo/pick-load";
 import type { TxEmbedParts } from "./use-tx-sheet-parts";
 import { joinMeta, withJoiners } from "@/shared/ds/i18n";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
 
 const NAME_MAX = 50;
 
@@ -117,6 +118,7 @@ export function useSplitStep(o: SplitStepOptions): TxEmbedParts {
   );
   const categoriesQ = useExpenseCategories({ reference: true });
   const replaceMut = useReplaceExpenseSplits();
+  useSaveFailAfterLeave(t("splitStep.leftSaveFailed"), [replaceMut]);
   const sft = useSaveFailureText();
   const deleteAllMut = useDeleteAllExpenseSplits();
   const categories: ExpenseCategory[] = categoriesQ.data ?? [];

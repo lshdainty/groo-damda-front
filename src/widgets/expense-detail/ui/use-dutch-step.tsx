@@ -47,6 +47,7 @@ import {
 import type { Expense } from "@/entities/expense";
 import type { TxEmbedParts } from "@/widgets/add-tx";
 import { dateTimeLabel } from "@/widgets/expense-detail/lib/detail-format";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
 
 const MEMO_MAX = 500;
 const NUM_RE = /[^0-9.]/g;
@@ -120,6 +121,7 @@ export function useDutchStep(o: DutchStepOptions): TxEmbedParts {
   const expenseDay =
     (expense.expenseDate ?? "").slice(0, 10) || todayLocalKey();
   const createMut = useCreateDutchPay({ silent: true });
+  useSaveFailAfterLeave(t("leftCreateFailed"), [createMut]);
   const sft = useSaveFailureText();
   const categoriesQ = useExpenseCategories({ silent: true });
   const userQ = useCurrentUser();

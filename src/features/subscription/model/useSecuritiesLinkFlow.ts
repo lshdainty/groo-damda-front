@@ -18,6 +18,7 @@ import {
   useSetPrimaryBroker,
 } from "@/features/subscription/model/useSubscription";
 import { registeredTimes } from "@/features/subscription/model/broker-registrations";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
 
 /** 서버가 받는 이름 길이 상한(`ApiTokenServiceImpl.NAME_MAX_LENGTH`). */
 export const TOKEN_NAME_MAX_LENGTH = 50;
@@ -77,6 +78,18 @@ export function useSecuritiesLinkFlow(
   const setPrimary = useSetPrimaryBroker();
   const issue = useIssueApiToken();
   const revoke = useRevokeApiToken();
+  useSaveFailAfterLeave(
+    t("broker.connectFailed"),
+    [register],
+    () => t("broker.toastInvalid"),
+    "connect",
+  );
+  useSaveFailAfterLeave(
+    t("apiToken.issueFailed"),
+    [issue],
+    undefined,
+    "action",
+  );
 
   // 이중 제출 가드 — 같은 프레임의 두 번째 누름은 렌더 전 클로저라 isPending 이 아직 false 다. 누르는 순간 켜고 끝나면 끈다
   const connectingRef = useRef(false);

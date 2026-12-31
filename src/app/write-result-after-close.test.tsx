@@ -55,6 +55,28 @@ const { CalendarEventFormHost } =
   await import("@/widgets/calendar/ui/CalendarEventFormHost");
 const { TradeStepHost } =
   await import("@/widgets/asset-full/ui/trade-step.test-utils");
+const { MemoTagManager } =
+  await import("@/widgets/memo-manage/ui/MemoTagManager");
+const { TodoTagManager } =
+  await import("@/widgets/calendar-manage/ui/TodoTagManager");
+const { LabelFormDialog } =
+  await import("@/widgets/calendar-manage/ui/LabelFormDialog");
+const { CalendarCreateDialog } =
+  await import("@/widgets/calendar-manage/ui/CalendarCreateDialog");
+const { CalendarNameDialog } =
+  await import("@/widgets/calendar-manage/ui/CalendarNameDialog");
+const { CalendarJoinDialog } =
+  await import("@/widgets/calendar-manage/ui/CalendarJoinDialog");
+const { CategoryMoveTxDialog } =
+  await import("@/features/expense/ui/CategoryMoveTxDialog");
+const { WatchGroupForm } =
+  await import("@/features/stock/ui/phone/watch-groups");
+const { SecuritiesLinkDialog } =
+  await import("@/features/subscription/ui/SecuritiesLinkDialog");
+const { PasswordChangeDialog } =
+  await import("@/widgets/sidebar/ui/PasswordChangeDialog");
+const { DataImportSection } =
+  await import("@/widgets/data-transfer/ui/DataImportSection");
 
 const AT = "2026-12-30T10:00:00";
 /** 시험마다 새 번호 — 지운 표시는 화면이 떠 있는 동안 남는다 */
@@ -655,7 +677,56 @@ const inputOf = (label: string) => () => {
   ) as HTMLInputElement | null;
 };
 
-const forms: [name: string, open: () => Promise<void>, message: string][] = [
+/** 저장이 아닌 일은 응답을 받지 못했을 때의 글이 다르다 */
+type FormCase = [
+  name: string,
+  open: () => Promise<void>,
+  message: string,
+  unconfirmed?: string,
+];
+const tag = () => ({
+  ...base(),
+  tagName: "장보기",
+  color: null,
+  usageCount: 0,
+});
+const calendar = () => ({
+  ...base(),
+  calendarName: "가족",
+  color: "#2c70bf",
+  role: "OWNER",
+});
+/** 닷새 뒤 5,000원이 빠지는 카드 */
+const billing = () => {
+  const at = (days: number) =>
+    new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  return {
+    cardAssetRowId: row,
+    upcomingAmount: 5000,
+    upcomingPeriodStart: at(-35),
+    upcomingPeriodEnd: at(-5),
+    nextPaymentDate: at(5),
+    paymentDay: 5,
+    paymentAssetRowId: 1,
+    history: [],
+  };
+};
+const broker = {
+  broker: "TOSS",
+  displayName: "토스증권",
+  issueUrl: "",
+  keyLabel: "Client ID",
+  secretLabel: "Client Secret",
+  connected: false,
+  verified: false,
+  primary: false,
+};
+const openLink = async (row: string) => {
+  extraGets.push([/securities-credentials$/, [broker]], [/api-tokens$/, []]);
+  await show(<SecuritiesLinkDialog open onClose={close} onClosed={close} />);
+  await press(starts(row));
+};
+const forms: FormCase[] = [
   [
     "거래",
     async () => {
@@ -787,6 +858,290 @@ const forms: [name: string, open: () => Promise<void>, message: string][] = [
     },
     "trade.leftSaveFailed",
   ],
+  [
+    "프리셋 수정",
+    async () => {
+      await show(<PresetManager mobile />);
+      await press(starts("점심"));
+      await press(button("edit"));
+      await press(button("save"));
+    },
+    "preset.leftSaveFailed",
+  ],
+  [
+    "프리셋 추가",
+    async () => {
+      extraGets.push([/expense-templates/, { templates: [] }]);
+      await show(<PresetManager mobile />);
+      await press(button("preset.add"));
+      type(
+        () => document.querySelector<HTMLInputElement>("[role=dialog] input"),
+        "아침",
+      );
+      await press(starts("category"));
+      await press(starts("식비"));
+      await press(button("add"));
+    },
+    "preset.leftSaveFailed",
+  ],
+  [
+    "거래 폼의 프리셋 저장",
+    async () => {
+      await show(<AddTxSheet mobile onClose={close} />);
+      type(
+        () =>
+          document.querySelector<HTMLInputElement>(
+            "[role=dialog] input[inputmode]",
+          ),
+        "7000",
+      );
+      await press(button("addTx.next"));
+      await press(starts("addTx.category"));
+      await press(button("식비"));
+      await press(() =>
+        document.querySelector("[data-slot=bottom-sheet-back]"),
+      );
+      await press(button("addTx.saveCurrentInput"));
+      type(
+        () => document.querySelector<HTMLInputElement>("[role=dialog] input"),
+        "아침",
+      );
+      await press(button("save"));
+    },
+    "preset.leftSaveFailed",
+  ],
+  [
+    "더치페이 만들기",
+    async () => {
+      await show(<DutchPayPage />);
+      await press(button("createLabel"));
+      type(inputOf("nameLabel"), "회식");
+      type(inputOf("form.totalAmount"), "3000");
+      await press(button("next"));
+      await press(starts("p2"));
+      await press(button("createLabel"));
+    },
+    "leftCreateFailed",
+  ],
+  [
+    "거래에서 더치페이",
+    async () => {
+      extraGets.push([/\/users\/me$/, { rowId: 1, userName: "나" }]);
+      extraGets.push([/\/splits$/, { splits: [] }]);
+      await show(<TxDetailDialog mobile expense={expense()} onClose={close} />);
+      await press(starts("txDetail.dutchPay"));
+      type(
+        () =>
+          document.querySelector<HTMLInputElement>(
+            '[aria-label="fromTx.addNameLabel"]',
+          ),
+        "민수",
+      );
+      await press(button("fromTx.add"));
+      await press(button("fromTx.createSettlement"));
+    },
+    "leftCreateFailed",
+  ],
+  [
+    "내역 분할",
+    async () => {
+      const split = (i: number) => ({
+        ...base(row + i),
+        expenseRowId: row,
+        categoryRowId: row + 2,
+        categoryName: "식비",
+        amount: 1500,
+        description: "",
+      });
+      extraGets.push([/\/splits$/, { splits: [split(0), split(1)] }]);
+      await show(<TxDetailDialog mobile expense={expense()} onClose={close} />);
+      await press(starts("split"));
+      await press(button("save"));
+    },
+    "splitStep.leftSaveFailed",
+  ],
+  [
+    "환불",
+    async () => {
+      extraGets.push([/\/splits$/, { splits: [] }]);
+      await show(<TxDetailDialog mobile expense={expense()} onClose={close} />);
+      await press(button("txDetail.refund"));
+      await press(button("txDetail.refundConfirm"));
+    },
+    "txDetail.leftRefundFailed",
+  ],
+  [
+    "메모 태그",
+    async () => {
+      extraGets.push([/memo-tags/, { tags: [tag()] }]);
+      await show(<MemoTagManager mobile />);
+      await press(starts("장보기"));
+      await press(button("save"));
+    },
+    "tags.leftSaveFailed",
+  ],
+  [
+    "할 일 태그",
+    async () => {
+      extraGets.push([/todo-tags/, { tags: [tag()] }]);
+      await show(<TodoTagManager mobile />);
+      await press(starts("장보기"));
+      await press(button("save"));
+    },
+    "tags.leftSaveFailed",
+  ],
+  [
+    "캘린더 라벨",
+    async () => {
+      await show(
+        <LabelFormDialog
+          label={{ ...base(), labelName: "운동", color: "#2c70bf" } as never}
+          existing={[]}
+          onClose={close}
+        />,
+      );
+      await press(button("save"));
+    },
+    "labelsSection.leftSaveFailed",
+  ],
+  [
+    "캘린더 만들기",
+    async () => {
+      await show(<CalendarCreateDialog owned={[]} onClose={close} />);
+      type(
+        () => document.querySelector<HTMLInputElement>("[role=dialog] input"),
+        "가족",
+      );
+      await press(button("shareSection.create"));
+    },
+    "shareSection.leftSaveFailed",
+  ],
+  [
+    "캘린더 이름",
+    async () => {
+      await show(
+        <CalendarNameDialog calendar={calendar() as never} onClose={close} />,
+      );
+      type(
+        () => document.querySelector<HTMLInputElement>("[role=dialog] input"),
+        "우리집",
+      );
+      await press(button("save"));
+    },
+    "shareSection.leftSaveFailed",
+  ],
+  [
+    "카테고리 거래 옮기기",
+    async () => {
+      await show(
+        <CategoryMoveTxDialog
+          source={category() as never}
+          categories={[category()] as never}
+          onClose={close}
+        />,
+      );
+      type(
+        () => document.querySelector<HTMLInputElement>("[role=dialog] input"),
+        "외식",
+      );
+      await press(button("moveTx.action"));
+    },
+    "moveTx.failed",
+  ],
+  [
+    "관심 그룹",
+    async () => {
+      await show(<WatchGroupForm group={null} onClose={close} />);
+      type(
+        () => document.querySelector<HTMLInputElement>("[role=dialog] input"),
+        "반도체",
+      );
+      await press(button("save"));
+    },
+    "watch.groupSaveFail",
+  ],
+  [
+    "비밀번호 변경",
+    async () => {
+      await show(<PasswordChangeDialog open onOpenChange={close} />);
+      const typeInto = (id: string, v: string) =>
+        type(() => document.getElementById(id) as HTMLInputElement, v);
+      typeInto("currentPassword", "Oldpass1!");
+      typeInto("newPassword", "Newpass12!");
+      typeInto("confirmPassword", "Newpass12!");
+      await press(button("save"));
+    },
+    "passwordChangeLeftFailed",
+    "query.passwordUnconfirmed",
+  ],
+  [
+    "카드 결제",
+    async () => {
+      extraGets.push(
+        [/billing$/, billing()],
+        [
+          /assets$/,
+          {
+            assets: [{ ...asset(), assetType: "CREDIT_CARD", balance: -5000 }],
+          },
+        ],
+      );
+      await show(<AssetDetailPage />, `/desk/asset/${row}`);
+      await press(button("assetDetail.payNow"));
+      await press(button("assetDetail.payAction"));
+    },
+    "assetDetail.leftPayFailed",
+    "query.payUnconfirmed",
+  ],
+  [
+    "거래 가져오기",
+    async () => {
+      await show(<DataImportSection mobile />);
+      await vi.waitFor(() =>
+        expect(document.querySelector('input[type="file"]')).not.toBeNull(),
+      );
+      const file =
+        document.querySelector<HTMLInputElement>('input[type="file"]')!;
+      Object.defineProperty(file, "files", {
+        value: [new File(["a"], "qa.csv", { type: "text/csv" })],
+        configurable: true,
+      });
+      await act(async () =>
+        file.dispatchEvent(new Event("change", { bubbles: true })),
+      );
+      await answer(200, {
+        fileName: "qa.csv",
+        totalRows: 1,
+        validRows: 1,
+        duplicateCount: 0,
+        blockedParents: [],
+        columns: [
+          { index: 0, name: "날짜" },
+          { index: 1, name: "금액" },
+        ],
+        suggestedMapping: { DATE: 0, AMOUNT: 1 },
+        preview: [],
+        newCategories: [],
+        newCategoryCount: 0,
+      });
+      writes = [];
+      await press(starts("import.doImport"));
+    },
+    "import.runFailed",
+  ],
+  [
+    "API 토큰 만들기",
+    async () => {
+      await openLink("apiToken.title");
+      type(
+        () => document.querySelector<HTMLInputElement>("[role=dialog] input"),
+        "시세 봇",
+      );
+      await press(button("apiToken.issue"));
+    },
+    "apiToken.issueFailed",
+    "query.unconfirmedAction",
+  ],
 ];
 const saveMemo = async () => {
   extraGets.push([/\/memos$/, { memos: [memo()] }]);
@@ -799,41 +1154,44 @@ const callout = () => document.querySelector("[data-slot=callout]");
 const alone = () =>
   document.querySelector("[data-slot=snackbar][data-state=open]");
 
-describe.each(forms)("%s — 저장하는 사이", (_name, open, message) => {
-  beforeEach(() => {
-    extraGets.push([/expense\/categories/, { categories: [category()] }]);
-  });
-  it.each([
-    [500, `${message} query.retryLater`],
-    [400, message],
-    [504, "query.unconfirmedSave"],
-  ])(
-    "폼을 떠난 뒤 %i 이면 단추 없는 띠 하나로 알린다",
-    async (status, text) => {
+describe.each(forms)(
+  "%s — 저장하는 사이",
+  (_name, open, message, unconfirmed = "query.unconfirmedSave") => {
+    beforeEach(() => {
+      extraGets.push([/expense\/categories/, { categories: [category()] }]);
+    });
+    it.each([
+      [500, `${message} query.retryLater`],
+      [400, message],
+      [504, unconfirmed],
+    ])(
+      "폼을 떠난 뒤 %i 이면 단추 없는 띠 하나로 알린다",
+      async (status, text) => {
+        await open();
+        expect(writes).toHaveLength(1);
+        await show(null);
+        await answer(status);
+        await vi.waitFor(() => expect(snack()).toBe(text));
+        expect(strip()).toBeNull();
+      },
+    );
+    it("폼이 떠 있으면 폼의 글만 — 띠는 없다. 그 뒤 떠나도 다시 알리지 않는다", async () => {
       await open();
-      expect(writes).toHaveLength(1);
+      await answer(500);
+      await vi.waitFor(() => expect(callout()).not.toBeNull());
+      expect(alone()).toBeNull();
       await show(null);
-      await answer(status);
-      await vi.waitFor(() => expect(snack()).toBe(text));
-      expect(strip()).toBeNull();
-    },
-  );
-  it("폼이 떠 있으면 폼의 글만 — 띠는 없다. 그 뒤 떠나도 다시 알리지 않는다", async () => {
-    await open();
-    await answer(500);
-    await vi.waitFor(() => expect(callout()).not.toBeNull());
-    expect(alone()).toBeNull();
-    await show(null);
-    expect(alone()).toBeNull();
-  });
-  it("폼을 떠난 뒤 저장되면 실패를 말하지 않는다", async () => {
-    await open();
-    await show(null);
-    await answer(200, {});
-    expect(snack()).not.toContain(message);
-    expect(snack()).not.toContain("query.");
-  });
-});
+      expect(alone()).toBeNull();
+    });
+    it("폼을 떠난 뒤 저장되면 실패를 말하지 않는다", async () => {
+      await open();
+      await show(null);
+      await answer(200, {});
+      expect(snack()).not.toContain(message);
+      expect(snack()).not.toContain("query.");
+    });
+  },
+);
 
 it.each([
   ["자산", "AST_037", "editDialog.saveFailed editDialog.saveCardForeign"],
@@ -841,6 +1199,11 @@ it.each([
   ["자산", "AST_040", "editDialog.saveFailed"],
   ["매매 기록", "ASSET_012", "trade.leftSaveFailed trade.saveInsufficientQty"],
   ["매매 기록", "AST_043", "trade.leftSaveFailed"],
+  [
+    "비밀번호 변경",
+    "USER_003",
+    "passwordChangeLeftFailed currentPasswordLeftInvalid",
+  ],
 ])(
   "%s — 떠난 뒤 거절(%s)은 폼 없이도 뜻이 통하는 까닭만 잇는다",
   async (name, code, text) => {
@@ -868,6 +1231,60 @@ it("저축 목표 — 떠난 뒤 이어서 보낸 모은 금액이 실패해도 
   await vi.waitFor(() =>
     expect(snack()).toBe("savingGoal.saveFailed query.retryLater"),
   );
+});
+
+// 칸 아래 한 줄로 말하거나(참여) 거절이면 늘 까닭이 있는(연결) 폼 — 위 표와 글이 달라 따로 본다
+describe.each<[string, () => Promise<void>, [number, string, string][]]>([
+  [
+    "캘린더 참여",
+    async () => {
+      await show(<CalendarJoinDialog onClose={close} />);
+      type(
+        () => document.querySelector<HTMLInputElement>("[role=dialog] input"),
+        "ABCD",
+      );
+      await press(button("join"));
+    },
+    [
+      [500, "X", "shareSection.leftJoinFailed query.retryLater"],
+      [400, "X", "shareSection.leftJoinFailed"],
+      [400, "CAL_012", "shareSection.leftJoinFailed shareSection.codeInvalid"],
+      [504, "X", "query.unconfirmedAction"],
+    ],
+  ],
+  [
+    "증권사 연결",
+    async () => {
+      await openLink("토스증권");
+      const inputs = () => [
+        ...document.querySelectorAll<HTMLInputElement>("[role=dialog] input"),
+      ];
+      type(() => inputs()[0], "AK");
+      type(() => inputs()[1], "SK");
+      await press(button("broker.connect"));
+    },
+    [
+      [500, "X", "broker.connectFailed query.retryLater"],
+      [400, "X", "broker.connectFailed broker.toastInvalid"],
+      [504, "X", "query.unconfirmedConnect"],
+    ],
+  ],
+])("%s — 요청하는 사이", (_name, open, answers) => {
+  it.each(answers)(
+    "폼을 떠난 뒤 %i(%s) 이면 띠 하나로 알린다",
+    async (status, code, text) => {
+      await open();
+      await show(null);
+      await answer(status, code);
+      await vi.waitFor(() => expect(snack()).toBe(text));
+      expect(strip()).toBeNull();
+    },
+  );
+  it("폼이 떠 있으면 띠는 없다", async () => {
+    await open();
+    await answer(500);
+    expect(alone()).toBeNull();
+  });
 });
 
 describe("메모 — 저장하는 사이 폼을 떠난 뒤", () => {
@@ -932,4 +1349,69 @@ it("mutate 의 콜백에서 띠를 띄우거나 다음 요청을 보내지 않�
   }
   expect(calls).toBeGreaterThan(0);
   expect(found).toEqual([]);
+});
+
+// 새 폼이 빠지지 않게 — 저장 실패를 폼 안에서 말하는 파일은 떠난 뒤의 실패도 맡기거나, 맡긴 곳을 여기 적는다(QA 2027-01-01)
+it("저장 실패를 폼 안에서 말하는 파일은 떠난 뒤의 실패도 알린다(소스 검사)", () => {
+  /** 폼 → 요청을 들고 맡긴 파일(그 파일도 검사한다), 또는 맡기지 않는 까닭 */
+  const owners: Record<string, string> = {
+    "/src/features/subscription/ui/ApiTokenStep.tsx":
+      "/src/features/subscription/model/useSecuritiesLinkFlow.ts",
+    "/src/features/subscription/ui/BrokerStep.tsx":
+      "/src/features/subscription/model/useSecuritiesLinkFlow.ts",
+    "/src/pages/dutch-pay/ui/DutchCreateDialog.tsx":
+      "/src/pages/dutch-pay/ui/DutchPayPage.tsx",
+    "/src/pages/todo/ui/TodoFormDialog.tsx": "/src/pages/todo/ui/TodoPage.tsx",
+    "/src/shared/ui/groo/tag-settings.tsx":
+      "/src/widgets/memo-manage/ui/MemoTagManager.tsx",
+    "/src/widgets/add-tx/ui/AddTxSheet.tsx":
+      "/src/widgets/add-tx/model/use-tx-form.ts",
+    "/src/widgets/add-tx/ui/TxSubs.tsx":
+      "/src/widgets/add-tx/model/use-tx-form.ts",
+    "/src/widgets/add-tx/ui/use-tx-sheet-parts.tsx":
+      "/src/widgets/add-tx/model/use-tx-form.ts",
+    "/src/widgets/asset-full/ui/asset-form/FormStep.tsx":
+      "/src/widgets/asset-full/ui/AccountManager.tsx",
+    "/src/widgets/asset-full/ui/detail/CardOverlays.tsx":
+      "/src/widgets/asset-full/ui/detail/use-card-detail.ts",
+    "/src/widgets/budget-manage/ui/BudgetFormDialog.tsx":
+      "/src/widgets/budget-manage/ui/BudgetManager.tsx",
+    "/src/widgets/calendar/ui/event-form/dialog-panel.tsx":
+      "/src/widgets/calendar/ui/CalendarEventFormHost.tsx",
+    "/src/widgets/calendar/ui/event-form/quick-add.tsx":
+      "/src/widgets/calendar/ui/CalendarEventFormHost.tsx",
+    "/src/widgets/calendar/ui/event-form/sheet-panel.tsx":
+      "/src/widgets/calendar/ui/CalendarEventFormHost.tsx",
+    "/src/widgets/category-manage/ui/CategoryEditDialog.tsx":
+      "/src/widgets/category-manage/ui/CategoryManager.tsx",
+    // 떠난 뒤의 실패를 스스로 띠로 알린다
+    "/src/features/expense/ui/FixedBulk.tsx": "useFixedBulk",
+    "/src/pages/memo/ui/MemoFormDialog.tsx": "use-memo-screen",
+    // 저장하는 동안 화면을 떠나지 못한다
+    "/src/widgets/account-settings/ui/HideAmountsSection.tsx": "busy",
+    // 폼 저장이 아니다 — 이용 해지
+    "/src/features/user/ui/WithdrawDialog.tsx": "withdraw",
+  };
+  const sources = import.meta.glob<string>(
+    ["/src/**/*.{ts,tsx}", "!/src/**/*.test.{ts,tsx}"],
+    { query: "?raw", import: "default", eager: true },
+  );
+  const tells = (path: string) =>
+    /\buseSaveFailAfterLeave\(/.test(sources[path] ?? "");
+  const forms = Object.keys(sources).filter(
+    (path) =>
+      !/save-fail(ure-text|-callout)/.test(path) &&
+      /\buseSaveFailureText\(|<SaveFailCallout\b/.test(sources[path]!),
+  );
+  expect(forms.length).toBeGreaterThan(20);
+  expect(
+    forms.filter((path) => {
+      const owner = owners[path];
+      if (owner === undefined) return !tells(path);
+      return owner.startsWith("/src") && !tells(owner);
+    }),
+  ).toEqual([]);
+  expect(Object.keys(owners).filter((path) => !forms.includes(path))).toEqual(
+    [],
+  );
 });

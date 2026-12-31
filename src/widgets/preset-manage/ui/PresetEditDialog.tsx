@@ -62,6 +62,7 @@ import type {
   ExpenseTemplate,
   ExpenseTemplateFormValues,
 } from "@/entities/expense-template";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
 
 /** 프리셋 이름 상한 — 카테고리·라벨·태그와 같은 12자. 목록 행에 한 줄로 들어간다. */
 export const PRESET_NAME_MAX = 12;
@@ -157,6 +158,7 @@ export function PresetEditDialog({
   // 저장 실패는 전역 서버 원문 토스트 대신 폼 맨 위 Callout(고정 글)이 알린다
   const createMut = useCreateExpenseTemplate({ silent: true });
   const updateMut = useUpdateExpenseTemplate({ silent: true });
+  useSaveFailAfterLeave(t("preset.leftSaveFailed"), [createMut, updateMut]);
   const sft = useSaveFailureText();
 
   const categories = categoriesQ.data ?? [];

@@ -21,6 +21,7 @@ import {
 } from "@/features/event-label";
 import type { EventLabel } from "@/entities/event-label";
 import { nextColorHex } from "../lib/next-color";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
 
 /** 라벨 이름 상한 — 목록 줄 한 칸에 들어가는 길이(화면 규칙, 서버 상한은 50). 칸은 12자에서 멈춘다 */
 export const LABEL_NAME_MAX = 12;
@@ -51,6 +52,10 @@ export function LabelFormDialog({
   const { t: tc } = useTranslation("common");
   const createMut = useCreateEventLabel({ silent: true });
   const updateMut = useUpdateEventLabel({ silent: true });
+  useSaveFailAfterLeave(t("labelsSection.leftSaveFailed"), [
+    createMut,
+    updateMut,
+  ]);
   const sft = useSaveFailureText();
   const isNew = !label;
   const [initial] = useState(() => ({

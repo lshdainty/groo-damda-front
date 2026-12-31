@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { isRefusedWrite } from "@/shared/api";
+import { isRefusedWrite, isWriteUnconfirmed } from "@/shared/api";
 import { useSnackbar } from "@/shared/ds/snackbar";
 import {
   watchLeftSaves,
@@ -14,21 +14,25 @@ import { useUnconfirmedSnackText } from "@/shared/lib/write-unconfirmed-text";
  * [다시 시도] 는 두지 않는다.
  * - 다시 하면 될 수 있는 실패 — "{대상}을 저장하지 못했어요. 잠시 뒤 다시 시도해주세요."
  * - 서버가 거절 — 첫 문장만. 폼 없이도 뜻이 통하는 까닭이 있으면 둘째 문장으로 잇는다
- * - 응답 없음 — "저장됐는지 확인하지 못했어요."(목록은 저절로 다시 받는다)
+ * - 응답 없음 — "저장됐는지 확인하지 못했어요."(목록은 저절로 다시 받는다). 저장이 아닌 일은 폼이 넘긴 종류(`kind`)의 글
  */
 export function LeftSaveNotice() {
   const { t } = useTranslation("common");
   const client = useQueryClient();
   const snackbar = useSnackbar();
   const unconfirmedText = useUnconfirmedSnackText();
-  const failed = ({ message, reason }: LeftForm, error: unknown) => {
+  const failed = ({ message, reason, kind }: LeftForm, error: unknown) => {
     const second = isRefusedWrite(error)
       ? reason?.(error)
       : t("query.retryLater");
+    const unconfirmed =
+      kind !== "password"
+        ? unconfirmedText(error, kind)
+        : isWriteUnconfirmed(error)
+          ? t("query.passwordUnconfirmed")
+          : null;
     snackbar.show({
-      message:
-        unconfirmedText(error, "save") ??
-        (second ? `${message} ${second}` : message),
+      message: unconfirmed ?? (second ? `${message} ${second}` : message),
       tone: "critical",
     });
   };

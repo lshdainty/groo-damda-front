@@ -10,6 +10,7 @@ import { useConfirmFail, useUnconfirmedSnack } from "@/shared/lib/confirm-fail";
 import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import { List } from "@/shared/ds/list";
 import { formatDateSmart, todayLocalKey } from "@/shared/lib/date";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
 import { formatOriginalAmount } from "@/shared/lib/groo/currency";
 import { KRW, amountTone, isEn, kindSign } from "@/shared/lib/groo/format";
 import { wonPre } from "@/shared/lib/groo/hide-amounts-core";
@@ -111,6 +112,7 @@ export function TxDetailDialog({
   const [refundDate, setRefundDate] = useState("");
   const [refundFailed, setRefundFailed] = useState(false);
   const refundMut = useRefundExpense();
+  useSaveFailAfterLeave(t("txDetail.leftRefundFailed"), [refundMut]);
   const sft = useSaveFailureText();
   const cancelRefundMut = useCancelRefund();
   const deleteMut = useDeleteExpense();

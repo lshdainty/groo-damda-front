@@ -15,6 +15,7 @@ import { FormFooter } from "@/shared/ui/groo/form-footer";
 import { useUpdateUserCalendar } from "@/features/user-calendar";
 import type { UserCalendar } from "@/entities/user-calendar";
 import { CALENDAR_NAME_MAX } from "./CalendarCreateDialog";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
 
 /**
  * 캘린더 이름 바꾸기(I-09b 24) — 관리 페이지의 "이름" 줄이 여는 입력 폼. 지금 이름이 채워져 열리고, 저장은 **이름만** 보낸다
@@ -30,6 +31,7 @@ export function CalendarNameDialog({
   const { t } = useTranslation("calendar");
   const { t: tc } = useTranslation("common");
   const updateMut = useUpdateUserCalendar({ silent: true });
+  useSaveFailAfterLeave(t("shareSection.leftSaveFailed"), [updateMut]);
   const sft = useSaveFailureText();
   const [name, setName] = useState(calendar.calendarName);
   const [showError, setShowError] = useState(false);

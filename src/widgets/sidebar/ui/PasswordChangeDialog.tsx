@@ -21,6 +21,7 @@ import { Field } from "@/shared/ds/field";
 import { useScrollToError } from "@/features/expense/model/useScrollToError";
 import { Input } from "@/shared/ds/input";
 import { PASSWORD_RULES, isPasswordValid } from "@/shared/lib";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
 
 interface PasswordChangeDialogProps {
   open: boolean;
@@ -40,6 +41,15 @@ export const PasswordChangeDialog = ({
   const { t } = useTranslation("user");
   const { t: tc } = useTranslation("common");
   const changePasswordMutation = useChangePasswordMutation();
+  useSaveFailAfterLeave(
+    t("passwordChangeLeftFailed"),
+    [changePasswordMutation],
+    (error) =>
+      passwordChangeErrorKey(error) === "currentPasswordInvalid"
+        ? t("currentPasswordLeftInvalid")
+        : undefined,
+    "password",
+  );
   const sft = useSaveFailureText();
   const snackbar = useSnackbar();
   const isMounted = useIsMounted();
