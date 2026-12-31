@@ -52,6 +52,8 @@ import { AssetEditDialog } from "@/widgets/asset-full/ui/AssetEditDialog";
 import { HideAmountsUnlockSurface } from "@/widgets/account-settings/ui/HideAmountsUnlockSurface";
 import type { Asset, AssetUpdateFormValues } from "@/entities/asset";
 import { useIsMounted } from "@/shared/lib/use-is-mounted";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
+import { assetSaveReason } from "@/widgets/asset-full/ui/asset-form/save-reason";
 
 const ASSET_LIST = "/desk/asset";
 /** 화면 제목 — 실패 틀과 자산 화면이 제목을 따로 그려, [다시 시도] 뒤 초점이 새 제목을 이 id 로 찾는다 */
@@ -168,6 +170,9 @@ function Loaded({
   // 요청 상태가 섞이지 않게 훅 인스턴스를 나눈다(토글 실패가 폼 Callout 으로 새지 않게)
   const updateAsset = useUpdateAsset({ silent: true });
   const hideAsset = useUpdateAsset({ silent: true });
+  useSaveFailAfterLeave(t("editDialog.saveFailed"), [updateAsset], (error) =>
+    assetSaveReason(t, error),
+  );
   const snackbar = useSnackbar();
   const isMounted = useIsMounted();
   // 이중 제출 가드 — 같은 프레임의 두 번째 누름은 렌더 전 클로저라 isPending 이 아직 false 다. 누르는 순간 켜고 끝나면(성공 · 실패) 끈다

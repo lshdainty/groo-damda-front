@@ -48,6 +48,7 @@ import { money } from "@/shared/lib/groo/format";
 import { dsLocale, joinMeta } from "@/shared/ds/i18n";
 import { isLoanTarget, transferPartiesReady } from "@/features/asset-transfer";
 import { useIsMounted } from "@/shared/lib/use-is-mounted";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
 
 /** 카드사 공통 할부 개월 — 2~12, 18, 24. */
 export const INSTALLMENT_MONTHS = [
@@ -976,6 +977,18 @@ export function useTxForm({
     createTransferMut.isPending ||
     updateTransferMut.isPending ||
     commitSmsMut.isPending;
+
+  useSaveFailAfterLeave(
+    t(type === "TRANSFER" ? "addTx.leftTransfer" : "addTx.leftExpense"),
+    [
+      createMut,
+      updateMut,
+      replaceMut,
+      createTransferMut,
+      updateTransferMut,
+      commitSmsMut,
+    ],
+  );
 
   /** 저장 요청이 실패했다 — 폼 맨 위 Callout(고정 문구). 다시 누르면 요청이 시작되며 사라진다 */
   const saveFailed =

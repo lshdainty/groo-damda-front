@@ -44,6 +44,7 @@ import {
 import { BudgetFormDialog, type BudgetDraft } from "./BudgetFormDialog";
 import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
 import { isRowGone } from "@/shared/lib/deleted-rows";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
 
 /*
  * 빈 배열 상수 — `data ?? []` 는 로딩 중 매 렌더 **새 배열**이 되어, 이걸 의존성으로
@@ -175,6 +176,7 @@ export function BudgetManager({ mobile }: { mobile: boolean }) {
   const failedQs = managerQs.filter(loadFailed);
 
   // 폼 저장 실패 상태 — 열 때 · 닫을 때 · 다시 저장할 때 비운다(이전 실패가 새 폼에 비치지 않게)
+  useSaveFailAfterLeave(t("edit.saveFailed"), [createMut, updateMut]);
   const saveFailed = createMut.isError || updateMut.isError;
   const saveError = createMut.error ?? updateMut.error;
   const clearSaveError = () => {

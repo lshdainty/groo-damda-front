@@ -47,6 +47,7 @@ import type {
 import { CategoryEditDialog } from "./CategoryEditDialog";
 import { CategoryListSkeleton, CategoryTree } from "./CategoryTree";
 import { CategoryMoveTxDialog } from "@/features/expense/ui/CategoryMoveTxDialog";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
 
 type EditingState =
   ExpenseCategory | { kind: "new"; parentRowId?: number | null } | null;
@@ -73,6 +74,7 @@ export function CategoryManager({
   const createMut = useCreateExpenseCategory({ silent: true });
   const updateMut = useUpdateExpenseCategory({ silent: true });
   const deleteMut = useDeleteExpenseCategory({ silent: true });
+  useSaveFailAfterLeave(t("saveFailed"), [createMut, updateMut]);
   const reorderMut = useReorderExpenseCategories({ silent: true });
   const snackbar = useSnackbar();
   const confirmFail = useConfirmFail();

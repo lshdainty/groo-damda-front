@@ -33,6 +33,7 @@ import {
   GoalIconRow,
 } from "./SavingGoalPickers";
 import { useIsMounted } from "@/shared/lib/use-is-mounted";
+import { useSaveFailAfterLeave } from "@/shared/lib/save-fail-after-leave";
 
 /** 목표 이름 상한 — 카테고리·라벨·태그와 같은 12자. 카드 한 줄에 들어가는 길이다. */
 const GOAL_NAME_MAX = 12;
@@ -116,6 +117,10 @@ export function SavingGoalAddDialog({
     createMut.isPending || updateMut.isPending || contributeMut.isPending;
 
   const sft = useSaveFailureText();
+  // 수정은 두 요청(목표 · 모은 금액)을 잇는다 — 떠난 뒤 어느 쪽이 실패해도 handleSubmit 이 한 번 알린다
+  const tellLeft = useSaveFailAfterLeave(t("savingGoal.saveFailed"), [
+    createMut,
+  ]);
   const saveFailed =
     createMut.isError || updateMut.isError || contributeMut.isError;
   const saveError =
@@ -204,10 +209,16 @@ export function SavingGoalAddDialog({
               data: { amount: diff },
             });
         })
-        .then(() => {
-          release();
-          if (isMounted()) onClose();
-        }, release);
+        .then(
+          () => {
+            release();
+            if (isMounted()) onClose();
+          },
+          (error: unknown) => {
+            release();
+            if (!isMounted()) tellLeft(error);
+          },
+        );
     } else {
       createMut
         .mutateAsync({

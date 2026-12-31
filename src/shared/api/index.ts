@@ -2,6 +2,7 @@ export {
   apiClient,
   askTabAccount,
   isHttpStatus,
+  isRefusedWrite,
   isDeviceOffline,
   networkFailure,
   isWriteUnconfirmed,
