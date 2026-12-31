@@ -113,9 +113,13 @@ export function useAssetLedger(asset: Asset, isCheckLinked: boolean) {
   // 실패 자리에서 다시 받는 동안도 실패(loadFailed) — [다시 시도] 는 실패한 질의만 다시 부른다
   const relatedQs = [relatedQ, transfersQ];
   const relatedFailed = relatedQs.some(loadFailed);
+  // 제목 옆의 수 — 거래 · 이체를 둘 다 받은 뒤에만 센다(앱과 같다). 한쪽을 받는 중 · 못 받음이면 그쪽을 0 으로 쳐 모자란 수를 말하게
+  // 된다(content-placeholder.md "숫자 자리를 0 으로 채우지 않는다"). 그동안은 null — 이름만 둔다
+  const relatedCount = relatedAll && transfersAll ? relatedItems.length : null;
   return {
     relatedLoading,
     relatedItems,
+    relatedCount,
     relatedGroups,
     relatedFailed,
     relatedQs,
