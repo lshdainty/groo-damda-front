@@ -145,10 +145,16 @@ export function AssetTradeStep({
   const [fee, setFee] = useState("");
   // datetime-local 은 타임존 없는 로컬 시각을 받는다 — toISOString() 은 UTC 라
   // 한국에서 9시간 과거로 표시·저장돼 거래가 소급 입력이 된다.
-  const [tradeDate, setTradeDate] = useState(() =>
-    format(new Date(), "yyyy-MM-dd'T'HH:mm"),
-  );
-  // 거래일은 날짜 고르기(Date Picker) · 시각은 시 칸 — 합쳐 지금 몸통의 tradeDate 가 된다(요청은 그대로)
+  const [openedAt] = useState(() => format(new Date(), "yyyy-MM-dd'T'HH:mm"));
+  /** 직접 고른 거래일시 — 고른 적이 없으면 null */
+  const [pickedAt, setPickedAt] = useState<string | null>(null);
+  /** 칸에 보이는 거래일시 */
+  const tradeDate = pickedAt ?? openedAt;
+  // 요청 · 미리보기에 싣는 거래일시 — 고른 적이 없으면 비워 서버가 저장한 때를 쓴다(앱 `_tradeDateText` 와 같은 규칙).
+  // 보이는 값은 폼을 연 때 · 분까지라, 그대로 보내면 그 뒤에 고친 예수금보다 앞서 매매가 잔액에서 빠지고, 사이에 들어온
+  // 매매와 순서가 바뀌어 실현손익이 틀어진다(QA 12-31)
+  const sentTradeDate = pickedAt != null ? `${pickedAt}:00` : undefined;
+  // 거래일은 날짜 고르기(Date Picker) · 시각은 시 칸 — 하나만 골라도 합친 값이 고른 거래일시다
   const dayPart = tradeDate.slice(0, 10);
   const timePart = tradeDate.slice(11, 16);
   // 칸에 보이는 표기 — 칸의 이름("날짜, …" · "시각, …")도 이 글을 그대로 잇는다
@@ -245,7 +251,7 @@ export function AssetTradeStep({
         holdingKey,
         linked: holding.linked,
         quantity: sanitizeQty(quantity),
-        tradeDate: `${tradeDate}:00`,
+        tradeDate: sentTradeDate,
         description: description.trim() || undefined,
         settlementCurrency: fxCurrency,
         fxAmount: fxAmountNorm ?? undefined,
@@ -262,7 +268,7 @@ export function AssetTradeStep({
       quantity: sanitizeQty(quantity),
       amount: amountNum,
       fee: feeNum,
-      tradeDate: `${tradeDate}:00`,
+      tradeDate: sentTradeDate,
       description: description.trim() || undefined,
       // 결제 계좌는 매수에만 — 매수에서 골라 두고 매도로 바꿔도 싣지 않는다(외화 받을 곳과 같이 오면 AST_044, 앱과 같은 규칙)
       ...(type === "BUY" ? { settlementAssetRowId } : {}),
@@ -283,7 +289,7 @@ export function AssetTradeStep({
     holding.holdingType,
     holding.linked,
     quantity,
-    tradeDate,
+    sentTradeDate,
     description,
     settlementAssetRowId,
   ]);
@@ -327,7 +333,7 @@ export function AssetTradeStep({
   // 거래일시를 바꾸면 저장 때 받은 AST_046 · AST_047 은 낡은 글이다 — 걷어 내고 미리보기가 새 값으로 다시 판단한다
   const changeTradeDate = (next: string) => {
     if (saveDateError) createMut.reset();
-    setTradeDate(capToTradeNow(liftToTradeFloor(next, floorKey)));
+    setPickedAt(capToTradeNow(liftToTradeFloor(next, floorKey)));
   };
   const cashDelta = preview?.cashDelta ?? null;
   const cashAfter = preview?.cashAfter ?? null;
@@ -455,14 +461,12 @@ export function AssetTradeStep({
     savingRef.current = true;
     createMut.reset();
     setRefFailed(false);
-    // 저장 직전에 지금을 넘으면 지금으로 바꿔 보낸다(QA 12-30 1번) — 고를 때 이미 지금으로 내리므로 기기 시계가 뒤로 갔을 때만
-    // 생긴다. 칸도 같은 값으로 바꿔, 보이는 거래일시와 저장되는 값이 같다
-    const capped = capToTradeNow(tradeDate);
+    // 고른 거래일시가 저장 직전에 지금을 넘으면 지금으로 바꿔 보낸다(QA 12-30 1번) — 고를 때 이미 지금으로 내리므로 기기 시계가
+    // 뒤로 갔을 때만 생긴다. 칸도 같은 값으로 바꿔, 고른 거래일시와 저장되는 값이 같다
+    const capped = pickedAt != null ? capToTradeNow(pickedAt) : null;
     const body =
-      capped === tradeDate
-        ? payload
-        : { ...payload, tradeDate: `${capped}:00` };
-    if (capped !== tradeDate) setTradeDate(capped);
+      capped === pickedAt ? payload : { ...payload, tradeDate: `${capped}:00` };
+    if (capped !== pickedAt) setPickedAt(capped);
     const send = () => {
       // 미리보기에 보낸 것과 같은 몸통을 보낸다(지금으로 내린 거래일시만 다르다) — 보여 준 값과 저장될 값이 다를 수 없다.
       createMut.mutate(body, {
