@@ -26,7 +26,13 @@ export function RecentSection({
 }) {
   const { t } = useTranslation("asset");
   const viewAll = useViewAll(asset);
-  const { relatedItems, relatedGroups, relatedLoading, relatedFailed } = model;
+  const {
+    relatedItems,
+    relatedCount,
+    relatedGroups,
+    relatedLoading,
+    relatedFailed,
+  } = model;
   const titleId = `asset-recent-${asset.rowId}`;
   const title = model.isCheckLinked
     ? t("assetDetail.monthTx")
@@ -66,9 +72,7 @@ export function RecentSection({
         action={{ label: t("assetDetail.viewAll"), onClick: viewAll }}
       >
         {title}
-        {relatedItems.length > 0
-          ? `${META_SEPARATOR}${relatedItems.length}`
-          : ""}
+        {relatedCount ? `${META_SEPARATOR}${relatedCount}` : ""}
       </ListTitle>
       {body}
     </section>
