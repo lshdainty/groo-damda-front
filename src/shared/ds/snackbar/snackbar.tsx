@@ -64,9 +64,10 @@ import {
  *   나머지를 가려도 aria-live 자리는 남는다(aria-hidden 패키지가 aria-live 를 건너뛴다).
  *
  * 피할 자리 — SnackbarAvoidOverlap 으로 감싼 요소들 중 가장 위 요소의 윗변 + 8 에 띠가 선다(바닥 안전 영역보다
- *   높을 때). 감싼 요소가 붙고 · 떨어지고 · 크기가 바뀌고 · 창 크기가 바뀌고 · 새 띠가 뜨고 · 위에 뜬 대화상자가
- *   닫혀 가려졌던 요소가 다시 드러날 때 다시 잰다(스크롤은 재지 않는다 — 스크롤하는 본문 요소는 감싸지 않는다). 자리가 옮겨
- *   갈 때는 200ms easing, 모션 줄이기면 바로.
+ *   높을 때). 감싼 요소가 붙고 · 떨어지고 · 그 요소나 품은 상자의 크기가 바뀌고 · 창 크기가 바뀌고 · 새 띠가 뜨고 · 위에 뜬 대화상자가
+ *   닫혀 가려졌던 요소가 다시 드러날 때, 띠가 뜬 동안 감싼 요소가 스크롤 · 시트 열림으로 옮겨 갔을 때 다시 잰다. 띠가 화면
+ *   아래 제자리에 있어도 닿지 않는 요소(내용이 짧아 화면 중간에 놓인 버튼)는 피하지 않는다. 자리가 옮겨 갈 때는 200ms easing,
+ *   모션 줄이기면 바로.
  *
  * 화면 키보드도 피할 자리다 — 띠는 키보드 바로 위 8 에 선다(2026-10-15 사용자 결정 Q-003-1). 폰 브라우저는 키보드가 올라와도
  *   레이아웃 화면을 줄이지 않아 position: fixed 의 아래가 키보드 뒤에 남는다 — 보이는 화면(visualViewport)의 아래 끝에서 레이아웃 화면
@@ -378,20 +379,31 @@ function SnackbarItem({
 // ── 자리 ─────────────────────────────────────────────────────
 // 피할 자리 — 감싼 요소들 중 가장 위 요소의 윗변에서 화면 아래까지(띠는 그 위 8 — 자리의 아래 여백).
 // Provider 하나에 하나 — 처음 그릴 때 한 번 만들고 그대로 쓴다(레시피는 ref · useCallback 으로 같은 일을 했다)
+const GAP = 8;
+const BAND_MIN = 44;
+/** 지금 띠의 높이 — 떠 있는 띠가 없으면 최소 높이로 본다 */
+const getBandHeight = () =>
+  document.querySelector<HTMLElement>("[data-slot=snackbar-region] > *")
+    ?.offsetHeight || BAND_MIN;
+
 function createAvoidance(setOffset: (offset: number) => void) {
   const avoided = new Set<HTMLElement>();
-  let observer: ResizeObserver | null = null;
   const measure = () => {
     if (typeof document === "undefined") return;
     const viewport = document.documentElement.clientHeight;
-    let top = viewport;
+    const boxes: DOMRect[] = [];
     for (const el of avoided) {
       // 모달(시트 · 대화상자)이 열려 있으면 Radix 가 그 밖을 aria-hidden 으로 가린다 — 가려진 탭 바 · 플로팅 버튼은
       // 사용자가 누를 수 없는 자리라 피하지 않는다(안 그러면 시트 바닥 버튼 위 8 이 아니라 탭 바 위 8 에 선다)
       if (el.closest('[aria-hidden="true"], [inert]')) continue;
       const r = el.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) top = Math.min(top, r.top);
+      if (r.width > 0 && r.height > 0) boxes.push(r);
     }
+    // 아래 것부터 — 지금 띠 자리(+ 위 8)에 닿는 것만 피한다. 내용이 짧아 버튼이 화면 중간에 놓였으면 띠는 화면 아래 그대로다
+    const reach = getBandHeight() + GAP * 2;
+    let top = viewport;
+    for (const r of boxes.sort((a, b) => b.top + b.height - a.top - a.height))
+      if (r.top + r.height > top - reach) top = Math.min(top, r.top);
     // 화면 키보드 — 보이는 화면 밖으로 가려진 높이(Layout › Safe Area "화면 키보드")에 iPhone 사파리는 도구줄 몫(56)을 더한다.
     // 시트와 같은 잣대(overlay 의 readKeyboardViewport · keyboardBottomInset · keyboardToolbarReserve) — 손가락으로 확대해
     // 보이는 높이가 준 것은 키보드로 세지 않는다
@@ -402,24 +414,24 @@ function createAvoidance(setOffset: (offset: number) => void) {
   };
   const avoid = (el: HTMLElement) => {
     avoided.add(el);
+    // 감싼 요소와 그것을 품은 상자들 — 내용이 뒤늦게 차거나 줄면 요소는 크기 그대로 밀려 옮겨 간다
+    let observer: ResizeObserver | null = null;
     if (typeof ResizeObserver !== "undefined") {
-      observer ??= new ResizeObserver(() => measure());
-      observer.observe(el);
+      observer = new ResizeObserver(() => measure());
+      let box: HTMLElement | null = el;
+      for (; box && box !== document.body; box = box.parentElement)
+        observer.observe(box);
     }
     measure();
     return () => {
       avoided.delete(el);
-      observer?.unobserve(el);
+      observer?.disconnect();
       measure();
     };
   };
-  const disconnect = () => {
-    observer?.disconnect();
-    observer = null;
-  };
   // 위에 뜬 대화상자가 닫히면 뒤 시트의 aria-hidden · inert 가 걷힌다 — 크기는 그대로라 ResizeObserver 가 모른다. 감싼 요소가
   // 다시 드러난 때만 잰다(가려지는 때는 재지 않는다 — 떠 있던 띠가 움직이지 않게)
-  const watchReveal = () => {
+  const watchMoves = () => {
     if (typeof MutationObserver === "undefined") return;
     const reveal = new MutationObserver((records) => {
       const revealed = records.some(
@@ -434,9 +446,30 @@ function createAvoidance(setOffset: (offset: number) => void) {
       subtree: true,
       attributeFilter: ["aria-hidden", "inert"],
     });
-    return () => reveal.disconnect();
+    // 크기는 그대로인데 자리가 옮겨 간 때 — 띠가 뜬 채 연 시트가 다 올라왔다 · 본문을 끝까지 내려 바닥 버튼이 올라갔다.
+    // 피할 자리를 품은 것이 움직였을 때만 잰다(시트 위에 대화상자가 열리는 때는 재지 않는다)
+    let frame = 0;
+    const onMove = ({ type, target }: Event) => {
+      if (
+        !(target instanceof Node) ||
+        ![...avoided].some((el) => target.contains(el))
+      )
+        return;
+      if (type !== "scroll") return measure();
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    };
+    const moves = ["animationend", "transitionend", "scroll"];
+    for (const m of moves)
+      document.addEventListener(m, onMove, { capture: true, passive: true });
+    return () => {
+      reveal.disconnect();
+      cancelAnimationFrame(frame);
+      for (const m of moves)
+        document.removeEventListener(m, onMove, { capture: true });
+    };
   };
-  return { measure, avoid, watchReveal, disconnect };
+  return { measure, avoid, watchMoves };
 }
 
 function SnackbarProvider({ children }: { children?: React.ReactNode }) {
@@ -467,17 +500,16 @@ function SnackbarProvider({ children }: { children?: React.ReactNode }) {
       window.removeEventListener("resize", avoidance.measure);
       vv?.removeEventListener("resize", avoidance.measure);
       vv?.removeEventListener("scroll", avoidance.measure);
-      avoidance.disconnect();
     };
   }, [avoidance]);
 
   // 새 띠가 뜰 때도 다시 잰다 — 크기는 그대로 자리만 옮긴 바닥 요소가 있을 수 있다
   const shownId = state.entry?.open ? state.entry.id : null;
-  // 떠 있는 동안은 가려졌던 피할 자리가 다시 드러나는 것도 본다(시트 위 대화상자가 닫힘)
+  // 떠 있는 동안은 가려졌던 피할 자리가 다시 드러나는 것(시트 위 대화상자가 닫힘)과 옮겨 간 것(시트 열림 · 스크롤)도 본다
   React.useEffect(() => {
     if (shownId === null) return;
     avoidance.measure();
-    return avoidance.watchReveal();
+    return avoidance.watchMoves();
   }, [shownId, avoidance]);
 
   const region = (

@@ -30,7 +30,8 @@ import {
   TopNavigationTitle,
 } from "@/shared/ds/top-navigation";
 import { AlertConfirm } from "@/shared/ui/groo/alert-confirm";
-import { SnackbarAvoidOverlap, useSnackbar } from "@/shared/ds/snackbar";
+import { useSnackbar } from "@/shared/ds/snackbar";
+import { PageFooter } from "@/shared/ui/groo/page-footer";
 import { useCoverBottomNav } from "@/shared/ui/groo/use-cover-bottom-nav";
 import { ManagerHead } from "@/shared/ui/groo/manager-layout";
 import { formatDateSmart, toLocalDateKey } from "@/shared/lib/date";
@@ -416,12 +417,8 @@ export function SubscriptionSection({
           {body}
         </div>
         {ready && (
-          // 바닥 띠 — 스낵바는 이 띠 위 8 에 선다(SnackbarAvoidOverlap). 아래 16 + 안전 영역
-          <SnackbarAvoidOverlap>
-            <div className="shrink-0 border-t border-stroke-neutral-subtle px-global-gutter pt-x3 pb-[calc(var(--spacing-x4)+env(safe-area-inset-bottom))]">
-              {action}
-            </div>
-          </SnackbarAvoidOverlap>
+          // 바닥 띠 — 스낵바는 이 띠의 선 위 8 에 선다(PageFooter). 아래 16 + 안전 영역
+          <PageFooter divided>{action}</PageFooter>
         )}
         {confirm}
       </div>

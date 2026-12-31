@@ -17,6 +17,7 @@ import {
   useRevealKeyboardFocus,
 } from "@/shared/ds/overlay";
 import { useScrollFog } from "@/shared/ds/scroll-fog";
+import { SnackbarAvoidOverlap } from "@/shared/ds/snackbar";
 
 import {
   SIDE_PANEL_BODY,
@@ -289,7 +290,14 @@ const SidePanelFooter = React.forwardRef<
     className={cn(SIDE_PANEL_FOOTER, className)}
     {...props}
   >
-    {withButtonSize(children, "small")}
+    {/* 스낵바는 바닥 버튼 위 8 에 뜬다 — 버튼마다 감싼다(시트 바닥과 같다) */}
+    {React.Children.map(withButtonSize(children, "small"), (child) =>
+      React.isValidElement(child) ? (
+        <SnackbarAvoidOverlap>{child}</SnackbarAvoidOverlap>
+      ) : (
+        child
+      ),
+    )}
   </div>
 ));
 SidePanelFooter.displayName = "SidePanelFooter";
