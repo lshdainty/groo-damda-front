@@ -221,8 +221,13 @@ export function DetailSkeleton() {
             {[0, 1, 2].map((i) => (
               <AccordionPlainItem
                 key={i}
-                title={<Skeleton text="t5" className="w-1/3" />}
-                description={<Skeleton text="t3" className="w-2/3" />}
+                title={<Skeleton text="t5" className="w-x12" />}
+                description={
+                  <Skeleton
+                    text="t3"
+                    className="w-[calc(var(--spacing-x16)*2)]"
+                  />
+                }
               />
             ))}
           </Accordion>

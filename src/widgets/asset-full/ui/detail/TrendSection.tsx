@@ -27,6 +27,7 @@ import { BandFailure, ListTitle } from "@/shared/ui/groo/band-parts";
 import { useAssetBalanceTrend } from "@/features/asset";
 import type { Asset } from "@/entities/asset";
 import { useAssetHidden } from "../../lib/asset-groups";
+import { trendHeight } from "./detail-shared";
 import type { AssetDetailModel } from "./use-asset-detail";
 import { lowerFirst } from "@/shared/ds/i18n";
 
@@ -63,7 +64,7 @@ export function TrendSection({
     // 원화 합계(서버 balanceInKrw — 줄 · 상세 큰 금액과 같은 한 식, I-13 길 A). 옛 서버면 balance
     balance: p.balanceInKrw ?? p.balance,
   }));
-  const height = desk ? 180 : 140;
+  const height = trendHeight(desk);
   const seriesLabel = model.isCard
     ? t("assetDetail.seriesUsage")
     : model.isInv

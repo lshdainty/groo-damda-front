@@ -47,6 +47,7 @@ import {
   AssetLogo48,
   useAssetDescription,
   useAssetDeleteFailed,
+  trendHeight,
 } from "@/widgets/asset-full";
 import { AssetEditDialog } from "@/widgets/asset-full/ui/AssetEditDialog";
 import { HideAmountsUnlockSurface } from "@/widgets/account-settings/ui/HideAmountsUnlockSurface";
@@ -136,7 +137,11 @@ export function AssetDetailPage() {
                 </div>
               </div>
               <Skeleton text="t9" className="mt-x6 w-2/3" radius="8" />
-              <Skeleton className="mt-x6 h-x40 w-full" radius="8" />
+              <Skeleton
+                className="mt-x6 w-full"
+                radius="8"
+                style={{ height: trendHeight(!mobile) }}
+              />
             </div>
           }
         />

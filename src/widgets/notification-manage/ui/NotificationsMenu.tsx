@@ -132,7 +132,7 @@ export function NotificationsMenu({
               key={i}
               align="top"
               prefix={<Skeleton radius="12" className="size-x10" />}
-              title={<Skeleton text="t5" className="w-2/3" />}
+              title={<Skeleton text="t5" className="w-x16" />}
               detail={<Skeleton text="t3" className="w-full" />}
               suffix={<Skeleton text="t3" className="w-[32px]" />}
             />

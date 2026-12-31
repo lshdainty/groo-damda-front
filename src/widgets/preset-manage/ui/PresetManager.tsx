@@ -337,9 +337,9 @@ function PresetListSkeleton({ sortControl }: { sortControl: ReactNode }) {
               <Skeleton text="t5" className="w-1/2" />
               <Skeleton text="t3" className="w-1/3" />
             </div>
-            <div className="flex w-x20 shrink-0 flex-col items-end gap-x1">
-              <Skeleton text="t5" className="w-full" />
-              <Skeleton text="t3" className="w-1/2" />
+            <div className="flex shrink-0 flex-col items-end gap-x1">
+              <Skeleton text="t5" className="w-x16" />
+              <Skeleton text="t3" className="w-x8" />
             </div>
           </div>
         ))}

@@ -191,7 +191,7 @@ export function LineSkeletons({
       {Array.from({ length: rows }, (_, i) => (
         <ListItem
           key={i}
-          title={<Skeleton text="t5" className="w-2/5" />}
+          title={<Skeleton text="t5" className="w-x16" />}
           detail={<Skeleton text="t3" className="mt-x0_5 w-1/4" />}
           suffix={
             <span className="flex flex-col items-end">
