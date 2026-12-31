@@ -40,6 +40,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ds/tabs";
 import { ResultSection } from "@/shared/ds/result-section";
 import { useSnackbar } from "@/shared/ds/snackbar";
+import { useScrollToError } from "@/shared/hooks/useScrollToError";
 import { downloadBlob } from "@/shared/lib/download";
 import { PeriodField } from "@/widgets/transaction-search/ui/PeriodField";
 import { DataImportSection } from "./DataImportSection";
@@ -205,6 +206,9 @@ function ExportPane({ mobile }: { mobile: boolean }) {
   // 마지막으로 보낸 미리보기 요청 번호 — 가리기를 빨리 바꿔 응답이 거꾸로 와도 마지막 것만 그린다
   const previewSeq = useRef(0);
   const previewTitleId = useId();
+  // 누른 결과(미리보기든 실패든)가 화면 밖에 서면 아무 일도 없는 것처럼 보인다 — 답이 올 때마다 하나 올려 그 구역으로 옮긴다
+  const [reveals, setReveals] = useState(0);
+  const resultRef = useScrollToError<HTMLElement>(reveals > 0, reveals);
 
   const range = useMemo(
     () => resolveRange(period, customFrom, customTo),
@@ -265,7 +269,11 @@ function ExportPane({ mobile }: { mobile: boolean }) {
 
   // 가리기는 파일과 같은 값으로 보낸다 — 서버가 파일과 같은 표 경로로 가린다(QA 12-30 3)
   // clear — 다른 내용을 받는다: 그 순간 모든 표(숨은 탭 포함)의 칸 값을 지우고 줄 수만 남긴다. 표 자리는 새 값이 올 때까지 기다린다
-  const loadPreview = async (maskValue: boolean, clear = false) => {
+  // reveal — 받은 뒤 그 자리로 옮긴다. [미리보기] · [다시 시도] 를 눌렀을 때다. 가리기만 바꿔 다시 받을 때는 보던 자리를 지킨다
+  const loadPreview = async (
+    maskValue: boolean,
+    { reveal, clear = false }: { reveal: boolean; clear?: boolean },
+  ) => {
     if (!selected.length || customInvalid) return;
     const seq = ++previewSeq.current;
     // 실패는 새 결과가 올 때까지 그대로 둔다 — 버튼만 로딩이다(먼저 지우면 누른 [다시 시도] 가 사라져 초점을 잃는다)
@@ -290,23 +298,30 @@ function ExportPane({ mobile }: { mobile: boolean }) {
           ? cur
           : (tables[0]?.type ?? null),
       );
+      if (reveal) setReveals((n) => n + 1);
     } catch {
       if (seq !== previewSeq.current) return;
       // 요청은 silent — 서버 글 대신 미리보기 자리의 고정 글 + [다시 시도]
       setPreview(null);
       setPreviewCleared(false);
       setPreviewFailed(true);
+      if (reveal) setReveals((n) => n + 1);
     } finally {
       if (seq === previewSeq.current) setPreviewing(false);
     }
   };
-  const handlePreview = () => loadPreview(mask);
+  const handlePreview = () => loadPreview(mask, { reveal: true });
 
   // 미리보기가 떠 있거나 받는 중이면(실패 자리 포함) 가리기를 바꾸는 즉시 다시 받는다 — 보이는 값이 파일과 어긋나지 않게.
   // 켤 때 · 끌 때 같다 — 떠 있던 값은 그 순간 지우고 새 값을 기다린다(디자인시스템 판정: 옛 값을 남기지 않는다)
   const changeMask = (next: boolean) => {
     setMask(next);
-    if (preview || previewFailed || previewing) void loadPreview(next, true);
+    // 처음 받는 중이면 [미리보기] 를 누른 그 받기라 받은 뒤 옮긴다
+    if (preview || previewFailed || previewing)
+      void loadPreview(next, {
+        reveal: !preview && !previewFailed,
+        clear: true,
+      });
   };
 
   const handleExport = async () => {
@@ -521,7 +536,12 @@ function ExportPane({ mobile }: { mobile: boolean }) {
       {mobile && maskCheckbox}
 
       {previewFailed && !preview && (
-        <DataSection mobile={mobile} title={t("preview")} id={previewTitleId}>
+        <DataSection
+          mobile={mobile}
+          title={t("preview")}
+          id={previewTitleId}
+          rootRef={resultRef}
+        >
           {() => (
             <ResultSection
               kind="failure"
@@ -540,7 +560,12 @@ function ExportPane({ mobile }: { mobile: boolean }) {
 
       {/* 미리보기 결과 — 768 이상은 표, 767 이하는 List 줄(table.md "768 미만은 List 줄로") */}
       {preview && activeTab && (
-        <DataSection mobile={mobile} title={t("preview")} id={previewTitleId}>
+        <DataSection
+          mobile={mobile}
+          title={t("preview")}
+          id={previewTitleId}
+          rootRef={resultRef}
+        >
           {() => {
             const previewBody = (
               <Tabs

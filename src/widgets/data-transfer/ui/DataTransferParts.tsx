@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, type ReactNode, type Ref } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ds/card";
 import { ResponsivePair } from "@/shared/ds/button";
 import { ListHeader } from "@/shared/ds/list";
@@ -20,12 +20,15 @@ export function DataSection({
   heading = "title",
   footer,
   id,
+  rootRef,
   children,
 }: {
   mobile: boolean;
   title: string;
   /** 제목의 id — 실패와 성공이 다른 상자일 때 [다시 시도] 뒤 초점이 새 제목을 찾게 부르는 쪽이 정한다. 없으면 스스로 만든다 */
   id?: string;
+  /** 구역 상자 — 부르는 쪽이 이 구역으로 화면을 옮길 때 잡는다 */
+  rootRef?: Ref<HTMLElement>;
   /** 구역 아래 설명 — R9 칸 설명(t4 · fg-neutral-subtle) */
   description?: string;
   /** 본문이 List 다 — 줄이 자기 좌우 24 를 가지므로 카드는 여백 없는 목록 카드(body="list"), 폰은 페이지 여백 밖까지 편다 */
@@ -51,7 +54,11 @@ export function DataSection({
   ) : null;
   if (mobile) {
     return (
-      <section aria-labelledby={titleId} className="flex flex-col gap-x2">
+      <section
+        ref={rootRef}
+        aria-labelledby={titleId}
+        className="flex flex-col gap-x2"
+      >
         {/* 폰 구역 머리 — 화면 여백은 페이지가 쥐고 있어 머리 좌우 여백을 걷는다 */}
         <ListHeader
           id={titleId}
@@ -72,7 +79,7 @@ export function DataSection({
   }
   if (list) {
     return (
-      <Card aria-labelledby={titleId} body="list">
+      <Card ref={rootRef} aria-labelledby={titleId} body="list">
         {heading === "listHeader" ? (
           <ListHeader id={titleId} className="pt-x6">
             {title}
@@ -93,7 +100,7 @@ export function DataSection({
     );
   }
   return (
-    <Card aria-labelledby={titleId}>
+    <Card ref={rootRef} aria-labelledby={titleId}>
       <CardHeader>
         <CardTitle id={titleId}>{title}</CardTitle>
       </CardHeader>
