@@ -6,7 +6,13 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Expense } from "@/entities/expense";
 import { i18n } from "@/shared/i18n/config";
 import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
-import { MonthNote, MonthRows, TodayRows } from "./home-parts";
+import {
+  HomeHead,
+  MonthNote,
+  MonthRows,
+  TodayRows,
+  TodayTotal,
+} from "./home-parts";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -111,4 +117,28 @@ describe("홈 카드 금액 — 칸보다 길면 쉼표 뒤에서만 줄이 바�
       stripInvisibleBreaks(container.querySelector("p")!.textContent!),
     ).toBe("하루 평균 36,877,419원 썼어요.");
   });
+});
+
+// 오늘 쓴 돈 머리 — 금액이 먼저다(card.md "금액 옆 동작은 금액이 먼저입니다"). 금액 상자의 폭이 글 한 줄 폭(max-content)이라 머리의 flex
+// 줄바꿈이 [전체 보기] 를 아래 줄로 내리고, 쉼표 뒤 줄바꿈은 금액이 줄보다 길 때(max-w-full)만 남는다. 사이는 머리 8 + 금액 끝 4 = 12.
+// 크로미움 실측(320 · 200%): 전 "−12, / 500원" · 버튼 옆 → 후 한 줄 · 버튼 아래.
+it("오늘 쓴 돈 머리 — 금액 상자는 한 줄 폭을 지켜 버튼에 자리를 내주지 않는다", () => {
+  act(() =>
+    root.render(
+      <HomeHead
+        band
+        list
+        title="오늘 쓴 돈"
+        suffix={<TodayTotal total={AMOUNT} />}
+        action={{ label: "전체 보기", onClick: () => {} }}
+      />,
+    ),
+  );
+  const amount = Array.from(container.querySelectorAll("span")).find(
+    (el) => stripInvisibleBreaks(el.textContent ?? "") === "−1,143,200,000원",
+  )!;
+  expect(amount.className.split(/\s+/)).toEqual(
+    expect.arrayContaining(["w-max", "max-w-full", "shrink-0", "me-x1"]),
+  );
+  expect(pieces(amount)).toBe("−1,|143,|200,|000원");
 });
