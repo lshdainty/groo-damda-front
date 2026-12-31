@@ -90,10 +90,13 @@ const SHAPES: Record<string, string[]> = {
   "src/shared/ui/groo/switch-skeleton.tsx": ["h-[32px]"],
   // 슬라이더 트랙 + 손잡이 — slider.md "값을 받는 동안"(손잡이 높이 20 × 트랙 폭, 손잡이 줄은 px 그대로라 커지지 않는다)
   "src/shared/ui/groo/slider-skeleton.tsx": ["h-[20px]"],
+  // 기간 고르기 — ds Segmented Control 의 높이(칸 34 + 위아래 4, 글이 static 이라 커지지 않는다)
+  "src/widgets/asset-full/ui/AssetDetailSkeleton.tsx": [
+    "h-[calc(34px+2*var(--spacing-x1))]",
+  ],
   // 차트 · 그림
-  "src/pages/asset-detail/ui/AssetDetailPage.tsx": ["h-x40"],
   "src/pages/dashboard/ui/HomeDesktop.tsx": ["h-[280px]"],
-  "src/pages/night-sky/ui/NightSkyPage.tsx": ["h-[168px]", "h-[220px]"],
+  "src/pages/night-sky/ui/NightSkyPage.tsx": ["h-[168px]"],
   "src/widgets/constellation/ui/report-parts.tsx": ["h-[120px]"],
   // 캘린더 칸 안 일정 칩 · 하루 종일 줄 · 시간 격자 일정 덩어리(칸 틀)
   "src/widgets/calendar/ui/month-view/calendar-month-view-desktop-skeleton.tsx":
@@ -171,7 +174,9 @@ describe("스켈레톤 글 자리는 올 글의 줄 높이", () => {
     expect(at("src/widgets/asset-full/ui/detail/CardBilling.tsx")).toContain(
       "t9",
     );
-    expect(at("src/pages/asset-detail/ui/AssetDetailPage.tsx")).toContain("t9");
+    expect(at("src/widgets/asset-full/ui/AssetDetailSkeleton.tsx")).toContain(
+      "t9",
+    );
     expect(
       at("src/widgets/calendar/ui/week-view/calendar-week-view-skeleton.tsx"),
     ).toEqual(expect.arrayContaining(["t2-static"]));

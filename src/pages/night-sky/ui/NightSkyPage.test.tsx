@@ -37,15 +37,26 @@ const failedQ = {
   isFetchedAfterMount: true,
   refetch: vi.fn(),
 };
-vi.mock("@/widgets/constellation", () => ({
-  useNightSkyModel: () => ({
-    failed: true,
-    allQs: [failedQ, failedQ, failedQ],
-    todayQ: failedQ,
-    skyQ: failedQ,
-    collectionQ: failedQ,
-    doneToday: 0,
-  }),
+const pendingQ = { ...failedQ, isError: false, isLoading: true };
+const st = { failed: true };
+vi.mock("@/widgets/constellation", async () => ({
+  // 기다리는 하늘 카드는 진짜를 그린다
+  NightSkyHeroSkeleton: (
+    await vi.importActual<
+      typeof import("@/widgets/constellation/ui/NightSkyHero")
+    >("@/widgets/constellation/ui/NightSkyHero")
+  ).NightSkyHeroSkeleton,
+  useNightSkyModel: () => {
+    const q = st.failed ? failedQ : pendingQ;
+    return {
+      failed: st.failed,
+      allQs: [q, q, q],
+      todayQ: q,
+      skyQ: q,
+      collectionQ: q,
+      doneToday: 0,
+    };
+  },
   CollectionSection: () => null,
   ListRowSkeleton: () => null,
   MySkySection: () => null,
@@ -58,6 +69,7 @@ const { NightSkyPage } = await import("./NightSkyPage");
 let container: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
+  st.failed = true;
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -98,5 +110,26 @@ describe("밤하늘 전체 실패 — 결과만 남은 화면", () => {
     const card = rs.closest("[data-slot=card]");
     expect(card).not.toBeNull();
     expect(card!.querySelector("[data-slot=card-header]")).toBeNull();
+  });
+});
+
+// 회색 바닥과 스켈레톤 면은 밝은 화면에서 같은 색이다 — 하늘 면을 먼저 그리지 않으면 하늘 카드 자리가 비어 보인다
+describe("밤하늘을 기다리는 동안", () => {
+  it("데스크톱: 스켈레톤은 모두 하늘 면이나 카드 안에 있다", () => {
+    outlet.mobile = false;
+    st.failed = false;
+    act(() => root.render(<NightSkyPage />));
+    const hero = container.querySelector(
+      "[data-slot=night-sky-hero-skeleton]",
+    )!;
+    expect(hero).not.toBeNull();
+    // 0 ~ 1초에 영역이 제 내용을 감춘다 — 하늘 면은 영역 밖이라야 처음부터 보인다
+    expect(hero.closest("[data-slot=loading-region]")).toBeNull();
+    const sk = [...container.querySelectorAll("[data-slot=skeleton]")];
+    expect(sk.length).toBeGreaterThan(0);
+    for (const el of sk)
+      expect(
+        el.closest("[data-slot=night-sky-hero-skeleton], [data-slot=card]"),
+      ).not.toBeNull();
   });
 });

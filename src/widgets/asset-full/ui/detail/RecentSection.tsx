@@ -41,27 +41,7 @@ export function RecentSection({
       />
     );
   } else if (relatedLoading) {
-    body = (
-      <div aria-hidden>
-        {[0, 1].map((g) => (
-          <div key={g}>
-            <div className="px-global-gutter py-x2">
-              <Skeleton text="t4" className="w-1/3" />
-            </div>
-            {[0, 1].map((i) => (
-              <div key={i} className="flex items-center gap-x3 px-x6 py-x3">
-                <Skeleton radius="12" className="size-x10 shrink-0" />
-                <div className="flex min-w-0 flex-1 flex-col gap-x0_5">
-                  <Skeleton text="t5" className="w-1/2" />
-                  <Skeleton text="t3" className="w-1/3" />
-                </div>
-                <Skeleton text="t5" className="w-x10 shrink-0" />
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
-    );
+    body = <RecentRowsSkeleton />;
   } else if (relatedItems.length === 0) {
     body = (
       <p className="m-0 px-global-gutter py-x6 text-center text-t4 text-fg-neutral-subtle">
@@ -92,5 +72,30 @@ export function RecentSection({
       </ListTitle>
       {body}
     </section>
+  );
+}
+
+/** 거래 줄 기다림 — 날짜 머리 + 줄 둘씩 두 묶음. 자산을 기다리는 상세 스켈레톤도 같은 줄을 그린다 */
+export function RecentRowsSkeleton() {
+  return (
+    <div aria-hidden>
+      {[0, 1].map((g) => (
+        <div key={g}>
+          <div className="px-global-gutter py-x2">
+            <Skeleton text="t4" className="w-1/3" />
+          </div>
+          {[0, 1].map((i) => (
+            <div key={i} className="flex items-center gap-x3 px-x6 py-x3">
+              <Skeleton radius="12" className="size-x10 shrink-0" />
+              <div className="flex min-w-0 flex-1 flex-col gap-x0_5">
+                <Skeleton text="t5" className="w-1/2" />
+                <Skeleton text="t3" className="w-1/3" />
+              </div>
+              <Skeleton text="t5" className="w-x10 shrink-0" />
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
   );
 }
