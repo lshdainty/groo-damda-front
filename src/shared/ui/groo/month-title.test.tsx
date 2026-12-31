@@ -16,7 +16,7 @@ declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
 }
 
-const { MonthTitle } = await import("./month-title");
+const { MonthTitle, MonthTitleStatic } = await import("./month-title");
 
 beforeAll(() => {
   Element.prototype.scrollTo = function (
@@ -106,6 +106,31 @@ describe("달 글", () => {
     expect(container.querySelector("button")!.className).not.toContain(
       "min-h-11",
     );
+  });
+
+  it("한 줄에 들지 않으면 낱말 사이에서 줄을 바꾼다 — 꺾쇠는 마지막 낱말과 한 덩어리(date-picker.md 글자 크기 설정)", () => {
+    act(() =>
+      root.render(
+        <>
+          <MonthTitle month="2026-12" onChange={() => {}} />
+          <MonthTitleStatic month="2026-12" />
+        </>,
+      ),
+    );
+    const titles = [
+      container.querySelector("button")!,
+      container.querySelector("button + span")!,
+    ];
+    for (const title of titles) {
+      // 글 전체를 한 줄로 묶지 않는다 — 폭이 모자라면 옆 단추를 화면 밖으로 밀었다(320 · 글자 200%)
+      expect(title.className).not.toContain("whitespace-nowrap");
+      expect(title.className).toContain("min-w-0");
+      const tail = title.querySelector('[data-slot="month-title-tail"]')!;
+      expect(tail.className).toContain("whitespace-nowrap");
+      expect(tail.textContent).toBe("12월");
+      expect(tail.querySelector("svg")).not.toBeNull();
+      expect(title.textContent).toBe("2026년 12월");
+    }
   });
 
   it("휠로 고른 달을 완료로 넣는다", () => {

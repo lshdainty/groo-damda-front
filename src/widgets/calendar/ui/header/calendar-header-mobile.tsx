@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
 import { enUS, ko } from "date-fns/locale";
@@ -7,6 +7,7 @@ import { useCalendar } from "@/widgets/calendar/model/calendar-context";
 import { navigateDate } from "@/widgets/calendar/lib/helpers";
 import { Button } from "@/shared/ds/button";
 import { MonthPicker } from "@/shared/ds/month-picker";
+import { MonthTitleText } from "@/shared/ui/groo/month-title";
 import { CalendarSourceToggle } from "@/widgets/calendar/ui/header/calendar-source-toggle";
 
 /**
@@ -38,8 +39,9 @@ const CalendarHeaderMobile = ({
 
   return (
     <div className="flex min-h-x13 shrink-0 flex-wrap items-center gap-y-x1 pl-x6 pr-x4">
-      {/* 달 글(+ 주 보기의 ‹ ›) 은 한 덩어리 — 글자가 커져 줄이 모자라면 칩만 아래 줄로 내려간다 */}
-      <div className="flex shrink-0 items-center">
+      {/* 달 글(+ 주 보기의 ‹ ›) 은 한 덩어리 — 글자가 커져 줄이 모자라면 칩이 먼저 아래 줄로 내려가고, 달 글 혼자서도 줄보다 길면
+          낱말 사이에서 줄을 바꾼다(en "September 2026" 320 · 글자 200%) */}
+      <div className="flex max-w-full min-w-0 items-center">
         {/* 달 글 → 연 | 월 휠 시트(I-27) — 닫기 · 뒤로 가기는 시트가 맡는다 */}
         <MonthPicker
           value={{
@@ -54,13 +56,9 @@ const CalendarHeaderMobile = ({
           trigger={
             <button
               type="button"
-              className="flex min-h-[44px] items-center gap-x1 whitespace-nowrap rounded-r2 text-t6 font-bold text-fg-neutral focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focus-ring"
+              className="flex min-h-[44px] min-w-0 items-center rounded-r2 text-start text-t6 font-bold text-fg-neutral focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focus-ring"
             >
-              {formattedDate}
-              <ChevronDown
-                aria-hidden
-                className="size-[16px] text-fg-neutral-muted"
-              />
+              <MonthTitleText>{formattedDate}</MonthTitleText>
             </button>
           }
         />
