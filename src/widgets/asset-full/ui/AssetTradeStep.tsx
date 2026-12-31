@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/ds/button";
-import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import { BandFailure } from "@/shared/ui/groo/band-parts";
 import { useScrollToError } from "@/shared/hooks/useScrollToError";
 import { ChipRadio, ChipRadioGroup } from "@/shared/ds/chip";
@@ -498,11 +498,11 @@ export function AssetTradeStep({
       <ResponsiveDialogBody>
         {saveFailedShown && (
           <div ref={errorRef}>
-            <Callout tone="critical" role="alert" className="mb-x4">
+            <SaveFailCallout className="mb-x4">
               {createMut.isError
                 ? saveFailedText
                 : tc("query.referenceSaveFailed")}
-            </Callout>
+            </SaveFailCallout>
           </div>
         )}
         <div className="flex flex-col gap-x4 pb-x2">

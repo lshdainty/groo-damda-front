@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { CalendarDays } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/ds/button";
-import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import { useScrollToError } from "@/shared/hooks/useScrollToError";
 import { ChipRadio, ChipRadioGroup } from "@/shared/ds/chip";
 import {
@@ -234,9 +234,9 @@ export function TodoFormDialog({
         <ResponsiveDialogBody>
           {saveFailed && (
             <div ref={errorRef}>
-              <Callout tone="critical" role="alert" className="mb-x4">
+              <SaveFailCallout className="mb-x4">
                 {sft(saveError, t("saveFailed"))}
-              </Callout>
+              </SaveFailCallout>
             </div>
           )}
           <div className="flex flex-col gap-x4 pb-x2">

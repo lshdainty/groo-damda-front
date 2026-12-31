@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Copy } from "lucide-react";
 import { Button } from "@/shared/ds/button";
 import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import { Field } from "@/shared/ds/field";
 import { Input } from "@/shared/ds/input";
 import { List, ListItem } from "@/shared/ds/list";
@@ -163,11 +164,11 @@ export function ApiTokenStep({ flow }: { flow: SecuritiesLinkFlow }) {
       <ResponsiveDialogBody scrollFog>
         <div className="flex flex-col gap-x5">
           {flow.issue.isError && (
-            <Callout tone="critical" role="alert">
+            <SaveFailCallout>
               {flow.issueUnconfirmed
                 ? t("apiToken.issueUnconfirmed")
                 : t("apiToken.issueFailed")}
-            </Callout>
+            </SaveFailCallout>
           )}
           {/* 실제 토큰 줄과 같은 줄(같은 최소 높이 · 여백) 안에 이름 · 설명 글 자리만 스켈레톤, [폐기] 는 틀이라 막힌 버튼 */}
           {/* 이 단계가 받는 것은 토큰 목록 하나 — 화면 전체를 대신해 기다리는 첫 영역이라 5초 오래 걸림 글을 화면에 둔다 */}

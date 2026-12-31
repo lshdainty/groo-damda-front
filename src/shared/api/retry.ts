@@ -1,6 +1,7 @@
 import { isAxiosError } from "axios";
 
 import { endChain, mayRetryWithinBudget } from "./request-budget";
+import { AccountChangedError } from "./tab-account";
 
 /**
  * React Query 전역 재시도 판정.
@@ -21,6 +22,8 @@ export function retryOnlyServerErrors(
   failureCount: number,
   error: unknown,
 ): boolean {
+  // 다른 계정이 된 탭 — 다시 물어도 같다
+  if (error instanceof AccountChangedError) return false;
   const status = isAxiosError(error) ? error.response?.status : undefined;
   if (status != null && status >= 400 && status < 500) {
     // 다시 하지 않고 끝난 불러오기 — 기억을 지운다(곧 다시 불러오면 새로 10초)

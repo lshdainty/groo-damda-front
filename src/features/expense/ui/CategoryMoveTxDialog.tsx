@@ -2,7 +2,7 @@ import { useSaveFailureText } from "@/shared/lib/save-failure-text";
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/ds/button";
-import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import { useSnackbar } from "@/shared/ds/snackbar";
 import { useScrollToError } from "@/shared/hooks/useScrollToError";
 import {
@@ -173,9 +173,9 @@ export function CategoryMoveTxDialog({
         <ResponsiveDialogBody>
           {moveFailed && (
             <div ref={errorRef}>
-              <Callout tone="critical" role="alert" className="mb-x4">
+              <SaveFailCallout className="mb-x4">
                 {sft(moveMut.error ?? splitMut.error, t("moveTx.failed"))}
-              </Callout>
+              </SaveFailCallout>
             </div>
           )}
           {canSplit && (

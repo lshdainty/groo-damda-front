@@ -30,6 +30,10 @@ export interface SnackbarApi {
   show: (options: SnackbarOptions) => void;
   /** 떠 있는 띠를 닫는다(기다리는 띠도 버린다) */
   dismiss: () => void;
+  /** 액션이 달린 띠만 버린다(기다리는 것도) — 로그인이 끝나거나 바뀌었을 때 */
+  dropActions: () => void;
+  /** 떠 있는 띠와 기다리는 띠를 모두 버리고, 풀 때까지 새 띠도 띄우지 않는다 — 다른 사람의 로그인으로 바뀐 탭 */
+  mute: (on: boolean) => void;
 }
 
 // Provider 가 내려 주는 값 — 띄우는 쪽(api)과 피할 자리 등록(avoid). Provider 가 한 번 만들고 그대로 쓴다 —

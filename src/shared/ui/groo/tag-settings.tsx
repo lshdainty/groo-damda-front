@@ -7,6 +7,7 @@ import { Info, Pencil, Plus, Tag, Tags, Trash2 } from "lucide-react";
 import { useScrollToError } from "@/shared/hooks/useScrollToError";
 import { Button } from "@/shared/ds/button";
 import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import { Card } from "@/shared/ds/card";
 import {
   ColorSwatchGroup,
@@ -457,9 +458,9 @@ export function TagEditDialog<T extends TagLike>({
           <div className="flex flex-col gap-x4">
             {saveError && (
               <div ref={errorRef}>
-                <Callout tone="critical" role="alert">
+                <SaveFailCallout>
                   {sft(saveErrorDetail, t("tags.saveFailed"))}
-                </Callout>
+                </SaveFailCallout>
               </div>
             )}
             {/* 미리보기 */}

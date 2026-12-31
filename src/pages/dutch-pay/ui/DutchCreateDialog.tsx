@@ -4,7 +4,7 @@ import { CalendarDays, Plus } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 import { Avatar } from "@/shared/ds/avatar";
 import { Button } from "@/shared/ds/button";
-import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import { Chip, ChipGroup, InputChip } from "@/shared/ds/chip";
 import {
   DatePicker,
@@ -320,9 +320,9 @@ export function DutchCreateDialog({
         <ResponsiveDialogBody scrollFog>
           {saveError && (
             <div ref={errorRef}>
-              <Callout tone="critical" role="alert" className="mb-x4">
+              <SaveFailCallout className="mb-x4">
                 {sft(saveErrorDetail, t("createFailed"))}
-              </Callout>
+              </SaveFailCallout>
             </div>
           )}
           {step === 1 ? (

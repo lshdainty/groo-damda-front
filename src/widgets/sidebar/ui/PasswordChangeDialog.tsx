@@ -9,7 +9,7 @@ import {
   useChangePasswordMutation,
 } from "@/features/user";
 import { Button } from "@/shared/ds/button";
-import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import {
   ResponsiveDialog,
   ResponsiveDialogBody,
@@ -122,13 +122,13 @@ export const PasswordChangeDialog = ({
           <div className="flex flex-col gap-x5">
             {failed && (
               <div ref={failedRef}>
-                <Callout tone="critical" role="alert">
+                <SaveFailCallout>
                   {sft(
                     changePasswordMutation.error,
                     t("passwordChangeError"),
                     "password",
                   )}
-                </Callout>
+                </SaveFailCallout>
               </div>
             )}
             <Field

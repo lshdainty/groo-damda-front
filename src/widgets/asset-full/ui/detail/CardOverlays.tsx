@@ -3,6 +3,7 @@ import { useTranslation, Trans } from "react-i18next";
 import { Badge } from "@/shared/ds/badge";
 import { Button } from "@/shared/ds/button";
 import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import { BottomSheet, BottomSheetContent } from "@/shared/ds/bottom-sheet";
 import {
   ResponsiveDialog,
@@ -156,11 +157,11 @@ function PayDialog({ asset, c }: { asset: Asset; c: CardDetail }) {
                 : ""}
             </p>
             {c.payFailed && (
-              <Callout tone="critical">
+              <SaveFailCallout>
                 {c.payUnconfirmed
                   ? tc("query.payUnconfirmed")
                   : t("assetDetail.payFailed")}
-              </Callout>
+              </SaveFailCallout>
             )}
             {c.payMoveNote && <Callout tone="warning">{c.payMoveNote}</Callout>}
             <Field

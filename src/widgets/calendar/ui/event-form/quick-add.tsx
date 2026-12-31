@@ -6,7 +6,7 @@ import { format, isSameDay } from "date-fns";
 
 import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
 import { Button } from "@/shared/ds/button";
-import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import {
   Dialog,
   DialogBody,
@@ -160,9 +160,9 @@ export function QuickAddDialog({
           <div className="flex flex-col gap-x6 pb-x2">
             {saveError && (
               <div ref={errorRef}>
-                <Callout tone="critical" role="alert">
+                <SaveFailCallout>
                   {sft(saveErrorDetail, t("form.saveFailed"))}
-                </Callout>
+                </SaveFailCallout>
               </div>
             )}
             <Field

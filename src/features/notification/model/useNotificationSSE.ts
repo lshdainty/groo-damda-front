@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { askTabAccount } from "@/shared/api";
 import { notificationKeys } from "@/shared/config";
 
 const API_ROOT = `${import.meta.env.VITE_BASE_URL}${import.meta.env.VITE_API_URL}`;
@@ -112,6 +113,7 @@ export const useNotificationSSE = () => {
             MAX_DELAY,
           );
           if (!(await sessionAlive())) return; // 401: 로그인 화면으로 가는 중 — 다시 잇지 않는다
+          if ((await askTabAccount()) === "other") return; // 다른 계정이 된 탭 — 새 사람의 알림을 받지 않는다
           connect(); // connect 가 active 를 다시 확인한다
         }, reconnectDelayRef.current);
       };

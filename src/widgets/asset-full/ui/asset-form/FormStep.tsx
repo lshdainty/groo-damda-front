@@ -1,6 +1,6 @@
 import { useSaveFailureText } from "@/shared/lib/save-failure-text";
 import { useEffect, useRef } from "react";
-import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import { ResponsiveDialogBody } from "@/shared/ds/dialog";
 import { useScrollToError } from "@/shared/hooks/useScrollToError";
 import { FormFooter } from "@/shared/ui/groo/form-footer";
@@ -79,11 +79,11 @@ export function FormStep({
       <ResponsiveDialogBody ref={bodyRef} scrollFog>
         {(saveFailed || refFailed) && (
           <div ref={errorRef}>
-            <Callout tone="critical" role="alert" className="mb-x4">
+            <SaveFailCallout className="mb-x4">
               {refFailed && !saveFailed
                 ? tCommon("query.referenceSaveFailed")
                 : sft(saveError, saveFailedText(t, saveError))}
-            </Callout>
+            </SaveFailCallout>
           </div>
         )}
         <div className="flex flex-col gap-x6 pb-x2">

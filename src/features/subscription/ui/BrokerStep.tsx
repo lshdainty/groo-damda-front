@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { CircleCheck } from "lucide-react";
 import { Button } from "@/shared/ds/button";
-import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import { List, ListItem } from "@/shared/ds/list";
 import { LogoTile } from "@/shared/ds/logo-tile";
 import {
@@ -58,9 +58,7 @@ function KeyForm({
         <div className="flex flex-col gap-x5">
           {/* 키를 고쳐 다시 넣는 폼이라 실패는 폼 위 Callout(고정 글) — 서버 글 없음, 쓴 값 그대로 */}
           {flow.register.isError && (
-            <Callout tone="critical" role="alert">
-              {flow.connectFailedText}
-            </Callout>
+            <SaveFailCallout>{flow.connectFailedText}</SaveFailCallout>
           )}
           {/* 라벨은 서버가 준다 — 회사마다 같은 자리를 다르게 부른다. 키도 시크릿과 같은 자격증명의 반쪽이라 같은 칸을 쓴다 */}
           <SecretField

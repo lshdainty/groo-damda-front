@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Palette, Pin, Tag } from "lucide-react";
 import { useScrollToError } from "@/shared/hooks/useScrollToError";
 import { Button } from "@/shared/ds/button";
-import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import {
   ResponsiveDialog,
   ResponsiveDialogBody,
@@ -158,9 +158,9 @@ export function MemoFormDialog({
         <ResponsiveDialogBody>
           {saveError && (
             <div ref={errorRef}>
-              <Callout tone="critical" role="alert" className="mb-x4">
+              <SaveFailCallout className="mb-x4">
                 {sft(saveErrorDetail, t("saveFailed"))}
-              </Callout>
+              </SaveFailCallout>
             </div>
           )}
           <Field

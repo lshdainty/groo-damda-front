@@ -2,7 +2,7 @@ import { useSaveFailureText } from "@/shared/lib/save-failure-text";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useScrollToError } from "@/shared/hooks/useScrollToError";
-import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import {
   ResponsiveDialog,
   ResponsiveDialogBody,
@@ -92,9 +92,9 @@ export function CalendarNameDialog({
         <ResponsiveDialogBody>
           {saveError && (
             <div ref={errorRef}>
-              <Callout tone="critical" role="alert" className="mb-x4">
+              <SaveFailCallout className="mb-x4">
                 {sft(updateMut.error, t("shareSection.saveFailed"))}
-              </Callout>
+              </SaveFailCallout>
             </div>
           )}
           <Field

@@ -7,7 +7,7 @@ import {
   BottomSheetFooter,
 } from "@/shared/ds/bottom-sheet";
 import { Button } from "@/shared/ds/button";
-import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import { Field } from "@/shared/ds/field";
 import { Input } from "@/shared/ds/input";
 import { Textarea } from "@/shared/ds/textarea";
@@ -52,9 +52,9 @@ export function EventFormSheetChildren({ flow }: { flow: EventFormFlow }) {
         {step === "list" && saveError && (
           // 저장 실패 — 서버 글 대신 고정 문구(snackbar.md:75). 폼 맨 위, 나중에 나타나는 위험이라 role=alert
           <div ref={setErrorEl}>
-            <Callout tone="critical" role="alert" className="mb-x4">
+            <SaveFailCallout className="mb-x4">
               {sft(saveErrorDetail, t("form.saveFailed"))}
-            </Callout>
+            </SaveFailCallout>
           </div>
         )}
         {step === "list" && (

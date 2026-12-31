@@ -13,6 +13,7 @@ import type {
 import { Badge, BadgeGroup } from "@/shared/ds/badge";
 import { Button } from "@/shared/ds/button";
 import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import { Card } from "@/shared/ds/card";
 import { Field } from "@/shared/ds/field";
 import {
@@ -416,11 +417,7 @@ export function DataImportSection({ mobile }: { mobile: boolean }) {
 
       {step === "mapping" && analysis && (
         <>
-          {runFailed && (
-            <Callout tone="critical" role="alert">
-              {runFailed}
-            </Callout>
-          )}
+          {runFailed && <SaveFailCallout>{runFailed}</SaveFailCallout>}
           {/* 실행하면 반드시 실패할 행을 미리 알린다 — 넣고 나서 실패 숫자만 보면 원인을 알 수 없다. */}
           {analysis.blockedParents.length > 0 && (
             <Callout

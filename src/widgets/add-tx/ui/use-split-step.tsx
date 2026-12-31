@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/ds/button";
 import { useWideSurface } from "@/shared/ds/overlay";
 import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import { Field } from "@/shared/ds/field";
 import { Input } from "@/shared/ds/input";
 import {
@@ -480,9 +481,9 @@ export function useSplitStep(o: SplitStepOptions): TxEmbedParts {
         <>
           {saveFailed && (
             <div className="px-global-gutter pb-x3 pt-x1">
-              <Callout tone="critical" role="alert">
+              <SaveFailCallout>
                 {sft(replaceMut.error, t("addTx.saveFailed"))}
-              </Callout>
+              </SaveFailCallout>
             </div>
           )}
           <List data-section="split-source">

@@ -8,7 +8,7 @@ import { Avatar } from "@/shared/ds/avatar";
 import { Badge } from "@/shared/ds/badge";
 import { Button } from "@/shared/ds/button";
 import { useWideSurface } from "@/shared/ds/overlay";
-import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import { ChipGroup, InputChip, chipVariants } from "@/shared/ds/chip";
 import { Field } from "@/shared/ds/field";
 import { Input } from "@/shared/ds/input";
@@ -348,11 +348,11 @@ export function useDutchStep(o: DutchStepOptions): TxEmbedParts {
       <>
         {(saveFailed || refFailed) && (
           <div className="px-global-gutter pb-x3 pt-x1">
-            <Callout tone="critical" role="alert">
+            <SaveFailCallout>
               {saveFailed
                 ? sft(createMut.error, t("fromTx.saveFailed"))
                 : tc("query.referenceSaveFailed")}
-            </Callout>
+            </SaveFailCallout>
           </div>
         )}
         <List data-section="dutch-source">

@@ -2,7 +2,7 @@ import { useSaveFailureText } from "@/shared/lib/save-failure-text";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/shared/ds/button";
-import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import {
   DialogBody,
   DialogCancel,
@@ -35,9 +35,9 @@ export function EventFormDialogPanel({ flow }: { flow: EventFormFlow }) {
       <DialogBody scrollFog>
         {saveError && (
           <div ref={setErrorEl}>
-            <Callout tone="critical" role="alert" className="mb-x4">
+            <SaveFailCallout className="mb-x4">
               {sft(saveErrorDetail, t("form.saveFailed"))}
-            </Callout>
+            </SaveFailCallout>
           </div>
         )}
         <EventFormDialogBody view={view} />

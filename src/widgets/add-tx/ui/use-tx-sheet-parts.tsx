@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import { Button } from "@/shared/ds/button";
-import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import { useLeaveConfirm } from "@/shared/ds/alert-dialog";
 import { useWideSurface } from "@/shared/ds/overlay";
 import { useSnackbar } from "@/shared/ds/snackbar";
@@ -308,13 +308,13 @@ export function useTxSheetParts(
       <>
         {f.saveFailed && !sub && f.main === "2" && (
           <div className="px-global-gutter pb-x5">
-            <Callout tone="critical" role="alert">
+            <SaveFailCallout>
               {f.listsFailed
                 ? tc("query.referenceSaveFailed")
                 : f.saveUnconfirmed
                   ? tc("query.saveUnconfirmed")
                   : t("addTx.saveFailed")}
-            </Callout>
+            </SaveFailCallout>
           </div>
         )}
         {body}

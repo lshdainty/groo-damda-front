@@ -17,6 +17,8 @@ common,query.unconfirmedAction,처리됐는지 확인하지 못했어요.,We cou
 common,query.unconfirmedToggle,바뀌었는지 확인하지 못했어요.,We couldn't confirm it changed.
 common,query.unconfirmedConnect,연결됐는지 확인하지 못했어요.,We couldn't confirm the connection.
 common,query.referenceSaveFailed,필요한 정보를 불러오지 못해 저장하지 못했어요.,Couldn't save because some information couldn't be loaded.
+common,accountChanged.title,다른 계정으로 로그인했어요,You're signed in to another account
+common,accountChanged.description,쓰던 내용은 저장할 수 없어요. 필요하면 복사한 뒤 새로 열어주세요.,"What you entered can't be saved. Copy anything you need, then reload."
 common,query.failedNamed,{{name}} 정보를 불러오지 못했어요,Couldn't load the {{name}} info
 common,edit,수정,Edit
 common,create,생성,Create

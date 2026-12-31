@@ -7,7 +7,7 @@ import { Repeat, Scissors, Undo2, Users } from "lucide-react";
 
 import { useSnackbar } from "@/shared/ds/snackbar";
 import { useConfirmFail, useUnconfirmedSnack } from "@/shared/lib/confirm-fail";
-import { Callout } from "@/shared/ds/callout";
+import { SaveFailCallout } from "@/shared/ui/groo/save-fail-callout";
 import { List } from "@/shared/ds/list";
 import { formatDateSmart, todayLocalKey } from "@/shared/lib/date";
 import { formatOriginalAmount } from "@/shared/lib/groo/currency";
@@ -580,9 +580,9 @@ export function TxDetailDialog({
           <>
             {refundFailed && (
               <div className="px-global-gutter pb-x2 pt-x1">
-                <Callout tone="critical" role="alert">
+                <SaveFailCallout>
                   {sft(refundMut.error, t("txDetail.refundFailed"))}
-                </Callout>
+                </SaveFailCallout>
               </div>
             )}
             <RefundStep

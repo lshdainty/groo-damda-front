@@ -7,6 +7,8 @@ function fakeSnackbar() {
   const api: SnackbarApi = {
     show: (o) => void shown.push(o),
     dismiss: () => {},
+    dropActions: () => {},
+    mute: () => {},
   };
   return { api, shown };
 }
