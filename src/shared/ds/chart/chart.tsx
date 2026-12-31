@@ -36,6 +36,7 @@ import {
 } from "./chart-variants";
 import { chartXTicksOf, type XTickRenderProps } from "./chart-x-axis";
 import type { ChartXGroup } from "./chart-x-group";
+import { edgePoint, PlotArea, type PlotBox } from "./chart-edge-point";
 import { withSeriesDefaults } from "./chart-series";
 import { ChartTooltipRow } from "./chart-tooltip-row";
 import { fitTooltipTop, TOOLTIP_EDGE } from "./tooltip-room";
@@ -136,11 +137,14 @@ const Chart = React.forwardRef<HTMLDivElement, ChartProps>(
       children,
       onKeyDown,
       onBlur,
+      onMouseMoveCapture,
       ...props
     },
     ref,
   ) => {
     const rootRef = React.useRef<HTMLDivElement>(null);
+    const plotRef = React.useRef<PlotBox | null>(null);
+    const edging = React.useRef(false);
     const rawId = React.useId();
     const idPrefix = rawId.replace(/[^a-zA-Z0-9_-]/g, "");
     const all = React.Children.toArray(children);
@@ -262,6 +266,12 @@ const Chart = React.forwardRef<HTMLDivElement, ChartProps>(
           return el;
         }) ?? [])
       : [];
+    // 선 · 영역 차트만 — 점이 그리는 자리의 끝에 걸쳐 선다(막대는 칸 전체가 그리는 자리 안이다)
+    if (
+      chart?.type === RechartsPrimitive.LineChart ||
+      chart?.type === RechartsPrimitive.AreaChart
+    )
+      parts.push(<PlotArea key={`${idPrefix}plot`} intoRef={plotRef} />);
     // 끝 글 자리 — 시간 가로축이면 그리는 자리 오른쪽에 끝 눈금 글 폭의 절반을 비운다. 오른쪽 세로축 폭이 먼저 덮고 모자란 만큼만
     // (chart.md "끝 글 자리는 비워 둡니다" — 비울 폭 = max(0, ⌈끝 글 폭 ÷ 2⌉ − 오른쪽 축 폭)). 끝 글이 차트 오른쪽 끝을 넘지 않는다
     // 눈금 목록은 쓰는 쪽이 준 그리기 함수에서(묶음이면 위에서 감쌌다), 오른쪽 축 폭은 다시 잰 폭에서 읽는다
@@ -405,6 +415,21 @@ const Chart = React.forwardRef<HTMLDivElement, ChartProps>(
           onBlur={(e) => {
             onBlur?.(e);
             if (e.target === e.currentTarget && tipOpen) hide();
+          }}
+          // 끝에 걸친 점의 바깥쪽을 짚으면 그리는 자리 끝을 짚은 것으로 바꿔 넘긴다(폰의 누름도 브라우저가 같은 이벤트를 보낸다)
+          onMouseMoveCapture={(e) => {
+            onMouseMoveCapture?.(e);
+            if (edging.current) return;
+            const wrapper =
+              e.currentTarget.querySelector<HTMLElement>(".recharts-wrapper");
+            const at = wrapper && edgePoint(e, wrapper, plotRef.current);
+            if (!at) return;
+            e.stopPropagation();
+            edging.current = true;
+            wrapper.dispatchEvent(
+              new MouseEvent("mousemove", { bubbles: true, ...at }),
+            );
+            edging.current = false;
           }}
           {...props}
         >
