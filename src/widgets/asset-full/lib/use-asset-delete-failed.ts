@@ -40,15 +40,18 @@ export function useAssetDeleteFailed() {
     /** 다시 시도로 지웠고 화면이 아직 떠 있다 */
     onDeleted?: () => void;
   }) => {
-    const message = t("deleteConfirm.failed");
     confirmFail({
       error,
-      message,
+      message: t("deleteConfirm.failed"),
       rows: [["asset", asset.rowId]],
       retry: async () => {
         if (!(await onlyShown())) {
           if (mounted.current) askAgain();
-          else snackbar.show({ message, tone: "critical" });
+          else
+            snackbar.show({
+              message: t("deleteConfirm.failedNoRetry"),
+              tone: "critical",
+            });
           return;
         }
         await deleteAsset.mutateAsync(asset.rowId);

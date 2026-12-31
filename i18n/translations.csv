@@ -305,6 +305,7 @@ asset,form.amount,금액,Amount
 asset,form.description,설명,Description
 asset,deleteConfirm.title,자산 삭제,Delete asset
 asset,deleteConfirm.failed,자산을 삭제하지 못했어요.,Couldn't delete the asset.
+asset,deleteConfirm.failedNoRetry,자산을 삭제하지 못했어요. 잠시 뒤 다시 시도해주세요.,Couldn't delete the asset. Please try again in a moment.
 asset,assetDetail.installmentPayoffFailed,할부를 정리하지 못했어요.,Couldn't pay off the installment.
 asset,assetDetail.installmentUndoFailed,할부 정리를 되돌리지 못했어요.,Couldn't undo the installment payoff.
 asset,assetDetail.cancelPaymentFailed,결제를 취소하지 못했어요.,Couldn't cancel the payment.
