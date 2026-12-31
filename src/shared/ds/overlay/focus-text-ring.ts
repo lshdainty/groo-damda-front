@@ -4,7 +4,8 @@
  * 끝이 잘린다. 그래서 초점이 있는 동안만 글이 놓인 자리를 재어 index.css 의 `[data-focus-text]` 가 그 자리에 그린다 — 자리마다
  * 폭을 맞추지 않아도 되고, 초점이 없을 때의 화면은 그대로다. 링의 조건(키보드로 왔을 때만)과 색도 index.css 한 곳에 있다.
  *
- * 화면 제목(data-screen-title)은 제 링(상자 안쪽 2 — top-navigation.md)이 있어 두지 않는다.
+ * 화면 제목(data-screen-title)은 상자가 이미 글 폭이라 재지 않는다 — 제 상자에 같은 모양을 그린다(top-navigation-variants FOCUS_TITLE).
+ * 말줄임(넘침을 자름)이라 상자 안의 ::after 로 그리면 링이 잘린다.
  */
 const TEXT =
   "h1,h2,h3,h4,h5,h6,[role=heading],p,span,[data-slot=list-header],[data-slot=card-hero-label]";
