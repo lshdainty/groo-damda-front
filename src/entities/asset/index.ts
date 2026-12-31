@@ -74,7 +74,3 @@ export {
   withLiveHolding,
   transferReceiveAmount,
 } from "./lib/asset-krw";
-export {
-  isTransferGone,
-  whileDeletingTransfer,
-} from "./model/deleted-transfers";

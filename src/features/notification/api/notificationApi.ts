@@ -2,6 +2,7 @@ import { apiClient, SAFE_TO_RETRY } from "@/shared/api";
 import type { QuietRequestConfig } from "@/shared/api/base";
 import type { ApiResponse } from "@/shared/types";
 import type { Notification } from "@/entities/notification";
+import { whileDeletingRow } from "@/shared/lib/deleted-rows";
 
 // 동작 실패는 호출처가 critical 스낵바 + [다시 시도] 로 말한다 — 전역 서버 글을 띄우지 않는다
 const SILENT: QuietRequestConfig = { silent: true };
@@ -39,7 +40,8 @@ export const notificationApi = {
     );
   },
 
-  deleteNotification: async (id: number): Promise<void> => {
-    await apiClient.delete(`/v1/notification/${id}`, SILENT);
-  },
+  deleteNotification: (id: number): Promise<void> =>
+    whileDeletingRow(["notification", id], async () => {
+      await apiClient.delete(`/v1/notification/${id}`, SILENT);
+    }),
 };

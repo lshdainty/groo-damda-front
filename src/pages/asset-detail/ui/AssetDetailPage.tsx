@@ -399,6 +399,7 @@ function Loaded({
                 confirmFail({
                   error,
                   message: t("deleteConfirm.failed"),
+                  rows: [["asset", asset.rowId]],
                   retry: () => deleteAsset.mutateAsync(asset.rowId),
                   // 스낵바를 띄운 채 이미 화면을 떠났으면 한 번 더 뒤로 가지 않는다
                   onRetried: () => {

@@ -218,6 +218,7 @@ function ManageBody({
         error,
         unconfirmedKind: "action",
         message: t("shareSection.regenFailed"),
+        rows: [["calendar", calendar.rowId]],
         retry: regenerate,
       }),
     );
@@ -233,6 +234,7 @@ function ManageBody({
         error,
         unconfirmedKind: "action",
         message: t("shareSection.stopFailed"),
+        rows: [["calendar", calendar.rowId]],
         retry: stopSharing,
       }),
     );
@@ -586,6 +588,10 @@ function ManageBody({
               error,
               unconfirmedKind: "action",
               message: t("shareSection.removeMemberFailed"),
+              rows: [
+                ["calendar-member", confirmRemove.rowId],
+                ["calendar", calendar.rowId],
+              ],
               retry: () => removeMember(confirmRemove),
             })
           }
@@ -607,6 +613,7 @@ function ManageBody({
             confirmFail({
               error,
               message: t("shareSection.deleteFailed"),
+              rows: [["calendar", calendar.rowId]],
               retry: deleteCalendar,
             });
           }}
@@ -636,6 +643,7 @@ function ManageBody({
               error,
               unconfirmedKind: "action",
               message: t("shareSection.transferFailed"),
+              rows: [["calendar", calendar.rowId]],
               retry: () => transferTo(confirmTransfer),
             });
           }}
@@ -656,6 +664,7 @@ function ManageBody({
               error,
               unconfirmedKind: "action",
               message: t("shareSection.leaveFailed"),
+              rows: [["calendar", calendar.rowId]],
               retry: leaveCalendar,
             })
           }

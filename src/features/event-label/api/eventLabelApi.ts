@@ -1,6 +1,7 @@
 import { apiClient, silentConfig, type SilentOpts } from "@/shared/api";
 import type { ApiResponse } from "@/shared/types";
 import type { EventLabel, EventLabelFormValues } from "@/entities/event-label";
+import { whileDeletingRow } from "@/shared/lib/deleted-rows";
 
 export const eventLabelApi = {
   createLabel: async (
@@ -36,11 +37,12 @@ export const eventLabelApi = {
     return resp.data;
   },
 
-  deleteLabel: async (id: number, opts?: SilentOpts): Promise<void> => {
-    const resp: ApiResponse<void> = await apiClient.delete(
-      `/v1/calendar/label/${id}`,
-      silentConfig(opts),
-    );
-    return resp.data;
-  },
+  deleteLabel: (id: number, opts?: SilentOpts): Promise<void> =>
+    whileDeletingRow(["calendar-label", id], async () => {
+      const resp: ApiResponse<void> = await apiClient.delete(
+        `/v1/calendar/label/${id}`,
+        silentConfig(opts),
+      );
+      return resp.data;
+    }),
 };

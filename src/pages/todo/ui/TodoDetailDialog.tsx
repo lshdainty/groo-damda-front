@@ -148,6 +148,7 @@ export function TodoDetailDialog({
 
       {confirmDelete && (
         <TodoDeleteConfirm
+          rowId={todo.rowId}
           name={todo.title}
           onConfirm={() => onDelete(todo.rowId)}
           onClose={() => setConfirmDelete(false)}

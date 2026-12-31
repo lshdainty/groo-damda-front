@@ -43,6 +43,7 @@ import {
 } from "@/shared/ui/groo/band-parts";
 import { BudgetFormDialog, type BudgetDraft } from "./BudgetFormDialog";
 import { getPaletteByColor } from "@/shared/lib/groo/chart-palette";
+import { isRowGone } from "@/shared/lib/deleted-rows";
 
 /*
  * 빈 배열 상수 — `data ?? []` 는 로딩 중 매 렌더 **새 배열**이 되어, 이걸 의존성으로
@@ -436,7 +437,8 @@ export function BudgetManager({ mobile }: { mobile: boolean }) {
       tone: "critical",
       action: {
         label: tCommon("retry"),
-        onClick: () => {
+        onClick: async () => {
+          if (await isRowGone(["expense-budget", b.rowId])) return;
           deleteMut.mutateAsync(b.rowId).catch(() => deleteFailed(b));
         },
       },

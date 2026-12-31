@@ -86,6 +86,7 @@ export function DutchDetailDialog({
         error,
         unconfirmedKind: "delete",
         message: t("deleteFailed"),
+        rows: [["dutch-pay", d.rowId]],
         retry: () => remove(),
         onRetried: onClose,
       });
@@ -101,6 +102,7 @@ export function DutchDetailDialog({
         error,
         unconfirmedKind: "action",
         message: t("markFailed"),
+        rows: [["dutch-pay", d.rowId]],
         retry: () => markPaid(id),
       });
     }
@@ -113,6 +115,7 @@ export function DutchDetailDialog({
         error,
         unconfirmedKind: "action",
         message: t("settleFailed"),
+        rows: [["dutch-pay", d.rowId]],
         retry: () => settleAll(),
       });
     }

@@ -6,6 +6,7 @@ import {
 } from "@/shared/api";
 import type { ApiResponse } from "@/shared/types";
 import type { Todo, TodoFormValues, TodoStats } from "@/entities/todo";
+import { whileDeletingRow } from "@/shared/lib/deleted-rows";
 
 export interface TodoListParams {
   status?: string;
@@ -84,13 +85,14 @@ export const todoApi = {
     return resp.data;
   },
 
-  deleteTodo: async (id: number, opts?: SilentOpts): Promise<void> => {
-    const resp: ApiResponse<void> = await apiClient.delete(
-      `/v1/todo/${id}`,
-      silentConfig(opts),
-    );
-    return resp.data;
-  },
+  deleteTodo: (id: number, opts?: SilentOpts): Promise<void> =>
+    whileDeletingRow(["todo", id], async () => {
+      const resp: ApiResponse<void> = await apiClient.delete(
+        `/v1/todo/${id}`,
+        silentConfig(opts),
+      );
+      return resp.data;
+    }),
 
   getSubtasks: async (parentId: number): Promise<Todo[]> => {
     const resp: ApiResponse<{ todos: Todo[] }> = await apiClient.get(

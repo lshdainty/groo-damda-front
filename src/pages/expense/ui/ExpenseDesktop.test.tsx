@@ -217,6 +217,8 @@ const { useExpenseScreen } =
   await import("@/pages/expense/model/expense-screen");
 const { BulkBar } = await import("./desktop/BulkBar");
 const { i18n } = await import("@/shared/i18n/config");
+const { noteExpensesDeleted, noteExpenseSaved } =
+  await import("@/entities/expense");
 
 const tx = (
   rowId: number,
@@ -257,6 +259,8 @@ beforeEach(async () => {
   await i18n.changeLanguage("ko");
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-10-15T12:00:00"));
+  // 지운 표시는 모듈에 남는다 — 시험마다 같은 번호를 쓴다
+  for (const id of [1, 2, 3, 4]) noteExpenseSaved(id, 1);
   st.search = "";
   st.wide = true;
   st.failed = false;
@@ -1030,6 +1034,37 @@ describe("고르기 모드 · 일괄 작업 바 (I-07 33 ~ 36)", () => {
     expect(st.snacks).toHaveLength(2);
     expect(st.snacks[1]).toMatchObject({ tone: "critical" });
   });
+
+  it.each(["고정으로 표시", "삭제"])(
+    "[%s] 띠가 떠 있는 사이 지운 거래는 [다시 시도] 에서 빼고, 남은 것이 없으면 요청하지 않는다",
+    async (name) => {
+      const remove = name === "삭제";
+      st.fixedFails = st.deleteFails = true;
+      render();
+      enter();
+      click(checks()[0]!);
+      click(checks()[1]!);
+      await act(async () => byName(name)!.click());
+      if (remove) {
+        const ok = Array.from(
+          document.querySelectorAll<HTMLElement>("[role=alertdialog] button"),
+        ).find((b) => b.textContent === "삭제");
+        await act(async () => ok!.click());
+      }
+      const sent = () =>
+        remove
+          ? (st.deleteCalls as number[][])
+          : (st.fixedCalls as { ids: number[] }[]).map((c) => c.ids);
+      const [gone, left] = sent()[0]!;
+      noteExpensesDeleted([gone!]);
+      await act(async () => st.snacks[0]!.action!.onClick());
+      expect(sent()[1]).toEqual([left]);
+      noteExpensesDeleted([left!]);
+      await act(async () => st.snacks[1]!.action!.onClick());
+      expect(sent()).toHaveLength(2);
+      expect(st.snacks).toHaveLength(2);
+    },
+  );
 
   it("고정 표시 요청도 silent 표식을 건다", async () => {
     const { expenseApi } = await import("@/features/expense/api/expenseApi");

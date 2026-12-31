@@ -4,6 +4,7 @@ import type {
   ExpenseTemplate,
   ExpenseTemplateFormValues,
 } from "@/entities/expense-template";
+import { whileDeletingRow } from "@/shared/lib/deleted-rows";
 
 /** 호출처가 실패를 직접 알릴 때 전역 오류 토스트를 끈다 */
 export interface QuietOpts {
@@ -45,14 +46,15 @@ export const expenseTemplateApi = {
     return resp.data;
   },
 
-  deleteTemplate: async (id: number, opts?: QuietOpts): Promise<void> => {
-    const config: QuietRequestConfig = { silent: opts?.silent };
-    const resp: ApiResponse<void> = await apiClient.delete(
-      `/v1/expense-template/${id}`,
-      config,
-    );
-    return resp.data;
-  },
+  deleteTemplate: (id: number, opts?: QuietOpts): Promise<void> =>
+    whileDeletingRow(["expense-template", id], async () => {
+      const config: QuietRequestConfig = { silent: opts?.silent };
+      const resp: ApiResponse<void> = await apiClient.delete(
+        `/v1/expense-template/${id}`,
+        config,
+      );
+      return resp.data;
+    }),
 
   /**
    * 프리셋을 칩으로 적용한 뒤 폼을 수정해 일반 거래로 저장한 경우,

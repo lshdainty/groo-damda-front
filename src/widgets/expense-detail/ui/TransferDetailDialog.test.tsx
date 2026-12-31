@@ -3,9 +3,10 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { whileDeletingTransfer, type AssetTransfer } from "@/entities/asset";
+import type { AssetTransfer } from "@/entities/asset";
 import { stripInvisibleBreaks } from "@/shared/lib/copy-clean";
 import { click, hasButton, lastButton, setupDetailDom } from "./test-utils";
+import { whileDeletingRow } from "@/shared/lib/deleted-rows";
 
 /** 보이는 글 — 잇기 · 끊을 자리 글자(U+2060 · U+200B)를 걷은 글(복사한 글과 같다) */
 const shown = (el: Element) => stripInvisibleBreaks(el.textContent ?? "");
@@ -385,8 +386,8 @@ describe("J 49 — 이체 삭제 확인 · 실패는 호출처가 알린다", ()
     click(lastButton("delete"));
     click(document.querySelector("[data-testid=confirm-ok]")!);
     let done!: () => void;
-    const deleting = whileDeletingTransfer(
-      701,
+    const deleting = whileDeletingRow(
+      ["asset-transfer", 701],
       () => new Promise<void>((resolve) => (done = resolve)),
     );
     await act(async () => {

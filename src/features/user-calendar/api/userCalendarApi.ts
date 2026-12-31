@@ -6,6 +6,7 @@ import type {
   CalendarMember,
   CalendarRole,
 } from "@/entities/user-calendar";
+import { whileDeletingRow } from "@/shared/lib/deleted-rows";
 
 /**
  * 백엔드 API 응답의 UserCalendar를 프론트엔드 타입으로 변환
@@ -64,13 +65,14 @@ export const userCalendarApi = {
     return resp.data;
   },
 
-  deleteCalendar: async (id: number, opts?: SilentOpts): Promise<void> => {
-    const resp: ApiResponse<void> = await apiClient.delete(
-      `/v1/calendar/calendars/${id}`,
-      silentConfig(opts),
-    );
-    return resp.data;
-  },
+  deleteCalendar: (id: number, opts?: SilentOpts): Promise<void> =>
+    whileDeletingRow(["calendar", id], async () => {
+      const resp: ApiResponse<void> = await apiClient.delete(
+        `/v1/calendar/calendars/${id}`,
+        silentConfig(opts),
+      );
+      return resp.data;
+    }),
 
   // ── 공유 ──
   getMembers: async (
@@ -119,17 +121,18 @@ export const userCalendarApi = {
     return fromApiCalendar(resp.data as unknown as Record<string, unknown>);
   },
 
-  removeMember: async (
+  removeMember: (
     id: number,
     memberId: number,
     opts?: SilentOpts,
-  ): Promise<void> => {
-    const resp: ApiResponse<void> = await apiClient.delete(
-      `/v1/calendar/calendars/${id}/member/${memberId}`,
-      silentConfig(opts),
-    );
-    return resp.data;
-  },
+  ): Promise<void> =>
+    whileDeletingRow(["calendar-member", memberId], async () => {
+      const resp: ApiResponse<void> = await apiClient.delete(
+        `/v1/calendar/calendars/${id}/member/${memberId}`,
+        silentConfig(opts),
+      );
+      return resp.data;
+    }),
 
   /**
    * 소유자 넘기기 — 받는 사람은 멤버 행 id(`CalendarMember.rowId`, 내보내기 · 권한 변경과 같은 id).

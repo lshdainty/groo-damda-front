@@ -60,5 +60,6 @@ export {
   expenseWritesSettled,
   isWritingExpense,
   isExpenseGone,
+  remainingExpenses,
 } from "./model/latest-write";
 export type { ExpenseLatestWrite } from "./model/latest-write";

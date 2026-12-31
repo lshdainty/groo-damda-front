@@ -534,6 +534,7 @@ export function TodoMobileLedger({
 
       {askDelete && (
         <TodoDeleteConfirm
+          rowId={askDelete.rowId}
           name={askDelete.title}
           onConfirm={() => onDelete(askDelete)}
           onClose={() => setAskDelete(null)}
